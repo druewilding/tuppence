@@ -18,8 +18,20 @@ class ConnectControllerTest < ActionDispatch::IntegrationTest
       get connect_url
 
       assert_addresses "http://localhost:3000/mcp"
-      assert_select ".klods-alert", text: /only works on the computer/
+      assert_select ".klods-alert--info", text: /only works on the computer/
     end
+  end
+
+  test "says when apps can't connect because it's on another port" do
+    host! "localhost:8080"
+    sign_in_as_owner
+    get connect_path
+    assert_select ".klods-alert--warning", /port 8080, but my settings say 3000\. Start me again with PORT=8080/
+
+    host! "localhost:3000"
+    sign_in_as_owner
+    get connect_path
+    assert_select ".klods-alert--warning", count: 0
   end
 
   test "is in the sidebar of every page" do
@@ -36,7 +48,9 @@ class ConnectControllerTest < ActionDispatch::IntegrationTest
   def assert_addresses(address)
     assert_response :success
     commands = "claude mcp add --transport http tuppence #{address}\nclaude mcp login tuppence"
-    assert_equal [address, commands], css_select("pre").map(&:text)
+    # Copying this has to keep the apps that are already let in.
+    setting = %(TUPPENCE_ALLOWED_APPS="#{CLAUDE} #{CLAUDE_CODE} https://app.example.com/client.json")
+    assert_equal [address, commands, setting], css_select("pre").map(&:text)
   end
 
   def with_address(address)

@@ -16,6 +16,8 @@
       = h2({ id: "address" }, "My address")
       = p("This is what an app needs to find me:")
     = render "copyable", text: @address, label: "Copy address"
+    - if @wrong_port
+      .klods-alert.klods-alert--warning{ role: "note" }= "Apps can't connect yet. You've opened me on port #{request.port}, but my settings say #{URI.parse(@address).port}. Start me again with PORT=#{request.port}. With Docker, that's -p #{request.port}:#{request.port} -e PORT=#{request.port}."
     - if @only_on_this_computer
       .klods-alert.klods-alert--info{ role: "note" } This address only works on the computer I'm running on, so your phone and apps on the web can't reach it. Use an app on that computer, such as Claude Code, or put me online first.
 
@@ -63,13 +65,18 @@
       = p("The second one opens me in your browser. Sign in with your passkey, check that it's Claude Code asking, and choose Allow.")
 
 = section do
-  = prose do
-    = h2({ id: "other-apps" }, "Other apps")
-    = p("I only let in the apps in my settings, which are Claude and Claude Code unless you've changed them. Another app can join them if it can use a remote MCP server and publishes who it is, with something called a Client ID Metadata Document.")
-    %p
-      Add the address of that document to
-      = inline_code("TUPPENCE_ALLOWED_APPS")
-      and restart me. Then add my address in the app's settings, under MCP servers or connectors. If it asks, my transport is Streamable HTTP and I sign people in with OAuth.
+  = stack({ gap: 4 }) do
+    = prose do
+      = h2({ id: "other-apps" }, "Other apps")
+      = p("I only let in the apps in my settings, which are Claude and Claude Code unless you've changed them. Another app can join them if it can use a remote MCP server and publishes who it is, with something called a Client ID Metadata Document.")
+      %p
+        Put the address of that document in
+        = succeed "," do
+          = inline_code("TUPPENCE_ALLOWED_APPS")
+        after the apps I already let in. Any you leave out are cut off, so to keep them all, only change the last address:
+    = render "copyable", text: %(TUPPENCE_ALLOWED_APPS="#{[*@allowed_apps, "https://app.example.com/client.json"].join(" ")}"), label: "Copy setting"
+    = prose do
+      = p("Restart me, then add my address in the app's settings, under MCP servers or connectors. If it asks, my transport is Streamable HTTP and I sign people in with OAuth.")
 
 = section do
   = prose do

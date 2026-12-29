@@ -113,5 +113,5 @@ Kamal deploys your last commit, so changes you haven't committed are left out. G
 - **The certificate doesn't work:** check `dig` again, and that the firewall allows ports 80 and 443. `bin/kamal proxy logs` says why.
 - **Your passkey isn't offered:** passkeys only work at the address they were made for. If you've changed `TUPPENCE_HOST`, get back in with a recovery code and add a new one.
 - **"I can't connect that app":** the app isn't in `TUPPENCE_ALLOWED_APPS`, or your server couldn't fetch the document that says who it is. `bin/kamal logs` says which.
-- **An app stops working:** look for it on the Connected apps page. If it's gone, connect it again from the app. Changing `TUPPENCE_HOST` disconnects every app.
+- **An app stops working:** look for it on the Connected apps page, which only shows apps that can still ask. If it's gone, connect it again from the app. Changing `TUPPENCE_HOST` cuts off every app, and changing `TUPPENCE_ALLOWED_APPS` cuts off any you leave out.
 - **"Blocked hosts":** `TUPPENCE_HOST` doesn't match the address in your browser. Fix it in `.env` and deploy again.

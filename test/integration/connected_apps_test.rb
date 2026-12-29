@@ -42,7 +42,32 @@ class ConnectedAppsTest < ActionDispatch::IntegrationTest
     assert_equal 1, ConnectedApp.count
   end
 
+  test "apps that can't ask any more aren't shown" do
+    tokens = connect_app
+    configuration = Rails.configuration.x
+    settings, address = configuration.tuppence, configuration.mcp_url
+
+    configuration.tuppence = settings.merge(allowed_apps: [CLAUDE_CODE])
+    assert_not_shown
+    configuration.tuppence = settings
+
+    configuration.mcp_url = "https://tuppence.example.com/mcp"
+    assert_not_shown
+    # Without a resource, Doorkeeper would keep giving it tokens for the old address.
+    refresh(tokens["refresh_token"])
+    assert_equal "invalid_grant", response.parsed_body["error"]
+    assert_equal 0, ConnectedApp.count
+  ensure
+    configuration.tuppence = settings
+    configuration.mcp_url = address
+  end
+
   private
+
+  def assert_not_shown
+    get connected_apps_url
+    assert_select "main", /Nothing's connected yet/
+  end
 
   # A working token for a connection that already exists.
   def make_fresh(connected_app)

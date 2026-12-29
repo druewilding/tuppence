@@ -37,6 +37,8 @@ docker run -d -p 3000:3000 -v tuppence_storage:/rails/storage \
 
 Get your setup code with `docker exec tuppence bin/rails tuppence:setup_code`.
 
+To use another port, give it to both Docker and Tuppence, as Tuppence needs to know its own address: `-p 4000:4000 -e PORT=4000`.
+
 Your database is in the `tuppence_storage` volume, so it's still there when you replace the container.
 
 ## Signing in
@@ -86,10 +88,16 @@ The second command opens Tuppence in your browser, so you can allow it. Then sta
 
 ### Which apps can connect
 
-Tuppence only lets in the apps in its settings, which are Claude and Claude Code to start with. To let in another, add it to `TUPPENCE_ALLOWED_APPS`. It has to:
+Tuppence only lets in the apps in its settings, which are Claude and Claude Code to start with. To let in another, set `TUPPENCE_ALLOWED_APPS`. That replaces the list, and cuts off any app you leave out, so keep the ones you use:
+
+```sh
+TUPPENCE_ALLOWED_APPS="https://claude.ai/oauth/mcp-oauth-client-metadata https://claude.ai/oauth/claude-code-client-metadata https://app.example.com/client.json"
+```
+
+The app has to:
 
 - support remote MCP servers
-- publish who it is in a [Client ID Metadata Document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/), whose address is what you add
+- publish who it is in a [Client ID Metadata Document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/), whose address is what goes in the list
 
 Apps that need to register themselves, or be given a client ID and secret, can't connect yet. Only Claude Code has been tested so far.
 

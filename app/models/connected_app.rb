@@ -9,8 +9,15 @@ class ConnectedApp < ApplicationRecord
   has_many :access_grants, class_name: "OauthAccessGrant", dependent: :delete_all
   has_many :access_tokens, class_name: "OauthAccessToken", dependent: :delete_all
 
-  # Leaves out any that were approved but never finished connecting.
-  scope :active, -> { where(last_used_at: IDLE_LIMIT.ago.., id: OauthAccessToken.select(:connected_app_id)) }
+  # The ones that work. That leaves out any that never finished connecting, whose app has been taken out of the
+  # settings, or that connected when Tuppence was at another address.
+  scope :active, -> {
+    where(
+      last_used_at: IDLE_LIMIT.ago..,
+      application: Doorkeeper::Application.where(uid: Rails.configuration.x.tuppence.allowed_apps),
+      id: OauthAccessToken.where(revoked_at: nil, resource: Rails.configuration.x.mcp_url).select(:connected_app_id)
+    )
+  }
 
   def self.start(user:, application:)
     tidy
@@ -23,10 +30,7 @@ class ConnectedApp < ApplicationRecord
     where(created_at: ..1.hour.ago).where.not(id: OauthAccessToken.select(:connected_app_id)).destroy_all
   end
 
-  # Whether it can still be used. An app taken out of the settings can't be.
-  def active?
-    last_used_at > IDLE_LIMIT.ago && Doorkeeper::OAuth::ClientIdMetadataDocument.url?(application.uid)
-  end
+  def active? = self.class.active.exists?(id)
 
   # Notes that it's in use, but not on every request.
   def used
