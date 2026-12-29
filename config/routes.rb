@@ -52,6 +52,7 @@ Rails.application.routes.draw do
     post :fetch, on: :member
   end
   resources :categories
+  resources :rules, except: [:show]
   resources :movements, except: [:show], path: "money" do
     post :split, on: :member
   end

@@ -1,0 +1,77 @@
+# The owner's rules for sorting payments into categories.
+class RulesController < ApplicationController
+  # How many shops to offer a rule for.
+  NEXT = 15
+
+  before_action :find_rule, only: [:edit, :update, :destroy]
+
+  def index
+    @rules = Current.user.category_rules.includes(:category).sort_by { |rule| [rule.category.kind, rule.category.name.downcase, rule.words.downcase] }
+    @counts = Current.user.movements.where(category_rule: @rules).group(:category_rule_id).count
+    @unsorted = PayeeSummary.new(Current.user, uncategorised_only: true, show_names: true).payees.first(NEXT)
+  end
+
+  def new
+    @rule = Current.user.category_rules.new
+  end
+
+  # Also shows what a rule would do before it's added. That isn't a GET, as addresses end up in logs and the browser's
+  # history. Those buttons are outside Turbo, which would expect to be sent somewhere else.
+  def create
+    @rule = Current.user.category_rules.new(rule_params)
+    return render(:new) if params.key?(:start)
+    return preview(:new) if params.key?(:preview)
+
+    if @rule.change({})
+      redirect_to rules_path, notice: "Added your rule. #{what_it_sorted}"
+    else
+      render :new, status: :unprocessable_content
+    end
+  end
+
+  def edit
+  end
+
+  def update
+    if params.key?(:preview)
+      @rule.assign_attributes(rule_params)
+      return preview(:edit)
+    end
+
+    if @rule.change(rule_params)
+      redirect_to rules_path, notice: "Saved your rule. #{what_it_sorted}"
+    else
+      render :edit, status: :unprocessable_content
+    end
+  end
+
+  def destroy
+    @rule.remove
+    redirect_to rules_path, status: :see_other, notice: "Removed your rule for “#{@rule.words}”."
+  end
+
+  private
+
+  def find_rule
+    @rule = Current.user.category_rules.find(params[:id])
+  end
+
+  def preview(page)
+    return render(page, status: :unprocessable_content) unless @rule.valid?
+
+    @matches = CategorySorter.new(Current.user).preview(@rule)
+    render page
+  end
+
+  def what_it_sorted
+    count = @rule.movements.count
+    count.zero? ? "Nothing fits it yet." : "It's sorted #{helpers.pluralize(count, "payment")}."
+  end
+
+  # Without a choice of currencies, it's the only one there is.
+  def rule_params
+    details = params.expect(rule: [:words, :category_id, :at_least_text, :at_most_text, :currency])
+    details[:currency] ||= helpers.rule_currencies(@rule).first if details.key?(:at_least_text) || details.key?(:at_most_text)
+    details
+  end
+end

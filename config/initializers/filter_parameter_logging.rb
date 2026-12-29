@@ -11,5 +11,5 @@ Rails.application.config.filter_parameters += [
   /\Astate\z/,
   # What the owner writes about their money.
   "account.name", "bank_account.name", "category.name", "movement.description", :amount, :arriving, :starting_balance, :typed_name,
-  :leaving_words, :arriving_words
+  :leaving_words, :arriving_words, "rule.words", :at_least, :at_most
 ]

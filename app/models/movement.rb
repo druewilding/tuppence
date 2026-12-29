@@ -8,6 +8,8 @@ class Movement < ApplicationRecord
   belongs_to :user
   # What the owner accepted that made this a transfer, if Tuppence joined it up from two payments.
   belongs_to :transfer_rule, optional: true
+  # The owner's rule that put it in its category, unless they chose the category themselves.
+  belongs_to :category_rule, optional: true
   before_destroy :leaves_closed_accounts_alone, unless: :destroyed_by_association
   has_many :entries, dependent: :destroy, autosave: true
   has_many :bank_transactions
@@ -50,9 +52,15 @@ class Movement < ApplicationRecord
 
       assign_attributes(description:, date:)
       before = where_money_is
+      sorted_into = category if category_rule
       move_money(from: accounts[from.id], to: accounts[to.id], **amounts)
       # It's no longer the two payments that were joined up, so it can't be split into them.
       self.transfer_rule = nil if where_money_is != before
+      # The owner knows better than their rule. If they'd rather it had no category, the rules leave it that way.
+      if sorted_into && category != sorted_into
+        self.category_rule = nil
+        self.kept_from_rules = category.uncategorised?
+      end
       save
     end
   end

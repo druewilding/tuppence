@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_070000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_080000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -90,6 +90,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_070000) do
     t.index ["movement_id", "account_id"], name: "index_bank_transactions_on_movement_id_and_account_id"
   end
 
+  create_table "category_rules", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "category_id", null: false
+    t.string "words", null: false
+    t.string "currency"
+    t.bigint "at_least_minor_units"
+    t.bigint "at_most_minor_units"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category_id"], name: "index_category_rules_on_category_id"
+    t.index ["user_id"], name: "index_category_rules_on_user_id"
+    t.check_constraint "(currency IS NULL) = (at_least_minor_units IS NULL AND at_most_minor_units IS NULL)", name: "category_rules_currency"
+  end
+
   create_table "connected_apps", force: :cascade do |t|
     t.integer "user_id", null: false
     t.integer "application_id", null: false
@@ -119,6 +133,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_070000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "transfer_rule_id"
+    t.integer "category_rule_id"
+    t.boolean "kept_from_rules", default: false, null: false
+    t.index ["category_rule_id"], name: "index_movements_on_category_rule_id"
     t.index ["transfer_rule_id"], name: "index_movements_on_transfer_rule_id"
     t.index ["user_id", "date"], name: "index_movements_on_user_id_and_date"
   end
@@ -245,10 +262,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_070000) do
   add_foreign_key "bank_connections", "users"
   add_foreign_key "bank_transactions", "accounts", on_delete: :cascade
   add_foreign_key "bank_transactions", "movements", on_delete: :nullify
+  add_foreign_key "category_rules", "accounts", column: "category_id", on_delete: :cascade
+  add_foreign_key "category_rules", "users"
   add_foreign_key "connected_apps", "oauth_applications", column: "application_id"
   add_foreign_key "connected_apps", "users"
   add_foreign_key "entries", "accounts"
   add_foreign_key "entries", "movements", on_delete: :cascade
+  add_foreign_key "movements", "category_rules", on_delete: :nullify
   add_foreign_key "movements", "transfer_rules", on_delete: :nullify
   add_foreign_key "movements", "users"
   add_foreign_key "oauth_access_grants", "connected_apps", on_delete: :cascade

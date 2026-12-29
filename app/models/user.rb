@@ -6,6 +6,7 @@ class User < ApplicationRecord
   # In this order, as an account can't go while money has moved through it.
   has_many :movements, dependent: :destroy
   has_many :transfer_rules, dependent: :destroy
+  has_many :category_rules, dependent: :destroy
   has_many :accounts, dependent: :destroy
   has_many :bank_connections, dependent: :destroy
 
