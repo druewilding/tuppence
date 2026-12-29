@@ -6,4 +6,5 @@
 
 shared:
   host: <%= (ENV["TUPPENCE_HOST"].presence || "localhost").to_json %>
+  allowed_apps: <%= (ENV["TUPPENCE_ALLOWED_APPS"].presence || "https://claude.ai/oauth/mcp-oauth-client-metadata https://claude.ai/oauth/claude-code-client-metadata").split.to_json %>
   time_zone: <%= (ENV["TUPPENCE_TIME_ZONE"].presence || "UTC").to_json %>

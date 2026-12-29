@@ -41,29 +41,42 @@
         = succeed "." do
           %strong Continue
       %li
-        Name me Tuppence. If Claude asks for a sign-in method, choose
-        = succeed "." do
-          %strong No sign-in
-      %li
-        Choose
+        Name me Tuppence and choose
         = succeed "." do
           %strong Add
+      %li
+        Choose
+        = succeed "," do
+          %strong Connect
+        and I'll open. Sign in with your passkey, check that it's Claude asking, and choose
+        = succeed "." do
+          %strong Allow
     = p("If Claude doesn't seem to know me in a chat, press the + button, choose Connectors and check I'm turned on.")
 
 = section do
   = stack({ gap: 4 }) do
     = prose do
       = h2({ id: "claude-code" }, "Claude Code")
-      = p("Run this in a terminal:")
-    = render "copyable", text: "claude mcp add --transport http tuppence #{@address}", label: "Copy command"
+      = p("Run these in a terminal:")
+    = render "copyable", text: "claude mcp add --transport http tuppence #{@address}\nclaude mcp login tuppence", label: "Copy commands"
+    = prose do
+      = p("The second one opens me in your browser. Sign in with your passkey, check that it's Claude Code asking, and choose Allow.")
 
 = section do
   = prose do
     = h2({ id: "other-apps" }, "Other apps")
-    = p("Any app that can use a remote MCP server can talk to me. Look for MCP servers or connectors in its settings, then add my address. If it asks, my transport is Streamable HTTP and there's no sign-in.")
+    = p("I only let in the apps in my settings, which are Claude and Claude Code unless you've changed them. Another app can join them if it can use a remote MCP server and publishes who it is, with something called a Client ID Metadata Document.")
+    %p
+      Add the address of that document to
+      = inline_code("TUPPENCE_ALLOWED_APPS")
+      and restart me. Then add my address in the app's settings, under MCP servers or connectors. If it asks, my transport is Streamable HTTP and I sign people in with OAuth.
 
 = section do
   = prose do
     = h2({ id: "ask" }, "What to ask")
     = p("Try “what's safe to spend?”. The first time, your app may ask if it can use me.")
-    = p("For now I make the money up, so please don't buy a sofa on my say-so. I can't check which apps are yours yet either, so anyone with my address can hear the same made-up answer.")
+    = p("For now I make the money up, so please don't buy a sofa on my say-so.")
+    %p
+      Only apps you've allowed can ask me anything. See them, or disconnect one, on the
+      = link({ href: connected_apps_path }, "Connected apps")
+      page.

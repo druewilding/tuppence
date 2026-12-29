@@ -4,28 +4,18 @@ class ConnectControllerTest < ActionDispatch::IntegrationTest
   setup { sign_in_as_owner }
 
   test "gives this copy's own address" do
-    with_host_setting "tuppence.example.com" do
-      host! "tuppence.example.com"
-      https!
+    with_address "https://tuppence.example.com/mcp" do
+      get connect_url
+      assert_addresses "https://tuppence.example.com/mcp"
+      assert_select ".klods-alert", count: 0
+    end
+  end
+
+  test "says when only this computer can use it, whatever address the page was opened at" do
+    ["localhost", "127.0.0.1:3000", "app.localhost:4000"].each do |host|
+      host! host
       sign_in_as_owner
       get connect_url
-    end
-
-    assert_addresses "https://tuppence.example.com/mcp"
-    assert_select ".klods-alert", count: 0
-  end
-
-  test "gives an address without HTTPS on this computer, even in production" do
-    # In production, Rails treats every request as HTTPS, as a proxy is meant to be handling it.
-    get "/connect", headers: {"Host" => "localhost:3000", "HTTPS" => "on"}
-
-    assert_addresses "http://localhost:3000/mcp"
-    assert_select ".klods-alert", text: /only works on the computer/
-  end
-
-  test "never gives an address that the MCP server refuses" do
-    %w[192.168.1.5:3000 app.localhost:3000 127.0.0.1:3000].each do |host|
-      get "/connect", headers: {"Host" => host}
 
       assert_addresses "http://localhost:3000/mcp"
       assert_select ".klods-alert", text: /only works on the computer/
@@ -45,14 +35,15 @@ class ConnectControllerTest < ActionDispatch::IntegrationTest
 
   def assert_addresses(address)
     assert_response :success
-    assert_equal [address, "claude mcp add --transport http tuppence #{address}"], css_select("pre").map(&:text)
+    commands = "claude mcp add --transport http tuppence #{address}\nclaude mcp login tuppence"
+    assert_equal [address, commands], css_select("pre").map(&:text)
   end
 
-  def with_host_setting(host)
-    settings = Rails.configuration.x.tuppence
-    Rails.configuration.x.tuppence = settings.merge(host:)
+  def with_address(address)
+    before = Rails.configuration.x.mcp_url
+    Rails.configuration.x.mcp_url = address
     yield
   ensure
-    Rails.configuration.x.tuppence = settings
+    Rails.configuration.x.mcp_url = before
   end
 end

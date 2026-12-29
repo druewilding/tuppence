@@ -28,6 +28,7 @@ env:
   clear:
     TUPPENCE_HOST: <%= setting["TUPPENCE_HOST"] %>
     TUPPENCE_TIME_ZONE: <%= setting["TUPPENCE_TIME_ZONE", "UTC"] %>
+    TUPPENCE_ALLOWED_APPS: <%= ENV["TUPPENCE_ALLOWED_APPS"].to_s.to_json %>
     RAILS_LOG_LEVEL: <%= setting["RAILS_LOG_LEVEL", "info"] %>
   secret:
     - SECRET_KEY_BASE

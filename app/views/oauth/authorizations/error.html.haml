@@ -1,0 +1,12 @@
+- content_for :title, "Can't connect · Tuppence"
+- problem = local_assigns[:error_response]&.body
+
+= section do
+  = prose do
+    = h1("I can't connect that app")
+    - if problem && problem[:error] == :invalid_client
+      = p("I don't know it. I only let in the apps in my settings, and I check who they are with the site they come from. If it should be allowed, check TUPPENCE_ALLOWED_APPS, and that my computer can reach the internet.")
+    - else
+      = p("Something was wrong with how it asked, so I haven't let it in. Try connecting it again from the start.")
+      - if problem
+        = p("If that doesn't help, this is what was wrong: #{problem[:error_description]}")

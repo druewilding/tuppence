@@ -3,11 +3,20 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", :as => :rails_health_check
 
   # Where Claude and other AI apps talk to Tuppence.
-  match "mcp", to: McpEndpoint.app(host: Rails.configuration.x.tuppence.host), via: :all, format: false, as: :mcp
+  match "mcp", to: McpEndpoint.app, via: :all, format: false, as: :mcp
+
+  # How they get in: /mcp says to look here first, then Doorkeeper takes over, at /oauth.
+  match ".well-known/oauth-protected-resource/mcp", to: McpEndpoint.metadata_app, via: :all, format: false
+  use_doorkeeper do
+    controllers authorizations: "oauth/authorizations", tokens: "oauth/tokens"
+    skip_controllers :applications, :authorized_applications, :token_info
+  end
+  resources :connected_apps, only: [:index, :destroy], path: "connected-apps"
 
   get "connect", to: "connect#show"
 
-  # Claiming a new copy, signing in and getting back in. These, /up and /mcp are all that strangers can reach.
+  # Claiming a new copy, signing in and getting back in. Strangers can reach these, /up, and what
+  # apps need before they're let in. test/integration/private_by_default_test.rb has the list.
   resource :setup, only: [:show, :create] do
     post :options
   end

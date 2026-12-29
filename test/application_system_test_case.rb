@@ -27,12 +27,17 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   Capybara.enable_aria_label = true
 
   include SignInHelpers
+  include ConnectedAppHelpers
 
   # Passkeys need a real name rather than an IP address.
   served_by host: "localhost", port: nil
 
   # Check forgery protection too, since the passkey script has to send its token.
-  setup { ActionController::Base.allow_forgery_protection = true }
+  setup do
+    ActionController::Base.allow_forgery_protection = true
+    # Reading Chrome's messages clears away any from the last test.
+    page.driver.browser.logs.get(:browser)
+  end
   teardown do
     ActionController::Base.allow_forgery_protection = false
     @device&.remove!
