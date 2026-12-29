@@ -1,4 +1,4 @@
-- content_for :sidebar, toc([toc_item(toc_link({ href: "#hello" }, "Hello")), toc_item(toc_link({ href: "#next" }, "What's coming"))])
+- content_for :sidebar, toc({ sub: true }, [toc_item(toc_link({ href: "#hello" }, "Hello")), toc_item(toc_link({ href: "#next" }, "What's coming"))])
 
 = section do
   = prose do
@@ -9,3 +9,4 @@
   = prose do
     = h2({ id: "next" }, "What's coming")
     = p("You can already ask Claude what's safe to spend, but I make the answer up. Next I'll learn to tell you apart from strangers. After that come your accounts, budgets, bills and saving up for presents in good time.")
+    = p(link({ href: connect_path }, "Connect Claude to me"))

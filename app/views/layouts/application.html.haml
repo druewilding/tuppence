@@ -19,11 +19,13 @@
         = nav_list do
           = nav_link({ href: "/", active: request.path == "/" }, "Home")
       = sidebar do
-        - if content_for?(:sidebar)
-          = Klods::Core.raw(content_for(:sidebar))
-        - else
-          = toc do
-            = toc_item(toc_link({ href: "/" }, "Home"))
+        = toc do
+          - { "Home" => root_path, "Connect Claude" => connect_path }.each do |name, path|
+            - here = current_page?(path)
+            = toc_item do
+              = toc_link({ href: path, active: here, "aria-current": (here ? "page" : nil) }, name)
+              - if here && content_for?(:sidebar)
+                = Klods::Core.raw(content_for(:sidebar))
       = content do
         = Klods::Core.raw(yield)
       = footer("Tuppence")

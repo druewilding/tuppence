@@ -19,5 +19,7 @@ class HomeTest < ApplicationSystemTestCase
     assert_no_selector "aside.klods-sidebar"
     find("button.klods-sidebar-toggle").click
     assert_selector "aside.klods-sidebar", text: "What's coming"
+  ensure
+    page.current_window.resize_to(1400, 1400)
   end
 end

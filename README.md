@@ -43,7 +43,7 @@ It's at `/mcp`, and has one tool:
 
 ### From your phone or the web
 
-[Put Tuppence online](docs/SELF_HOSTING.md), then add `https://tuppence.example.com/mcp`, with your own address, as a custom connector on [claude.ai](https://claude.ai).
+[Put Tuppence online](docs/SELF_HOSTING.md), then add `https://tuppence.example.com/mcp`, with your own address, as a custom connector on [claude.ai](https://claude.ai/customize/connectors). Your copy's "Connect Claude" page, at `/connect`, has your address ready to copy and goes through each step.
 
 ### On your own computer
 

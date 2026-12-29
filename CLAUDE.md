@@ -63,6 +63,8 @@ All klods builders are available in every view — no include needed.
 
 **One rule**: `=` output lines must be a single Ruby expression. Multi-line array literals break under HAML 6 because it inserts a semicolon after `[`. Use `do` blocks or `- var =` instead.
 
+**Alerts**: Rails' own `alert` helper, for flash messages, hides klods' one. Write `.klods-alert.klods-alert--info` instead.
+
 **Forms** — `Klods::FormBuilder` is the default. Use `f.klods_field` for `<input>` elements, `f.klods_textarea` for textareas, and `f.klods_select` for selects:
 ```haml
 = form_with model: @user do |f|
@@ -78,9 +80,9 @@ All klods builders are available in every view — no include needed.
 **Per-view title and sidebar**:
 ```haml
 - content_for :title, "My Page"
-- content_for :sidebar, toc([toc_item(toc_link({ href: "#section" }, "Section"))])
+- content_for :sidebar, toc({ sub: true }, [toc_item(toc_link({ href: "#section" }, "Section"))])
 ```
-If `:sidebar` isn't set, the layout falls back to a default ToC with a Home link.
+The layout's sidebar lists every page, so add new ones there. `:sidebar` is optional: it's the sections of the current page, shown under its name.
 
 ## Layout
 
