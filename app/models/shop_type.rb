@@ -30,7 +30,7 @@ class ShopType < Data.define(:key, :name, :codes)
     ["gambling", "Betting and lotteries", %w[7800 7801 7802 7995]],
     ["public_transport", "Trains, buses and other public transport", %w[4111 4112 4131 4789]],
     ["taxis", "Taxis", %w[4121]],
-    ["fuel", "Petrol stations and car charging", %w[5541 5542 5552 5983]],
+    ["fuel", "Petrol stations and car charging", %w[5541 5542 5552]],
     ["parking", "Parking and tolls", %w[4784 7523]],
     ["cars", "Garages and car dealers", %w[5511 5521 5531 5532 5533 7531 7534 7535 7538 7542]],
     # The big airlines, car hire companies and hotels have a code each.
@@ -38,7 +38,7 @@ class ShopType < Data.define(:key, :name, :codes)
     ["flights", "Airlines and travel agents", ["4411", "4511", "4582", "4722", *"3000".."3350"]],
     ["hotels", "Hotels and campsites", ["7011", "7012", "7032", "7033", *"3501".."3999"]],
     ["phones", "Phone, internet and TV companies", %w[4814 4816 4899]],
-    ["utilities", "Electricity, gas, water and heating", %w[4900]],
+    ["utilities", "Electricity, gas, water and heating", %w[4900 5983]],
     ["insurance", "Insurance", %w[5960 6300]],
     ["post", "Post offices and couriers", %w[4215 9402]],
     ["education", "Schools, courses and childcare", %w[8211 8220 8241 8244 8249 8299 8351]],
@@ -58,10 +58,12 @@ class ShopType < Data.define(:key, :name, :codes)
     # Nothing if the bank didn't say, or it's a rare kind of shop.
     def for_code(code) = BY_CODE[code]
 
-    # How many payments out there are of each type, from PayeeSummary, with the most first.
+    # How many payments out there are of each type, from PayeeSummary, with the most first. It goes by each payment's own
+    # code, as rules do, since one payee can have several.
     def tally(payees)
-      payees.select { |payee| payee.direction == "out" }.group_by { |payee| for_code(payee.shop_kind) }.except(nil)
-        .transform_values { |some| some.sum(&:count) }.sort_by { |type, count| [-count, type.name] }
+      payees.select { |payee| payee.direction == "out" }.flat_map { |payee| payee.shop_kinds.to_a }
+        .group_by { |code, _| for_code(code) }.except(nil)
+        .transform_values { |some| some.sum(&:last) }.sort_by { |type, count| [-count, type.name] }
     end
   end
 end
