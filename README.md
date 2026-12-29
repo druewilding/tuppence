@@ -44,6 +44,10 @@ Settings are environment variables. [`.env.example`](.env.example) explains each
 
 To use a `.env` file with Docker, add `--env-file .env` in place of `-e SECRET_KEY_BASE=…`. Rails doesn't read the file by itself.
 
+## Put it online
+
+[Hosting your own Tuppence](docs/SELF_HOSTING.md) goes through it step by step: a small server, a domain, HTTPS and deploying with Kamal.
+
 ## Development
 
 ```sh
