@@ -1,0 +1,9 @@
+# Everything you can change about your own copy of Tuppence, in one place.
+#
+# Don't put your values in this file. Each one comes from an environment variable, and .env.example
+# explains them all. In the code, read them with Rails.configuration.x.tuppence, such as
+# Rails.configuration.x.tuppence.host.
+
+shared:
+  host: <%= (ENV["TUPPENCE_HOST"].presence || "localhost").to_json %>
+  time_zone: <%= (ENV["TUPPENCE_TIME_ZONE"].presence || "UTC").to_json %>

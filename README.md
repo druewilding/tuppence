@@ -1,97 +1,66 @@
-# rails-server-template
+# Tuppence
 
-> A minimal Rails starter with [klods-ruby](https://github.com/druewilding/klods-ruby) wired up and ready to go.
+> A personal money tracker that you host yourself and can chat to through Claude.
 
-The Rails equivalent of [express-server-template](https://github.com/druewilding/express-server-template) — same page structure, same klods components, different runtime.
+Tuppence is a Rails web app that will keep track of your spending, bills and savings. It will have its own [MCP](https://modelcontextprotocol.io) server, so you can ask Claude "what's safe to spend?" from your phone and get an answer from your own server.
 
-## What's included
+**Tuppence is just getting started.** So far it's a home page and a database with nothing in it. There's no sign-in yet, so don't put it online with anything private in it. [The roadmap](docs/ROADMAP.md) says what's coming.
 
-- Rails 8.1 with no database (add one when you need it)
-- [klods-ruby](https://github.com/druewilding/klods-ruby) — all builders available in every HAML view via Railtie
-- [haml-rails](https://github.com/haml/haml-rails) — HAML template engine
-- klods CSS loaded from CDN
-- klods-js loaded via importmap for interactive components (sidebar toggle, tabs, modals)
-- Page layout with header, collapsible sidebar, content area, and footer
-- `content_for :sidebar` for per-view sidebar content
-- `content_for :title` for per-view page titles
-- `/` — welcome page
-- `/ping` — plain text health check
-- `/api/v1/status` — JSON API status endpoint
-
-## Getting started
+## Try it on your own computer
 
 You'll need the Ruby version in [`.ruby-version`](.ruby-version).
 
 ```sh
-git clone https://github.com/druewilding/rails-server-template myapp
-cd myapp
-bundle install
+git clone https://github.com/druewilding/tuppence
+cd tuppence
+bin/setup
 bin/rails server
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Then open [http://localhost:3000](http://localhost:3000).
 
-## Using klods
+### Or with Docker
 
-All builders are available in every HAML view and layout — no imports needed.
-
-Use `do` blocks to nest components — the indentation mirrors the HTML structure:
-
-```haml
-= stack({ gap: 4 }) do
-  = prose do
-    = h1({ id: "section" }, "My Page")
-    = p("Content goes here.")
-  = cluster({ gap: 2 }) do
-    = button({ variant: "primary" }, "Save")
-    = button("Cancel")
-```
-
-Pass title and sidebar content from any view:
-
-```haml
-- content_for :title, "My Page"
-- content_for :sidebar, toc([toc_item(toc_link({ href: "#section" }, "My Page"))])
-
-= stack({ gap: 4 }) do
-  = prose do
-    = h1({ id: "section" }, "My Page")
-    = p("Content goes here.")
-```
-
-See the [klods-ruby docs](https://github.com/druewilding/klods-ruby) for the full component API.
-
-## Key files
-
-| File                                          | Purpose                                       |
-| --------------------------------------------- | --------------------------------------------- |
-| `app/views/layouts/application.html.haml`     | Page shell (header, sidebar, content, footer) |
-| `app/views/welcome/index.html.haml`           | Welcome page — replace with your own views    |
-| `app/controllers/welcome_controller.rb`       | Root and ping routes                          |
-| `app/controllers/api/v1/status_controller.rb` | JSON API                                      |
-| `config/routes.rb`                            | All routes                                    |
-| `config/importmap.rb`                         | klods-js pinned from CDN                      |
-| `app/javascript/application.js`               | Sidebar toggle wiring                         |
-
-## Adding a database
+This runs Tuppence as it would run on a server:
 
 ```sh
-bundle add sqlite3  # or pg, mysql2, etc.
-bin/rails generate model ...
+docker build -t tuppence .
+docker run -d -p 3000:3000 -v tuppence_storage:/rails/storage \
+  -e SECRET_KEY_BASE=$(openssl rand -hex 64) --name tuppence tuppence
 ```
 
-You'll also need to add `gem "activerecord"` and configure `config/database.yml`.
+Your database is in the `tuppence_storage` volume, so it's still there when you replace the container.
+
+## Settings
+
+Settings are environment variables. [`.env.example`](.env.example) explains each one, and they all have a default except `SECRET_KEY_BASE`, which you need in production.
+
+| Setting              | What it's for                               | Default     |
+| -------------------- | ------------------------------------------- | ----------- |
+| `TUPPENCE_HOST`      | The only address Tuppence answers to        | `localhost` |
+| `TUPPENCE_TIME_ZONE` | When your days and months start             | `UTC`       |
+| `SECRET_KEY_BASE`    | Signs cookies. Keep it secret               | none        |
+| `RAILS_LOG_LEVEL`    | How much to write in the log, in production | `info`      |
+
+To use a `.env` file with Docker, add `--env-file .env` in place of `-e SECRET_KEY_BASE=…`. Rails doesn't read the file by itself.
 
 ## Development
 
 ```sh
-bin/rails server           # start dev server
-bin/rails routes           # list all routes
-bin/rails test             # run controller and integration tests
-bin/rails test:system      # run system tests (requires Chrome)
-bin/standardrb             # check style
-bin/standardrb --fix       # auto-fix style
+bin/rails test           # tests
+bin/rails test:system    # tests in a browser (needs Chrome)
+bin/standardrb           # code style
+bin/brakeman             # security checks
+bin/update-klods         # get the latest klods CSS and JavaScript
 ```
+
+Tests, examples and screenshots only ever use made-up money.
+
+## What it's made with
+
+- [Rails](https://rubyonrails.org), with [Hotwire](https://hotwired.dev) and no Node build step
+- [SQLite](https://sqlite.org), so your data is one file that's easy to back up
+- [klods](https://www.druewilding.com/klods/), for how it looks
 
 ## Licence
 

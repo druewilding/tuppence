@@ -1,42 +1,31 @@
-# rails-server-template — CLAUDE.md
+# Tuppence
 
-## What this is
+A personal money tracker: a Rails web app with a remote MCP server, so its owner can ask Claude about their money from anywhere. It's public and MIT licensed, and other people host their own copies. [docs/ROADMAP.md](docs/ROADMAP.md) says what's built and what's coming.
 
-A minimal Rails 8.1 starter with [klods-ruby](https://github.com/druewilding/klods-ruby) and HAML wired up. No database by default. The Rails equivalent of `express-server-template`.
+## Ground rules
+
+- **Never commit secrets, real financial data, or anyone's real address, server or deployment settings.** Tests, fixtures, demos and screenshots use invented data only, and examples use `tuppence.example.com`.
+- **Nothing about one owner is hard-coded.** What a self-hoster may want to change is a setting: an environment variable, read in `config/tuppence.yml`, explained in `.env.example` and listed in the README. Change all three together. In code, use `Rails.configuration.x.tuppence`.
+- **Money is whole minor units (øre, pence) with a currency code.** Never floats, and never add two currencies together.
+- **Pages load nothing from other sites.** The content security policy (`config/initializers/content_security_policy.rb`) blocks it. Don't loosen it: copy the file into `vendor/` instead.
+- Keep the README written for someone who has never seen the project. Text is in British English, in sentence case.
 
 ## Stack
 
-- **Rails 8.1** — no database configured by default
-- **klods-ruby** — all builders available in every view via Railtie (no imports needed)
-- **haml-rails** — HAML template engine; all views are `.html.haml`
-- **klods CSS** — loaded from CDN in the layout
-- **klods-js** — loaded via importmap from CDN for interactive components
-- **StandardRB** — zero-config Ruby style linter
+- **Rails 8.1**, with Hotwire and importmap. No Node build step
+- **SQLite**, in `storage/`, which is a persistent volume in production. `bin/docker-entrypoint` runs migrations when the server starts
+- **klods-ruby**: its builders are available in every view, with no imports
+- **HAML**: every view is `.html.haml`
+- **StandardRB** for style, **Brakeman** for security
+- No Redis. Use Solid Queue and Solid Cache when something needs them
 
-## Project layout
+Active Job, Action Mailer, Active Storage and Action Cable aren't loaded (`config/application.rb`). Turn one on only when it's needed.
 
-```
-app/
-  controllers/
-    application_controller.rb          base controller
-    welcome_controller.rb              root (/) and ping routes
-    api/v1/status_controller.rb        JSON health endpoint
-  views/
-    layouts/application.html.haml      page shell (header, sidebar, content, footer)
-    welcome/index.html.haml            welcome page — replace with your own views
-config/
-  routes.rb                            all routes
-  importmap.rb                         klods-js pinned from CDN
-```
+## klods CSS and JavaScript
 
-## Routes
+Tuppence serves its own copies: `vendor/assets/stylesheets/klods.css`, with its fonts, and `vendor/javascript/klods-js.js`. Don't edit them. `bin/update-klods` replaces them with the latest from npm; Update please only updates gems, so it doesn't.
 
-| Route                | Handler                          | Purpose                     |
-| -------------------- | -------------------------------- | --------------------------- |
-| `GET /`              | `WelcomeController#index`        | welcome page                |
-| `GET /ping`          | `WelcomeController#ping`         | plain text health check     |
-| `GET /api/v1/status` | `Api::V1::StatusController#show` | JSON `{status, message}`    |
-| `GET /up`            | `rails/health#show`              | Rails built-in health check |
+The content security policy blocks inline event handlers. klods-ruby's `modal`, `tabs`, `toast` and their buttons work through `onclick`, so **they don't work here by themselves**: wire them up in `app/javascript/`, as `application.js` does for the sidebar's menu button. Inline `style:` attributes are blocked too, so use classes.
 
 ## HAML + klods patterns
 
@@ -83,47 +72,20 @@ All klods builders are available in every view — no include needed.
 ```
 If `:sidebar` isn't set, the layout falls back to a default ToC with a Home link.
 
-## Layout structure
+## Layout
 
-`application.html.haml` builds the page shell with klods blocks:
-
-```haml
-= page({ sidebar: true }) do
-  = header do ...
-  = sidebar do
-    - if content_for?(:sidebar)
-      = Klods::Core.raw(content_for(:sidebar))
-    - else
-      = toc do ...
-  = content do
-    = Klods::Core.raw(yield)
-  = footer("Rails Server Template")
-```
-
-`Klods::Core.raw(...)` is needed when wrapping already-rendered HTML (from `yield` or `content_for`) so it isn't double-escaped.
+`app/views/layouts/application.html.haml` builds the page shell: header, sidebar, content and footer. `Klods::Core.raw(...)` is needed around HTML that's already rendered (from `yield` or `content_for`), so it isn't escaped twice.
 
 ## Commands
 
 ```sh
-bin/rails server              # start dev server (http://localhost:3000)
-bin/rails routes              # list all routes
-bundle exec standardrb        # check style
-bundle exec standardrb --fix  # auto-fix style
-bundle exec brakeman          # security scan
+bin/setup                     # install gems and prepare the database
+bin/rails server              # http://localhost:3000
+bin/rails test                # tests
+bin/rails test:system         # tests in Chrome, which also catch what the security policy blocks
+bin/standardrb                # style (--fix to correct it)
+bin/brakeman --no-pager       # security
+bin/update-klods              # latest klods CSS and JavaScript
 ```
 
-## Adding a database
-
-```sh
-bundle add pg  # or sqlite3, mysql2
-# configure config/database.yml
-bin/rails generate model ...
-```
-
-## klods-ruby version note
-
-The Gemfile points at the published gem (`gem "klods-ruby"`). The block/`do` syntax requires klods-ruby ≥ 1.1.0. If that version isn't yet published, switch to the local path temporarily:
-
-```ruby
-gem "klods-ruby", path: "../klods-ruby"
-```
+Before calling anything done, run the tests, system tests, StandardRB and Brakeman. GitHub Actions runs them all on pull requests, but it doesn't build the Docker image, so do that too after changing the `Dockerfile` or a gem.

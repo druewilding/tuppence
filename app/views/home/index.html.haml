@@ -1,0 +1,11 @@
+- content_for :sidebar, toc([toc_item(toc_link({ href: "#hello" }, "Hello")), toc_item(toc_link({ href: "#next" }, "What's coming"))])
+
+= section do
+  = prose do
+    = h1({ id: "hello" }, "Hello, I'm Tuppence")
+    = p("I'm going to look after your pennies. I don't know anything about them yet, so for now your secrets are safe, and so is that last cup of tea.")
+
+= section do
+  = prose do
+    = h2({ id: "next" }, "What's coming")
+    = p("First, you'll be able to ask Claude what's safe to spend. After that come your accounts, budgets, bills and saving up for presents in good time.")
