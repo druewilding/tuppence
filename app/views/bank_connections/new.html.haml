@@ -17,7 +17,8 @@
         .klods-alert.klods-alert--info{ role: "note" }
           This is a pretend bank with made-up money, for trying things out. It's in every country.
           = link_to "Use a real one", guide
-      = form_with url: new_bank_connection_path, method: :get do |f|
+      -# If there's a problem, Turbo would load the page again without saying what it was.
+      = form_with url: new_bank_connection_path, method: :get, data: { turbo: false } do |f|
         = stack({ gap: 4 }) do
           = f.klods_select :country, options_for_select([["Choose a country", ""], *BankConnection::COUNTRIES.invert.sort], @country), label: "Where's your bank?", required: true
           = f.submit "Show banks", name: nil, class: "klods-button #{"klods-button--primary" unless @banks}"
