@@ -5,7 +5,7 @@ class PayeeSummary
   Payee = Data.define(:name, :direction, :count, :total, :smallest, :typical, :largest, :first_on, :last_on, :shop_kind,
     :accounts, :categories)
 
-  Payment = Data.define(:name, :key, :showable, :date, :money, :account, :category, :shop_kind) do
+  Payment = Data.define(:movement_id, :name, :key, :showable, :date, :money, :account, :category, :shop_kind) do
     def direction = money.positive? ? "in" : "out"
   end
 
@@ -18,13 +18,21 @@ class PayeeSummary
   end
 
   # The ones with the most payments come first.
-  def payees
-    @payees ||= wanted.group_by { |payment| [payment.key, payment.direction, payment.money.currency] }
-      .sort_by { |key, payments| [-payments.size, key] }
-      .map { |(key, direction, _), payments| gather(key, direction, payments) }
-  end
+  def payees = @payees ||= gather_all(wanted)
+
+  # The same, for only these movements.
+  def payees_of(movement_ids) = gather_all(everything.select { |payment| movement_ids.include?(payment.movement_id) })
+
+  # What each movement is called, by its id, leaving out the ones whose name is hidden.
+  def names = everything.select { |payment| @show_names || known.include?(payment.key) }.to_h { |payment| [payment.movement_id, payment.name] }
 
   private
+
+  def gather_all(payments)
+    payments.group_by { |payment| [payment.key, payment.direction, payment.money.currency] }
+      .sort_by { |key, some| [-some.size, key] }
+      .map { |(key, direction, _), some| gather(key, direction, some) }
+  end
 
   def gather(key, direction, payments)
     amounts = payments.map { |payment| payment.money.abs }.sort_by(&:minor_units)
@@ -59,7 +67,7 @@ class PayeeSummary
     # The bank's words rather than the owner's, who may have added who they were with.
     name = HiddenNumbers.hide(bank_payment&.description || movement.description)
     entry = movement.money_entries.first
-    Payment.new(name:, key: key(name, movement, bank_payment), showable: !!bank_payment&.nobody_private?, date: movement.date, money: entry.money,
+    Payment.new(movement_id: movement.id, name:, key: key(name, movement, bank_payment), showable: !!bank_payment&.nobody_private?, date: movement.date, money: entry.money,
       account: entry.account, category: movement.category, shop_kind: bank_payment&.shop_kind)
   end
 

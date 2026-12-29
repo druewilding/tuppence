@@ -19,8 +19,33 @@
               .money-row__what
                 %strong= "“#{rule.words}”"
                 %br
-                %small= [rule_amounts(rule), pluralize(@counts.fetch(rule.id, 0), "payment")].compact.join(" · ")
+                %small= [rule_amounts(rule), pluralize(@counts.fetch(rule.id, 0), "payment"), ("added by #{rule.rule_change.app_name}" if rule.rule_change)].compact.join(" · ")
               .money-row__amount= category_label(rule.category)
+
+- if @changes.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("What AI apps have changed")
+        = p("If you undo something, I sort your payments again without it.")
+      = list do
+        - @changes.each do |change|
+          - count = pluralize(change.rules.size, "rule")
+          = list_item do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                %strong= "#{change.app_name} #{change.kind} #{count}"
+                %br
+                %small= [change.created_at.strftime("%-d %B %Y"), ("undone" if change.undone_at)].compact.join(" · ")
+                = details do
+                  %summary See #{change.rules.one? ? "it" : "them"}
+                  = stack({ gap: 1 }) do
+                    - change.rules.each do |rule|
+                      - category = @categories[rule["category_id"]]
+                      - amounts = rule_amounts(CategoryRule.new(rule))
+                      %div= safe_join(["“#{rule["words"]}” in ", category ? category_label(category) : "a category you've removed", (", #{amounts}" if amounts)].compact)
+              - if change.undoable?
+                = button_to "Undo", rule_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{change.app_name} #{change.kind} #{count}", form: { data: { turbo_confirm: change.added? ? "Take away the rules #{change.app_name} added? Any you've changed since will stay." : "Put back what #{change.app_name} removed?" } }
 
 - if @unsorted.any?
   = section do

@@ -3,12 +3,17 @@ class RulesController < ApplicationController
   # How many shops to offer a rule for.
   NEXT = 15
 
+  # How many of the latest things that AI apps have done to show, along with any older ones that can be undone.
+  CHANGES = 10
+
   before_action :find_rule, only: [:edit, :update, :destroy]
 
   def index
-    @rules = Current.user.category_rules.includes(:category).sort_by { |rule| [rule.category.kind, rule.category.name.downcase, rule.words.downcase] }
+    @rules = Current.user.category_rules.includes(:category, :rule_change).sort_by { |rule| [rule.category.kind, rule.category.name.downcase, rule.words.downcase] }
     @counts = Current.user.movements.where(category_rule: @rules).group(:category_rule_id).count
     @unsorted = PayeeSummary.new(Current.user, among: Current.user.movements.merge(Movement.waiting_for_rules(Current.user)), show_names: true).payees.first(NEXT)
+    @changes = Current.user.rule_changes.worth_showing(CHANGES).includes(:category_rules)
+    @categories = Current.user.accounts.categories.index_by(&:id)
   end
 
   def new

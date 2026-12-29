@@ -50,7 +50,7 @@
         Choose
         = succeed "," do
           %strong Connect
-        and I'll open. Sign in with your passkey, check that it's Claude asking, and choose
+        and I'll open. Sign in with your passkey, check that it's Claude asking, tick the box if it may look after your rules, and choose
         = succeed "." do
           %strong Allow
     = p("If Claude doesn't seem to know me in a chat, press the + button, choose Connectors and check I'm turned on.")
@@ -62,7 +62,7 @@
       = p("Run these in a terminal:")
     = render "copyable", text: "claude mcp add --transport http tuppence #{@address}\nclaude mcp login tuppence", label: "Copy commands"
     = prose do
-      = p("The second one opens me in your browser. Sign in with your passkey, check that it's Claude Code asking, and choose Allow.")
+      = p("The second one opens me in your browser. Sign in with your passkey, check that it's Claude Code asking, tick the box if it may look after your rules, and choose Allow.")
 
 = section do
   = stack({ gap: 4 }) do
@@ -82,6 +82,7 @@
   = prose do
     = h2({ id: "ask" }, "What to ask")
     = p("Try “which shops do I pay most often?”, or “help me choose some categories for my payments”. The first time, your app may ask if it can use me.")
+    = p("If you ticked the box about rules, try “suggest some rules for my payments, and show me what they'd do”. Anything it adds is on the Rules page, where you can undo it.")
     = p("What I tell an app becomes part of your chat, so the company behind it sees that too. I leave out account numbers, and who you've paid unless it looks like a business. The names of your categories and accounts are always shared.")
     = p("You can also ask “what's safe to spend?”, but I still make that answer up, so please don't buy a sofa on my say-so.")
     %p

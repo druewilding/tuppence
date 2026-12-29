@@ -53,6 +53,7 @@ Rails.application.routes.draw do
   end
   resources :categories
   resources :rules, except: [:show]
+  resources :rule_changes, only: [:destroy], path: "rule-changes"
   resources :movements, except: [:show], path: "money" do
     post :split, on: :member
   end

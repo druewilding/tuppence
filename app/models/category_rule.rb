@@ -13,6 +13,8 @@ class CategoryRule < ApplicationRecord
 
   belongs_to :user
   belongs_to :category, class_name: "Account", optional: true
+  # When an AI app added it, unless the owner has changed it since.
+  belongs_to :rule_change, optional: true
   # The payments it has sorted.
   has_many :movements, dependent: :nullify
 
@@ -21,6 +23,7 @@ class CategoryRule < ApplicationRecord
   validates :words, presence: true, length: {maximum: 100}
   validates :words, format: {with: /\A.*[[:alnum:]].*[[:alnum:]].*\z/, message: "needs at least two letters or numbers"}, allow_blank: true
   validate :category_is_the_owners, :amounts_make_sense, :is_the_only_one
+  before_update { self.rule_change = nil if changed? }
   after_save { @typed = nil }
 
   # Saves the rule and sorts everything again. Returns false, and changes nothing, if it isn't valid.
@@ -98,6 +101,10 @@ class CategoryRule < ApplicationRecord
       return errors.add(:currency, "needs choosing") unless Money::DECIMAL_PLACES.key?(currency)
 
       amounts.each { |name, text| read_amount(name, text) }
+    elsif at_least_minor_units || at_most_minor_units
+      errors.add(:currency, "needs choosing") unless Money::DECIMAL_PLACES.key?(currency)
+    else
+      self.currency = nil
     end
     errors.add(:at_most_text, "needs to be at least as much as the other one") if errors.empty? && at_least && at_most && at_most.minor_units < at_least.minor_units
   end

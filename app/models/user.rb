@@ -7,6 +7,7 @@ class User < ApplicationRecord
   has_many :movements, dependent: :destroy
   has_many :transfer_rules, dependent: :destroy
   has_many :category_rules, dependent: :destroy
+  has_many :rule_changes, dependent: :destroy
   has_many :accounts, dependent: :destroy
   has_many :bank_connections, dependent: :destroy
 

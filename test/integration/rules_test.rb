@@ -89,6 +89,24 @@ class RulesTest < ActionDispatch::IntegrationTest
     assert_select "#rule_currency option", 2
   end
 
+  test "undoing what an app did says what happened" do
+    owner.category_rules.new(words: "shop", category: @groceries).change({})
+    travel_category = owner.accounts.categories.find_by!(name: "Travel")
+    owner.category_rules.new(words: "hotel", category: travel_category).change({})
+    removal = RuleChange.remove(owner.category_rules.to_a, user: owner, app_name: "Example App")
+    travel_category.remove_category
+    blocker = owner.category_rules.new(words: "shop", category: @groceries).tap { it.change({}) }
+
+    delete rule_change_url(removal)
+    assert_match(/already a rule for “shop”/, flash[:alert])
+    follow_redirect!
+    assert_select "button", "Undo"
+
+    blocker.remove
+    delete rule_change_url(removal)
+    assert_equal "Undone. I've put back 1 rule. 1 rule couldn't go back, as the category has gone.", flash[:notice]
+  end
+
   test "words and amounts stay out of the logs" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
     assert_equal ["[FILTERED]"], filter.filter("rule" => {"words" => "a", "at_least_text" => "1", "at_most_text" => "2"})["rule"].values.uniq
