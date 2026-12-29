@@ -9,7 +9,7 @@ class BankAccount < ApplicationRecord
   HOUR = 5
   # Many banks only allow about four fetches a day when the owner isn't there, so one that failed has to wait.
   TRY_AGAIN_AFTER = 6.hours
-  # How long fetching can go wrong before it's worth telling the owner.
+  # How long payments can stop arriving before it's worth telling the owner.
   STUCK_AFTER = 2.days
 
   belongs_to :bank_connection
@@ -77,17 +77,25 @@ class BankAccount < ApplicationRecord
 
   def can_fetch? = account && !account.closed? && uid.present? && bank_connection.works?
 
-  # Whether to fetch without being asked. One the owner asked for this morning counts as tonight's.
+  # Whether to fetch without being asked. One the owner asked for this morning counts as tonight's. The first fetch is
+  # always the owner's: it decides how far back the account goes, and banks give less once an approval isn't new.
   def due?
     last_night = Time.current.change(hour: HOUR)
     last_night -= 1.day if last_night.future?
-    return false if !can_fetch? || last_fetched_at&.>=(last_night)
+    return false if !can_fetch? || last_fetched_at.nil? || last_fetched_at >= last_night
 
-    last_tried_at.nil? || last_tried_at < last_night || last_tried_at <= TRY_AGAIN_AFTER.ago
+    last_try_worked = last_tried_at.nil? || last_tried_at <= last_fetched_at
+    last_try_worked || last_tried_at <= TRY_AGAIN_AFTER.ago
   end
 
-  # Whether fetching keeps going wrong, for some other reason than needing approval.
-  def stuck? = can_fetch? && problem.present? && (last_fetched_at.nil? || last_fetched_at < STUCK_AFTER.ago)
+  # Whether payments aren't arriving, for some other reason than needing approval. It doesn't matter if there's a
+  # problem to show, as whatever went wrong may have stopped that from being written down too.
+  def stuck?
+    return false if account.nil? || account.closed? || !bank_connection.works?
+    return true if uid.blank?
+
+    last_fetched_at ? last_fetched_at < STUCK_AFTER.ago : !fetching?
+  end
 
   # Fetches in the background, as it can take a while. Does nothing if that's already happening. `browser` is what banks
   # want to know about the owner's browser when they've asked for this themselves.

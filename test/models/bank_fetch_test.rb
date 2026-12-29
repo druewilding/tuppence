@@ -456,6 +456,27 @@ class BankFetchTest < ActiveSupport::TestCase
     assert_no_enqueued_jobs only: BankFetchJob
   end
 
+  test "a try just before five still has to wait" do
+    travel_to Time.zone.local(2026, 12, 29, 12)
+    bring_in
+    @bank.error = "ASPSP_ERROR"
+    travel_to Time.zone.local(2026, 12, 30, 22, 20)
+    run_job
+    travel_to Time.zone.local(2026, 12, 31, 4, 37)
+    assert_equal [1, 0, 0, 0, 0, 0, 1], 7.times.map { fetches_at_night.tap { travel 1.hour } }
+  end
+
+  test "the first fetch is left to the owner, so that history isn't lost" do
+    @bank_account.open_account(name: "Everyday", kind: "current")
+    @bank.error = "ASPSP_ERROR"
+    run_job
+    @bank.error = nil
+    travel 1.day
+    assert_equal 0, fetches_at_night
+    assert_predicate @bank_account.reload, :sets_start?
+    assert_predicate @bank_account, :stuck?
+  end
+
   private
 
   # How many times the bank was asked for payments.

@@ -18,7 +18,10 @@
           = link_to "Approve #{bank.bank_name} again", new_bank_connection_path(country: bank.country, bank: bank.bank_name)
       - @stuck.each do |bank_account|
         .klods-alert.klods-alert--warning{ role: "note" }
-          = bank_account.last_fetched_at ? "I haven't managed to fetch payments for #{bank_account.account.name} since #{bank_account.last_fetched_at.to_date.strftime("%-d %B")}." : "I haven't managed to fetch any payments for #{bank_account.account.name} yet."
+          - if bank_account.uid.blank?
+            = "#{bank_account.bank_name} won't show me payments for #{bank_account.account.name}."
+          - else
+            = bank_account.last_fetched_at ? "I haven't managed to fetch payments for #{bank_account.account.name} since #{bank_account.last_fetched_at.to_date.strftime("%-d %B")}." : "I haven't managed to fetch any payments for #{bank_account.account.name} yet."
           = link_to "See what's going on", account_path(bank_account.account), "aria-label": "See what's going on with #{bank_account.account.name}"
 
 = section do

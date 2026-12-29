@@ -54,7 +54,8 @@ The home page tells you a week before, and again if your bank stops letting Tupp
 ## Good to know
 
 - **Nothing happens at night on your own computer.** Only a copy that's online fetches by itself.
-- **If a night's fetch fails,** Tuppence tries again about every six hours. If it hasn't worked for two days, the home page says so.
+- **If a night's fetch fails,** Tuppence tries again about every six hours. If nothing has worked for two days, whatever the reason, the home page says so.
+- **The first fetch is always yours.** If it fails, Tuppence doesn't try again by itself, since your bank may give less history by then. The account's page says what to do.
 - **Moving money between two connected accounts** shows up as money out of one and money in to the other, for now. If you add the transfer by hand before fetching, Tuppence matches it up at both ends.
 - **Deleting a payment** keeps it away: it doesn't come back with the next fetch.
 - **Stop fetching** and **Disconnect** both leave everything that has already arrived.

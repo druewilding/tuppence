@@ -12,6 +12,8 @@ class BankConnection < ApplicationRecord
 
   LONGEST = 180.days
   TIME_TO_APPROVE = 1.hour
+  # Many banks give their full history for this long, and about 90 days after that.
+  FULL_HISTORY = 1.hour
   # How long before it runs out to ask for another approval.
   NOTICE = 1.week
 
@@ -61,6 +63,9 @@ class BankConnection < ApplicationRecord
   end
 
   def works? = session_id.present? && ended_at.nil? && valid_until.future?
+
+  # Counted from before the owner went to the bank, to be on the safe side.
+  def full_history? = created_at > FULL_HISTORY.ago
 
   # Not for a brand new one, as some banks only give a few days.
   def runs_out_soon? = works? && valid_until < NOTICE.from_now && created_at < NOTICE.ago
