@@ -5,5 +5,5 @@
 # Rails.configuration.x.tuppence.host.
 
 shared:
-  host: <%= ENV.fetch("TUPPENCE_HOST", "localhost").to_json %>
-  time_zone: <%= ENV.fetch("TUPPENCE_TIME_ZONE", "UTC").to_json %>
+  host: <%= (ENV["TUPPENCE_HOST"].presence || "localhost").to_json %>
+  time_zone: <%= (ENV["TUPPENCE_TIME_ZONE"].presence || "UTC").to_json %>
