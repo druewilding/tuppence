@@ -7,6 +7,8 @@ class Oauth::AuthorizationsController < Doorkeeper::AuthorizationsController
 
   rate_limit to: 20, within: 3.minutes, store: STORE, with: :too_many_requests
   before_action :allow_return_to_app, only: :new
+  before_action :leave_out_what_was_not_ticked, only: :create
+  helper_method :optional_scopes
 
   private
 
@@ -14,6 +16,18 @@ class Oauth::AuthorizationsController < Doorkeeper::AuthorizationsController
   def skip_authorization? = false
 
   def can_authorize_response? = false
+
+  # What the owner can say no to while still letting the app in. An app that can't read has no use for it. Doorkeeper
+  # refuses anything else.
+  def optional_scopes
+    scopes = params[:scope].to_s.split
+    scopes.include?(McpEndpoint::SCOPE) ? scopes & [McpEndpoint::RULES_SCOPE] : []
+  end
+
+  def leave_out_what_was_not_ticked
+    left_out = optional_scopes - Array(params[:also])
+    params[:scope] = (params[:scope].split - left_out).join(" ") if left_out.any?
+  end
 
   # Answering sends the browser back to the app, which may send it on again, such as to a phone app. The security
   # policy counts all of that as sending a form, so this page can't say where its forms may go.

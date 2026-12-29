@@ -22,9 +22,11 @@
       = list_item do
         %div
           %strong What it can do
-          - @pre_auth.scopes.each do |scope|
+          - (@pre_auth.scopes.to_a - optional_scopes).each do |scope|
             %br
             = t(scope, scope: "doorkeeper.scopes")
+          - if @pre_auth.scopes.to_a == [McpEndpoint::SCOPE]
+            It can't change anything.
       = list_item do
         %div
           %strong Where you'll go next
@@ -34,12 +36,19 @@
             = inline_code("#{back_to.host}:#{back_to.port}")
           - else
             = "Back to #{back_to.host}"
+    - if optional_scopes.any?
+      = stack({ gap: 2 }) do
+        = prose do
+          = h2("What else may it do?")
+          = p("It would like to do this too, but works without it. Leave the box empty and it can't change anything.")
+        - optional_scopes.each do |scope|
+          = checkbox({ name: "also[]", value: scope, form: "allow", label: t(scope, scope: "doorkeeper.scopes") })
     = prose do
       = p("You can disconnect it whenever you like, on the Connected apps page.")
     = cluster({ gap: 2 }) do
       - { "Allow" => [:post, "klods-button--primary"], "Don't allow" => [:delete, ""] }.each do |label, (method, look)|
         -# Turbo can't follow the answer to another site.
-        = form_with url: oauth_authorization_path, method:, data: { turbo: false } do |f|
+        = form_with url: oauth_authorization_path, method:, id: (method == :post ? "allow" : "refuse"), data: { turbo: false } do |f|
           - answer.each do |field, value|
             = f.hidden_field field, value:, id: nil
           = f.button label, class: "klods-button #{look}"

@@ -9,7 +9,7 @@ class OauthTest < ActionDispatch::IntegrationTest
     challenge = response.headers["WWW-Authenticate"]
     assert challenge.start_with?("Bearer ")
     assert_includes challenge, %(resource_metadata="#{METADATA_ADDRESS}")
-    assert_includes challenge, %(scope="tuppence:read")
+    assert_includes challenge, %(scope="tuppence:read tuppence:rules")
     assert_nil response.parsed_body["result"]
   end
 
@@ -18,7 +18,7 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal mcp_address, response.parsed_body["resource"]
     assert_equal "http://localhost:3000", response.parsed_body["authorization_servers"].first
-    assert_equal ["tuppence:read"], response.parsed_body["scopes_supported"]
+    assert_equal ["tuppence:read", "tuppence:rules"], response.parsed_body["scopes_supported"]
 
     get "/.well-known/oauth-authorization-server"
     assert_response :success
@@ -74,7 +74,37 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_match(/no-store/, response.headers["Cache-Control"])
     assert_nil response.headers["Set-Cookie"]
     assert_equal 200, try_mcp(tokens["access_token"])
-    assert_equal %w[list_categories summarise_payments safe_to_spend], response.parsed_body["result"]["tools"].pluck("name")
+    assert_includes response.parsed_body["result"]["tools"].pluck("name"), "summarise_payments"
+  end
+
+  test "looking after rules is a box to tick, which starts empty" do
+    sign_in_as_owner
+    both = "tuppence:read tuppence:rules"
+    get oauth_authorization_path(request_to_connect(scope: both))
+    assert_select "input[type=checkbox][name='also[]'][value='tuppence:rules'][form=allow]:not([checked])"
+    assert_select "form#allow[method=post]"
+    assert_select "main", /works without it/
+
+    assert_equal "tuppence:read", connect_app(scope: both)["scope"]
+    assert_equal "tuppence:read", connect_app(scope: both, also: ["tuppence:write"])["scope"]
+    get connected_apps_path
+    assert_select "main li", text: /Can add and remove your rules/, count: 0
+
+    tokens = connect_app(scope: both, also: ["tuppence:rules"])
+    assert_equal both, tokens["scope"]
+    assert_equal both, refresh(tokens["refresh_token"])["scope"]
+    get connected_apps_path
+    assert_select "main li", text: /Can add and remove your rules/, count: 1
+  end
+
+  test "ticking the box gives nothing the app didn't ask for" do
+    sign_in_as_owner
+    get oauth_authorization_path(request_to_connect)
+    assert_select "input[type=checkbox]", false
+    tokens = connect_app(also: ["tuppence:rules"])
+    assert_equal "tuppence:read", tokens["scope"]
+    refresh(tokens["refresh_token"], scope: "tuppence:read tuppence:rules")
+    assert_nil response.parsed_body["access_token"]
   end
 
   test "the owner is asked every time" do
@@ -330,6 +360,7 @@ class OauthTest < ActionDispatch::IntegrationTest
     powerless = make_token(scopes: "other").plaintext_token
     assert_equal 403, try_mcp(powerless)
     assert_includes response.headers["WWW-Authenticate"], 'error="insufficient_scope"'
+    assert_equal 403, try_mcp(make_token(scopes: "tuppence:rules").plaintext_token)
     assert_includes response.headers["WWW-Authenticate"], "resource_metadata="
   end
 

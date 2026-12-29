@@ -40,6 +40,7 @@ class ConnectedAppsTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Can Claude Code talk to me?"
     assert_text "Back to an app on this computer, at localhost:#{port}"
     assert_no_browser_problems
+    check "Add and remove your rules", allow_label_click: true
     click_on "Allow"
     assert_text "Back at the app"
     answer = Rack::Utils.parse_query(URI.parse(@answers.pop(timeout: 5)).query)
@@ -51,6 +52,7 @@ class ConnectedAppsTest < ApplicationSystemTestCase
     visit root_url
     within("aside") { click_on "Connected apps" }
     assert_text "Claude Code from claude.ai"
+    assert_text "Can add and remove your rules"
     accept_confirm { click_on "Show everyone's names to Claude Code" }
     assert_text "Claude Code can see everyone's names now."
     click_on "Hide people's names from Claude Code"
@@ -74,6 +76,6 @@ class ConnectedAppsTest < ApplicationSystemTestCase
   def port = @listener.addr[1]
 
   def app_link
-    oauth_authorization_url(request_to_connect(client_id: CLAUDE_CODE, redirect_uri: "http://localhost:#{port}/callback"))
+    oauth_authorization_url(request_to_connect(client_id: CLAUDE_CODE, scope: "tuppence:read tuppence:rules", redirect_uri: "http://localhost:#{port}/callback"))
   end
 end

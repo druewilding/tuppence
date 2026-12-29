@@ -8,7 +8,7 @@ class CategorySorter
   # Payments that would go to a rule, under the name they have in Tuppence.
   Match = Data.define(:name, :count, :smallest, :largest, :last_on)
 
-  # Leaves out the rule `without`, and looks at nothing but the movements in `only`, if they're given.
+  # Leaves out the rule or rules in `without`, and looks at nothing but the movements in `only`, if they're given.
   def initialize(user, without: nil, only: nil)
     @user = user
     @without = without
@@ -32,7 +32,7 @@ class CategorySorter
 
   private
 
-  def rules = @rules ||= @user.category_rules.where.not(id: @without&.id).includes(:category).to_a
+  def rules = @rules ||= @user.category_rules.where.not(id: @without).includes(:category).to_a
 
   def best(payment, rules) = rules.select { |rule| rule.fits?(payment) }.max_by(&:strength)
 

@@ -22,7 +22,9 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **AI apps can read it:** your categories, and your payments a shop at a time, without account numbers or people's names
 - [x] **Transfers:** both ends of moving money between your own accounts are found and joined up, so it doesn't count as spending or income
 - [x] **Your own rules:** such as "anything from this shop is Groceries". They sort old payments and new ones, but never change one you've sorted yourself
-- [ ] **AI apps can help sort:** they manage categories and suggest rules, with a separate permission, a preview, a history and a way to undo it
+- [x] **AI apps can help sort:** they try out, add and remove rules, with a separate permission, a preview, a history and a way to undo it
+- [ ] **Money to and from accounts I can't see:** you say that some payments are transfers even though only one side is here, such as savings at a bank that can't be connected, or someone paying their share into a joint account. They don't count as spending or income
+- [ ] **AI apps can manage categories:** adding and renaming them, with the same history and undo
 - [ ] **Charts and trends:** what goes to each category compared with what's usual, what's gone up, and bills that have become more expensive
 - [ ] **Expected payments:** regular bills and one-offs, ticked off when they arrive. You can tell your AI app "I just spent about this much here, and it's a present"
 - [ ] **A real "safe to spend":** your balance, without what's still expected or set aside, for each account and altogether
@@ -42,6 +44,8 @@ The rest isn't built yet. It's here so that early decisions don't get in its way
 - **Charts:** they show currencies separately, with an optional combined view in a main currency.
 - **Ownership:** every record belongs to a user and every query is limited to that user, even though there's only one user now.
 - **Buckets:** each has one currency and can only hold money you already have. If you overspend one, Tuppence asks which bucket should cover it. Moving money between buckets never changes the ledger.
+- **Goals:** an amount to reach, for a bucket or for the whole balance of an account, and how far along it is.
+- **Low balance warnings:** choose an amount for a bucket or an account, and Tuppence warns you when it has less than that.
 - **Budget period:** from one pay day to the next. Charts can still compare calendar months.
 - **Safe to spend:** the headline number, after upcoming bills and bucket contributions.
 - **Presents:** person, date and budget, worked backwards into a weekly amount.

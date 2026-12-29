@@ -32,6 +32,9 @@ class ConnectedApp < ApplicationRecord
 
   def active? = self.class.active.exists?(id)
 
+  # Whether the owner let it add and remove their rules.
+  def manages_rules? = access_tokens.where(revoked_at: nil).any? { |token| token.scopes.exists?(McpEndpoint::RULES_SCOPE) }
+
   # Notes that it's in use, but not on every request.
   def used
     update!(last_used_at: Time.current) if last_used_at < 1.minute.ago

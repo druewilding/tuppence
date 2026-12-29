@@ -31,16 +31,16 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_includes result["instructions"], "demo data"
   end
 
-  test "has tools which only read" do
+  test "has tools, which say whether they change anything" do
     [-> { ask "tools/list" }, -> { ask_current "tools/list" }].each do |list_tools|
       list_tools.call
 
       assert_response :success
-      assert_equal %w[list_categories summarise_payments safe_to_spend], result["tools"].pluck("name")
+      assert_equal %w[list_categories summarise_payments safe_to_spend list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
 
       result["tools"].each do |tool|
-        assert_equal true, tool.dig("annotations", "readOnlyHint")
-        assert_equal false, tool.dig("annotations", "destructiveHint")
+        assert_equal %w[add_rules remove_rules].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
+        assert_equal tool["name"] == "remove_rules", tool.dig("annotations", "destructiveHint")
         assert_match(/Use it (when|to)/, tool["description"])
       end
     end
@@ -122,6 +122,95 @@ class McpTest < ActionDispatch::IntegrationTest
     use "summarise_payments"
     assert_equal ["Alex Example", "Sam Sample [number hidden]"], answer["payees"].pluck("name").sort
     assert_no_match "1234567", response.body
+  end
+
+  test "the tools for rules need the owner's permission" do
+    rule = add_rule("example", "Groceries")
+    {"list_rules" => {}, "preview_rules" => {rules: [{words: "shop", category: "Fun"}]}, "add_rules" => {rules: [{words: "shop", category: "Fun"}]},
+     "remove_rules" => {ids: [rule.id]}}.each do |tool, arguments|
+      use tool, **arguments
+      assert_equal true, result["isError"], tool
+      assert_match(/tick the box about rules/, result.dig("content", 0, "text"))
+    end
+    assert_equal [rule], owner.category_rules.to_a
+    assert_equal 0, RuleChange.count
+  end
+
+  test "trying out rules shows what they'd sort, and changes nothing" do
+    allow_rules
+    fetch_payments(bank_payment("-100", "Example Shop A/S"), bank_payment("-40", "Example Shop A/S"), bank_payment("-20", "Example Shoppers"), bank_payment("-5", "Alex Example"))
+    rules = [{words: "example shop", category: "groceries"}, {words: "Example Shop A/S", category: "Fun", at_least_minor_units: 50_00, currency: "DKK"}, {words: "nowhere", category: "Salary"}]
+
+    [method(:use), method(:use_current)].each do |use|
+      use.call("preview_rules", rules:)
+      groceries, fun, nowhere = answer["rules"]
+      # The longer words win, and names that may be people's are hidden.
+      assert_equal [["Groceries", 2], ["Fun", 1], ["Salary", 0]], [groceries, fun, nowhere].map { it.values_at("category", "payments") }
+      assert_equal ["Example Shop A/S", nil], groceries["names"].pluck("name")
+      assert_equal "50.00 DKK", fun.dig("at_least", "formatted")
+      assert_equal 3, answer["payments_in_all"]
+      assert_no_match "Shoppers", response.body
+    end
+    assert_equal [0, 0], [CategoryRule.count, RuleChange.count]
+    assert_equal 4, Movement.waiting_for_rules(owner).count
+  end
+
+  test "adding rules, listing them and removing them" do
+    allow_rules
+    fetch_payments(bank_payment("-100", "Example Shop A/S"), bank_payment("-20", "Example Trains A/S"))
+    theirs = add_rule("example trains", "Transport")
+
+    use "add_rules", rules: [{words: "example", category: "Groceries"}]
+    added = answer["rules"].sole
+    assert_equal [1, 1], [added["payments"], answer["payments_in_all"]]
+
+    use_current "list_rules"
+    assert_equal [["example trains", nil, 1], ["example", "Claude", 1]], answer["rules"].map { it.values_at("words", "added_by", "payments") }
+
+    use "remove_rules", ids: [theirs.id, added["id"], added["id"]]
+    assert_equal ["example trains", "example"], answer["removed"]
+    assert_equal [0, 2], [CategoryRule.count, Movement.waiting_for_rules(owner).count]
+    assert_equal %w[added removed], RuleChange.order(:id).pluck(:kind)
+  end
+
+  test "rules with a problem change nothing, and say why" do
+    allow_rules
+    add_rule("taken", "Groceries")
+    owner.accounts.create!(kind: "income", name: "Fun")
+    good = {words: "example", category: "Groceries"}
+    {
+      {words: "shop", category: "Yachts"} => /no category called “Yachts”/,
+      {words: "shop", category: "Uncategorised spending"} => /no category/,
+      {words: "shop", category: "Fun"} => /say which kind/,
+      {words: "x", category: "Home"} => /two letters/,
+      {words: "TAKEN", category: "Home"} => /already has a rule/,
+      {words: "Example", category: "Home"} => /already has a rule/,
+      {words: "shop", category: "Home", at_least_minor_units: 5} => /currency needs choosing/,
+      {words: "shop", category: "Home", at_least_minor_units: 5, at_most_minor_units: 4, currency: "DKK"} => /at least as much/
+    }.each do |bad, why|
+      %w[preview_rules add_rules].each do |tool|
+        use tool, rules: [good, bad]
+        assert_equal true, result["isError"], bad
+        assert_match why, result.dig("content", 0, "text")
+      end
+    end
+    use "remove_rules", ids: [CategoryRule.last.id, 0]
+    assert_match(/no rule with the id 0/, result.dig("content", 0, "text"))
+    assert_equal [1, 0], [CategoryRule.count, RuleChange.count]
+
+    use "add_rules", rules: [{words: "shop", category: "Fun", kind: "income"}]
+    assert_equal "income", answer["rules"].sole["kind"]
+  end
+
+  test "an app can't touch someone else's rules" do
+    allow_rules
+    stranger = User.create!(passkey_handle: "someone-else")
+    rule = stranger.category_rules.create!(words: "example", category: stranger.accounts.categories.find_by!(name: "Fun"))
+    use "remove_rules", ids: [rule.id]
+    assert_equal true, result["isError"]
+    use "list_rules"
+    assert_empty answer["rules"]
+    assert CategoryRule.exists?(rule.id)
   end
 
   test "only shows an app its own owner's money" do
@@ -239,6 +328,12 @@ class McpTest < ActionDispatch::IntegrationTest
   def use(tool, **arguments) = ask("tools/call", {name: tool, arguments:})
 
   def use_current(tool, **arguments) = ask_current("tools/call", {name: tool, arguments:}, "Mcp-Name" => tool)
+
+  def allow_rules = @token = make_token(scopes: "tuppence:read tuppence:rules").plaintext_token
+
+  def add_rule(words, category)
+    owner.category_rules.new(words:, category: owner.accounts.categories.find_by!(name: category)).tap { assert it.change({}) }
+  end
 
   def answer
     assert_equal false, result["isError"], result["content"].to_s
