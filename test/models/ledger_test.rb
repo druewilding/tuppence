@@ -163,13 +163,51 @@ class LedgerTest < ActiveSupport::TestCase
   end
 
   test "money can't be added to an account that was closed a moment ago" do
-    form = MovementForm.new(movement: owner.movements.new(kind: "spending"), date: Date.current, description: "Late", account_id: @everyday.id, amount: "5")
-    form.accounts
+    form = late_payment(on: Date.current)
     add_movement("spending", "1000", account: @everyday)
     assert Account.find(@everyday.id).close
 
     assert_not form.save
     assert_match(/Everyday is closed/, form.errors[:base].first)
+  end
+
+  test "an account deleted a moment ago is refused" do
+    form = late_payment(on: Date.current)
+    Account.find(@everyday.id).remove
+
+    assert_not form.save
+    assert_match(/isn't here any more/, form.errors[:base].first)
+    assert_empty form.accounts
+  end
+
+  test "a payment can't slip in before an account whose start has just moved" do
+    form = late_payment(on: 5.days.ago.to_date)
+    Account.find(@everyday.id).change(opened_on: 2.days.ago.to_date)
+
+    assert_not form.save
+    assert_match(/is before Everyday starts/, form.errors[:date].first)
+  end
+
+  test "a transfer that has just become spending isn't saved over" do
+    old = add_account("Old")
+    transfer = add_movement("transfer", "50", account: @everyday, to_account_id: old.id)
+    form = MovementForm.for(Movement.find(transfer.id))
+    form.accounts
+    old.remove(even_if_used: true)
+
+    assert_not form.save
+    assert_equal [Movement::CHANGED], form.errors[:base]
+    assert_equal "950.00 DKK", @everyday.balance.to_s
+  end
+
+  test "an account closed a moment ago can't be changed" do
+    add_movement("spending", "1000", account: @everyday)
+    stale = Account.find(@everyday.id)
+    assert @everyday.close
+
+    assert_not stale.change(name: "Daily", starting_balance: "5")
+    assert stale.closed?
+    assert_equal ["Everyday", "0.00 DKK"], [stale.reload.name, stale.balance.to_s]
   end
 
   test "deleting a used account leaves the other accounts' balances alone" do
@@ -257,6 +295,12 @@ class LedgerTest < ActiveSupport::TestCase
   private
 
   def money(minor_units) = Money.new(minor_units:, currency: "DKK")
+
+  # A form that has already loaded its accounts, but not saved yet.
+  def late_payment(on:)
+    MovementForm.new(movement: owner.movements.new(kind: "spending"), date: on, description: "Late", account_id: @everyday.id, amount: "5")
+      .tap(&:accounts)
+  end
 
   def problems(kind: "transfer", amount: "10", **)
     form = MovementForm.new(movement: owner.movements.new(kind:), date: Date.current, description: "x", account_id: @everyday.id, amount:, **)

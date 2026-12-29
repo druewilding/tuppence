@@ -65,6 +65,30 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     assert_not Account.exists?(account.id)
   end
 
+  test "the wrong name never deletes an account, even one that hasn't been used" do
+    account = add_account(starting_balance: "5")
+    delete account_url(account), params: {typed_name: "Savings"}
+
+    assert_response :unprocessable_content
+    assert Account.exists?(account.id)
+    delete account_url(account)
+    assert_not Account.exists?(account.id)
+  end
+
+  test "a transfer form opened before it became spending isn't saved" do
+    account = add_account
+    savings = add_account("Savings")
+    old = add_account("Old")
+    transfer = add_movement("transfer", "50", account:, to_account_id: old.id)
+    old.remove(even_if_used: true)
+    patch movement_url(transfer), params: {kind: "transfer", movement: {description: "x", date: Date.current, account_id: account.id, to_account_id: savings.id, amount: "50"}}
+
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /has changed since you opened it/
+    assert_select "input[name=kind][value=spending]"
+    assert_equal "Something", transfer.reload.description
+  end
+
   test "a closed account is out of the way until it's reopened" do
     account = add_account
     add_account("Savings")

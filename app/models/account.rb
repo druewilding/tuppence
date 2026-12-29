@@ -72,6 +72,14 @@ class Account < ApplicationRecord
   # Whether anything has happened in it since it was opened.
   def used? = later_movements.exists?
 
+  # Changes the account's details. Returns false if they aren't valid, or if it's been closed since it was loaded.
+  def change(details)
+    transaction do
+      reload(lock: true)
+      !closed? && update(details)
+    end
+  end
+
   # Puts away an account the owner has stopped using, keeping its history. Returns false, and changes nothing, if there's
   # still money in it. Movement makes sure that its balance stays at zero.
   def close

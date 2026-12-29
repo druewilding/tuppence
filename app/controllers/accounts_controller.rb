@@ -31,8 +31,10 @@ class AccountsController < ApplicationController
   end
 
   def update
-    if @account.update(account_params)
+    if @account.change(account_params)
       redirect_to account_path(@account), notice: "Saved #{@account.name}."
+    elsif @account.closed?
+      needs_to_be_open
     else
       render :edit, status: :unprocessable_content
     end
@@ -57,10 +59,11 @@ class AccountsController < ApplicationController
   end
 
   def destroy
-    if @account.remove(even_if_used: named?)
+    wrong_name = params.key?(:typed_name) && !named?
+    if !wrong_name && @account.remove(even_if_used: named?)
       redirect_to accounts_path, status: :see_other, notice: "Deleted #{@account.name}."
     else
-      flash.now[:alert] = "That isn't the account's name, so I haven't deleted anything." if params.key?(:typed_name)
+      flash.now[:alert] = "That isn't the account's name, so I haven't deleted anything." if wrong_name
       count_what_goes
       render :delete, status: :unprocessable_content
     end

@@ -27,6 +27,8 @@ class MovementsController < ApplicationController
   end
 
   def update
+    return show_what_changed if params.key?(:kind) && params[:kind] != @movement.kind
+
     @form = MovementForm.new(movement: @movement, **form_params)
     if @form.save
       redirect_to month_path(@movement), notice: "Saved #{@movement.description}."
@@ -48,6 +50,13 @@ class MovementsController < ApplicationController
   # Starting balances are changed on their account's page instead.
   def find_movement
     @movement = Current.user.movements.by_hand.find(params[:id])
+  end
+
+  # The form was for another kind of movement, so what was typed no longer fits.
+  def show_what_changed
+    @form = MovementForm.for(@movement)
+    @form.errors.add(:base, Movement::CHANGED)
+    render :edit, status: :unprocessable_content
   end
 
   def new_movement

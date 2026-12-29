@@ -57,6 +57,8 @@ class MovementForm
 
     return true if movement.record(description: description.presence || Movement::DEFAULT_TRANSFER, date:, **sides)
 
+    # Its accounts may have changed too.
+    @accounts = nil
     movement.errors.each { |error| errors.add(attribute_names.include?(error.attribute.to_s) ? error.attribute : :base, error.message) }
     false
   end

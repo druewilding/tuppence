@@ -3,6 +3,7 @@
 class Movement < ApplicationRecord
   KINDS = %w[spending income transfer opening].freeze
   DEFAULT_TRANSFER = "Transfer"
+  CHANGED = "This has changed since you opened it, so I haven't saved anything. Here's how it is now."
 
   belongs_to :user
   before_destroy :leaves_closed_accounts_alone, unless: :destroyed_by_association
@@ -23,13 +24,21 @@ class Movement < ApplicationRecord
 
   # Saves what happened and where the money went. Returns false, and changes nothing, if it isn't valid.
   #
-  # Another tab or app may have changed the movement since it was loaded, so it's loaded again first. SQLite lets one
-  # transaction write at a time, so nothing can change it in between, and the last one to save wins.
-  def record(description:, date:, **sides)
+  # Another tab or app may have changed the movement or its accounts since they were loaded, so they're loaded again
+  # first. SQLite lets one transaction write at a time, so nothing can change them in between, and the last one to save
+  # wins.
+  def record(description:, date:, from:, to:, **amounts)
     transaction do
+      loaded_kind = kind
       reload(lock: true) if persisted?
+      # Such as a transfer that became spending because the other account was deleted.
+      next refuse(CHANGED) if kind != loaded_kind
+
+      accounts = user.accounts.where(id: [from, to]).lock.index_by(&:id)
+      next refuse("That account isn't here any more. Choose another one.") unless accounts.key?(from.id) && accounts.key?(to.id)
+
       assign_attributes(description:, date:)
-      move_money(**sides)
+      move_money(from: accounts[from.id], to: accounts[to.id], **amounts)
       save
     end
   end
@@ -75,6 +84,11 @@ class Movement < ApplicationRecord
 
   private
 
+  def refuse(message)
+    errors.add(:base, message)
+    false
+  end
+
   def kept_entries = entries.reject(&:marked_for_destruction?)
 
   def add_entry(account, money)
@@ -106,7 +120,7 @@ class Movement < ApplicationRecord
   end
 
   def refuse_closed(account_ids)
-    account = Account.closed.find_by(id: account_ids)
+    account = Account.closed.lock.find_by(id: account_ids)
     errors.add(:base, "#{account.name} is closed, so its amounts can't change. Reopen it first.") if account
   end
 
