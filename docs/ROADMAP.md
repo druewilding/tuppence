@@ -25,6 +25,8 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **AI apps can help sort:** they try out, add and remove rules, with a separate permission, a preview, a history and a way to undo it
 - [x] **Money to and from accounts I can't see:** you say that some payments are transfers even though only one side is here, such as savings at a bank that can't be connected, or someone paying their share into a joint account. They don't count as spending or income
 - [ ] **AI apps can manage categories:** adding and renaming them, with the same history and undo
+- [ ] **A page for each shop:** choose a shop anywhere you see its name, and see every payment to it, from all your accounts, with refunds
+- [ ] **Charts for each shop:** what you've spent there over time, month by month, with each currency kept apart
 - [ ] **Charts and trends:** what goes to each category compared with what's usual, what's gone up, and bills that have become more expensive
 - [ ] **Expected payments:** regular bills and one-offs, ticked off when they arrive. You can tell your AI app "I just spent about this much here, and it's a present"
 - [ ] **A real "safe to spend":** your balance, without what's still expected or set aside, for each account and altogether
