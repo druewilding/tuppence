@@ -25,7 +25,7 @@ Rails.application.routes.draw do
   resources :sessions, only: [:destroy] do
     delete :others, on: :collection
   end
-  resource :recovery_codes, only: [:create]
+  resource :recovery_codes, only: [:show, :create]
 
   root "home#index"
 end

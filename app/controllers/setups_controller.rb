@@ -4,8 +4,8 @@ class SetupsController < ApplicationController
   include AttemptLimits
 
   open_to_everyone
-  limit_attempts only: [:options, :create]
   before_action :close_once_claimed
+  limit_attempts page: :show, only: [:options, :create]
 
   WRONG_CODE = "That setup code isn't right, or it has expired."
 

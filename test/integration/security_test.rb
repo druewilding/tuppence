@@ -20,15 +20,25 @@ class SecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "a passkey needs a name" do
-    credential = answer_with_new_passkey(fake_device, options_passkeys_path)
+    credential = answer_with_new_passkey(fake_device, options_passkeys_path, params: {passkey: {name: "Phone"}})
     post passkeys_path, params: {passkey: {name: " "}, credential:}
 
     assert_response :unprocessable_content
     assert_equal 1, Passkey.count
   end
 
+  test "a bad name is refused before the device makes a passkey" do
+    [nil, "", "  ", "x" * 61].each do |name|
+      post options_passkeys_path, params: {passkey: {name:}}, as: :json
+
+      assert_response :unprocessable_content
+      assert_match(/\AName /, response.parsed_body["error"])
+      assert_nil response.parsed_body["challenge"]
+    end
+  end
+
   test "the browser is told which passkeys there are, so a device isn't added twice" do
-    post options_passkeys_path, as: :json
+    post options_passkeys_path, params: {passkey: {name: "Phone"}}, as: :json
     assert_equal [@first.credential_id], response.parsed_body["excludeCredentials"].pluck("id")
   end
 
@@ -72,7 +82,7 @@ class SecurityTest < ActionDispatch::IntegrationTest
   private
 
   def add_passkey(name)
-    credential = answer_with_new_passkey(fake_device, options_passkeys_path)
+    credential = answer_with_new_passkey(fake_device, options_passkeys_path, params: {passkey: {name: "Phone"}})
     post passkeys_path, params: {passkey: {name:}, credential:}
     assert_redirected_to security_url
     Passkey.last

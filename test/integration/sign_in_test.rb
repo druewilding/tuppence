@@ -87,19 +87,17 @@ class SignInTest < ActionDispatch::IntegrationTest
     assert_nil Session.find_by_token(session.token)
   end
 
-  test "too many tries are stopped, for signing in, setup and recovery" do
+  test "too many tries are stopped, with a message" do
     20.times { post sign_in_path, params: {credential: "nonsense"} }
     assert_response :unprocessable_content
     post sign_in_path, params: {credential: "nonsense"}
-    assert_response :too_many_requests
+    assert_told_to_wait
     post sign_in_options_path, as: :json
     assert_response :too_many_requests
+    assert_match(/Wait a few minutes/, response.parsed_body["error"])
 
     21.times { post recover_path, params: {code: "wrong"} }
-    assert_response :too_many_requests
-
-    21.times { post options_setup_path, params: {code: "wrong"}, as: :json }
-    assert_response :too_many_requests
+    assert_told_to_wait
   end
 
   test "codes and passkeys stay out of the log" do
@@ -118,6 +116,14 @@ class SignInTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  # Turbo ignores a refusal that isn't a page.
+  def assert_told_to_wait
+    assert_response :too_many_requests
+    assert_equal "text/html", response.media_type
+    assert_select "[role=alert]", text: /Wait a few minutes/
+    assert_select "form input[type=submit]"
+  end
 
   def assert_refused(credential)
     post sign_in_path, params: {credential:}

@@ -28,7 +28,7 @@ module Tuppence
     # Common ones are `templates`, `generators`, or `middleware`, for example.
     config.autoload_lib(ignore: %w[assets tasks])
 
-    config.action_view.default_form_builder = "Klods::FormBuilder"
+    config.action_view.default_form_builder = "ApplicationFormBuilder"
 
     # Turbo's routes for native mobile apps, which Tuppence doesn't have.
     config.turbo.draw_routes = false

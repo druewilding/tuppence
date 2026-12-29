@@ -3,7 +3,7 @@ class RecoveriesController < ApplicationController
   include AttemptLimits
 
   open_to_everyone
-  limit_attempts only: :create
+  limit_attempts page: :new, only: :create
 
   def new
   end

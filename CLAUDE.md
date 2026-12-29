@@ -41,6 +41,8 @@ One owner, signing in with passkeys. The `webauthn` gem does the cryptography: n
 - `app/controllers/concerns/passkey_checks.rb` is the server's half of using a passkey, and `app/javascript/controllers/passkey_controller.js` the browser's.
 - **Only hashes are stored** of session tokens and one-time codes. Keep codes, tokens and what passkeys send out of the logs (`config/initializers/filter_parameter_logging.rb`).
 - Anything a stranger can send a guess to needs `limit_attempts`.
+- Turbo ignores a failed form response that isn't an HTML page, so always render one.
+- A page showing a secret once needs Turbo's `no-cache` tag in `content_for :head`, as `recovery_codes/create.html.haml` has.
 - In tests, use `sign_in_as_owner`, or `sign_in_browser` in system tests (`test/sign_in_helpers.rb`). Passkeys need `localhost`, not `127.0.0.1`.
 - To claim your development copy: `bin/rails tuppence:setup_code`. `tuppence:recovery_code` gets you back in.
 
@@ -78,7 +80,7 @@ All klods builders are available in every view — no include needed.
 
 **Alerts**: Rails' own `alert` helper, for flash messages, hides klods' one. Write `.klods-alert.klods-alert--info` instead.
 
-**Forms** — `Klods::FormBuilder` is the default. Use `f.klods_field` for `<input>` elements, `f.klods_textarea` for textareas, and `f.klods_select` for selects:
+**Forms** — `ApplicationFormBuilder`, which is klods' one with a `required:` that the browser enforces, is the default. Use `f.klods_field` for `<input>` elements, `f.klods_textarea` for textareas, and `f.klods_select` for selects:
 ```haml
 = form_with model: @user do |f|
   = stack({ gap: 4 }) do

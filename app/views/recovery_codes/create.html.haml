@@ -1,4 +1,7 @@
 - content_for :title, "Recovery codes · Tuppence"
+- content_for :head do
+  -# Or Turbo would keep a copy of the codes, and show it again with the Back button.
+  %meta{ name: "turbo-cache-control", content: "no-cache" }
 
 = section do
   = stack({ gap: 4 }) do

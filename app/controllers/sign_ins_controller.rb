@@ -4,7 +4,7 @@ class SignInsController < ApplicationController
   include AttemptLimits
 
   open_to_everyone
-  limit_attempts only: [:options, :create]
+  limit_attempts page: :new, only: [:options, :create]
   before_action :skip_if_not_needed, only: :new
 
   def new

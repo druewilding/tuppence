@@ -23,6 +23,9 @@ class PasskeysTest < ApplicationSystemTestCase
     code = find("pre").text.split.first
     click_on "I've saved them"
     assert_text "You have 8 codes left"
+    go_back
+    assert_text "You have 8 codes left"
+    assert_no_text code
 
     click_on "Sign out", match: :first
     assert_text "You're signed out."
@@ -48,6 +51,15 @@ class PasskeysTest < ApplicationSystemTestCase
     add_device
     visit security_url
     click_on "Add a passkey"
+    click_on "Add passkey"
+    assert evaluate_script("document.querySelector('#passkey_name').matches(':invalid')")
+    fill_in "Name", with: "   "
+    click_on "Add passkey"
+    assert_text "Name can't be blank"
+    assert_empty @device.credentials
+    # Chrome reports the refusal, which is expected.
+    page.driver.browser.logs.get(:browser)
+
     fill_in "Name", with: "Phone"
     click_on "Add passkey"
     assert_text "Added Phone."
@@ -56,6 +68,19 @@ class PasskeysTest < ApplicationSystemTestCase
     assert_text "Removed Phone"
     assert_no_button "Remove Laptop"
     assert_no_browser_problems
+  end
+
+  test "someone who tries too many recovery codes is told to wait" do
+    owner
+    visit recover_url
+    21.times do |try|
+      fill_in "Recovery code", with: "wrong #{try}"
+      click_on "Get back in"
+      # The form comes back empty once the answer has arrived.
+      assert_field "Recovery code", with: ""
+    end
+
+    assert_text "Wait a few minutes"
   end
 
   test "a device without the passkey can't sign in" do

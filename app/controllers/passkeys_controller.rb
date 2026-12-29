@@ -9,6 +9,12 @@ class PasskeysController < ApplicationController
   end
 
   def options
+    # Before the device makes a passkey, as one that isn't saved here would stay on the device, not working.
+    passkey = Passkey.new(name: params.dig(:passkey, :name)).tap(&:validate)
+    if passkey.errors[:name].any?
+      return render json: {error: passkey.errors.full_messages_for(:name).first}, status: :unprocessable_content
+    end
+
     render_creation_options Current.user.passkey_handle, exclude: Current.user.passkeys.pluck(:credential_id)
   end
 

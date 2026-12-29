@@ -46,6 +46,16 @@ class SetupTest < ActionDispatch::IntegrationTest
     assert OneTimeCode.valid_code?(:setup, code)
   end
 
+  test "too many tries are stopped, with a message" do
+    20.times { post options_setup_path, params: {code: "wrong"}, as: :json }
+    assert_response :unprocessable_content
+    post options_setup_path, params: {code: "wrong"}, as: :json
+    assert_response :too_many_requests
+    post setup_path, params: {code: "wrong"}
+    assert_response :too_many_requests
+    assert_select "[role=alert]", text: /Wait a few minutes/
+  end
+
   test "setup closes once there's an owner" do
     claim(fake_device)
     code = OneTimeCode.issue_on_server(:setup)
