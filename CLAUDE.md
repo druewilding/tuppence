@@ -8,6 +8,7 @@ A personal money tracker: a Rails web app with a remote MCP server, so its owner
 - **Nothing about one owner is hard-coded.** What a self-hoster may want to change is a setting: an environment variable, read in `config/tuppence.yml`, explained in `.env.example` and listed in the README. Change all three together. In code, use `Rails.configuration.x.tuppence`.
 - **Money is whole minor units (øre, pence) with a currency code.** Never floats, and never add two currencies together.
 - **Pages load nothing from other sites.** The content security policy (`config/initializers/content_security_policy.rb`) blocks it. Don't loosen it: copy the file into `vendor/` instead.
+- **Tuppence uses they/them pronouns**, and says "I" in the app.
 - Keep the README written for someone who has never seen the project. Text is in British English, in sentence case.
 
 ## Stack
