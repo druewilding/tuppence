@@ -1,0 +1,114 @@
+require "test_helper"
+require Rails.root.join("db/migrate/20261229233000_add_basic_categories")
+
+class CategoryTest < ActiveSupport::TestCase
+  include SignInHelpers
+  include LedgerHelpers
+
+  setup { @everyday = add_account(starting_balance: "1,000.00") }
+  teardown { assert_ledger_balances }
+
+  test "a new owner starts with a few, which stay removed" do
+    assert_equal Account::BASIC_CATEGORIES.values.flatten.sort, owner.accounts.categories.pluck(:name).sort
+
+    category("Fun").remove_category
+    assert_not_includes User.find(owner.id).accounts.categories.pluck(:name), "Fun"
+  end
+
+  test "an owner from before categories gets the same ones" do
+    add_movement("spending", "5", account: @everyday)
+    owner.accounts.categories.delete_all
+    owner.ledger_account("income").delete
+    ActiveRecord::Migration.suppress_messages { 2.times { AddBasicCategories.new.up } }
+
+    assert_equal Account::BASIC_CATEGORIES.values.flatten.sort, owner.accounts.categories.pluck(:name).sort
+    assert_equal 2, owner.accounts.any_category.count(&:uncategorised?)
+    assert owner.accounts.any_category.all?(&:valid?)
+  end
+
+  test "they're shared by accounts in any currency, which are never added together" do
+    pounds = add_account("Pounds", currency: "GBP")
+    add_movement("spending", "45", account: @everyday, category_id: category("Groceries").id)
+    add_movement("spending", "5", account: @everyday, category_id: category("Groceries").id)
+    add_movement("spending", "3", account: pounds, category_id: category("Groceries").id)
+    add_movement("spending", "80", account: @everyday)
+    add_movement("income", "10", account: @everyday, category_id: category("Gifts").id)
+    month = MoneyMonth.new(owner)
+
+    assert_equal [["Uncategorised spending", "80.00 DKK"], ["Groceries", "50.00 DKK"], ["Groceries", "3.00 GBP"]], named(month.by_category("spending"))
+    assert_equal [["Gifts", "10.00 DKK"]], named(month.by_category("income"))
+    assert_equal "130.00 DKK", month.totals["DKK"][:out].to_s
+    groceries = MoneyMonth.new(owner, category: category("Groceries"))
+    assert_equal 3, groceries.movements.size
+    assert_equal [["Groceries", "50.00 DKK"], ["Groceries", "3.00 GBP"]], named(groceries.by_category("spending"))
+  end
+
+  test "removing one keeps what was in it, without a category" do
+    coffee = add_movement("spending", "45", account: @everyday, category_id: category("Eating out").id)
+    category("Eating out").remove_category
+
+    assert coffee.reload.category.uncategorised?
+    assert_equal "955.00 DKK", @everyday.balance.to_s
+    assert_nil MovementForm.for(coffee).category_id
+  end
+
+  test "renaming one that's just been removed doesn't look like it worked" do
+    stale = category("Fun")
+    category("Fun").remove_category
+
+    assert_raises(ActiveRecord::RecordNotFound) { stale.change(name: "Games") }
+  end
+
+  test "the uncategorised ones and accounts can't be removed as categories" do
+    [owner.ledger_account("spending"), owner.ledger_account("exchange"), @everyday].each do |account|
+      assert_raises(ArgumentError) { account.remove_category }
+      assert Account.exists?(account.id)
+    end
+  end
+
+  test "names are used once for each kind" do
+    assert_not owner.accounts.new(kind: "spending", name: " groceries ").valid?
+    assert_not owner.accounts.new(kind: "spending", name: "Uncategorised spending").valid?
+    assert owner.accounts.new(kind: "income", name: "Groceries").valid?
+    # An account can share a category's name.
+    assert add_account("Groceries")
+    # Only the ledger's own pair is left out of the list.
+    odd = owner.accounts.create!(kind: "spending", name: "Uncategorised income")
+    assert_includes owner.accounts.categories, odd
+  end
+
+  test "a movement's category can be changed, even in a closed account" do
+    all = add_movement("spending", "1000", account: @everyday)
+    assert @everyday.close
+    form = MovementForm.for(Movement.find(all.id))
+    form.category_id = category("Fun").id
+
+    assert form.save
+    assert_equal "Fun", all.reload.category.name
+    assert_equal category("Fun").id, MovementForm.for(all).category_id
+  end
+
+  test "a category has to be there, and be for the right kind of movement" do
+    [category("Salary").id, @everyday.id, owner.ledger_account("exchange").id, 0].each do |category_id|
+      form = MovementForm.new(movement: owner.movements.new(kind: "spending"), date: Date.current, description: "Tea", account_id: @everyday.id, amount: "1", category_id:)
+      assert_not form.save
+      assert form.errors.include?(:category_id)
+    end
+  end
+
+  test "a category removed while saving isn't used" do
+    form = MovementForm.new(movement: owner.movements.new(kind: "spending"), date: Date.current, description: "Tea", account_id: @everyday.id, amount: "1", category_id: category("Fun").id)
+    assert form.valid?
+    category("Fun").remove_category
+
+    assert_not form.save
+    assert_match(/category isn't here any more/, form.errors[:base].sole)
+    assert_not_includes form.categories.map(&:name), "Fun"
+  end
+
+  private
+
+  def category(name) = owner.accounts.categories.find_by!(name:)
+
+  def named(rows) = rows.map { |category, money| [category.name, money.to_s] }
+end

@@ -7,6 +7,8 @@
       .klods-alert.klods-alert--danger{ role: "alert" }= problem
     = f.klods_field :amount, label: "How much?", required: true, inputmode: "decimal", autocomplete: "off", placeholder: "0.00"
     = f.klods_field :description, label: "What was it?", required: !@form.transfer?, help: ("You can leave this empty." if @form.transfer?), maxlength: 200, autocomplete: "off"
+    - unless @form.transfer?
+      = f.klods_select :category_id, [["Uncategorised", ""], *@form.categories.map { |category| [category.name, category.id] }], label: "Category"
     = f.klods_select :account_id, choices, label: words[:account], required: true
     - if @form.transfer?
       = f.klods_select :to_account_id, choices, label: "To", required: true

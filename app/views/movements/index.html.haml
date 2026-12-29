@@ -15,3 +15,16 @@
 
 - if @any_accounts
   = render "month", month: @month, address: ->(month) { movements_path(month:) }
+  - { "spending" => "Where it went", "income" => "Where it came from" }.each do |kind, title|
+    - rows = @month.by_category(kind)
+    - if rows.any?
+      = section do
+        = stack({ gap: 4 }) do
+          = prose do
+            = h2(title)
+          = list do
+            - rows.each do |category, money|
+              = list_item({ href: category_path(category, month: @month.start.strftime("%Y-%m")) }) do
+                = spread({ class: "klods-fill" }) do
+                  .money-row__what= category_name(category)
+                  .money-row__amount= money_tag(money)

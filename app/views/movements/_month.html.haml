@@ -2,7 +2,7 @@
   = stack({ gap: 4 }) do
     = prose do
       = h2(month.start.strftime("%B %Y"))
-    - if month.account.nil? && month.totals.any?
+    - if month.account.nil? && month.category.nil? && month.totals.any?
       = table_wrap do
         = table({ dense: true }) do
           = thead do
@@ -16,6 +16,8 @@
                 = th({ scope: "row" }, currency)
                 = td { money_tag(total[:in]) }
                 = td { money_tag(total[:out]) }
+    - if month.category && month.movements.any?
+      = render "accounts/totals", totals: month.by_category(month.category.kind).map(&:last)
     - if month.movements.any?
       = list do
         - month.movements.each do |movement|
@@ -25,7 +27,7 @@
               .money-row__what
                 %strong= movement.description
                 %br
-                %small= [movement.date.strftime("%-d %B"), (movement_place(movement) unless month.account && movement.kind != "transfer")].compact.join(" · ")
+                %small= movement_details(movement, month)
               .money-row__amount= movement_amount(movement, account: month.account)
     - else
       = prose do

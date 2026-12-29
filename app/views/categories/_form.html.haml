@@ -1,0 +1,8 @@
+= form_with model: @category, scope: :category, url: (@category.new_record? ? categories_path : category_path(@category)) do |f|
+  = stack({ gap: 4 }) do
+    = f.klods_field :name, label: "Name", required: true, maxlength: 60, autocomplete: "off"
+    - if @category.new_record?
+      = f.klods_select :kind, [["Money out", "spending"], ["Money in", "income"]], label: "What is it for?"
+    = cluster({ gap: 2 }) do
+      = f.klods_submit @category.new_record? ? "Add category" : "Save"
+      = link({ href: @category.new_record? ? categories_path : category_path(@category) }, "Cancel")

@@ -26,5 +26,14 @@ module MoneyHelper
     "#{movement.leaving.account.name} to #{movement.arriving.account.name}"
   end
 
+  # The line under a movement's description. It leaves out what the page is already about.
+  def movement_details(movement, month)
+    place = movement_place(movement) unless month.account && movement.kind != "transfer"
+    category = movement.category unless month.category
+    [movement.date.strftime("%-d %B"), place, (category.name if category && !category.uncategorised?)].compact.join(" · ")
+  end
+
+  def category_name(category) = category.uncategorised? ? "Uncategorised" : category.name
+
   def account_choices(accounts) = accounts.map { |account| ["#{account.name} (#{account.currency})", account.id] }
 end

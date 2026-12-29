@@ -2,6 +2,9 @@
 #
 # The rest are the ledger's side of things: where spending goes and income comes from. The owner doesn't see those as
 # accounts. Always go through the `money` scope to show or find one of the owner's.
+#
+# Categories are on the ledger's side too: Groceries is somewhere spending goes. They have no currency, so they're shared
+# by all of the owner's accounts.
 class Account < ApplicationRecord
   MONEY_KINDS = {
     "current" => "Current account",
@@ -20,6 +23,14 @@ class Account < ApplicationRecord
     "exchange" => "Currency exchange"
   }.freeze
 
+  CATEGORY_KINDS = %w[spending income].freeze
+
+  # What a new owner starts with. They can rename or remove any of these.
+  BASIC_CATEGORIES = {
+    "spending" => ["Groceries", "Eating out", "Home and bills", "Transport", "Shopping", "Health", "Fun", "Presents"],
+    "income" => ["Salary", "Interest", "Gifts"]
+  }.freeze
+
   EARLIEST = Date.new(1900)
 
   belongs_to :user
@@ -27,6 +38,9 @@ class Account < ApplicationRecord
   has_many :movements, through: :entries
 
   scope :money, -> { where(kind: MONEY_KINDS.keys) }
+  # Where all spending goes and income comes from, whether or not the owner has chosen a category.
+  scope :any_category, -> { where(kind: CATEGORY_KINDS) }
+  scope :categories, -> { any_category.where.not([:kind, :name] => LEDGER_KINDS.slice(*CATEGORY_KINDS).to_a) }
   scope :active, -> { where(closed_on: nil) }
   scope :closed, -> { where.not(closed_on: nil) }
 
@@ -35,6 +49,7 @@ class Account < ApplicationRecord
 
   validates :kind, inclusion: {in: MONEY_KINDS.keys + LEDGER_KINDS.keys}
   validates :name, presence: true, length: {maximum: 60}
+  validates :name, if: :category?, uniqueness: {scope: [:user_id, :kind], case_sensitive: false, message: "is already used by another category"}
   with_options if: :money? do
     validates :name, uniqueness: {scope: :user_id, case_sensitive: false, conditions: -> { money }, message: "is already used by another account"}
     validates :currency, inclusion: {in: Money::DECIMAL_PLACES.keys, message: "needs choosing"}
@@ -56,6 +71,11 @@ class Account < ApplicationRecord
 
   def kind_name = MONEY_KINDS[kind]
 
+  def category? = CATEGORY_KINDS.include?(kind)
+
+  # The one for money without a category, which can't be renamed or removed.
+  def uncategorised? = category? && name_in_database == LEDGER_KINDS[kind]
+
   def closed? = closed_on.present?
 
   def balance = self.class.balances([self]).fetch(id)
@@ -72,7 +92,8 @@ class Account < ApplicationRecord
   # Whether anything has happened in it since it was opened.
   def used? = later_movements.exists?
 
-  # Changes the account's details. Returns false if they aren't valid, or if it's been closed since it was loaded.
+  # Changes the details of an account or category. Returns false if they aren't valid, or if it's been closed since it
+  # was loaded. If it's gone altogether, it's not found.
   def change(details)
     transaction do
       reload(lock: true)
@@ -105,6 +126,18 @@ class Account < ApplicationRecord
       movements.includes(entries: :account).to_a.each { |movement| movement.leave_out(self) }
       destroy!
       true
+    end
+  end
+
+  # Removes a category. What was in it stays, without one. Only the ledger's side changes, and by the same amounts, so
+  # this doesn't need to go through each movement.
+  def remove_category
+    transaction do
+      reload(lock: true)
+      raise ArgumentError, "#{kind} can't be removed" if !category? || uncategorised?
+
+      entries.update_all(account_id: user.ledger_account(kind).id)
+      destroy!
     end
   end
 

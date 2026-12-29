@@ -1,0 +1,15 @@
+- name = @category.name_in_database
+- content_for :title, "Change #{name} · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Change #{name}")
+    = render "form"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h2("Don't need it?")
+      = p("Remove it, and any money in it stays where it is but becomes uncategorised. Your balances don't change.")
+    = button_to "Remove this category", category_path(@category), method: :delete, class: "klods-button", form: { data: { turbo_confirm: "Remove #{name}?" } }

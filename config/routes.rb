@@ -44,6 +44,7 @@ Rails.application.routes.draw do
       get :delete
     end
   end
+  resources :categories
   resources :movements, except: [:show], path: "money"
 
   root "home#index"

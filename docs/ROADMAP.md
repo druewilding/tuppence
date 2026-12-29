@@ -15,7 +15,10 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 ### Real money
 
 - [x] **Ledger:** accounts, each in its own currency, and money in and out added by hand. It's double-entry underneath, inspired by GnuCash
-- [ ] **Importing from your bank:** CSV files, without making duplicates when they overlap
+- [x] **Categories:** a few to start with, and your own, shared by all your accounts
+- [ ] **Your own rules:** such as "anything from this shop is Groceries"
+- [ ] **Your bank, by itself:** new payments fetched every night, or when you ask. Enable Banking first, then Monzo, without making duplicates
+- [ ] **Guessing categories:** from how you've sorted earlier payments
 - [ ] **A real "safe to spend":** worked out from your own numbers
 
 The rest isn't built yet. It's here so that early decisions don't get in its way.
@@ -36,9 +39,9 @@ The rest isn't built yet. It's here so that early decisions don't get in its way
 - **Presents:** person, date and budget, worked backwards into a weekly amount.
 - **Bills:** Tuppence suggests recurring ones and you confirm. You can also add them by hand. It flags missed payments and price rises.
 - **History:** about a year imported at the start, so the charts are useful straight away. Overlapping imports must never create duplicates.
-- **Sources:** each bank source is an optional plug-in. CSV comes first, then Enable Banking and Monzo. Self-hosters bring their own keys. Bank access is read-only, and Tuppence never moves real money.
+- **Sources:** each bank source is an optional plug-in. Enable Banking comes first, then Monzo. Importing files is the backup plan. Self-hosters bring their own keys. Bank access is read-only, and Tuppence never moves real money.
 - **AI apps' permissions:** they can freely add notes, categories and cash purchases. They ask before moving bucket money or deleting. Every change is logged and can be undone. Full account numbers are never sent to them.
-- **Categorising:** simple rules first, with your AI app for the odd ones.
+- **Categorising:** your own rules first, then guesses from earlier payments, which are marked as guesses. If there's nothing to go on, Tuppence asks. It never uses a language model for this.
 - **Visualisations:** lots of good ones, readable on a phone.
 - **Personality:** cheeky by default, with gentle and strict as options. No jokes about serious problems, such as a bill you can't cover.
 - **Scale:** it should work for a cup of tea and for a house deposit.

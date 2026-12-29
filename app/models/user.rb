@@ -7,6 +7,8 @@ class User < ApplicationRecord
   has_many :movements, dependent: :destroy
   has_many :accounts, dependent: :destroy
 
+  after_create :add_basic_categories
+
   class AlreadyClaimed < StandardError; end
   class WrongCode < StandardError; end
 
@@ -29,5 +31,15 @@ class User < ApplicationRecord
   # What's in all their open accounts, with one amount for each currency.
   def balances
     Account.balances(accounts.money.active.to_a).values.group_by(&:currency).sort.map { |_, amounts| amounts.sum(Money.new(minor_units: 0, currency: amounts.first.currency)) }
+  end
+
+  private
+
+  def add_basic_categories
+    Account::BASIC_CATEGORIES.each do |kind, names|
+      # First, so that the owner can't take its name.
+      ledger_account(kind)
+      names.each { |name| accounts.create!(kind:, name:) }
+    end
   end
 end
