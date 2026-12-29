@@ -30,7 +30,7 @@ class CategoriesController < ApplicationController
   end
 
   def update
-    if @category.update(params.expect(category: [:name]))
+    if @category.change(params.expect(category: [:name]))
       redirect_to category_path(@category), notice: "Saved #{@category.name}."
     else
       render :edit, status: :unprocessable_content

@@ -52,6 +52,13 @@ class CategoryTest < ActiveSupport::TestCase
     assert_nil MovementForm.for(coffee).category_id
   end
 
+  test "renaming one that's just been removed doesn't look like it worked" do
+    stale = category("Fun")
+    category("Fun").remove_category
+
+    assert_raises(ActiveRecord::RecordNotFound) { stale.change(name: "Games") }
+  end
+
   test "the uncategorised ones and accounts can't be removed as categories" do
     [owner.ledger_account("spending"), owner.ledger_account("exchange"), @everyday].each do |account|
       assert_raises(ArgumentError) { account.remove_category }

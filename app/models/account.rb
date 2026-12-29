@@ -92,7 +92,8 @@ class Account < ApplicationRecord
   # Whether anything has happened in it since it was opened.
   def used? = later_movements.exists?
 
-  # Changes the account's details. Returns false if they aren't valid, or if it's been closed since it was loaded.
+  # Changes the details of an account or category. Returns false if they aren't valid, or if it's been closed since it
+  # was loaded. If it's gone altogether, it's not found.
   def change(details)
     transaction do
       reload(lock: true)
