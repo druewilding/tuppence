@@ -83,7 +83,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_070000) do
     t.datetime "created_at", null: false
     t.string "source", default: "", null: false
     t.boolean "too_early", default: false, null: false
-    t.boolean "kept_apart", default: false, null: false
+    t.string "description_before"
+    t.date "date_before"
+    t.json "kept_apart_from", default: [], null: false
     t.index ["account_id", "date"], name: "index_bank_transactions_on_account_id_and_date"
     t.index ["movement_id", "account_id"], name: "index_bank_transactions_on_movement_id_and_account_id"
   end

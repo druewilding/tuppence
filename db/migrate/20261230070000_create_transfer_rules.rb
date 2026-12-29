@@ -16,7 +16,12 @@ class CreateTransferRules < ActiveRecord::Migration[8.1]
     # every movement's entries with it.
     execute "ALTER TABLE movements ADD COLUMN transfer_rule_id integer REFERENCES transfer_rules(id) ON DELETE SET NULL"
     add_index :movements, :transfer_rule_id
-    add_column :bank_transactions, :kept_apart, :boolean, null: false, default: false
+
+    # What its payment was called, and its day, before it was joined into a transfer.
+    add_column :bank_transactions, :description_before, :string
+    add_column :bank_transactions, :date_before, :date
+    # The ids of the ones that the owner has said aren't its other end.
+    add_column :bank_transactions, :kept_apart_from, :json, null: false, default: []
   end
 
   def down

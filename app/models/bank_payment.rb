@@ -12,6 +12,13 @@ class BankPayment
   # Card readers and payment apps put themselves in front of whoever was paid, which is often one person.
   PAID_THROUGH = /\A(i?zettle|sum\s?up|sq|square|mobile\s?pay|vipps|swish|paypal|revolut|wise|venmo|cash app|monzo)\b/i
 
+  MONTHS = /(?<![[:alpha:]])(januar[iy]?|februar[iy]?|mars|marts|march|märz|april|maj|mai|may|jun[ei]|jul[iy]|augusti?|september|o[ck]tober|november|de[cs]ember|dezember)(?![[:alpha:]])/i
+  # Some of these are names too, so they're only months beside a number.
+  SHORT_MONTH = /jan|feb|mar|apr|jun|jul|aug|sept?|o[ck]t|nov|de[csz]/i
+  SHORT_DATE = /(?<![[:alnum:]])(\d+[\s.\/-]*#{SHORT_MONTH}|#{SHORT_MONTH}[\s.\/-]*\d+)(?![[:alnum:]])/i
+  # Any word with a digit in it, such as 2026 or A1B2-C3.
+  NUMBERED = /(?<![[:alnum:]-])(?=[[:alnum:]-]*\d)[[:alnum:]-]+/
+
   attr_reader :details
 
   def initialize(details, currency)
@@ -66,10 +73,10 @@ class BankPayment
   # Whether it was a card payment at a shop, rather than to a person or an account.
   def shop? = shop_kind.present? && !MAYBE_A_PERSON.include?(shop_kind)
 
-  # Its words without any numbers, such as dates and references, so that regular payments say the same each time. If the
-  # number is all there is, the end of it stays.
+  # Its words without any dates and references, so that regular payments say the same each time. If that's all there is,
+  # they stay.
   def kind_of_words
-    text = only_a_number? ? description : words.to_s.gsub(/\d+/, " ").gsub(/(?<![[:alnum:]])[[:punct:]]+(?![[:alnum:]])/, " ")
+    text = only_a_number? ? description : [SHORT_DATE, NUMBERED, MONTHS].reduce(words.to_s) { |rest, pattern| rest.gsub(pattern, " ") }.gsub(/(?<![[:alnum:]])[[:punct:]]+(?![[:alnum:]])/, " ")
     (text.squish.presence || description).downcase
   end
 

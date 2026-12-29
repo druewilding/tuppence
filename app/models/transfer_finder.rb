@@ -9,7 +9,7 @@ class TransferFinder
   # Some banks work at weekends, so it can arrive before the other bank writes down that it left.
   EARLIEST = -3
 
-  Payment = Data.define(:movement_id, :account_id, :date, :money, :words, :name)
+  Payment = Data.define(:id, :movement_id, :account_id, :date, :money, :words, :name, :kept_apart_from)
 
   Pair = Data.define(:leaving, :arriving) do
     def days = (arriving.date - leaving.date).to_i
@@ -37,25 +37,15 @@ class TransferFinder
     @user = user
   end
 
-  # Kinds of transfer that the owner hasn't said anything about yet. The most frequent go first, so that a payment that
-  # happens to be the same amount one week can't take the place of a regular one.
+  # Kinds of transfer that the owner hasn't said anything about yet, with the most frequent first.
   def suggestions
-    used = Set.new
-    possible.except(*rules.map(&:key))
-      .sort_by { |key, pairs| [-closest(pairs, Set.new).size, pairs.map(&:order).min, key] }
-      .filter_map { |key, pairs| closest(pairs, used).presence&.then { |found| Suggestion.new(key:, pairs: found) } }
+    chosen.except(*rules.map(&:key)).map { |key, pairs| Suggestion.new(key:, pairs:) }
       .sort_by { |suggestion| [-suggestion.pairs.size, suggestion.key] }
   end
 
   # Joins every pair like the ones the owner has accepted. Gives how many there were.
   def join
-    used = Set.new
-    rules.select(&:accepted).sum do |rule|
-      closest(possible.fetch(rule.key, []), used).count do |pair|
-        leaving, arriving = [pair.leaving, pair.arriving].map { |payment| @user.movements.find_by(id: payment.movement_id) }
-        leaving && arriving && leaving.join(arriving, rule:)
-      end
-    end
+    rules.select(&:accepted).sum { |rule| chosen.fetch(rule.key, []).count { |pair| join_pair(pair, rule) } }
   end
 
   # Payments that look like one end of an accepted transfer, without the other end. The latest come first.
@@ -63,13 +53,39 @@ class TransferFinder
     accepted = rules.select(&:accepted)
     leaving = accepted.map { |rule| [rule.from_account_id, rule.leaving_words] }.to_set
     arriving = accepted.map { |rule| [rule.to_account_id, rule.arriving_words] }.to_set
-    payments.select { |payment| (payment.money.negative? ? leaving : arriving).include?([payment.account_id, payment.words]) }
+    payments.select { |payment| payment.kept_apart_from.empty? && (payment.money.negative? ? leaving : arriving).include?([payment.account_id, payment.words]) }
       .sort_by { |payment| [payment.date, payment.movement_id] }.reverse
   end
 
   private
 
   def rules = @rules ||= @user.transfer_rules.order(:id).to_a
+
+  def join_pair(pair, rule)
+    leaving, arriving = [pair.leaving, pair.arriving].map { |payment| @user.movements.find_by(id: payment.movement_id) }
+    leaving && arriving && leaving.join(arriving, rule:)
+  rescue ActiveRecord::ActiveRecordError => error
+    # Nothing was changed, and it shouldn't get in the way of the others.
+    Rails.logger.error("Joining a transfer failed: #{error.class}")
+    false
+  end
+
+  # The pairs of each kind, with no payment in two of them. The most frequent kinds choose first, counting the ones that
+  # are already joined, so that something that happens to cost the same one week can't take the place of a regular one.
+  # Kinds the owner hasn't answered for choose too, so that accepting one joins exactly what it was shown with.
+  def chosen
+    @chosen ||= begin
+      used = Set.new
+      possible.except(*rules.reject(&:accepted).map(&:key))
+        .sort_by { |key, pairs| [-(closest(pairs, Set.new).size + joined_already.fetch(key, 0)), pairs.map(&:order).min, key] }
+        .to_h { |key, pairs| [key, closest(pairs, used)] }.compact_blank
+    end
+  end
+
+  def joined_already
+    @joined_already ||= @user.movements.where(transfer_rule: rules).group(:transfer_rule_id).count
+      .transform_keys { |id| rules.find { |rule| rule.id == id }.key }
+  end
 
   # Every two payments that could be the same money, by their accounts and words. A payment can be in several.
   def possible
@@ -79,6 +95,7 @@ class TransferFinder
       out.flat_map { |leaving|
         into.fetch(leaving.money.abs, [])
           .select { |arriving| arriving.account_id != leaving.account_id && (EARLIEST..LATEST).cover?((arriving.date - leaving.date).to_i) }
+          .reject { |arriving| leaving.kept_apart_from.include?(arriving.id) }
           .map { |arriving| Pair.new(leaving:, arriving:) }
       }.group_by(&:key)
     end
@@ -94,11 +111,11 @@ class TransferFinder
 
   # What the bank sent that's still just as it arrived: uncategorised, and the same amount.
   def payments
-    @payments ||= BankTransaction.where(kept_apart: false, account: @user.accounts.money.active)
+    @payments ||= BankTransaction.where(account: @user.accounts.money.active)
       .joins(movement: :entries).where("entries.account_id = bank_transactions.account_id AND entries.minor_units = bank_transactions.minor_units")
       .merge(Movement.uncategorised(@user)).includes(:account).order(:id)
       .reject { |row| row.payment.shop? }
-      .map { |row| Payment.new(movement_id: row.movement_id, account_id: row.account_id, date: row.date, money: row.payment.money, words: row.payment.kind_of_words, name: row.payment.description) }
+      .map { |row| Payment.new(id: row.id, movement_id: row.movement_id, account_id: row.account_id, date: row.date, money: row.payment.money, words: row.payment.kind_of_words, name: row.payment.description, kept_apart_from: row.kept_apart_from) }
       .uniq(&:movement_id)
   end
 end

@@ -59,7 +59,7 @@ The home page tells you a week before, and again if your bank stops letting Tupp
 - **Moving money between two connected accounts** shows up as money out of one and money in to the other, until you say it's a transfer. The Transfers page finds the same amount leaving one account and arriving in another up to a week later, which leaves room for weekends and bank holidays. Say yes to a kind of transfer once, and Tuppence joins up new ones like it after each fetch.
   - It only looks at payments without a category, in the same currency, and never at card payments in shops.
   - A transfer has the day the money left.
-  - Undo separates every transfer of that kind. To separate just one, open it and choose "This isn't a transfer".
+  - Undo separates every transfer of that kind. To separate just one, open it and choose "This isn't a transfer". Tuppence won't join those two again, but it can still match either with another. If you change a transfer's accounts or amount, it's yours, and Undo leaves it as it is.
 - **Deleting a payment** keeps it away: it doesn't come back with the next fetch.
 - **Stop fetching** and **Disconnect** both leave everything that has already arrived.
 - **Tuppence keeps what the bank said about each payment** in its database, including any account numbers at the other end. That's in your encrypted backups too. AI apps you've connected see shops, amounts and dates, but never account numbers. Who you paid is hidden unless it looks like a business, or you choose to show them on the Connected apps page.

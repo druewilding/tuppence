@@ -209,7 +209,123 @@ class TransferTest < ActiveSupport::TestCase
     assert_predicate @wages.bank_account.difference, :zero?
   end
 
+  test "saying yes joins what was shown, and leaves a more regular transfer its other end" do
+    3.times { |week| send_money(FRIDAY + week.weeks) }
+    @payments["wages"].push(bank_payment("-500.00", "Sam", on: FRIDAY + 3), bank_payment("-500.00", "Sam", on: FRIDAY + 24))
+    @payments["lunch"] << bank_payment("500.00", "From Wages", on: FRIDAY + 24)
+    fetch
+    suggestion = finder.suggestions.find { |some| some.key[2] == "sam" }
+    assert_equal [FRIDAY + 24], suggestion.pairs.map { |pair| pair.leaving.date }
+
+    assert_equal 1, accept(suggestion)
+    assert_equal FRIDAY + 24, owner.movements.find_by!(kind: "transfer").date
+    assert_equal ["to lunch", 3], finder.suggestions.sole.then { |some| [some.key[2], some.pairs.size] }
+  end
+
+  test "a regular transfer still chooses first once its earlier ones are joined" do
+    3.times { |week| send_money(FRIDAY + week.weeks) }
+    fetch
+    accept(finder.suggestions.sole)
+    send_money(FRIDAY + 21)
+    @payments["wages"] << bank_payment("-500.00", "Sam", on: FRIDAY + 24)
+    fetch
+
+    assert_equal [FRIDAY, FRIDAY + 7, FRIDAY + 14, FRIDAY + 21], owner.movements.where(kind: "transfer").order(:date).map(&:date)
+  end
+
+  test "undoing brings back the names and days the owner chose" do
+    send_money(FRIDAY)
+    fetch
+    owner.movements.find_by!(kind: "income").update!(description: "Pocket money", date: FRIDAY + 1)
+    owner.movements.find_by!(kind: "spending").update!(description: "For lunch", date: FRIDAY - 1)
+    before = snapshot
+    accept(finder.suggestions.sole)
+    owner.transfer_rules.sole.undo
+
+    assert_equal before, snapshot
+  end
+
+  test "one whose account or amount the owner changes is theirs, but a new name doesn't matter" do
+    2.times { |week| send_money(FRIDAY + week.weeks) }
+    fetch
+    accept(finder.suggestions.sole)
+    first, second = owner.movements.by_hand.order(:date).to_a
+    amount = Money.new(minor_units: 500_00, currency: "DKK")
+    assert first.record(description: "Savings", date: first.date, from: @wages, to: add_account("Savings"), amount:)
+    assert second.record(description: "Renamed", date: second.date, from: @wages, to: @lunch, amount:)
+    assert_equal [false, true], [first.reload.joined?, second.reload.joined?]
+
+    assert_not first.split
+    assert owner.transfer_rules.sole.undo
+    assert_equal "transfer", first.reload.kind
+    assert_ledger_balances
+  end
+
+  test "a fetch that started before the owner changed their mind doesn't join anything" do
+    send_money(FRIDAY)
+    fetch
+    rule = rule_for(finder.suggestions.sole)
+    late = finder
+    late.one_sided
+    late.send(:chosen)
+    assert finder.join == 1
+    assert owner.movements.by_hand.sole.split(keep_apart: true)
+    assert_equal 0, late.join
+
+    send_money(FRIDAY + 7)
+    without_joining { fetch }
+    late = finder
+    late.send(:chosen)
+    rule.reload.undo
+    assert_equal 0, late.join
+    assert_equal 4, owner.movements.by_hand.count
+  end
+
+  test "one that's kept apart can be joined to its real other end" do
+    @payments["wages"] << bank_payment("-500.00", "To Lunch", on: FRIDAY + 3)
+    @payments["lunch"] << bank_payment("500.00", "From Wages", on: FRIDAY + 3)
+    fetch
+    accept(finder.suggestions.sole)
+    owner.movements.by_hand.sole.split(keep_apart: true)
+    assert_empty finder.suggestions
+
+    @payments["wages"] << bank_payment("-500.00", "To Lunch", on: FRIDAY)
+    fetch
+    assert_equal FRIDAY, owner.movements.find_by!(kind: "transfer").date
+    assert_equal 1, owner.movements.where(kind: "spending").count
+  end
+
+  test "a problem with joining isn't a problem with the fetch" do
+    send_money(FRIDAY)
+    fetch
+    accept(finder.suggestions.sole)
+    send_money(FRIDAY + 7)
+    with_join(-> { raise "secret" }) { fetch }
+    assert_nil @lunch.bank_account.reload.problem
+    assert_equal 3, owner.movements.by_hand.count
+  end
+
+  test "dates and references aren't part of a kind" do
+    {
+      "To Lunch 6 March" => "to lunch", "To Lunch 13 April" => "to lunch", "Til frokost 3. maj 2026" => "til frokost",
+      "To Lunch 6mar" => "to lunch", "To Lunch 6. mar. 2026" => "to lunch", "Ref A1B2C3" => "ref", "Ref 9F33KD-1" => "ref",
+      "To Jan" => "to jan", "Marts Bageri" => "bageri", "Maya" => "maya", "6 March" => "6 march", "2026" => "2026"
+    }.each do |words, kind|
+      assert_equal kind, BankPayment.new(bank_payment("-1.00", words), "DKK").kind_of_words, words
+    end
+  end
+
   private
+
+  def without_joining(&) = with_join(-> { 0 }, &)
+
+  def with_join(replacement)
+    original = TransferFinder.instance_method(:join)
+    TransferFinder.define_method(:join) { replacement.call }
+    yield
+  ensure
+    TransferFinder.define_method(:join, original)
+  end
 
   def send_money(friday, arrives: friday + 3, amount: "500.00", words: "To Lunch")
     @payments["wages"] << bank_payment("-#{amount}", words, on: friday)

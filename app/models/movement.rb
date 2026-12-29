@@ -49,7 +49,10 @@ class Movement < ApplicationRecord
       next refuse("That #{gone.category? ? "category" : "account"} isn't here any more. Choose another one.") if gone
 
       assign_attributes(description:, date:)
+      before = where_money_is
       move_money(from: accounts[from.id], to: accounts[to.id], **amounts)
+      # It's no longer the two payments that were joined up, so it can't be split into them.
+      self.transfer_rule = nil if where_money_is != before
       save
     end
   end
@@ -70,19 +73,25 @@ class Movement < ApplicationRecord
   end
 
   # Turns this money out, and the same amount arriving in another account, into one transfer. Returns false, and changes
-  # nothing, if either has been sorted, changed or deleted since they were found. No balance changes.
+  # nothing, if either has been sorted, changed or deleted since they were found, or the owner has changed their mind. No balance changes.
   def join(arrival, rule:)
     transaction do
       both = [self, arrival]
-      next false unless Movement.uncategorised(user).lock.where(id: both.map(&:id), user:).count == 2
+      next false unless user.transfer_rules.accepted.exists?(rule.id)
+      next false unless Movement.uncategorised(user).where(id: both.map(&:id), user:).count == 2
 
       both.each(&:reload)
       out, into = both.map { |movement| movement.money_entries.sole }
       next false unless out.money.negative? && out.money == -into.money && out.account_id != into.account_id
       next false if [out, into].any? { |entry| entry.account.closed? }
 
+      rows = both.map { |movement| movement.bank_transactions.to_a }
+      next false if rows.first.any? { |row| row.kept_apart_from.intersect?(rows.last.map(&:id)) }
+
       own_words = both.find { |movement| movement.named_by_owner? }&.description
-      arrival.bank_transactions.update_all(movement_id: id)
+      both.zip(rows) do |movement, its_rows|
+        its_rows.each { |row| row.update!(movement: self, description_before: movement.description, date_before: movement.date) }
+      end
       arrival.destroy!
       # When it left, unless the other account hadn't started by then.
       assign_attributes(kind: "transfer", transfer_rule: rule, description: own_words || DEFAULT_TRANSFER, date: [date, into.account.opened_on].max)
@@ -92,7 +101,8 @@ class Movement < ApplicationRecord
     end
   end
 
-  # Turns a transfer that was joined up back into money out and money in. With `keep_apart`, they won't be joined again.
+  # Turns a transfer that was joined up back into the money out and money in that it was. With `keep_apart`, those two
+  # won't be joined again, but either can still be joined to another.
   # Returns false, and changes nothing, if it can't.
   def split(keep_apart: false)
     transaction do
@@ -101,13 +111,18 @@ class Movement < ApplicationRecord
       next false if refuse_closed(money_entries.map(&:account_id))
 
       out, into = leaving, arriving
-      rows = bank_transactions.to_a
-      arrival = user.movements.new(kind: "income", **words_and_date(rows, into))
+      into_rows, out_rows = bank_transactions.partition { |row| row.account_id == into.account_id }
+      arrival = user.movements.new(kind: "income", **as_it_was(into_rows, into))
       arrival.move_money(from: user.ledger_account("income"), to: into.account, amount: into.money).save!
-      assign_attributes(kind: "spending", transfer_rule: nil, **words_and_date(rows, out))
+      assign_attributes(kind: "spending", transfer_rule: nil, **as_it_was(out_rows, out))
       move_money(from: out.account, to: user.ledger_account("spending"), amount: out.money.abs)
       save!
-      rows.each { |row| row.update!(movement: (row.account_id == into.account_id) ? arrival : self, kept_apart: keep_apart) }
+      [[into_rows, arrival, out_rows], [out_rows, self, into_rows]].each do |rows, movement, others|
+        rows.each do |row|
+          row.kept_apart_from |= others.map(&:id) if keep_apart
+          row.update!(movement:, description_before: nil, date_before: nil)
+        end
+      end
       true
     end
   end
@@ -156,12 +171,13 @@ class Movement < ApplicationRecord
     false
   end
 
-  # What one end of a joined transfer was before: the bank's words and day, unless the owner has named it.
-  def words_and_date(rows, entry)
-    row = rows.find { |row| row.account_id == entry.account_id }
-    words = (description == DEFAULT_TRANSFER && row) ? row.payment.description : description
-    {description: words, date: [row&.date || date, entry.account.opened_on].max.clamp(..Date.current)}
+  # What one end of a joined transfer was called, and its day, unless its account starts later than that now.
+  def as_it_was(rows, entry)
+    row = rows.first
+    {description: row.description_before, date: [row.date_before, entry.account.opened_on].max}
   end
+
+  def where_money_is = money_entries.map { |entry| [entry.account_id, entry.money] }.to_set
 
   def kept_entries = entries.reject(&:marked_for_destruction?)
 
