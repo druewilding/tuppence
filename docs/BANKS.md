@@ -1,6 +1,6 @@
 # Connecting your bank
 
-Tuppence can fetch your payments and balances from your bank, so you don't have to type them in. It does this through [Enable Banking](https://enablebanking.com), a licensed company that talks to banks across Europe and the UK. It's free for reading your own accounts.
+Tuppence can fetch your payments and balances from your bank, so you don't have to type them in. It does this through [Enable Banking](https://enablebanking.com), a licensed company that talks to banks in most of Europe. It doesn't cover the UK. It's free for reading your own accounts.
 
 - **It can only look.** Tuppence never asks for permission to make payments, and you sign in at your bank, not in Tuppence.
 - **You use your own Enable Banking account.** Your payments pass through Enable Banking on their way to your server, and nobody else's.

@@ -21,7 +21,7 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [ ] **Your bank, by itself:** new payments fetched every night, and a nudge when a bank needs approving again
 - [ ] **Transfers between connected accounts:** both ends arrive from the bank, so Tuppence suggests which belong together and you confirm
 - [ ] **Your own rules:** such as "anything from this shop is Groceries", made from the payments that arrived
-- [ ] **Monzo,** if Enable Banking doesn't have it
+- [ ] **UK banks:** Enable Banking doesn't cover them. Monzo has its own way in, and files downloaded from the bank are the backup plan for others, such as NatWest
 - [ ] **Guessing categories:** from how you've sorted earlier payments
 - [ ] **A real "safe to spend":** worked out from your own numbers
 

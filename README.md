@@ -75,7 +75,7 @@ Underneath is a double-entry ledger, so every amount that leaves one place has t
 
 ### From your bank
 
-Tuppence can **fetch payments from your bank**, in most of Europe and the UK. You approve it at your bank, choose which accounts to bring in, and press Fetch now whenever you want the latest. It can only look. It uses your own free account at [Enable Banking](https://enablebanking.com), and [Connecting your bank](docs/BANKS.md) goes through it.
+Tuppence can **fetch payments from your bank**, in most of Europe, but not in the UK yet. You approve it at your bank, choose which accounts to bring in, and press Fetch now whenever you want the latest. It can only look. It uses your own free account at [Enable Banking](https://enablebanking.com), and [Connecting your bank](docs/BANKS.md) goes through it.
 
 On your own computer, there's a pretend bank to try first.
 
