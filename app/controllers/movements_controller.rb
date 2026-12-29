@@ -36,8 +36,11 @@ class MovementsController < ApplicationController
   end
 
   def destroy
-    @movement.destroy!
-    redirect_to month_path(@movement), status: :see_other, notice: "Deleted #{@movement.description}."
+    if @movement.destroy
+      redirect_to month_path(@movement), status: :see_other, notice: "Deleted #{@movement.description}."
+    else
+      redirect_to edit_movement_path(@movement), status: :see_other, alert: @movement.errors[:base].first
+    end
   end
 
   private
@@ -59,7 +62,7 @@ class MovementsController < ApplicationController
   def month_path(movement) = movements_path(month: movement.date.strftime("%Y-%m"))
 
   def enough_accounts?
-    count = Current.user.accounts.money.count
+    count = Current.user.accounts.money.active.count
     if count.zero?
       redirect_to new_account_path, alert: "First, tell me about an account for the money to be in."
     elsif count == 1 && params[:kind] == "transfer"

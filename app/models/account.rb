@@ -27,6 +27,8 @@ class Account < ApplicationRecord
   has_many :movements, through: :entries
 
   scope :money, -> { where(kind: MONEY_KINDS.keys) }
+  scope :active, -> { where(closed_on: nil) }
+  scope :closed, -> { where.not(closed_on: nil) }
 
   attr_readonly :currency
   normalizes :name, with: ->(name) { name.squish }
@@ -54,6 +56,8 @@ class Account < ApplicationRecord
 
   def kind_name = MONEY_KINDS[kind]
 
+  def closed? = closed_on.present?
+
   def balance = self.class.balances([self]).fetch(id)
 
   # What was in it at the start of opened_on, as text for a form.
@@ -68,12 +72,29 @@ class Account < ApplicationRecord
   # Whether anything has happened in it since it was opened.
   def used? = later_movements.exists?
 
-  # Deletes an account added by mistake. Returns false, and changes nothing, if it's been used.
-  def remove
+  # Puts away an account the owner has stopped using, keeping its history. Returns false, and changes nothing, if there's
+  # still money in it. Movement makes sure that its balance stays at zero.
+  def close
     transaction do
-      next false if used?
+      reload(lock: true)
+      next true if closed?
+      next false unless balance.zero?
 
-      opening&.destroy!
+      update!(closed_on: Date.current)
+    end
+  end
+
+  def reopen = update!(closed_on: nil)
+
+  # Deletes the account and everything in it. Returns false, and changes nothing, if it's been used and that wasn't
+  # expected. The other side of a transfer stays, as money in or out, so other accounts keep their balances.
+  def remove(even_if_used: false)
+    transaction do
+      reload(lock: true)
+      next false if used? && !even_if_used
+
+      update!(closed_on: nil) if closed?
+      movements.includes(entries: :account).to_a.each { |movement| movement.leave_out(self) }
       destroy!
       true
     end

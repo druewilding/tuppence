@@ -6,6 +6,8 @@
       = h1("Accounts")
       - if @accounts.any?
         = p("Everywhere you keep money, or owe it.")
+      - elsif @closed.any?
+        = p("All your accounts are closed.")
       - else
         = p("Tell me where you keep your money: a bank account, some savings, the cash in your pocket. I can't touch any of it. I only keep count.")
     - if @accounts.any?
@@ -26,3 +28,16 @@
       = prose do
         = h2("Altogether")
       = render "totals", totals: @totals
+
+- if @closed.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("Closed")
+      = list do
+        - @closed.each do |account|
+          = list_item({ href: account_path(account) }) do
+            .money-row__what
+              %strong= account.name
+              %br
+              %small= "Closed #{account.closed_on.strftime("%-d %B %Y")}"

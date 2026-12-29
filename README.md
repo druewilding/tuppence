@@ -65,6 +65,8 @@ Add each account on the Accounts page, with its currency, the day to start count
 
 Each currency is kept apart, and nothing is ever converted. If you move money between currencies, you say how much left and how much arrived.
 
+When you stop using an account, close it: it's put away, but its history stays. You can also delete one along with everything in it. Transfers to your other accounts then become money in or out, so those balances don't change.
+
 Underneath is a double-entry ledger, so every amount that leaves one place has to arrive in another. Tuppence only keeps count: it never moves real money.
 
 ## Ask your AI app about it

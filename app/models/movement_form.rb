@@ -46,12 +46,16 @@ class MovementForm
 
   def transfer? = kind == "transfer"
 
-  def accounts = @accounts ||= movement.user.accounts.money.order(:name).to_a
+  # The ones to choose from: those still open, and any that this movement is already in.
+  def accounts
+    @accounts ||= movement.user.accounts.money.active
+      .or(movement.user.accounts.money.where(id: movement.money_entries.map(&:account_id))).order(:name).to_a
+  end
 
   def save
     return false unless valid?
 
-    return true if movement.record(description: description.presence || "Transfer", date:, **sides)
+    return true if movement.record(description: description.presence || Movement::DEFAULT_TRANSFER, date:, **sides)
 
     movement.errors.each { |error| errors.add(attribute_names.include?(error.attribute.to_s) ? error.attribute : :base, error.message) }
     false

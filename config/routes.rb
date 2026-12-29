@@ -37,7 +37,13 @@ Rails.application.routes.draw do
   resource :recovery_codes, only: [:show, :create]
   resources :backups, only: [:index, :create]
 
-  resources :accounts
+  resources :accounts do
+    member do
+      post :close
+      post :reopen
+      get :delete
+    end
+  end
   resources :movements, except: [:show], path: "money"
 
   root "home#index"

@@ -26,8 +26,8 @@ class User < ApplicationRecord
     accounts.find_or_create_by!(kind:, name: Account::LEDGER_KINDS.fetch(kind))
   end
 
-  # What's in all their accounts, with one amount for each currency.
+  # What's in all their open accounts, with one amount for each currency.
   def balances
-    Account.balances(accounts.money.to_a).values.group_by(&:currency).sort.map { |_, amounts| amounts.sum(Money.new(minor_units: 0, currency: amounts.first.currency)) }
+    Account.balances(accounts.money.active.to_a).values.group_by(&:currency).sort.map { |_, amounts| amounts.sum(Money.new(minor_units: 0, currency: amounts.first.currency)) }
   end
 end

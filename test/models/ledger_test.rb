@@ -138,7 +138,70 @@ class LedgerTest < ActiveSupport::TestCase
     assert @everyday.update(opened_on: 3.days.ago.to_date)
   end
 
-  test "only an unused account can be deleted" do
+  test "a closed account is put away at zero, and keeps its history" do
+    spare = add_account("Spare", currency: "GBP")
+    book = add_movement("spending", "10", account: spare)
+    assert_not spare.close
+
+    add_movement("income", "10", account: spare)
+    assert spare.close
+    assert_equal ["1,000.00 DKK"], owner.balances.map(&:to_s)
+    assert_equal 2, MoneyMonth.new(owner, account: spare).movements.size
+
+    assert_raises(RuntimeError) { add_movement("spending", "1", account: spare) }
+    assert_not book.reload.destroy
+    form = MovementForm.for(Movement.find(book.id))
+    form.description = "Birthday book"
+    assert form.save, "only its amounts are fixed"
+    form = MovementForm.for(Movement.find(book.id))
+    form.amount = "11"
+    assert_not form.save
+    assert_equal "0.00 GBP", spare.balance.to_s
+
+    spare.reopen
+    assert form.save
+  end
+
+  test "money can't be added to an account that was closed a moment ago" do
+    form = MovementForm.new(movement: owner.movements.new(kind: "spending"), date: Date.current, description: "Late", account_id: @everyday.id, amount: "5")
+    form.accounts
+    add_movement("spending", "1000", account: @everyday)
+    assert Account.find(@everyday.id).close
+
+    assert_not form.save
+    assert_match(/Everyday is closed/, form.errors[:base].first)
+  end
+
+  test "deleting a used account leaves the other accounts' balances alone" do
+    pounds = add_account("Pounds", currency: "GBP", starting_balance: "5")
+    gone = add_account("Gone", starting_balance: "2000")
+    add_movement("spending", "45", account: gone)
+    add_movement("transfer", "300", account: gone, to_account_id: @everyday.id, description: "")
+    add_movement("transfer", "100", account: @everyday, to_account_id: gone.id, description: "Payback")
+    add_movement("transfer", "900", account: gone, to_account_id: pounds.id, arriving: "103.45", description: "London")
+    before = [@everyday, pounds].map { |account| account.balance.to_s }
+
+    assert gone.remove(even_if_used: true)
+    assert_equal before, [@everyday, pounds].map { |account| account.balance.to_s }
+    assert_equal [["London", "income"], ["Payback", "spending"], ["Transfer from Gone", "income"]],
+      owner.movements.by_hand.pluck(:description, :kind).sort
+    assert_equal %w[DKK GBP], MoneyMonth.new(owner).totals.keys
+    assert_not Account.exists?(gone.id)
+  end
+
+  test "closed accounts can be deleted, and stay at zero when the other one is" do
+    old = add_account("Old")
+    add_movement("transfer", "50", account: @everyday, to_account_id: old.id)
+    add_movement("transfer", "50", account: old, to_account_id: @everyday.id)
+    assert old.close
+    assert @everyday.remove(even_if_used: true)
+    assert_equal "0.00 DKK", old.balance.to_s
+    assert old.closed?
+    assert old.remove(even_if_used: true)
+    assert_equal 0, Movement.count
+  end
+
+  test "an account that's been used is only deleted on purpose" do
     spare = add_account("Spare", starting_balance: "5")
     add_movement("spending", "1", account: @everyday)
 
@@ -184,8 +247,9 @@ class LedgerTest < ActiveSupport::TestCase
   end
 
   test "deleting the owner deletes their ledger" do
-    add_movement("spending", "1", account: @everyday)
-    owner.destroy!
+    add_movement("spending", "1000", account: @everyday)
+    @everyday.close
+    owner.reload.destroy!
 
     assert_equal 0, Account.count + Movement.count + Entry.count
   end

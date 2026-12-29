@@ -32,6 +32,8 @@ Double entry: every `Movement` has `Entry` rows that add up to zero in each curr
 - The owner's accounts and the ledger's own (spending, income, starting balances, currency exchange) share the `accounts` table. **Use `Current.user.accounts.money` for anything the owner sees.**
 - Money changing currency passes through the exchange account, so no exchange rate is ever needed or guessed.
 - A balance is always added up from the entries, never stored.
+- A closed account always has a balance of zero, and `Movement` refuses anything that would change that. Offer `accounts.money.active` wherever the owner chooses one.
+- Deleting an account (`Account#remove`) turns its transfers into income or spending, so other balances stay the same.
 - Transfers and starting balances aren't income or spending.
 - `Money.parse` reads what people type, in English or Danish style. It returns nil rather than guess.
 - Keep descriptions, names and amounts out of the logs.

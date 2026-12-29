@@ -51,13 +51,47 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     assert_equal ["Daily", "DKK"], account.reload.values_at(:name, :currency)
   end
 
-  test "an account that's been used can't be deleted" do
+  test "deleting an account that's been used takes its name" do
     account = add_account
     add_movement("spending", "5", account:)
-    delete account_url(account)
 
+    [{}, {typed_name: "Savings"}, {typed_name: ""}, {typed_name: {a: 1}}].each do |params|
+      delete account_url(account), params: params
+      assert_response :unprocessable_content
+      assert Account.exists?(account.id)
+    end
+    delete account_url(account), params: {typed_name: " everyday "}
+    assert_redirected_to accounts_url
+    assert_not Account.exists?(account.id)
+  end
+
+  test "a closed account is out of the way until it's reopened" do
+    account = add_account
+    add_account("Savings")
+    post close_account_url(account)
     assert_redirected_to account_url(account)
-    assert Account.exists?(account.id)
+
+    get new_movement_url(account: account.id)
+    assert_select "#movement_account_id option", text: "Everyday (DKK)", count: 0
+    get accounts_url
+    assert_select "h2", "Closed"
+    get edit_account_url(account)
+    assert_redirected_to account_url(account)
+    patch account_url(account), params: {account: {starting_balance: "5"}}
+    assert_redirected_to account_url(account)
+    assert_equal "0.00 DKK", account.balance.to_s
+
+    post reopen_account_url(account)
+    get edit_account_url(account)
+    assert_response :success
+  end
+
+  test "an account with money in it can't be closed" do
+    account = add_account(starting_balance: "5")
+    post close_account_url(account)
+
+    assert_redirected_to edit_account_url(account)
+    assert_not account.reload.closed?
   end
 
   test "any month in the address works, even a strange one" do
@@ -74,7 +108,7 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
 
   test "what the owner writes stays out of the logs" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
-    logged = filter.filter("account" => {"name" => "x", "starting_balance" => "x"}, "movement" => {"description" => "x", "amount" => "x", "arriving" => "x"})
+    logged = filter.filter("account" => {"name" => "x", "starting_balance" => "x"}, "typed_name" => "x", "movement" => {"description" => "x", "amount" => "x", "arriving" => "x"})
 
     assert_not_includes logged.to_s, '"x"'
   end

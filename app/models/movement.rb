@@ -2,8 +2,10 @@
 # account to begin with. Its entries cancel out in each currency.
 class Movement < ApplicationRecord
   KINDS = %w[spending income transfer opening].freeze
+  DEFAULT_TRANSFER = "Transfer"
 
   belongs_to :user
+  before_destroy :leaves_closed_accounts_alone, unless: :destroyed_by_association
   has_many :entries, dependent: :destroy, autosave: true
 
   scope :newest_first, -> { order(date: :desc, id: :desc) }
@@ -17,6 +19,7 @@ class Movement < ApplicationRecord
   validates :date, comparison: {less_than_or_equal_to: -> { Date.current }, message: "can't be in the future"}, allow_nil: true
   validate :accounts_are_the_owners, :accounts_are_open
   validate :entries_match_their_accounts, :entries_cancel_out
+  validate :closed_accounts_keep_their_balance
 
   # Saves what happened and where the money went. Returns false, and changes nothing, if it isn't valid.
   #
@@ -46,6 +49,21 @@ class Movement < ApplicationRecord
     self
   end
 
+  # Takes an account that's being deleted out of the movement. A transfer becomes money in or out of the other account,
+  # and anything else goes altogether.
+  def leave_out(account)
+    other = money_entries.find { |entry| entry.account_id != account.id }
+    return destroy! unless other
+
+    arriving = other.money.positive?
+    # It has nothing else to say where the money came from or went.
+    self.description = "Transfer #{arriving ? "from" : "to"} #{account.name}" if description == DEFAULT_TRANSFER
+    self.kind = arriving ? "income" : "spending"
+    ledger = user.ledger_account(kind)
+    move_money(from: arriving ? ledger : other.account, to: arriving ? other.account : ledger, amount: other.money.abs)
+    save!
+  end
+
   # The entries in the owner's own accounts. Spending and income have one, and transfers have two.
   def money_entries = kept_entries.select { |entry| entry.account.money? }
 
@@ -72,6 +90,24 @@ class Movement < ApplicationRecord
 
     account = money_entries.map(&:account).find { |account| account.opened_on > date }
     errors.add(:date, "is before #{account.name} starts, on #{account.opened_on.strftime("%-d %B %Y")}") if account
+  end
+
+  # Looks in the database, since an account may have been closed since this was loaded.
+  def closed_accounts_keep_their_balance
+    before = persisted? ? Entry.where(movement_id: id).group(:account_id).sum(:minor_units) : {}
+    after = kept_entries.group_by(&:account_id).transform_values { |entries| entries.sum(&:minor_units) }
+    changed = (before.keys | after.keys).reject { |id| before.fetch(id, 0) == after.fetch(id, 0) }
+    refuse_closed(changed)
+  end
+
+  def leaves_closed_accounts_alone
+    refuse_closed(entries.map(&:account_id))
+    throw :abort if errors.any?
+  end
+
+  def refuse_closed(account_ids)
+    account = Account.closed.find_by(id: account_ids)
+    errors.add(:base, "#{account.name} is closed, so its amounts can't change. Reopen it first.") if account
   end
 
   def entries_match_their_accounts

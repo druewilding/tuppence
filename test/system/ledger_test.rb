@@ -5,6 +5,21 @@ class LedgerSystemTest < ApplicationSystemTestCase
 
   setup { sign_in_browser }
 
+  test "deleting an account after seeing what goes" do
+    gone = add_account("Test account", starting_balance: "100")
+    add_movement("transfer", "40", account: gone, to_account_id: add_account.id, description: "")
+    visit account_url(gone)
+    click_on "Change this account"
+    click_on "Delete this account…"
+    assert_text "1 transfer"
+    fill_in "To delete it, type its name", with: "Test account"
+    click_on "Delete it for good"
+
+    assert_text "Deleted Test account."
+    assert_text "40.00 DKK"
+    assert_no_browser_problems
+  end
+
   test "from a first account to moving money abroad" do
     visit root_url
     click_on "Add an account"
