@@ -35,7 +35,8 @@ class Movement < ApplicationRecord
       next refuse(CHANGED) if kind != loaded_kind
 
       accounts = user.accounts.where(id: [from, to]).lock.index_by(&:id)
-      next refuse("That account isn't here any more. Choose another one.") unless accounts.key?(from.id) && accounts.key?(to.id)
+      gone = [from, to].find { |account| !accounts.key?(account.id) }
+      next refuse("That #{gone.category? ? "category" : "account"} isn't here any more. Choose another one.") if gone
 
       assign_attributes(description:, date:)
       move_money(from: accounts[from.id], to: accounts[to.id], **amounts)
@@ -79,6 +80,9 @@ class Movement < ApplicationRecord
   def leaving = money_entries.find { |entry| entry.money.negative? }
 
   def arriving = money_entries.find { |entry| entry.money.positive? }
+
+  # Where spending went or income came from. Nothing else has one.
+  def category = kept_entries.map(&:account).find(&:category?)
 
   def entry_for(account) = kept_entries.find { |entry| entry.account_id == account.id }
 

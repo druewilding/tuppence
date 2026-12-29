@@ -1,6 +1,6 @@
-# A calendar month of money coming and going, in all of the owner's accounts or in one of them.
+# A calendar month of money coming and going, in all of the owner's accounts, or in one account or category.
 class MoneyMonth
-  attr_reader :start, :account
+  attr_reader :start, :account, :category
 
   # From an address, such as "2026-12". Anything else is this month.
   def self.parse_start(text)
@@ -9,9 +9,10 @@ class MoneyMonth
     nil
   end
 
-  def initialize(user, start: nil, account: nil)
+  def initialize(user, start: nil, account: nil, category: nil)
     @user = user
     @account = account
+    @category = category
     @start = (start || Date.current).beginning_of_month
   end
 
@@ -30,6 +31,14 @@ class MoneyMonth
     end
   end
 
+  # What went to each category of this kind, or came from it, as pairs such as [Groceries, 45.00 DKK]. The biggest come
+  # first in each currency.
+  def by_category(kind)
+    category_sums
+      .filter_map { |(id, currency), sum| [categories_by_id[id], Money.new(minor_units: sum, currency:).abs] if categories_by_id[id].kind == kind }
+      .sort_by { |category, money| [money.currency, -money.minor_units, category.name] }
+  end
+
   # The nearest month before this one with something in it, if there is one.
   def previous = all.where(date: ...start).maximum(:date)&.beginning_of_month
 
@@ -44,6 +53,17 @@ class MoneyMonth
 
   # Starting balances only matter on their own account's page.
   def all
-    account ? @user.movements.where(id: account.entries.select(:movement_id)) : @user.movements.by_hand
+    one = account || category
+    one ? @user.movements.where(id: one.entries.select(:movement_id)) : @user.movements.by_hand
+  end
+
+  def category_sums
+    @category_sums ||= Entry.joins(:movement)
+      .where(movements: {user_id: @user.id, date: start.all_month}, account_id: categories_by_id.keys)
+      .group(:account_id, :currency).sum(:minor_units)
+  end
+
+  def categories_by_id
+    @categories_by_id ||= (category ? [category] : @user.accounts.any_category).index_by(&:id)
   end
 end

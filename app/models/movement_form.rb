@@ -9,6 +9,7 @@ class MovementForm
   attribute :date, :date
   attribute :account_id, :integer
   attribute :to_account_id, :integer
+  attribute :category_id, :integer
   attribute :amount, :string
   attribute :arriving, :string
 
@@ -18,6 +19,7 @@ class MovementForm
   validates :description, presence: true, unless: :transfer?
   validates :date, presence: true
   validate :account_is_chosen, :amount_makes_sense
+  validate :category_exists, unless: :transfer?
   with_options if: :transfer? do
     validate :to_account_makes_sense
     validate :arriving_makes_sense
@@ -34,6 +36,7 @@ class MovementForm
       date: movement.date,
       account_id: from.account_id,
       to_account_id: to&.account_id,
+      category_id: (movement.category.id if movement.category && !movement.category.uncategorised?),
       amount: from.money.abs.to_plain_s,
       arriving: (to.money.to_plain_s if to && to.currency != from.currency)
     )
@@ -52,13 +55,16 @@ class MovementForm
       .or(movement.user.accounts.money.where(id: movement.money_entries.map(&:account_id))).order(:name).to_a
   end
 
+  # The ones for this kind of movement. They're the same for every account.
+  def categories = @categories ||= movement.user.accounts.categories.where(kind:).order(:name).to_a
+
   def save
     return false unless valid?
 
     return true if movement.record(description: description.presence || Movement::DEFAULT_TRANSFER, date:, **sides)
 
-    # Its accounts may have changed too.
-    @accounts = nil
+    # What there is to choose from may have changed too.
+    @accounts = @categories = nil
     movement.errors.each { |error| errors.add(attribute_names.include?(error.attribute.to_s) ? error.attribute : :base, error.message) }
     false
   end
@@ -69,12 +75,17 @@ class MovementForm
 
   def to_account = accounts.find { |account| account.id == to_account_id }
 
+  def category = categories.find { |category| category.id == category_id }
+
+  # Where the other side of spending or income goes.
+  def category_or_none = category || movement.user.ledger_account(kind)
+
   def money = account && Money.parse(amount, account.currency)
 
   def sides
     case kind
-    when "spending" then {from: account, to: movement.user.ledger_account("spending"), amount: money}
-    when "income" then {from: movement.user.ledger_account("income"), to: account, amount: money}
+    when "spending" then {from: account, to: category_or_none, amount: money}
+    when "income" then {from: category_or_none, to: account, amount: money}
     when "transfer" then {from: account, to: to_account, amount: money, arriving: money_arriving}
     end
   end
@@ -111,6 +122,10 @@ class MovementForm
 
   def account_is_chosen
     errors.add(:account_id, "needs choosing") unless account
+  end
+
+  def category_exists
+    errors.add(:category_id, "isn't here any more, so choose another one") if category_id && !category
   end
 
   def to_account_makes_sense

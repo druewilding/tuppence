@@ -7,7 +7,7 @@ class BackupTest < ActiveSupport::TestCase
   self.use_transactional_tests = false
   teardown do
     Backup.delete_all
-    User.delete_all
+    User.destroy_all
   end
 
   test "a backup opens with the owner's secret key, and has everything in it" do

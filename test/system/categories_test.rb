@@ -1,0 +1,41 @@
+require "application_system_test_case"
+
+class CategoriesSystemTest < ApplicationSystemTestCase
+  include LedgerHelpers
+
+  setup { sign_in_browser }
+
+  test "adding a category, using it and removing it" do
+    add_account
+    visit root_url
+    within("aside") { click_on "Categories" }
+    assert_text "Groceries"
+    click_on "Add a category"
+    fill_in "Name", with: "Yarn"
+    click_on "Add category"
+    assert_text "Added Yarn."
+
+    within("aside") { click_on "Money in and out" }
+    click_on "Money out"
+    fill_in "How much?", with: "120"
+    fill_in "What was it?", with: "Blue wool"
+    select "Yarn", from: "Category"
+    select "Everyday (DKK)", from: "From which account?"
+    click_on "Add"
+    assert_text "Added Blue wool."
+    assert_text "Where it went"
+
+    find("a", text: /\AYarn/).click
+    assert_selector "h1", text: "Yarn"
+    assert_text "Blue wool"
+    click_on "Change this category"
+    accept_confirm { click_on "Remove this category" }
+    assert_text "Removed Yarn."
+
+    within("aside") { click_on "Money in and out" }
+    assert_text "Uncategorised"
+    assert_text "Blue wool"
+    assert_no_browser_problems
+    assert_ledger_balances
+  end
+end

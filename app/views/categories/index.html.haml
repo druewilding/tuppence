@@ -1,0 +1,21 @@
+- content_for :title, "Categories · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Categories")
+      = p("What your money goes on, and where it comes from. The same categories work for all your accounts.")
+    %div= link_to "Add a category", new_category_path, class: "klods-button klods-button--primary"
+
+- { "spending" => "Money out", "income" => "Money in" }.each do |kind, title|
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2(title)
+        - unless @categories.key?(kind)
+          = p("No categories here yet.")
+      - if @categories.key?(kind)
+        = list do
+          - @categories[kind].each do |category|
+            = list_item({ href: category_path(category) }) do
+              .money-row__what= category.name
