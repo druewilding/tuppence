@@ -1,0 +1,8 @@
+- title = MoneyHelper::MOVEMENT_WORDS.fetch(@form.kind)[:title]
+- content_for :title, "#{title} · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1(title)
+    = render "form"

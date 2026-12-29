@@ -1,0 +1,15 @@
+- content_for :title, "Change #{@account.name_in_database} · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Change #{@account.name_in_database}")
+    = render "form"
+
+- unless @account.used?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("Added by mistake?")
+        = p("Nothing has moved in or out of it yet, so you can still delete it.")
+      = button_to "Delete this account", account_path(@account), method: :delete, class: "klods-button", form: { data: { turbo_confirm: "Delete #{@account.name_in_database}?" } }

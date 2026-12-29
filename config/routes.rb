@@ -37,5 +37,8 @@ Rails.application.routes.draw do
   resource :recovery_codes, only: [:show, :create]
   resources :backups, only: [:index, :create]
 
+  resources :accounts
+  resources :movements, except: [:show], path: "money"
+
   root "home#index"
 end

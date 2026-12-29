@@ -1,0 +1,27 @@
+.money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.money--in {
+  color: var(--klods-color-success);
+}
+
+.money--big {
+  font-size: var(--klods-font-size-2xl);
+  font-weight: 600;
+}
+
+/* Names and descriptions can be long, with nowhere to break. */
+.money-row__what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.money-row__what small {
+  color: var(--klods-color-muted);
+}
+
+.money-row__amount {
+  text-align: end;
+}

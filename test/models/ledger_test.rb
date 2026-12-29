@@ -1,0 +1,178 @@
+require "test_helper"
+
+class LedgerTest < ActiveSupport::TestCase
+  include SignInHelpers
+  include LedgerHelpers
+
+  setup { @everyday = add_account(starting_balance: "1,000.00") }
+  teardown { assert_ledger_balances }
+
+  test "spending leaves an account and income arrives in it" do
+    add_movement("spending", "45", account: @everyday)
+    add_movement("income", "200.50", account: @everyday)
+
+    assert_equal "1,155.50 DKK", @everyday.balance.to_s
+    assert_equal({"DKK" => {in: money(200_50), out: money(45_00)}}, MoneyMonth.new(owner).totals)
+  end
+
+  test "a transfer isn't spending or income" do
+    savings = add_account("Savings", kind: "savings")
+    add_movement("transfer", "300", account: @everyday, to_account_id: savings.id)
+
+    assert_equal ["700.00 DKK", "300.00 DKK"], [@everyday, savings].map { |account| account.balance.to_s }
+    assert_equal ["1,000.00 DKK"], owner.balances.map(&:to_s)
+    assert_empty MoneyMonth.new(owner).totals
+  end
+
+  test "a transfer between currencies cancels out in each of them" do
+    pounds = add_account("Pounds", currency: "GBP")
+    transfer = add_movement("transfer", "900", account: @everyday, to_account_id: pounds.id, arriving: "103.45")
+
+    assert_equal 4, transfer.entries.count
+    assert_equal ["100.00 DKK", "103.45 GBP"], owner.balances.map(&:to_s)
+    assert_empty MoneyMonth.new(owner).totals
+  end
+
+  test "changing a movement replaces its entries" do
+    coffee = add_movement("spending", "45", account: @everyday)
+    savings = add_account("Savings")
+    form = MovementForm.new(movement: Movement.find(coffee.id), date: Date.current, description: "Tea", account_id: savings.id, amount: "30")
+
+    assert form.save
+    assert_equal 2, coffee.reload.entries.size
+    assert_equal ["1,000.00 DKK", "-30.00 DKK"], [@everyday, savings].map { |account| account.balance.to_s }
+  end
+
+  test "a change that's refused leaves everything as it was" do
+    coffee = add_movement("spending", "45", account: @everyday)
+    form = MovementForm.new(movement: Movement.find(coffee.id), date: 2.years.ago, description: "Tea", account_id: @everyday.id, amount: "30")
+
+    assert_not form.save
+    assert_match(/is before Everyday starts/, form.errors[:date].first)
+    assert_equal "955.00 DKK", @everyday.balance.to_s
+    assert_equal "Something", coffee.reload.description
+  end
+
+  test "a movement whose sides don't match is refused" do
+    movement = owner.movements.new(kind: "spending", date: Date.current, description: "Magic")
+    assert_not movement.valid?
+
+    movement.entries.build(account: @everyday, minor_units: -10, currency: "DKK")
+    movement.entries.build(account: owner.ledger_account("spending"), minor_units: 9, currency: "DKK")
+    assert_not movement.valid?
+    assert_includes movement.errors[:base], "The money leaving and arriving doesn't match"
+  end
+
+  test "an entry has to be in its account's currency" do
+    movement = owner.movements.new(kind: "spending", date: Date.current, description: "Muddle")
+    movement.move_money(from: @everyday, to: owner.ledger_account("spending"), amount: Money.new(minor_units: 5, currency: "GBP"))
+
+    assert_not movement.valid?
+  end
+
+  test "entries and an account's currency never change" do
+    assert_raises(ActiveRecord::ReadonlyAttributeError) { @everyday.update!(currency: "GBP") }
+    assert_raises(ActiveRecord::ReadonlyAttributeError) { @everyday.entries.first.update!(minor_units: 1) }
+  end
+
+  test "nobody can use someone else's account" do
+    stranger = User.create!(passkey_handle: "stranger")
+    theirs = add_account(user: stranger)
+
+    form = MovementForm.new(movement: owner.movements.new(kind: "spending"), date: Date.current, description: "Cheeky", account_id: theirs.id, amount: "1")
+    assert_not form.save
+    movement = owner.movements.new(kind: "spending", date: Date.current, description: "Cheeky")
+      .move_money(from: theirs, to: owner.ledger_account("spending"), amount: money(1))
+    assert_not movement.valid?
+    assert_equal ["1,000.00 DKK"], owner.balances.map(&:to_s)
+  end
+
+  test "starting balances can change, go below zero or be nothing" do
+    @everyday.update!(starting_balance: "-1.234,50")
+    assert_equal "-1,234.50 DKK", @everyday.balance.to_s
+    assert_equal "-1234.50", Account.find(@everyday.id).starting_balance
+
+    @everyday.update!(name: "Daily")
+    assert_equal "-1,234.50 DKK", @everyday.balance.to_s
+
+    @everyday.update!(starting_balance: "")
+    assert_equal "0.00 DKK", @everyday.balance.to_s
+    assert_not @everyday.update(starting_balance: "lots")
+  end
+
+  test "the starting balance moves with the day the account starts" do
+    earlier = 2.years.ago.to_date
+    @everyday.update!(opened_on: earlier)
+
+    assert_equal [earlier], @everyday.movements.pluck(:date)
+    assert_equal "1,000.00 DKK", @everyday.balance.to_s
+  end
+
+  test "an account can't start after its first movement, or in the future" do
+    add_movement("spending", "1", account: @everyday, date: 3.days.ago.to_date)
+
+    assert_not @everyday.update(opened_on: Date.current)
+    assert_not Account.new(user: owner, name: "Later", kind: "cash", currency: "DKK", opened_on: Date.tomorrow).valid?
+    assert @everyday.update(opened_on: 3.days.ago.to_date)
+  end
+
+  test "only an unused account can be deleted" do
+    spare = add_account("Spare", starting_balance: "5")
+    add_movement("spending", "1", account: @everyday)
+
+    assert spare.remove
+    assert_not @everyday.remove
+    assert_equal ["Everyday"], owner.accounts.money.pluck(:name)
+  end
+
+  test "two accounts can't share a name, whatever its capitals" do
+    assert_not owner.accounts.new(name: "everyday", kind: "cash", currency: "DKK", opened_on: Date.current).valid?
+  end
+
+  test "a transfer needs two accounts, and both amounts if their currencies differ" do
+    pounds = add_account("Pounds", currency: "GBP")
+    savings = add_account("Savings")
+
+    assert_equal [:to_account_id], problems(to_account_id: @everyday.id)
+    assert_equal [:to_account_id], problems(to_account_id: nil)
+    assert_equal [:arriving], problems(to_account_id: pounds.id)
+    assert_equal [:arriving], problems(to_account_id: savings.id, arriving: "9")
+    assert_empty problems(to_account_id: savings.id, arriving: "10,00")
+  end
+
+  test "amounts have to be more than zero" do
+    ["", "0", "-5", "lots"].each { |amount| assert_equal [:amount], problems(kind: "spending", amount:), amount }
+  end
+
+  test "months skip to the nearest one with something in it" do
+    travel_to Date.new(2026, 12, 15) do
+      add_movement("spending", "1", account: @everyday, date: Date.new(2026, 3, 31))
+      month = MoneyMonth.new(owner)
+
+      assert_empty month.movements
+      assert_equal Date.new(2026, 3), month.previous
+      assert_nil month.following
+      march = MoneyMonth.new(owner, start: month.previous)
+      assert_equal 1, march.movements.size
+      assert_nil march.previous
+      assert_equal Date.new(2026, 12), march.following
+    end
+  end
+
+  test "deleting the owner deletes their ledger" do
+    add_movement("spending", "1", account: @everyday)
+    owner.destroy!
+
+    assert_equal 0, Account.count + Movement.count + Entry.count
+  end
+
+  private
+
+  def money(minor_units) = Money.new(minor_units:, currency: "DKK")
+
+  def problems(kind: "transfer", amount: "10", **)
+    form = MovementForm.new(movement: owner.movements.new(kind:), date: Date.current, description: "x", account_id: @everyday.id, amount:, **)
+    form.valid?
+    form.errors.attribute_names
+  end
+end

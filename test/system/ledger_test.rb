@@ -1,0 +1,54 @@
+require "application_system_test_case"
+
+class LedgerSystemTest < ApplicationSystemTestCase
+  include LedgerHelpers
+
+  setup { sign_in_browser }
+
+  test "from a first account to moving money abroad" do
+    visit root_url
+    click_on "Add an account"
+    fill_in "Name", with: "Everyday"
+    select "DKK", from: "Currency"
+    fill_in "How much was in it at the start of that day?", with: "1.000,00"
+    click_on "Add account"
+    assert_text "Added Everyday."
+
+    click_on "Add an account"
+    fill_in "Name", with: "Pounds"
+    select "GBP", from: "Currency"
+    click_on "Add account"
+    assert_text "Added Pounds."
+
+    within("aside") { click_on "Money in and out" }
+    click_on "Money out"
+    fill_in "How much?", with: "45"
+    fill_in "What was it?", with: "Coffee"
+    select "Everyday (DKK)", from: "From which account?"
+    click_on "Add"
+    assert_text "Added Coffee."
+    assert_text "-45.00 DKK"
+
+    click_on "Move money"
+    fill_in "How much?", with: "455"
+    select "Everyday (DKK)", from: "From"
+    select "Pounds (GBP)", from: "To"
+    click_on "Add"
+    assert_text "is needed, because Pounds is in GBP"
+    # Chrome mentions that the form was refused, and nothing else.
+    assert_match(/422/, page.driver.browser.logs.get(:browser).map(&:message).sole)
+    fill_in "How much arrived?", with: "52.30"
+    click_on "Add"
+    assert_text "455.00 DKK → 52.30 GBP"
+
+    find("a", text: "Coffee").click
+    accept_confirm { click_on "Delete Coffee" }
+    assert_text "Deleted Coffee."
+
+    click_on "Home"
+    assert_text "545.00 DKK"
+    assert_text "52.30 GBP"
+    assert_no_browser_problems
+    assert_ledger_balances
+  end
+end

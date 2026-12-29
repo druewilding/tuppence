@@ -24,6 +24,19 @@ A personal money tracker: a Rails web app with a remote MCP server, so its owner
 
 Action Mailer, Active Storage and Action Cable aren't loaded (`config/application.rb`). Turn one on only when it's needed.
 
+## Ledger
+
+Double entry: every `Movement` has `Entry` rows that add up to zero in each currency. A positive entry is money arriving in its account.
+
+- **Only write to the ledger through `Movement#move_money`,** then save the movement. It checks that the entries cancel out. Entries are replaced, never changed.
+- The owner's accounts and the ledger's own (spending, income, starting balances, currency exchange) share the `accounts` table. **Use `Current.user.accounts.money` for anything the owner sees.**
+- Money changing currency passes through the exchange account, so no exchange rate is ever needed or guessed.
+- A balance is always added up from the entries, never stored.
+- Transfers and starting balances aren't income or spending.
+- `Money.parse` reads what people type, in English or Danish style. It returns nil rather than guess.
+- Keep descriptions, names and amounts out of the logs.
+- In tests, `LedgerHelpers` adds accounts and movements, and `assert_ledger_balances` checks the lot.
+
 ## Remote MCP server
 
 `/mcp` is for AI apps, not browsers. It's a remote MCP server: apps reach it over HTTP, on the owner's computer in development and over the internet once deployed. `app/mcp/mcp_endpoint.rb` sets it up with the official `mcp` gem and `config/routes.rb` serves it directly, without a controller. Tools are in `app/mcp/` too, and only turn answers into JSON: the sums belong in `app/models/`, where the website can use them.

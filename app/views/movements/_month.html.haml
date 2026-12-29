@@ -1,0 +1,40 @@
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h2(month.start.strftime("%B %Y"))
+    - if month.account.nil? && month.totals.any?
+      = table_wrap do
+        = table({ dense: true }) do
+          = thead do
+            = tr do
+              = th({ scope: "col" }, "Currency")
+              = th({ scope: "col" }, "In")
+              = th({ scope: "col" }, "Out")
+          = tbody do
+            - month.totals.each do |currency, total|
+              = tr do
+                = th({ scope: "row" }, currency)
+                = td { money_tag(total[:in]) }
+                = td { money_tag(total[:out]) }
+    - if month.movements.any?
+      = list do
+        - month.movements.each do |movement|
+          - opening = movement.kind == "opening"
+          = list_item({ href: opening ? edit_account_path(month.account) : edit_movement_path(movement) }) do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                %strong= movement.description
+                %br
+                %small= [movement.date.strftime("%-d %B"), (movement_place(movement) unless month.account && movement.kind != "transfer")].compact.join(" · ")
+              .money-row__amount= movement_amount(movement, account: month.account)
+    - else
+      = prose do
+        = p("Nothing in or out this month.")
+    - if month.previous || month.following
+      = spread do
+        %div
+          - if month.previous
+            = link({ href: address.call(month.previous.strftime("%Y-%m")), rel: "prev" }, "← #{month.previous.strftime("%B %Y")}")
+        %div
+          - if month.following
+            = link({ href: address.call(month.following.strftime("%Y-%m")), rel: "next" }, "#{month.following.strftime("%B %Y")} →")

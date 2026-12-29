@@ -11,16 +11,31 @@ Money = Data.define(:minor_units, :currency) do
 
   def -(other) = with(minor_units: minor_units - minor_units_of(other))
 
-  # Such as "5,249.50 DKK".
-  def to_s
-    places = Money::DECIMAL_PLACES.fetch(currency)
-    whole, part = minor_units.abs.divmod(10**places)
-    sign = "-" if minor_units.negative?
+  def -@ = with(minor_units: -minor_units)
 
-    "#{sign}#{whole.to_fs(:delimited)}.#{part.to_s.rjust(places, "0")} #{currency}"
-  end
+  def abs = with(minor_units: minor_units.abs)
+
+  def positive? = minor_units.positive?
+
+  def negative? = minor_units.negative?
+
+  def zero? = minor_units.zero?
+
+  # Such as "5,249.50 DKK".
+  def to_s = "#{digits(delimiter: ",")} #{currency}"
+
+  # Such as "5249.50", for a form.
+  def to_plain_s = digits(delimiter: "")
 
   private
+
+  def digits(delimiter:)
+    places = Money::DECIMAL_PLACES.fetch(currency)
+    whole, part = minor_units.abs.divmod(10**places)
+    decimals = ".#{part.to_s.rjust(places, "0")}" if places.positive?
+
+    "#{"-" if minor_units.negative?}#{whole.to_fs(:delimited, delimiter:)}#{decimals}"
+  end
 
   def minor_units_of(other)
     raise ArgumentError, "Can't combine #{currency} with #{other.currency}" unless currency == other.currency
@@ -30,6 +45,35 @@ Money = Data.define(:minor_units, :currency) do
 end
 
 class Money
-  # How many digits come after the decimal point in each currency Tuppence knows.
-  DECIMAL_PLACES = {"DKK" => 2, "GBP" => 2}.freeze
+  # How many digits come after the decimal point in each currency Tuppence knows. Money.parse relies on it never
+  # being three: that's how it knows "1.234" means more than a thousand.
+  DECIMAL_PLACES = {
+    "AUD" => 2, "CAD" => 2, "CHF" => 2, "CZK" => 2, "DKK" => 2, "EUR" => 2, "GBP" => 2, "HUF" => 2, "INR" => 2,
+    "ISK" => 0, "JPY" => 0, "NOK" => 2, "NZD" => 2, "PLN" => 2, "RON" => 2, "SEK" => 2, "USD" => 2, "ZAR" => 2
+  }.freeze
+
+  # Enough for a house deposit, and small enough that adding lots of them up still fits in the database.
+  MOST_DIGITS = 13
+
+  TYPED = /
+    \A (?<sign>[-−])?
+    (?<whole> \d+ | [1-9]\d{0,2} (?: (?<separator>[.,'’\ ]) \d{3} ) (?: \k<separator> \d{3} )* )
+    (?: (?!\k<separator>) [.,] (?<part>\d{1,2}) )? \z
+  /x
+  private_constant :TYPED
+
+  # Reads an amount as people type it, in English or Danish style: "1,234.50", "1.234,50", "1 234,5" or "1234".
+  # Returns nil if it isn't clearly an amount.
+  def self.parse(text, currency)
+    typed = TYPED.match(text.to_s.gsub(/[[:space:]]+/, " ").strip)
+    return unless typed
+
+    places = DECIMAL_PLACES.fetch(currency)
+    whole = typed[:whole].gsub(/\D/, "")
+    part = typed[:part].to_s
+    return if part.length > places || whole.length > MOST_DIGITS
+
+    minor_units = (whole + part.ljust(places, "0")).to_i
+    new(minor_units: typed[:sign] ? -minor_units : minor_units, currency:)
+  end
 end

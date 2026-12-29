@@ -1,0 +1,28 @@
+- content_for :title, "Accounts · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Accounts")
+      - if @accounts.any?
+        = p("Everywhere you keep money, or owe it.")
+      - else
+        = p("Tell me where you keep your money: a bank account, some savings, the cash in your pocket. I can't touch any of it. I only keep count.")
+    - if @accounts.any?
+      = list do
+        - @accounts.each do |account|
+          = list_item({ href: account_path(account) }) do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                %strong= account.name
+                %br
+                %small= account.kind_name
+              .money-row__amount= money_tag(@balances.fetch(account.id))
+    %div= link_to "Add an account", new_account_path, class: "klods-button klods-button--primary"
+
+- if @accounts.many?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("Altogether")
+      = render "totals", totals: @totals

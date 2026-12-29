@@ -8,5 +8,7 @@ Rails.application.config.filter_parameters += [
   # One-time codes, and what passkeys send.
   :code, :credential, :challenge,
   # What an AI app sends to match an answer to its request.
-  /\Astate\z/
+  /\Astate\z/,
+  # What the owner writes about their money.
+  "account.name", "movement.description", :amount, :arriving, :starting_balance
 ]

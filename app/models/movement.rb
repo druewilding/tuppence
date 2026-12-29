@@ -1,0 +1,72 @@
+# Money going from one place to another: spending, income, a transfer between the owner's accounts, or what was in an
+# account to begin with. Its entries cancel out in each currency.
+class Movement < ApplicationRecord
+  KINDS = %w[spending income transfer opening].freeze
+
+  belongs_to :user
+  has_many :entries, dependent: :destroy, autosave: true
+
+  scope :newest_first, -> { order(date: :desc, id: :desc) }
+  scope :by_hand, -> { where.not(kind: "opening") }
+
+  normalizes :description, with: ->(description) { description.squish }
+
+  validates :kind, inclusion: {in: KINDS}
+  validates :description, presence: true, length: {maximum: 200}
+  validates :date, presence: true
+  validates :date, comparison: {less_than_or_equal_to: -> { Date.current }, message: "can't be in the future"}, allow_nil: true
+  validate :accounts_are_the_owners, :accounts_are_open
+  validate :entries_match_their_accounts, :entries_cancel_out
+
+  # Sets where the money goes, replacing any entries it had. When the accounts have different currencies, `arriving` is
+  # what the other one gets. Nothing is saved until the movement is.
+  def move_money(from:, to:, amount:, arriving: amount)
+    entries.each(&:mark_for_destruction)
+    add_entry(from, -amount)
+    add_entry(to, arriving)
+    if amount.currency != arriving.currency
+      exchange = user.ledger_account("exchange")
+      add_entry(exchange, amount)
+      add_entry(exchange, -arriving)
+    end
+    self
+  end
+
+  # The entries in the owner's own accounts. Spending and income have one, and transfers have two.
+  def money_entries = kept_entries.select { |entry| entry.account.money? }
+
+  def leaving = money_entries.find { |entry| entry.money.negative? }
+
+  def arriving = money_entries.find { |entry| entry.money.positive? }
+
+  def entry_for(account) = kept_entries.find { |entry| entry.account_id == account.id }
+
+  private
+
+  def kept_entries = entries.reject(&:marked_for_destruction?)
+
+  def add_entry(account, money)
+    entries.build(account:, minor_units: money.minor_units, currency: money.currency)
+  end
+
+  def accounts_are_the_owners
+    errors.add(:base, "Those accounts belong to someone else") if kept_entries.any? { |entry| entry.account.user_id != user_id }
+  end
+
+  def accounts_are_open
+    return unless date
+
+    account = money_entries.map(&:account).find { |account| account.opened_on > date }
+    errors.add(:date, "is before #{account.name} starts, on #{account.opened_on.strftime("%-d %B %Y")}") if account
+  end
+
+  def entries_match_their_accounts
+    wrong = kept_entries.any? { |entry| entry.account.currency && entry.account.currency != entry.currency }
+    errors.add(:base, "An amount is in a different currency from its account") if wrong
+  end
+
+  def entries_cancel_out
+    sums = kept_entries.group_by(&:currency).transform_values { |entries| entries.sum(&:minor_units) }
+    errors.add(:base, "The money leaving and arriving doesn't match") unless sums.any? && sums.values.all?(&:zero?)
+  end
+end

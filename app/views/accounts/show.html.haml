@@ -1,0 +1,14 @@
+- content_for :title, "#{@account.name} · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1(@account.name)
+      = p("#{@account.kind_name} in #{@account.currency}, since #{@account.opened_on.strftime("%-d %B %Y")}")
+    %span.money.money--big= @account.balance
+    = render "movements/add", account: @account
+    = cluster({ gap: 2 }) do
+      = link_to "Change this account", edit_account_path(@account), class: "klods-button klods-button--sm"
+      = link({ href: accounts_path }, "All accounts")
+
+= render "movements/month", month: @month, address: ->(month) { account_path(@account, month:) }

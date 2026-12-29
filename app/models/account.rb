@@ -1,0 +1,111 @@
+# Somewhere money can be. Most are the owner's own, such as a current account, and have one currency for good.
+#
+# The rest are the ledger's side of things: where spending goes and income comes from. The owner doesn't see those as
+# accounts. Always go through the `money` scope to show or find one of the owner's.
+class Account < ApplicationRecord
+  MONEY_KINDS = {
+    "current" => "Current account",
+    "savings" => "Savings",
+    "cash" => "Cash",
+    "credit_card" => "Credit card",
+    "loan" => "Loan"
+  }.freeze
+
+  LEDGER_KINDS = {
+    "spending" => "Uncategorised spending",
+    "income" => "Uncategorised income",
+    # Where the money in an account came from, before Tuppence knew about it.
+    "opening" => "Starting balances",
+    # Money changing currency passes through here, so that each currency still cancels out.
+    "exchange" => "Currency exchange"
+  }.freeze
+
+  EARLIEST = Date.new(1900)
+
+  belongs_to :user
+  has_many :entries
+  has_many :movements, through: :entries
+
+  scope :money, -> { where(kind: MONEY_KINDS.keys) }
+
+  attr_readonly :currency
+  normalizes :name, with: ->(name) { name.squish }
+
+  validates :kind, inclusion: {in: MONEY_KINDS.keys + LEDGER_KINDS.keys}
+  validates :name, presence: true, length: {maximum: 60}
+  with_options if: :money? do
+    validates :name, uniqueness: {scope: :user_id, case_sensitive: false, conditions: -> { money }, message: "is already used by another account"}
+    validates :currency, inclusion: {in: Money::DECIMAL_PLACES.keys, message: "needs choosing"}
+    validates :opened_on, presence: true
+    validates :opened_on, comparison: {less_than_or_equal_to: -> { Date.current }, message: "can't be in the future"}, allow_nil: true
+    validates :opened_on, comparison: {greater_than_or_equal_to: EARLIEST, message: "is too long ago"}, allow_nil: true
+    validate :opens_before_its_movements
+    validate :starting_balance_is_an_amount
+  end
+  after_save :record_starting_balance, if: -> { money? && (@starting_balance || saved_change_to_opened_on?) }
+
+  # The balance of each of these accounts, by id.
+  def self.balances(accounts)
+    sums = Entry.where(account: accounts).group(:account_id).sum(:minor_units)
+    accounts.to_h { |account| [account.id, Money.new(minor_units: sums.fetch(account.id, 0), currency: account.currency)] }
+  end
+
+  def money? = MONEY_KINDS.key?(kind)
+
+  def kind_name = MONEY_KINDS[kind]
+
+  def balance = self.class.balances([self]).fetch(id)
+
+  # What was in it at the start of opened_on, as text for a form.
+  def starting_balance
+    @starting_balance || (opening&.entry_for(self)&.money || Money.new(minor_units: 0, currency:) if persisted?)&.to_plain_s
+  end
+
+  def starting_balance=(text)
+    @starting_balance = text.to_s
+  end
+
+  # Whether anything has happened in it since it was opened.
+  def used? = later_movements.exists?
+
+  # Deletes an account added by mistake. Returns false, and changes nothing, if it's been used.
+  def remove
+    transaction do
+      next false if used?
+
+      opening&.destroy!
+      destroy!
+      true
+    end
+  end
+
+  private
+
+  def opening = movements.find_by(kind: "opening")
+
+  def later_movements = movements.where.not(kind: "opening")
+
+  def typed_starting_balance = Money.parse(starting_balance.presence || "0", currency)
+
+  def opens_before_its_movements
+    first = later_movements.minimum(:date) if persisted? && opened_on
+    errors.add(:opened_on, "can't be after its first movement, on #{first.strftime("%-d %B %Y")}") if first && first < opened_on
+  end
+
+  def starting_balance_is_an_amount
+    return unless @starting_balance && Money::DECIMAL_PLACES.key?(currency)
+
+    errors.add(:starting_balance, "doesn't look like an amount. Try something like 1234.50") unless typed_starting_balance
+  end
+
+  def record_starting_balance
+    amount = typed_starting_balance
+    opening&.destroy!
+    @starting_balance = nil
+    return if amount.zero?
+
+    user.movements.new(kind: "opening", date: opened_on, description: "Starting balance")
+      .move_money(from: user.ledger_account("opening"), to: self, amount:)
+      .save!
+  end
+end
