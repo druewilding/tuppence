@@ -165,6 +165,33 @@ class BankFetchTest < ActiveSupport::TestCase
     assert_equal ["Card 1234", "Fee", "Money in", "#{"x" * 197}..."], owner.movements.by_hand.order(:id).map(&:description).sort_by { |text| ["Card 1234", "Fee", "Money in"].index(text) || 9 }
   end
 
+  test "a payment that only has a number" do
+    {
+      ["500.00", "00001234567"] => "From account ending 4567",
+      ["-500.00", "0000 1234567"] => "To account ending 4567",
+      ["-500.00", "DK00 0000 0000 0012 34"] => "To account ending 1234",
+      ["500.00", "00001234"] => "From number ending 1234",
+      ["-500.00", "1234567890123456"] => "To number ending 3456",
+      ["-32.00", "7-Eleven 104"] => "7-Eleven 104",
+      ["-32.00", "2026"] => "2026",
+      ["-32.00", "Invoice 00001234567"] => "Invoice 00001234567"
+    }.each do |(amount, text), description|
+      assert_equal description, BankPayment.new(bank_payment(amount, nil, remittance_information: [text]), "DKK").description
+    end
+  end
+
+  test "payments that are already here get the new names, except those the owner has named" do
+    @bank.payments = [bank_payment("1.00", nil, remittance_information: ["00001234567"]), bank_payment("2.00", nil, remittance_information: ["00007654321"]), bank_payment("-3.00", "Example Shop")]
+    bring_in
+    first, second = owner.movements.by_hand.order(:id).to_a
+    first.update!(description: "00001234567")
+    second.update!(description: "From Sam")
+    require Rails.root.join("db/migrate/20261230010000_rename_payments_with_only_a_number").to_s
+    ActiveRecord::Migration.suppress_messages { RenamePaymentsWithOnlyANumber.new.up }
+
+    assert_equal ["From account ending 4567", "From Sam", "Example Shop"], owner.movements.by_hand.order(:id).map(&:description)
+  end
+
   test "a fetch that was interrupted can start again" do
     @bank.payments = [bank_payment("-10.00", on: 5.days.ago.to_date), bank_payment("-20.00")]
     @bank.balance = "100.00"

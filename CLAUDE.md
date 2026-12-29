@@ -49,6 +49,7 @@ Double entry: every `Movement` has `Entry` rows that add up to zero in each curr
 - A `BankConnection` is one approval at one bank, and approving again makes a new one that takes over the old one's `BankAccount`s. They're recognised by `identification_hash`, since `uid` changes each time.
 - `BankFetch` does the fetching, in `BankFetchJob`. Banks' references can be missing, repeated or changed, so **don't rely on them alone** to spot duplicates: `BankFetch#new_ones` explains how it's done.
 - `BankTransaction` keeps what the bank said, exactly. It stays when its movement is deleted, so that the payment doesn't come back.
+- Some payments only come with an account number. `BankPayment#description` never uses a full one as a name.
 - Never log what a bank says, or show its own error messages. `BankSource::Error` only keeps the code.
 - To see which details a bank fills in, use `tuppence:bank_report`. Never ask anyone for real payments.
 - In tests, `BankHelpers` has an example bank. Nothing is sent over the internet.

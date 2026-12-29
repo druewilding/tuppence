@@ -26,7 +26,7 @@ This doesn't connect them to Tuppence yet. That's step 4.
 
 ## 3. Fill in your settings
 
-In `.env`, set `TUPPENCE_ENABLE_BANKING_APP_ID` to the application's ID. Then turn the key into one line, which this does:
+In `.env`, set `TUPPENCE_ENABLE_BANKING_APP_ID` to the application's ID, not the name you gave it. It's the name of the `.pem` file, without `.pem`, and looks like `00000000-0000-0000-0000-000000000000`. Then turn the key into one line, which this does:
 
 ```sh
 base64 < your-application.pem | tr -d '\n'
