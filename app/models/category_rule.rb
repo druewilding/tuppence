@@ -3,6 +3,8 @@
 #
 # A category is for money out or money in, so its rules are too. Refunds are left to the owner. Its category can also be an
 # account that Tuppence can't see, and then the rule is for both.
+#
+# Instead of words, it can be for a ShopType, such as "any restaurant or bar is Eating out". Its words are then empty.
 class CategoryRule < ApplicationRecord
   # Banks often garble letters that aren't in English, so "føtex" can arrive as "FOETEX" or "F?TEX".
   SPELLINGS = {"ø" => "oe", "ö" => "oe", "å" => "aa", "æ" => "ae", "ä" => "ae", "ü" => "ue"}.freeze
@@ -21,7 +23,12 @@ class CategoryRule < ApplicationRecord
 
   normalizes :words, with: ->(words) { words.unicode_normalize.squish }
 
-  validates :words, presence: true, length: {maximum: 100}
+  before_validation { self.words ||= "" }
+
+  validates :words, presence: true, unless: :for_shop_type?
+  validates :words, length: {maximum: 100}
+  validates :words, absence: {message: "can't be in a rule for a type of shop"}, if: :for_shop_type?
+  validates :shop_type, inclusion: {in: ShopType::KEYS, message: "needs choosing"}, allow_nil: true
   validates :words, format: {with: /\A.*[[:alnum:]].*[[:alnum:]].*\z/, message: "needs at least two letters or numbers"}, allow_blank: true
   validate :category_is_the_owners, :amounts_make_sense, :is_the_only_one
   before_update { self.rule_change = nil if changed? }
@@ -45,9 +52,21 @@ class CategoryRule < ApplicationRecord
     end
   end
 
-  def fits?(payment) = (category.unseen? || payment.kind == category.kind) && amount_fits?(payment.money.abs) && payment.words.match?(pattern)
+  def fits?(payment)
+    return false unless category.unseen? || payment.kind == category.kind
+    return false unless amount_fits?(payment.money.abs)
+
+    for_shop_type? ? payment.shop_type == shop_type : payment.words.match?(pattern)
+  end
+
+  # True as soon as it's meant to be, even if the owner hasn't chosen which type yet.
+  def for_shop_type? = !shop_type.nil?
+
+  # What to call it in a sentence, such as “example supermarket” or restaurants, cafés and bars.
+  def title = ShopType.find(shop_type)&.name&.downcase_first || "“#{words}”"
 
   # When several rules fit a payment, the one that says the most wins: the longest words, then one with amounts.
+  # One for a type of shop has no words, so any other rule beats it.
   def strength = [letters.sum(&:length), currency ? 1 : 0, id || Float::INFINITY]
 
   def at_least = money_for(at_least_minor_units)
@@ -72,7 +91,7 @@ class CategoryRule < ApplicationRecord
     money.currency == currency && (at_least_minor_units || 0) <= money.minor_units && money.minor_units <= (at_most_minor_units || Float::INFINITY)
   end
 
-  def letters = words.downcase.scan(/[[:alnum:]?]+/)
+  def letters = words.to_s.downcase.scan(/[[:alnum:]?]+/)
 
   # Its words, from the start of a word. Spaces and punctuation don't matter, so "7-eleven" finds "7 ELEVEN" too.
   def pattern
@@ -90,9 +109,12 @@ class CategoryRule < ApplicationRecord
   end
 
   def category_is_the_owners
-    return if category && category.user_id == user_id && category.sorted_into? && !category.uncategorised?
-
-    errors.add(:category_id, category_id ? "isn't here any more, so choose another one" : "needs choosing")
+    if !category || category.user_id != user_id || !category.sorted_into? || category.uncategorised?
+      errors.add(:category_id, category_id ? "isn't here any more, so choose another one" : "needs choosing")
+    elsif for_shop_type? && category.kind != "spending"
+      # Money from a shop is a refund, and shops aren't accounts.
+      errors.add(:category_id, "needs to be one for money out, as this is for a type of shop")
+    end
   end
 
   def amounts_make_sense
@@ -119,7 +141,7 @@ class CategoryRule < ApplicationRecord
   def is_the_only_one
     return if errors.any?
 
-    same = user.category_rules.where.not(id:).where(currency:, at_least_minor_units:, at_most_minor_units:).includes(:category)
-    errors.add(:words, "already has a rule") if same.any? { |rule| rule.words.downcase == words.downcase && (rule.category.kind == category.kind || rule.category.unseen? || category.unseen?) }
+    same = user.category_rules.where.not(id:).where(shop_type:, currency:, at_least_minor_units:, at_most_minor_units:).includes(:category)
+    errors.add(for_shop_type? ? :shop_type : :words, "already has a rule") if same.any? { |rule| rule.words.downcase == words.downcase && (rule.category.kind == category.kind || rule.category.unseen? || category.unseen?) }
   end
 end

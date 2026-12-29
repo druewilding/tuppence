@@ -5,7 +5,7 @@ class ListRulesTool < MCP::Tool
   tool_name "list_rules"
   title "Rules"
   description <<~TEXT.squish
-    Lists the owner's rules for sorting payments into categories, such as "anything from Example Supermarket is Groceries".
+    Lists the owner's rules for sorting payments into categories, such as "anything from Example Supermarket is Groceries" or "any restaurant is Eating out".
     Use it when they ask about their rules, and before you add or remove any.
   TEXT
 

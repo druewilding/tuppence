@@ -3,7 +3,7 @@
 #
 # It only touches payments without a category, and ones that a rule sorted. Anything the owner has sorted is theirs.
 class CategorySorter
-  Payment = Data.define(:movement_id, :kind, :category_id, :rule_id, :words, :name, :date, :money)
+  Payment = Data.define(:movement_id, :kind, :category_id, :rule_id, :words, :shop_type, :name, :date, :money)
 
   # Payments that would go to a rule, under the name they have in Tuppence.
   Match = Data.define(:name, :count, :smallest, :largest, :last_on)
@@ -72,17 +72,18 @@ class CategorySorter
   end
 
   def describe(movement)
+    row = movement.bank_transactions.first
+    bank_payment = BankPayment.new(row.details, movement.money_entries.first.currency) if row
     Payment.new(movement_id: movement.id, kind: movement.kind, category_id: movement.category.id, rule_id: movement.category_rule_id,
-      words: (@names ? @names.fetch(movement.id) : words(movement)).unicode_normalize, name: movement.description, date: movement.date, money: movement.money_entries.first.money)
+      words: (@names ? @names.fetch(movement.id) : words(movement, bank_payment)).unicode_normalize,
+      shop_type: ShopType.for_code(bank_payment&.shop_kind)&.key, name: movement.description, date: movement.date, money: movement.money_entries.first.money)
   end
 
   # What the bank called it, as the owner may have changed that, and shops are recognised by it. PayeeSummary shows the
   # same names, so that a rule made from one of them fits.
-  def words(movement)
-    row = movement.bank_transactions.first
-    return movement.description unless row
+  def words(movement, payment)
+    return movement.description unless payment
 
-    payment = BankPayment.new(row.details, movement.money_entries.first.currency)
     (payment.words unless payment.only_a_number?) || payment.description
   end
 end

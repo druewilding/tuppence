@@ -13,7 +13,7 @@ class SummarisePaymentsTool < MCP::Tool
     Gathers the owner's payments by who they were to or from, such as every payment at one supermarket, with the most frequent first.
     Use it to help them sort payments into categories, or when they ask what they spend at a shop or on regular bills.
     To help with sorting, set uncategorised_only, and suggest categories for several shops at a time. Ask about any you can't tell.
-    You can't change one payment's category: the owner does that in Tuppence. For several payments at one shop, suggest a rule: some words from the name, and a category. Try rules out with preview_rules.
+    You can't change one payment's category: the owner does that in Tuppence. For several payments at one shop, suggest a rule: some words from the name, and a category. For lots of small shops with the same shop_type, suggest one rule for that type. Try rules out with preview_rules.
     Money sent between the owner's own accounts is left out once they've said it's a transfer. Until then it's here as money out of one account
     and into the other: point them to Tuppence's Transfers page, which finds both ends.
     Money to or from an account that Tuppence can't see, such as at another bank or someone else's, can be marked as a transfer there too.
@@ -51,6 +51,7 @@ class SummarisePaymentsTool < MCP::Tool
             first_on: {type: "string", format: "date"},
             last_on: {type: "string", format: "date"},
             merchant_category_code: {type: ["string", "null"], description: "What kind of shop it is (ISO 18245), if the bank says"},
+            shop_type: {type: ["string", "null"], enum: [*ShopType::KEYS, nil], description: "The type of shop that a rule could be for"},
             accounts: {type: "array", items: {type: "string"}, description: "The owner's accounts it was paid from or into"},
             categories: {
               type: "array",
@@ -67,7 +68,7 @@ class SummarisePaymentsTool < MCP::Tool
               }
             }
           },
-          required: %w[name direction payments total smallest typical largest first_on last_on merchant_category_code accounts categories],
+          required: %w[name direction payments total smallest typical largest first_on last_on merchant_category_code shop_type accounts categories],
           additionalProperties: false
         }
       },
@@ -110,6 +111,7 @@ class SummarisePaymentsTool < MCP::Tool
         first_on: payee.first_on.iso8601,
         last_on: payee.last_on.iso8601,
         merchant_category_code: payee.shop_kind,
+        shop_type: ShopType.for_code(payee.shop_kind)&.key,
         accounts: payee.accounts.map { |account| HiddenNumbers.hide(account.name) },
         categories: payee.categories.map do |category, count|
           {name: sorted_name(category, app), kind: category.kind, uncategorised: category.uncategorised?, payments: count}

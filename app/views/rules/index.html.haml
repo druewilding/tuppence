@@ -4,8 +4,10 @@
   = stack({ gap: 4 }) do
     = prose do
       = h1("Rules")
-      = p("Tell me once where a shop belongs, and I'll sort its old payments and its new ones. I never change anything you've sorted yourself. If two rules fit, the one with the longest words wins.")
-    %div= link_to "Add a rule", new_rule_path, class: "klods-button klods-button--primary"
+      = p("Tell me once where a shop belongs, and I'll sort its old payments and its new ones. I never change anything you've sorted yourself. If two rules fit, the one with the longest words wins, and a rule for a type of shop comes last.")
+    = cluster({ gap: 2 }) do
+      = link_to "Add a rule", new_rule_path, class: "klods-button klods-button--primary"
+      = link_to "Add a rule for a type of shop", new_rule_path(shop_type: ""), class: "klods-button"
 
 - if @rules.any?
   = section do
@@ -35,9 +37,25 @@
                     - change.rules.each do |rule|
                       - category = @categories[rule["category_id"]]
                       - amounts = rule_amounts(CategoryRule.new(rule))
-                      %div= safe_join(["“#{rule["words"]}” in ", category ? category_label(category) : "a category you've removed", (", #{amounts}" if amounts)].compact)
+                      %div= safe_join(["#{CategoryRule.new(rule).title.upcase_first} in ", category ? category_label(category) : "a category you've removed", (", #{amounts}" if amounts)].compact)
               - if change.undoable?
                 = button_to "Undo", rule_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{change.app_name} #{change.kind} #{count}", form: { data: { turbo_confirm: change.added? ? "Take away the rules #{change.app_name} added? Any you've changed since will stay." : "Put back what #{change.app_name} removed?" } }
+
+- if @unsorted_types.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("Types of shop without a category")
+        = p("One rule can sort every shop of the same type, which is handy for places you rarely go back to.")
+      = list do
+        - @unsorted_types.each do |type, count|
+          = list_item do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                %strong= type.name
+                %br
+                %small= pluralize(count, "payment")
+              = button_to "Make a rule", rules_path, params: { start: true, rule: { shop_type: type.key } }, class: "klods-button klods-button--sm", "aria-label": "Make a rule for #{type.name.downcase_first}", form: { data: { turbo: false } }
 
 - if @unsorted.any?
   = section do

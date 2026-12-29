@@ -156,6 +156,37 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal 4, Movement.waiting_for_rules(owner).count
   end
 
+  test "rules can be for a type of shop" do
+    allow_rules
+    fetch_payments(bank_payment("-100", "Example Bistro", merchant_category_code: "5812"), bank_payment("-40", "No Such Bar", merchant_category_code: "5813"),
+      bank_payment("-20", "Zettle *Zelda Sample", merchant_category_code: "5814"))
+    use "summarise_payments"
+    assert_equal ["eating_out"], answer["payees"].pluck("shop_type").uniq
+
+    rules = [{shop_type: "eating_out", category: "Eating out"}, {words: "example", category: "Fun"}]
+    [method(:use), method(:use_current)].each do |use|
+      use.call("preview_rules", rules:)
+      assert_equal [[nil, "eating_out", 1], ["example", nil, 1]], answer["rules"].map { it.values_at("words", "shop_type", "payments") }
+      assert_no_match "Zelda", response.body
+    end
+    use("add_rules", rules:)
+    id = answer["rules"].first["id"]
+    assert_equal 2, CategoryRule.find(id).movements.count
+    use "list_rules"
+    assert_equal ["eating_out", nil], answer["rules"].pluck("shop_type")
+
+    {{category: "Fun"} => /words can't be blank/, {shop_type: "eating_out", category: "Home"} => /restaurants, cafés and bars: shop type already has a rule/,
+     {shop_type: "bakeries", category: "Salary"} => /money out/, {shop_type: "bakeries", words: "bread", category: "Home"} => /can't be in a rule for a type/}.each do |bad, why|
+      use "add_rules", rules: [bad]
+      assert_match why, result.dig("content", 0, "text")
+    end
+
+    use "remove_rules", ids: [id]
+    assert_equal ["restaurants, cafés and bars"], answer["removed"]
+    assert_equal 1, owner.rule_changes.last.undo
+    assert_equal "eating_out", CategoryRule.find(id).shop_type
+  end
+
   test "rules can't be used to guess hidden names or numbers" do
     allow_rules
     fetch_payments(bank_payment("-75", "Zelda Example"), bank_payment("-20", "Example Phones 0001234567 A/S"))

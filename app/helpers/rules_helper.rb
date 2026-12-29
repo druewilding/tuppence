@@ -13,13 +13,16 @@ module RulesHelper
     end
   end
 
+  def shop_type_choices = [["Choose a type", ""], *ShopType::ALL.sort_by(&:name).map { |type| [type.name, type.key] }]
+
+  # A type of shop can only be for money out.
   def rule_category_choices(rule)
     categories = Current.user.accounts.categories.order(:name).group_by(&:kind)
-    groups = {"spending" => "Money out", "income" => "Money in"}.map do |kind, title|
+    groups = {"spending" => "Money out", "income" => "Money in"}.first(rule.for_shop_type? ? 1 : 2).map do |kind, title|
       [title, categories.fetch(kind, []).map { |category| [category_choice(category), category.id] }]
     end
     unseen = Current.user.accounts.unseen.order(:name).map { |account| [category_choice(account), account.id] }
-    groups << [MoneyHelper::UNSEEN, unseen] if unseen.any?
+    groups << [MoneyHelper::UNSEEN, unseen] if unseen.any? && !rule.for_shop_type?
     grouped_options_for_select(groups, rule.category_id, prompt: "Choose a category")
   end
 

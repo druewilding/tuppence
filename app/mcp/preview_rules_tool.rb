@@ -12,6 +12,8 @@ class PreviewRulesTool < MCP::Tool
     Use it when you have rules to suggest, before add_rules. Send them all at once, then show the owner what they would do. Look out for names that don't belong.
     Words match from the start of a word. Capitals, spaces and punctuation don't matter, and neither do Danish letters that banks garble.
     If several rules fit a payment, the one with the longest words wins, so a rule that sorts nothing may have lost to another.
+    A rule can be for a type of shop instead of words, which suits many small shops that the owner rarely goes back to. Any rule with words beats it.
+    It only fits card payments at banks that say what type of shop it was.
     Rules never change what the owner has sorted themselves. A rule for a spending category only sorts money out, and one for an income category only money in.
   TEXT
 

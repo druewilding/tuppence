@@ -2,7 +2,8 @@
 # it hides account numbers, and other people's names too unless they look like a business or the owner lets the app see them.
 class PayeeSummary
   # One shop, person or company, in one currency and one direction. Its name is nil if it's hidden. Amounts are positive.
-  Payee = Data.define(:name, :direction, :count, :total, :smallest, :typical, :largest, :first_on, :last_on, :shop_kind,
+  # `shop_kinds` counts the payments with each code, and `shop_kind` is the most common one.
+  Payee = Data.define(:name, :direction, :count, :total, :smallest, :typical, :largest, :first_on, :last_on, :shop_kind, :shop_kinds,
     :accounts, :categories)
 
   Payment = Data.define(:movement_id, :name, :key, :showable, :date, :money, :account, :category, :shop_kind) do
@@ -38,12 +39,13 @@ class PayeeSummary
   end
 
   def gather(key, direction, payments)
+    shop_kinds = payments.filter_map(&:shop_kind).tally
     amounts = payments.map { |payment| payment.money.abs }.sort_by(&:minor_units)
     Payee.new(
       name: name(key, payments), direction:, count: payments.size, total: amounts.reduce(:+),
       smallest: amounts.first, typical: amounts[(amounts.size - 1) / 2], largest: amounts.last,
       first_on: payments.map(&:date).min, last_on: payments.map(&:date).max,
-      shop_kind: most_common(payments.filter_map(&:shop_kind)),
+      shop_kind: shop_kinds.max_by(&:last)&.first, shop_kinds:,
       accounts: payments.map(&:account).uniq, categories: payments.map(&:category).tally
     )
   end

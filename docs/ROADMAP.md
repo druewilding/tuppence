@@ -24,6 +24,7 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **Your own rules:** such as "anything from this shop is Groceries". They sort old payments and new ones, but never change one you've sorted yourself
 - [x] **AI apps can help sort:** they try out, add and remove rules, with a separate permission, a preview, a history and a way to undo it
 - [x] **Money to and from accounts I can't see:** you say that some payments are transfers even though only one side is here, such as savings at a bank that can't be connected, or someone paying their share into a joint account. They don't count as spending or income
+- [x] **Rules for a type of shop:** such as "any restaurant or bar is Eating out", for banks that say what type of shop a payment was to. A rule with the shop's name in it still wins
 - [ ] **AI apps can manage categories:** adding and renaming them, with the same history and undo
 - [ ] **A page for each shop:** choose a shop anywhere you see its name, and see every payment to it, from all your accounts, with refunds
 - [ ] **Charts for each shop:** what you've spent there over time, month by month, with each currency kept apart

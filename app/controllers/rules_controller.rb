@@ -9,15 +9,18 @@ class RulesController < ApplicationController
   before_action :find_rule, only: [:edit, :update, :destroy]
 
   def index
-    @rules = Current.user.category_rules.includes(:category, :rule_change).sort_by { |rule| [rule.category.kind, rule.category.name.downcase, rule.words.downcase] }
+    @rules = Current.user.category_rules.includes(:category, :rule_change).sort_by { |rule| [rule.category.kind, rule.category.name.downcase, rule.title.downcase] }
     @counts = Current.user.movements.where(category_rule: @rules).group(:category_rule_id).count
-    @unsorted = PayeeSummary.unsorted(Current.user).first(NEXT)
+    unsorted = PayeeSummary.unsorted(Current.user)
+    @unsorted = unsorted.first(NEXT)
+    @unsorted_types = ShopType.tally(unsorted)
     @changes = Current.user.rule_changes.worth_showing(CHANGES).includes(:category_rules)
     @categories = Current.user.accounts.categories.or(Current.user.accounts.unseen).index_by(&:id)
   end
 
+  # With a shop_type, even an empty one, it's a rule for a type of shop.
   def new
-    @rule = Current.user.category_rules.new(category_id: params[:category])
+    @rule = Current.user.category_rules.new(category_id: params[:category], shop_type: params[:shop_type])
   end
 
   # Also shows what a rule would do before it's added. That isn't a GET, as addresses end up in logs and the browser's
@@ -52,13 +55,15 @@ class RulesController < ApplicationController
 
   def destroy
     @rule.remove
-    redirect_to page_for(@rule), status: :see_other, notice: "Removed your rule for “#{@rule.words}”."
+    redirect_to page_for(@rule), status: :see_other, notice: "Removed your rule for #{@rule.title}."
   end
 
   private
 
   def find_rule
     @rule = Current.user.category_rules.find(params[:id])
+    # As it's saved, whatever the form says.
+    @title = @rule.title
   end
 
   def preview(page)
@@ -78,7 +83,7 @@ class RulesController < ApplicationController
 
   # Without a choice of currencies, it's the only one there is.
   def rule_params
-    details = params.expect(rule: [:words, :category_id, :at_least_text, :at_most_text, :currency])
+    details = params.expect(rule: [:words, :shop_type, :category_id, :at_least_text, :at_most_text, :currency])
     details[:currency] ||= helpers.rule_currencies(@rule).first if details.key?(:at_least_text) || details.key?(:at_most_text)
     details
   end
