@@ -14,7 +14,8 @@ class TokenVerifier < MCP::Server::OAuth::TokenVerifier
       scopes: found.scopes.to_a,
       expires_at: found.expires_at.to_i,
       subject: found.resource_owner_id.to_s,
-      resource: found.resource
+      resource: found.resource,
+      claims: {"connected_app_id" => found.connected_app_id}
     )
   end
 end

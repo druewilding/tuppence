@@ -74,7 +74,7 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_match(/no-store/, response.headers["Cache-Control"])
     assert_nil response.headers["Set-Cookie"]
     assert_equal 200, try_mcp(tokens["access_token"])
-    assert_equal ["safe_to_spend"], response.parsed_body["result"]["tools"].pluck("name")
+    assert_equal %w[list_categories summarise_payments safe_to_spend], response.parsed_body["result"]["tools"].pluck("name")
   end
 
   test "the owner is asked every time" do

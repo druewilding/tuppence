@@ -83,11 +83,15 @@ On your own computer, there's a pretend bank to try first.
 
 MCP is an open standard for how AI apps, such as Claude, talk to other programs. Many MCP servers are local: the app starts them on your computer, and only that computer can use them. Tuppence is a **remote MCP server**: it has a web address, so once it's online you can use it from anywhere, including your phone, with your computer switched off.
 
-It's at `/mcp`, and has one tool:
+It's at `/mcp`, and has these tools:
 
-| Tool            | What it does                                                                                             |
-| --------------- | -------------------------------------------------------------------------------------------------------- |
-| `safe_to_spend` | Says what you can spend in each currency, after bills and money set aside. For now, the money is made up |
+| Tool                 | What it does                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `list_categories`    | Lists your categories, with how many payments are in each and what they add up to                        |
+| `summarise_payments` | Gathers your payments by shop, with the most frequent first, so you can work out how to sort them        |
+| `safe_to_spend`      | Says what you can spend in each currency, after bills and money set aside. For now, the money is made up |
+
+They only read. What they answer becomes part of your chat, so the company behind your AI app sees it too. Tuppence **always hides account numbers**, along with anything that could be one. It also **hides names unless it's clearly a business**, going by what your bank says. If that hides too many shops, choose Show names for that app on the Connected apps page.
 
 ### From your phone or the web
 
@@ -104,7 +108,7 @@ claude mcp add --transport http tuppence http://localhost:3000/mcp
 claude mcp login tuppence
 ```
 
-The second command opens Tuppence in your browser, so you can allow it. Then start `claude` and ask "what's safe to spend?". To disconnect it, run `claude mcp logout tuppence`, then `claude mcp remove tuppence`.
+The second command opens Tuppence in your browser, so you can allow it. Then start `claude` and ask "which shops do I pay most often?". To disconnect it, run `claude mcp logout tuppence`, then `claude mcp remove tuppence`.
 
 ### Which apps can connect
 

@@ -19,6 +19,12 @@ class PretendBank
     "No Such Bookshop" => 99_00..349_00
   }.freeze
 
+  # What kind of shop each one is, which banks say about card payments. The landlord and the phones aren't paid by card.
+  SHOP_KINDS = {
+    "Example Supermarket" => "5411", "The Pretend Bakery" => "5462", "Imaginary Trains" => "4112", "Made-up Pizza" => "5812",
+    "No Such Bookshop" => "5942", "Pretend Coffee" => "5814", "Imaginary Post Office" => "9402"
+  }.freeze
+
   def banks(_country) = [{"name" => NAME, "maximum_consent_validity" => 180.days.to_i}]
 
   # Straight back, as if the owner had said yes.
@@ -81,8 +87,9 @@ class PretendBank
       "status" => "BOOK",
       "booking_date" => payment[:date].iso8601,
       (arriving ? "debtor" : "creditor") => {"name" => payment[:name]},
-      "remittance_information" => ["Card 0000"]
-    }
+      "remittance_information" => ["Card 0000"],
+      "merchant_category_code" => (SHOP_KINDS[payment[:name]] unless arriving)
+    }.compact
   end
 
   def amount(minor_units, uid)

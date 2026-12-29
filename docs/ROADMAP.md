@@ -19,11 +19,14 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **Refunds:** they come off what you've spent, and don't count as income
 - [x] **Your bank, when you ask:** payments fetched through Enable Banking, without making duplicates
 - [x] **Your bank, by itself:** new payments fetched every night, and a nudge when a bank needs approving again
-- [ ] **Transfers between connected accounts:** both ends arrive from the bank, so Tuppence suggests which belong together and you confirm
-- [ ] **Your own rules:** such as "anything from this shop is Groceries", made from the payments that arrived
-- [ ] **UK banks:** Enable Banking doesn't cover them. Monzo has its own way in, and files downloaded from the bank are the backup plan for others, such as NatWest
+- [x] **AI apps can read it:** your categories, and your payments a shop at a time, without account numbers or people's names
+- [ ] **Your own rules:** such as "anything from this shop is Groceries", or "this weekly payment is a transfer to my other account". They sort old payments and new ones, but never change one you've sorted yourself
+- [ ] **AI apps can help sort:** they manage categories and suggest rules, with a separate permission, a preview, a history and a way to undo it
+- [ ] **Charts and trends:** what goes to each category compared with what's usual, what's gone up, and bills that have become more expensive
+- [ ] **Expected payments:** regular bills and one-offs, ticked off when they arrive. You can tell your AI app "I just spent about this much here, and it's a present"
+- [ ] **A real "safe to spend":** your balance, without what's still expected or set aside, for each account and altogether
 - [ ] **Guessing categories:** from how you've sorted earlier payments
-- [ ] **A real "safe to spend":** worked out from your own numbers
+- [ ] **UK banks:** Enable Banking doesn't cover them. Monzo has its own way in, and files downloaded from the bank are the backup plan for others, such as NatWest
 
 The rest isn't built yet. It's here so that early decisions don't get in its way.
 
@@ -38,13 +41,13 @@ The rest isn't built yet. It's here so that early decisions don't get in its way
 - **Charts:** they show currencies separately, with an optional combined view in a main currency.
 - **Ownership:** every record belongs to a user and every query is limited to that user, even though there's only one user now.
 - **Buckets:** each has one currency and can only hold money you already have. If you overspend one, Tuppence asks which bucket should cover it. Moving money between buckets never changes the ledger.
-- **Budget period:** the calendar month. Income can be marked as "for next month".
+- **Budget period:** from one pay day to the next. Charts can still compare calendar months.
 - **Safe to spend:** the headline number, after upcoming bills and bucket contributions.
 - **Presents:** person, date and budget, worked backwards into a weekly amount.
 - **Bills:** Tuppence suggests recurring ones and you confirm. You can also add them by hand. It flags missed payments and price rises.
 - **History:** about a year imported at the start, so the charts are useful straight away. Overlapping imports must never create duplicates.
 - **Sources:** each bank source is an optional plug-in. Enable Banking comes first, then Monzo. Importing files is the backup plan. Self-hosters bring their own keys. Bank access is read-only, and Tuppence never moves real money.
-- **AI apps' permissions:** they can freely add notes, categories and cash purchases. They ask before moving bucket money or deleting. Every change is logged and can be undone. Full account numbers are never sent to them.
+- **AI apps' permissions:** they can freely add notes, categories and cash purchases. They ask before moving bucket money or deleting. Every change is logged and can be undone. They can never move real money, or connect or disconnect a bank. Account numbers are never sent to them.
 - **Categorising:** your own rules first, then guesses from earlier payments, which are marked as guesses. If there's nothing to go on, Tuppence asks. It never uses a language model for this.
 - **Visualisations:** lots of good ones, readable on a phone.
 - **Personality:** cheeky by default, with gentle and strict as options. No jokes about serious problems, such as a bill you can't cover.

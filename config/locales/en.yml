@@ -2,4 +2,4 @@ en:
   doorkeeper:
     # What the consent page says about each scope.
     scopes:
-      "tuppence:read": "See what I know about your money, such as what's safe to spend. It can't change anything."
+      "tuppence:read": "See your categories and payments. I hide account numbers, and people's names unless you say otherwise. It can't change anything."

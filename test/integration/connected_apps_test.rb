@@ -32,6 +32,20 @@ class ConnectedAppsTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_grant", response.parsed_body["error"]
   end
 
+  test "choosing whether an app sees people's names" do
+    connect_app
+    app = ConnectedApp.first
+    get connected_apps_url
+    assert_select "main li", /Only sees the names of businesses/
+
+    patch connected_app_path(app), params: {connected_app: {sees_names: true}}
+    assert app.reload.sees_names?
+    follow_redirect!
+    assert_select "main li", /Sees everyone's names/
+    patch connected_app_path(app), params: {connected_app: {sees_names: false}}
+    assert_not app.reload.sees_names?
+  end
+
   test "an app that was allowed but never finished connecting isn't shown, and is cleared away" do
     allow_app
     get connected_apps_url
