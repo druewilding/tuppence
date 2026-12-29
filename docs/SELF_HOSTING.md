@@ -1,0 +1,97 @@
+# Hosting your own Tuppence
+
+This puts Tuppence on a small server of your own, with HTTPS, using [Kamal](https://kamal-deploy.org). You build the app on your own computer, and Kamal sends it to the server and starts it there.
+
+> **There's no sign-in yet**, so anyone who finds the address can open it. Don't put anything private in it.
+
+You'll need:
+
+- a domain name whose DNS you can change
+- Docker running on your own computer, and Tuppence [set up there](../README.md#try-it-on-your-own-computer)
+- an SSH key. `ls ~/.ssh/*.pub` lists the ones you have, and `ssh-keygen -t ed25519` makes one
+
+The steps are for [Hetzner](https://www.hetzner.com/cloud), but any server running Ubuntu with its own IPv4 address will do.
+
+## 1. Make a firewall
+
+In [Hetzner Console](https://console.hetzner.com), open your project, then **Firewalls** → **Create Firewall**. Give it these inbound rules, each open to any IPv4 and IPv6 address, and no outbound rules:
+
+| Protocol | Port | For                                          |
+| -------- | ---- | -------------------------------------------- |
+| TCP      | 22   | SSH, which is how you get in                 |
+| TCP      | 80   | HTTP, which sends visitors to HTTPS          |
+| TCP      | 443  | HTTPS, which also proves the address is yours |
+
+Everything else is blocked.
+
+## 2. Create the server
+
+**Servers** → **Add server**, then:
+
+- **Type:** 2 GB of memory or more. If your computer is a Mac with Apple silicon, an Arm server (CAX) is the best choice, since your Mac can build for it directly. Building for an Intel or AMD server (CX or CPX) works too, but it's slower.
+- **Location:** wherever is nearest. It can't be changed later.
+- **Image:** Ubuntu 26.04
+- **Networking:** keep the public IPv4 address. Claude can only reach servers that have one.
+- **SSH key:** add your public key, such as the contents of `~/.ssh/id_ed25519.pub`. Never the file without `.pub`.
+- **Firewall:** the one you just made
+- **Cloud config:** the whole of [`config/cloud-init.yml`](../config/cloud-init.yml). It installs Docker, turns off passwords for SSH and turns on automatic security updates.
+
+The server takes a few minutes to set itself up, and restarts once. To see whether it's ready:
+
+```sh
+ssh root@203.0.113.10 "cloud-init status --wait; docker --version"
+```
+
+The first time, SSH asks whether you trust the server. Say yes. If the connection drops while you wait, that's the restart: run it again. It's ready when it prints a Docker version. On Hetzner, `status: error` can appear as well, about finding the network early on; that's harmless if you could connect.
+
+## 3. Point your domain at it
+
+Where you manage your domain's DNS, add a record:
+
+| Type | Name       | Value                      |
+| ---- | ---------- | -------------------------- |
+| A    | `tuppence` | your server's IPv4 address |
+
+Don't add an AAAA record unless you've set the server up for IPv6. Check it before going on, since the HTTPS certificate depends on it:
+
+```sh
+dig +short tuppence.example.com
+```
+
+It should print your server's address and nothing else.
+
+## 4. Fill in your settings
+
+```sh
+cp .env.example .env
+```
+
+In `.env`, set `TUPPENCE_HOST`, `TUPPENCE_TIME_ZONE`, `SECRET_KEY_BASE`, `TUPPENCE_SERVER_IP` and `TUPPENCE_SERVER_ARCH`. The file explains each one. Git ignores it, so keep a copy of `SECRET_KEY_BASE` in your password manager.
+
+## 5. Deploy
+
+```sh
+bin/kamal setup
+```
+
+The first time takes a few minutes. Then open your address in a browser.
+
+## Afterwards
+
+| To                         | Run                             |
+| -------------------------- | ------------------------------- |
+| Deploy a new version       | `git pull`, then `bin/kamal deploy` |
+| Read the log               | `bin/kamal logs`                |
+| Open a Rails console       | `bin/kamal console`             |
+| See which versions you have | `bin/kamal app containers`     |
+| Go back to one of them     | `bin/kamal rollback <version>`  |
+
+Kamal deploys your last commit, so changes you haven't committed are left out. Going back to an older version doesn't undo changes to the database.
+
+**Tuppence doesn't make backups yet.** The database is in a Docker volume called `tuppence_storage` on the server, and deleting the server deletes it.
+
+## If something goes wrong
+
+- **`Permission denied (publickey)`:** the server doesn't have your key, or your key has a passphrase and SSH can't ask for it. `ssh-add ~/.ssh/id_ed25519` fixes the second.
+- **The certificate doesn't work:** check `dig` again, and that the firewall allows ports 80 and 443. `bin/kamal proxy logs` says why.
+- **"Blocked hosts":** `TUPPENCE_HOST` doesn't match the address in your browser. Fix it in `.env` and deploy again.

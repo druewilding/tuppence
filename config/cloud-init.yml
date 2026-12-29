@@ -1,0 +1,32 @@
+#cloud-config
+# Paste this into "Cloud config" when you create the server. It runs once, the first time it starts.
+
+# Docker comes from Ubuntu, so Ubuntu's automatic updates cover it too.
+package_update: true
+package_upgrade: true
+packages:
+  - docker.io
+  - unattended-upgrades
+
+write_files:
+  # Only let people in with an SSH key, never a password.
+  - path: /etc/ssh/sshd_config.d/00-tuppence.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin prohibit-password
+  # Install security updates every day, and restart at 04:30 (UTC) when one needs it.
+  - path: /etc/apt/apt.conf.d/52tuppence
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "04:30";
+
+runcmd:
+  - systemctl restart ssh
+  - systemctl enable --now docker
+
+power_state:
+  mode: reboot
+  message: Finishing the first updates

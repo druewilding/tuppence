@@ -1,0 +1,44 @@
+# How Kamal puts Tuppence on your server. docs/SELF_HOSTING.md explains how to use it.
+#
+# Don't put your own values here: they come from .env, which Git ignores.
+<% require "dotenv" %>
+<% Dotenv.load(".env") %>
+<% setting = ->(name, default = nil) { ENV[name].to_s.empty? ? (default || abort("Set #{name} in .env before deploying")) : ENV[name] } %>
+service: tuppence
+image: tuppence
+
+servers:
+  web:
+    - <%= setting["TUPPENCE_SERVER_IP"] %>
+
+# Gets an HTTPS certificate from Let's Encrypt, and only sends visitors to a new version once /up answers.
+proxy:
+  ssl: true
+  host: <%= setting["TUPPENCE_HOST"] %>
+  app_port: 3000
+
+# A registry on your own computer, so you don't need an account with one.
+registry:
+  server: localhost:5555
+
+builder:
+  arch: <%= setting["TUPPENCE_SERVER_ARCH", "amd64"] %>
+
+env:
+  clear:
+    TUPPENCE_HOST: <%= setting["TUPPENCE_HOST"] %>
+    TUPPENCE_TIME_ZONE: <%= setting["TUPPENCE_TIME_ZONE", "UTC"] %>
+    RAILS_LOG_LEVEL: <%= setting["RAILS_LOG_LEVEL", "info"] %>
+  secret:
+    - SECRET_KEY_BASE
+
+# The database. Kamal keeps this volume when it replaces the app.
+volumes:
+  - tuppence_storage:/rails/storage
+
+# Keeps the last version's CSS and JavaScript for pages that were open during a deploy.
+asset_path: /rails/public/assets
+
+aliases:
+  console: app exec --interactive --reuse "bin/rails console"
+  logs: app logs --follow
