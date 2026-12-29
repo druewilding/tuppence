@@ -33,6 +33,12 @@ module MoneyHelper
     safe_join([movement.date.strftime("%-d %B"), place, ("Refund" if movement.refund?), (category_label(category) if category && !category.uncategorised?)].compact, " · ")
   end
 
+  # When both ends of a possible transfer happened.
+  def transfer_days(pair)
+    left, arrived = [pair.leaving, pair.arriving].map { |payment| payment.date.strftime("%-d %B") }
+    (pair.days == 0) ? "Left and arrived on #{left}" : "Left on #{left}, arrived on #{arrived}"
+  end
+
   def category_name(category) = category.uncategorised? ? "Uncategorised" : category.name
 
   # With its emoji, which screen readers skip, as the name says it all.

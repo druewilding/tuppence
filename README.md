@@ -77,6 +77,8 @@ Underneath is a double-entry ledger, so every amount that leaves one place has t
 
 Tuppence can **fetch payments from your bank**, in most of Europe, but not in the UK yet. You approve it at your bank, choose which accounts to bring in, and press Fetch now whenever you want the latest. It can only look. It uses your own free account at [Enable Banking](https://enablebanking.com), and [Connecting your bank](docs/BANKS.md) goes through it.
 
+If you move money between two accounts that are both connected, one bank says it left and the other says it arrived. The **Transfers** page finds those pairs and asks you about each kind once. Say yes, and Tuppence joins them up, along with new ones as they arrive, so they don't count as spending or income. You can undo it.
+
 On your own computer, there's a pretend bank to try first.
 
 ## Ask your AI app about it

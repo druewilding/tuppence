@@ -63,6 +63,16 @@ class BankPayment
   # What kind of shop it was, as a four-digit merchant category code (ISO 18245). Only card payments have one.
   def shop_kind = details["merchant_category_code"].to_s[/\A\d{4}\z/]
 
+  # Whether it was a card payment at a shop, rather than to a person or an account.
+  def shop? = shop_kind.present? && !MAYBE_A_PERSON.include?(shop_kind)
+
+  # Its words without any numbers, such as dates and references, so that regular payments say the same each time. If the
+  # number is all there is, the end of it stays.
+  def kind_of_words
+    text = only_a_number? ? description : words.to_s.gsub(/\d+/, " ").gsub(/(?<![[:alnum:]])[[:punct:]]+(?![[:alnum:]])/, " ")
+    (text.squish.presence || description).downcase
+  end
+
   # Whether the bank only gave a number, so the description is the end of it.
   def only_a_number? = !!without_number(words)
 
@@ -72,7 +82,7 @@ class BankPayment
     name = party.to_s.squish
     return false if name.empty?
 
-    name.match?(COMPANY) || (shop_kind.present? && !MAYBE_A_PERSON.include?(shop_kind) && !name.match?(PAID_THROUGH))
+    name.match?(COMPANY) || (shop? && !name.match?(PAID_THROUGH))
   end
 
   # Whether the description doesn't name a person: it's a business, the end of a number, or Tuppence's own words.

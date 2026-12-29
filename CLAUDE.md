@@ -35,6 +35,7 @@ Double entry: every `Movement` has `Entry` rows that add up to zero in each curr
 - A closed account always has a balance of zero, and `Movement` refuses anything that would change that. Offer `accounts.money.active` wherever the owner chooses one.
 - Deleting an account (`Account#remove`) turns its transfers into income or spending, so other balances stay the same.
 - **Categories are ledger accounts** of kind spending or income, without a currency, so every account shares them. `accounts.categories` is the owner's own, and `accounts.any_category` includes the two uncategorised ones, which can't be renamed or removed. Removing a category (`Account#remove_category`) makes what's in it uncategorised. Show one with `category_label`, which adds its emoji. A change to `Account::BASIC_CATEGORIES` only reaches new owners, so existing ones need a migration.
+- **A transfer between two connected accounts arrives as two movements.** `TransferFinder` pairs them, but only the owner says they're transfers: a `TransferRule` is their answer for one kind. `Movement#join` makes two into one and `Movement#split` undoes it, and neither changes a balance. Never join anything the owner has sorted or changed.
 - **A refund is a movement of kind income in a spending category** (`Movement#refund?`), so it lowers spending. A month's spending can be negative, so don't use `abs` on it.
 - Transfers and starting balances aren't income or spending.
 - `Money.parse` reads what people type, in English or Danish style. It returns nil rather than guess.
@@ -49,7 +50,7 @@ Double entry: every `Movement` has `Entry` rows that add up to zero in each curr
 - A `BankConnection` is one approval at one bank, and approving again makes a new one that takes over the old one's `BankAccount`s. They're recognised by `identification_hash`, since `uid` changes each time.
 - `BankFetch` does the fetching, in `BankFetchJob`. Banks' references can be missing, repeated or changed, so **don't rely on them alone** to spot duplicates: `BankFetch#new_ones` explains how it's done.
 - `NightlyFetchJob` runs every hour, and `BankAccount#due?` says whether it's time. Banks only allow a few fetches a day without the owner there, so never fetch more often by yourself. An account's first fetch is left to the owner, as it decides how much history there is.
-- `BankTransaction` keeps what the bank said, exactly. It stays when its movement is deleted, so that the payment doesn't come back.
+- `BankTransaction` keeps what the bank said, exactly. A transfer that's been joined up has one for each end. It stays when its movement is deleted, so that the payment doesn't come back.
 - Some payments only come with an account number. `BankPayment#description` never uses a full one as a name.
 - Never log what a bank says, or show its own error messages. `BankSource::Error` only keeps the code.
 - To see which details a bank fills in, use `tuppence:bank_report`. Never ask anyone for real payments.

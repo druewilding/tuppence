@@ -40,6 +40,8 @@ class BankFetch
       @bank_account.update!(last_fetched_at: started, last_added: added, last_unreadable: unreadable.size, sets_start: false,
         problem: nil, balance_minor_units: balance&.minor_units, balance_on:)
     end
+    # The other end may have arrived in an earlier fetch, from another bank.
+    TransferFinder.new(user).join
   end
 
   private

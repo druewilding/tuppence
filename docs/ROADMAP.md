@@ -20,7 +20,8 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **Your bank, when you ask:** payments fetched through Enable Banking, without making duplicates
 - [x] **Your bank, by itself:** new payments fetched every night, and a nudge when a bank needs approving again
 - [x] **AI apps can read it:** your categories, and your payments a shop at a time, without account numbers or people's names
-- [ ] **Your own rules:** such as "anything from this shop is Groceries", or "this weekly payment is a transfer to my other account". They sort old payments and new ones, but never change one you've sorted yourself
+- [x] **Transfers:** both ends of moving money between your own accounts are found and joined up, so it doesn't count as spending or income
+- [ ] **Your own rules:** such as "anything from this shop is Groceries". They sort old payments and new ones, but never change one you've sorted yourself
 - [ ] **AI apps can help sort:** they manage categories and suggest rules, with a separate permission, a preview, a history and a way to undo it
 - [ ] **Charts and trends:** what goes to each category compared with what's usual, what's gone up, and bills that have become more expensive
 - [ ] **Expected payments:** regular bills and one-offs, ticked off when they arrive. You can tell your AI app "I just spent about this much here, and it's a present"

@@ -5,7 +5,9 @@
     = prose do
       = h1("Money in and out")
       - if @any_accounts
-        = p("Moving money between your own accounts isn't spending, so it doesn't count as in or out.")
+        %p
+          Moving money between your own accounts isn't spending, so it doesn't count as in or out.
+          = link_to "Find transfers", transfers_path
       - else
         = p("I need to know about an account before I can keep count.")
     - if @any_accounts

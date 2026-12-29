@@ -117,7 +117,14 @@ class BankAccount < ApplicationRecord
 
     entries = account.entries.joins(:movement)
     # What was in it to begin with was there the day before too.
-    entries = entries.merge(Movement.where(date: ..balance_on).or(Movement.where(kind: "opening"))) if balance_on
+    if balance_on
+      # A transfer has the day it left, but this bank only counts it from the day it arrived.
+      entries = entries.where(<<~SQL, account_id:, balance_on:)
+        movements.kind = 'opening' OR :balance_on >= COALESCE(
+          (SELECT MIN(date) FROM bank_transactions WHERE movement_id = movements.id AND account_id = :account_id AND movements.kind = 'transfer'),
+          movements.date)
+      SQL
+    end
     balance - Money.new(minor_units: entries.sum(:minor_units), currency:)
   end
 

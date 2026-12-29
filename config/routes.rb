@@ -52,7 +52,10 @@ Rails.application.routes.draw do
     post :fetch, on: :member
   end
   resources :categories
-  resources :movements, except: [:show], path: "money"
+  resources :movements, except: [:show], path: "money" do
+    post :split, on: :member
+  end
+  resources :transfers, only: [:index, :create, :destroy]
 
   root "home#index"
 end

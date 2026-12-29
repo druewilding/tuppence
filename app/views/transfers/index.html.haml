@@ -1,0 +1,77 @@
+- content_for :title, "Transfers · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Transfers")
+      = p("When you move money between your own accounts, one bank says it left and the other says it arrived. Tell me which ones are transfers, and I'll join them up so they don't count as money out or in.")
+    - if @suggestions.empty?
+      = prose do
+        = p(@rules.any? ? "Nothing new to ask you about." : "I haven't found any yet. I look for the same amount leaving one account and arriving in another within a week, among payments from your bank that don't have a category.")
+
+- if @suggestions.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("Are these transfers?")
+        = p("If you say yes, I'll join up new ones like them too. You can undo it.")
+      - @suggestions.each do |suggestion|
+        - from, to = @accounts.values_at(*suggestion.key.first(2))
+        - first = suggestion.latest.first
+        = card do
+          = stack({ gap: 3 }) do
+            = prose do
+              = h3("#{from.name} to #{to.name}")
+              %p
+                = "“#{first.leaving.name}” arrives as “#{first.arriving.name}”."
+                %br
+                = suggestion.pairs.one? ? "Once" : "#{suggestion.pairs.size} times"
+                = safe_join(["for ", safe_join([suggestion.smallest, suggestion.largest].uniq.map { |money| money_tag(money) }, " to ")])
+            = list do
+              - suggestion.latest.first(3).each do |pair|
+                = list_item do
+                  = spread({ class: "klods-fill" }) do
+                    .money-row__what= transfer_days(pair)
+                    .money-row__amount= money_tag(pair.leaving.money.abs)
+            = cluster({ gap: 2 }) do
+              - { "true" => "Yes, join them up", "false" => "No, leave them" }.each do |accepted, words|
+                = form_with url: transfers_path do
+                  - %i[from_account_id to_account_id leaving_words arriving_words].zip(suggestion.key).each do |name, value|
+                    = hidden_field_tag "transfer[#{name}]", value, id: nil
+                  = hidden_field_tag "transfer[accepted]", accepted, id: nil
+                  %button{ type: "submit", class: ["klods-button", ("klods-button--primary" if accepted == "true")], "aria-label": "#{words}: #{from.name} to #{to.name}, #{first.leaving.name}" }= words
+
+- if @one_sided.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("Only one side")
+        = p("These look like transfers you've told me about, but I can't find the other side. It may still be on its way, or from before I had that account's payments. Until it turns up, they count as money out or in.")
+      = list do
+        - @one_sided.first(TransfersController::ONE_SIDED).each do |payment|
+          = list_item({ href: edit_movement_path(payment.movement_id) }) do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                %strong= payment.name
+                %br
+                %small= "#{payment.date.strftime("%-d %B %Y")} · #{@accounts.fetch(payment.account_id).name}"
+              .money-row__amount= money_tag(payment.money, change: true)
+      - if @one_sided.size > TransfersController::ONE_SIDED
+        = prose do
+          = p("These are the latest #{TransfersController::ONE_SIDED} of #{@one_sided.size}.")
+
+- if @rules.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("What you've told me")
+      = list do
+        - @rules.each do |rule|
+          - count = @counts.fetch(rule.id, 0)
+          = list_item do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                %strong= "#{rule.from_account.name} to #{rule.to_account.name}"
+                %br
+                %small= "“#{rule.leaving_words}” to “#{rule.arriving_words}” · #{rule.accepted ? "#{pluralize(count, "transfer")} joined up" : "Not transfers"}"
+              = button_to rule.accepted ? "Undo" : "Ask me again", transfer_path(rule), method: :delete, class: "klods-button klods-button--sm", "aria-label": "#{rule.accepted ? "Undo" : "Ask me again"}: #{rule.from_account.name} to #{rule.to_account.name}, #{rule.leaving_words}", form: { data: { turbo_confirm: ("Turn #{pluralize(count, "transfer")} back into money out and money in?" if rule.accepted) }.compact }

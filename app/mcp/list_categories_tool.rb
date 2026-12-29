@@ -7,8 +7,8 @@ class ListCategoriesTool < MCP::Tool
   description <<~TEXT.squish
     Lists the categories Tuppence's owner sorts their money into, with how many payments are in each and what they add up to.
     Use it when they ask where their money goes, or before suggesting categories, so that you use the ones they have.
-    Refunds come off what was spent. Transfers between the owner's own accounts are left out, unless both ends arrived
-    from the bank: those still look like money out of one account and into the other.
+    Refunds come off what was spent. Transfers between the owner's own accounts are left out, once the owner has said
+    on Tuppence's Transfers page that they are transfers. Until then they look like money out of one account and into the other.
   TEXT
 
   annotations read_only_hint: true, destructive_hint: false, idempotent_hint: true, open_world_hint: false

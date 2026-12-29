@@ -6,11 +6,21 @@ class Movement < ApplicationRecord
   CHANGED = "This has changed since you opened it, so I haven't saved anything. Here's how it is now."
 
   belongs_to :user
+  # What the owner accepted that made this a transfer, if Tuppence joined it up from two payments.
+  belongs_to :transfer_rule, optional: true
   before_destroy :leaves_closed_accounts_alone, unless: :destroyed_by_association
   has_many :entries, dependent: :destroy, autosave: true
+  has_many :bank_transactions
 
   scope :newest_first, -> { order(date: :desc, id: :desc) }
   scope :by_hand, -> { where.not(kind: "opening") }
+
+  # Money in or out that the owner hasn't given a category. A refund without one has been sorted, as they said it's a refund.
+  scope :uncategorised, ->(user) {
+    ids = Entry.select(:movement_id)
+    where(kind: "spending", id: ids.where(account_id: user.ledger_account("spending").id))
+      .or(where(kind: "income", id: ids.where(account_id: user.ledger_account("income").id)))
+  }
 
   normalizes :description, with: ->(description) { description.squish }
 
@@ -59,6 +69,55 @@ class Movement < ApplicationRecord
     self
   end
 
+  # Turns this money out, and the same amount arriving in another account, into one transfer. Returns false, and changes
+  # nothing, if either has been sorted, changed or deleted since they were found. No balance changes.
+  def join(arrival, rule:)
+    transaction do
+      both = [self, arrival]
+      next false unless Movement.uncategorised(user).lock.where(id: both.map(&:id), user:).count == 2
+
+      both.each(&:reload)
+      out, into = both.map { |movement| movement.money_entries.sole }
+      next false unless out.money.negative? && out.money == -into.money && out.account_id != into.account_id
+      next false if [out, into].any? { |entry| entry.account.closed? }
+
+      own_words = both.find { |movement| movement.named_by_owner? }&.description
+      arrival.bank_transactions.update_all(movement_id: id)
+      arrival.destroy!
+      # When it left, unless the other account hadn't started by then.
+      assign_attributes(kind: "transfer", transfer_rule: rule, description: own_words || DEFAULT_TRANSFER, date: [date, into.account.opened_on].max)
+      move_money(from: out.account, to: into.account, amount: into.money)
+      save!
+      true
+    end
+  end
+
+  # Turns a transfer that was joined up back into money out and money in. With `keep_apart`, they won't be joined again.
+  # Returns false, and changes nothing, if it can't.
+  def split(keep_apart: false)
+    transaction do
+      reload(lock: true)
+      next refuse(CHANGED) unless joined?
+      next false if refuse_closed(money_entries.map(&:account_id))
+
+      out, into = leaving, arriving
+      rows = bank_transactions.to_a
+      arrival = user.movements.new(kind: "income", **words_and_date(rows, into))
+      arrival.move_money(from: user.ledger_account("income"), to: into.account, amount: into.money).save!
+      assign_attributes(kind: "spending", transfer_rule: nil, **words_and_date(rows, out))
+      move_money(from: out.account, to: user.ledger_account("spending"), amount: out.money.abs)
+      save!
+      rows.each { |row| row.update!(movement: (row.account_id == into.account_id) ? arrival : self, kept_apart: keep_apart) }
+      true
+    end
+  end
+
+  # Whether Tuppence made this transfer from two payments.
+  def joined? = kind == "transfer" && transfer_rule_id.present?
+
+  # Whether it's called something else than the bank called it.
+  def named_by_owner? = bank_transactions.none? { |row| row.payment.description.squish == description }
+
   # Takes an account that's being deleted out of the movement. A transfer becomes money in or out of the other account,
   # and anything else goes altogether.
   def leave_out(account)
@@ -69,6 +128,7 @@ class Movement < ApplicationRecord
     # It has nothing else to say where the money came from or went.
     self.description = "Transfer #{arriving ? "from" : "to"} #{account.name}" if description == DEFAULT_TRANSFER
     self.kind = arriving ? "income" : "spending"
+    self.transfer_rule = nil
     ledger = user.ledger_account(kind)
     move_money(from: arriving ? ledger : other.account, to: arriving ? other.account : ledger, amount: other.money.abs)
     save!
@@ -94,6 +154,13 @@ class Movement < ApplicationRecord
   def refuse(message)
     errors.add(:base, message)
     false
+  end
+
+  # What one end of a joined transfer was before: the bank's words and day, unless the owner has named it.
+  def words_and_date(rows, entry)
+    row = rows.find { |row| row.account_id == entry.account_id }
+    words = (description == DEFAULT_TRANSFER && row) ? row.payment.description : description
+    {description: words, date: [row&.date || date, entry.account.opened_on].max.clamp(..Date.current)}
   end
 
   def kept_entries = entries.reject(&:marked_for_destruction?)

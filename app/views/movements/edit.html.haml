@@ -5,4 +5,8 @@
     = prose do
       = h1("Change #{@movement.description_in_database}")
     = render "form"
+    - if @movement.joined?
+      = prose do
+        = p("I joined this up from two payments that your banks told me about.")
+      = button_to "This isn't a transfer", split_movement_path(@movement), class: "klods-button klods-button--sm"
     = button_to "Delete", movement_path(@movement), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Delete #{@movement.description_in_database}", form: { data: { turbo_confirm: "Delete #{@movement.description_in_database}?" } }

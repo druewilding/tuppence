@@ -1,6 +1,6 @@
 # Money in, money out and money moved between accounts.
 class MovementsController < ApplicationController
-  before_action :find_movement, only: [:edit, :update, :destroy]
+  before_action :find_movement, only: [:edit, :update, :destroy, :split]
 
   def index
     @month = MoneyMonth.new(Current.user, start: MoneyMonth.parse_start(params[:month]))
@@ -40,6 +40,15 @@ class MovementsController < ApplicationController
   def destroy
     if @movement.destroy
       redirect_to month_path(@movement), status: :see_other, notice: "Deleted #{@movement.description}."
+    else
+      redirect_to edit_movement_path(@movement), status: :see_other, alert: @movement.errors[:base].first
+    end
+  end
+
+  # The owner says that a transfer Tuppence joined up isn't one.
+  def split
+    if @movement.split(keep_apart: true)
+      redirect_to month_path(@movement), status: :see_other, notice: "That's money out and money in again."
     else
       redirect_to edit_movement_path(@movement), status: :see_other, alert: @movement.errors[:base].first
     end
