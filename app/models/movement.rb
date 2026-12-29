@@ -18,8 +18,22 @@ class Movement < ApplicationRecord
   validate :accounts_are_the_owners, :accounts_are_open
   validate :entries_match_their_accounts, :entries_cancel_out
 
+  # Saves what happened and where the money went. Returns false, and changes nothing, if it isn't valid.
+  #
+  # Another tab or app may have changed the movement since it was loaded, so it's loaded again first. SQLite lets one
+  # transaction write at a time, so nothing can change it in between, and the last one to save wins.
+  def record(description:, date:, **sides)
+    transaction do
+      reload(lock: true) if persisted?
+      assign_attributes(description:, date:)
+      move_money(**sides)
+      save
+    end
+  end
+
   # Sets where the money goes, replacing any entries it had. When the accounts have different currencies, `arriving` is
-  # what the other one gets. Nothing is saved until the movement is.
+  # what the other one gets. Nothing is saved until the movement is, so
+  # use `record` to change one that's already saved.
   def move_money(from:, to:, amount:, arriving: amount)
     entries.each(&:mark_for_destruction)
     add_entry(from, -amount)

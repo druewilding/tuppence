@@ -43,6 +43,28 @@ class LedgerTest < ActiveSupport::TestCase
     assert_equal ["1,000.00 DKK", "-30.00 DKK"], [@everyday, savings].map { |account| account.balance.to_s }
   end
 
+  test "when a movement is changed twice at once, the last change wins and its money counts once" do
+    coffee = add_movement("spending", "45", account: @everyday, description: "Coffee")
+    forms = [["Tea", "30"], ["Coffee", "20"]].map do |description, amount|
+      movement = Movement.find(coffee.id).tap { |stale| stale.entries.load }
+      MovementForm.new(movement:, date: Date.current, description:, account_id: @everyday.id, amount:)
+    end
+
+    assert forms.all?(&:save)
+    assert_equal 2, coffee.entries.reload.size
+    assert_equal "Coffee", coffee.reload.description
+    assert_equal "980.00 DKK", @everyday.balance.to_s
+  end
+
+  test "a movement deleted in the meantime stays deleted" do
+    coffee = add_movement("spending", "45", account: @everyday)
+    form = MovementForm.new(movement: Movement.find(coffee.id), date: Date.current, description: "Tea", account_id: @everyday.id, amount: "30")
+    coffee.destroy!
+
+    assert_raises(ActiveRecord::RecordNotFound) { form.save }
+    assert_equal "1,000.00 DKK", @everyday.balance.to_s
+  end
+
   test "a change that's refused leaves everything as it was" do
     coffee = add_movement("spending", "45", account: @everyday)
     form = MovementForm.new(movement: Movement.find(coffee.id), date: 2.years.ago, description: "Tea", account_id: @everyday.id, amount: "30")
@@ -146,7 +168,9 @@ class LedgerTest < ActiveSupport::TestCase
 
   test "months skip to the nearest one with something in it" do
     travel_to Date.new(2026, 12, 15) do
-      add_movement("spending", "1", account: @everyday, date: Date.new(2026, 3, 31))
+      # Opened by this test's clock, not the real one.
+      account = add_account("Then")
+      add_movement("spending", "1", account:, date: Date.new(2026, 3, 31))
       month = MoneyMonth.new(owner)
 
       assert_empty month.movements

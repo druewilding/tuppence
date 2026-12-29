@@ -28,7 +28,7 @@ Action Mailer, Active Storage and Action Cable aren't loaded (`config/applicatio
 
 Double entry: every `Movement` has `Entry` rows that add up to zero in each currency. A positive entry is money arriving in its account.
 
-- **Only write to the ledger through `Movement#move_money`,** then save the movement. It checks that the entries cancel out. Entries are replaced, never changed.
+- **Only write to the ledger through `Movement#record`,** which is safe when two tabs or apps change the same movement. It checks that the entries cancel out. Entries are replaced, never changed.
 - The owner's accounts and the ledger's own (spending, income, starting balances, currency exchange) share the `accounts` table. **Use `Current.user.accounts.money` for anything the owner sees.**
 - Money changing currency passes through the exchange account, so no exchange rate is ever needed or guessed.
 - A balance is always added up from the entries, never stored.

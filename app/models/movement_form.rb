@@ -51,9 +51,7 @@ class MovementForm
   def save
     return false unless valid?
 
-    movement.assign_attributes(description: description.presence || "Transfer", date:)
-    movement.move_money(**sides)
-    return true if movement.save
+    return true if movement.record(description: description.presence || "Transfer", date:, **sides)
 
     movement.errors.each { |error| errors.add(attribute_names.include?(error.attribute.to_s) ? error.attribute : :base, error.message) }
     false
