@@ -1,5 +1,5 @@
 # Payments gathered by who they were to or from, so that they can be sorted a whole shop at a time. It's for AI apps, so
-# it hides account numbers, and names too unless they're clearly a business or the owner lets the app see them.
+# it hides account numbers, and other people's names too unless they look like a business or the owner lets the app see them.
 class PayeeSummary
   # One shop, person or company, in one currency and one direction. Its name is nil if it's hidden. Amounts are positive.
   Payee = Data.define(:name, :direction, :count, :total, :smallest, :typical, :largest, :first_on, :last_on, :shop_kind,
@@ -58,15 +58,19 @@ class PayeeSummary
     # The bank's words rather than the owner's, who may have added who they were with.
     name = HiddenNumbers.hide(bank_payment&.description || movement.description)
     entry = movement.money_entries.first
-    Payment.new(name:, key: key(name, bank_payment), showable: !!bank_payment&.nobody_private?, date: movement.date, money: entry.money,
+    Payment.new(name:, key: key(name, movement, bank_payment), showable: !!bank_payment&.nobody_private?, date: movement.date, money: entry.money,
       account: entry.account, category: movement.category, shop_kind: bank_payment&.shop_kind)
   end
 
-  # Shops often come with a branch or receipt number, which differs each time. When there's only a number, though, it's
-  # what tells one from another.
-  def key(name, bank_payment)
-    return name.downcase if bank_payment&.only_a_number?
+  # What makes two payments the same payee. It can have an account number in it, so it must never leave here.
+  #
+  # Shops often come with a branch or receipt number, which differs each time. For anyone else, a number may be all that
+  # tells one from another.
+  def key(name, movement, bank_payment)
+    words = (bank_payment&.words || movement.description).downcase
+    return words.gsub(/[^[:alnum:]]/, "") if bank_payment&.only_a_number?
+    return words unless bank_payment&.business?
 
-    name.downcase.gsub(HiddenNumbers::HIDDEN, " ").gsub(/(?<![[:alnum:]])\d{3,}(?![[:alnum:]])/, " ").squish.presence || name.downcase
+    name.downcase.gsub(HiddenNumbers::HIDDEN, " ").gsub(/(?<![[:alnum:]])\d{3,}(?![[:alnum:]])/, " ").squish.presence || words
   end
 end

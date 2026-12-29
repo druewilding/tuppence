@@ -4,7 +4,7 @@ class SummarisePaymentsTool < MCP::Tool
 
   MOST = 200
 
-  HIDDEN_NOTE = "Names are hidden unless they're clearly a business. The owner can let you see them all, on Tuppence's Connected apps page. " \
+  HIDDEN_NOTE = "Names are hidden unless they look like a business. The owner can let you see them all, on Tuppence's Connected apps page. " \
     "Until then, describe hidden ones by their amounts and dates, and don't guess who they are."
 
   tool_name "summarise_payments"

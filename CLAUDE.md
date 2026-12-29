@@ -61,7 +61,7 @@ Double entry: every `Movement` has `Entry` rows that add up to zero in each curr
 
 - `safe_to_spend` still returns demo data, and says that it's made up. The others are real.
 - **Account numbers never reach an app.** Put any text from a bank or the owner through `HiddenNumbers.hide`.
-- **Names are hidden unless it's clearly a business** (`BankPayment#nobody_private?`), or the owner lets that app see them (`ConnectedApp#sees_names`). If in doubt, hide it, and never send a movement's description by itself.
+- **Who the owner paid is hidden unless it looks like a business** (`BankPayment#nobody_private?`), or the owner lets that app see them (`ConnectedApp#sees_names`). If in doubt, hide it, and never send a movement's description by itself. Category and account names are always shared, and the pages say so.
 - A tool finds who's asking with `ToolAnswers#connected_app`, and only reads through that app's `user`.
 - Each request stands alone: no sessions and no open streams. Test new tools both ways that apps connect, as `test/integration/mcp_test.rb` does: with a handshake (up to 2025-11-25) and without (from 2026-07-28).
 - MCP is an open standard, so any AI app may connect. Say "Claude" only for something specific to Claude, such as its settings page.
@@ -88,6 +88,7 @@ Apps get in with OAuth. Doorkeeper asks the owner and gives out tokens (`config/
 - **Only apps in `TUPPENCE_ALLOWED_APPS` are let in,** and only their documents are ever fetched. Apps can't register.
 - **Everything an app has belongs to one `ConnectedApp`.** Destroying it is how to cut an app off, and what `OauthAccessToken#revoke` does. Reusing a code or a refresh token does it too.
 - Tokens are for `Rails.configuration.x.mcp_url`, which comes from the settings and `PORT`, never from the request.
+- If a scope starts to cover more than its owner agreed to, make the apps ask again, as the `AskAppsToConnectAgain` migration does.
 - `tuppence:read` is the only scope. A tool that changes anything needs a new one, a line in `config/locales/en.yml` for the consent page, and its own check, since `/mcp` only checks for `tuppence:read`.
 - The consent page's form leads to another site, so it's outside Turbo, and only that page has no `form-action` in its security policy.
 - Controllers built on Doorkeeper's need `layout "application"`.

@@ -9,6 +9,9 @@ class BankPayment
   MAYBE_A_PERSON = ["4829", "6012", "6051", *"6532".."6540"].freeze
   COMPANY = %r{\s(a/s|aps|ltd|limited|plc|gmbh|llc|inc)\.?\z}i
 
+  # Card readers and payment apps put themselves in front of whoever was paid, which is often one person.
+  PAID_THROUGH = /\A(i?zettle|sum\s?up|sq|square|mobile\s?pay|vipps|swish|paypal|revolut|wise|venmo|cash app|monzo)\b/i
+
   attr_reader :details
 
   def initialize(details, currency)
@@ -63,15 +66,19 @@ class BankPayment
   # Whether the bank only gave a number, so the description is the end of it.
   def only_a_number? = !!without_number(words)
 
-  # Whether the description is sure not to name a person: it's a business, the end of a number, or the bank's own words.
-  # When there's any doubt, it says no.
-  def nobody_private? = business? || only_a_number? || (party.blank? && notes.join.blank?)
+  # Whether it looks like a business was at the other end. When there's any doubt, it says no. It can't tell if someone
+  # who works for themselves takes cards under their own name.
+  def business?
+    name = party.to_s.squish
+    return false if name.empty?
+
+    name.match?(COMPANY) || (shop_kind.present? && !MAYBE_A_PERSON.include?(shop_kind) && !name.match?(PAID_THROUGH))
+  end
+
+  # Whether the description doesn't name a person: it's a business, the end of a number, or Tuppence's own words.
+  def nobody_private? = business? || only_a_number? || words.blank?
 
   private
-
-  def business?
-    party.present? && (party.squish.match?(COMPANY) || (shop_kind.present? && !MAYBE_A_PERSON.include?(shop_kind)))
-  end
 
   # Who was at the other end.
   def party = details.dig((details["credit_debit_indicator"] == "CRDT") ? "debtor" : "creditor", "name")

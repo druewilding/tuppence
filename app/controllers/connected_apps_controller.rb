@@ -4,7 +4,7 @@ class ConnectedAppsController < ApplicationController
     @connected_apps = Current.user.connected_apps.active.includes(:application).order(last_used_at: :desc)
   end
 
-  # Whether it sees the names of people, or only of businesses.
+  # Whether it sees the names of people, or only what looks like a business.
   def update
     connected_app = Current.user.connected_apps.find(params[:id])
     connected_app.update!(params.expect(connected_app: [:sees_names]))

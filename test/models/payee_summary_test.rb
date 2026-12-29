@@ -36,8 +36,29 @@ class PayeeSummaryTest < ActiveSupport::TestCase
     assert_equal ["Alex Example", "Dinner with Sam", "Lunch with Kim"], summary(show_names: true).payees.map(&:name).sort
 
     add_payment "-5", "Example Phones ApS"
-    add_payment "-6", nil, bank_transaction_code: {"description" => "Card fee"}
-    assert_equal ["Card fee", "Example Phones ApS"], summary.payees.filter_map(&:name).sort
+    add_payment "-6", nil, bank_transaction_code: {"description" => "Payment app Alex Example"}
+    add_payment "-7", nil
+    assert_equal ["Example Phones ApS", "Money out"], summary.payees.filter_map(&:name).sort
+  end
+
+  test "hides who was paid through a card reader or payment app, unless it's a company" do
+    ["ZETTLE *ALEX EXAMPLE", "SumUp *Alex", "MobilePay Alex Example", "SQ *ALEX", "PAYPAL *ALEX"].each do |name|
+      add_payment "-1", name, merchant_category_code: "7230"
+    end
+    assert_equal [nil], summary.payees.map(&:name).uniq
+
+    add_payment "-1", "Zettle *Example Hair ApS", merchant_category_code: "7230"
+    assert_equal ["Zettle *Example Hair ApS"], summary.payees.filter_map(&:name)
+  end
+
+  test "different accounts and places stay apart, even when their numbers are hidden" do
+    ["Konto 1234 0001234567", "Konto 1234 0007654321", "1234567", "7654321", "Restaurant 108", "Restaurant 360"].each do |text|
+      2.times { add_payment "-10", nil, remittance_information: [text] }
+    end
+
+    payees = summary(show_names: true).payees
+    assert_equal [2] * 6, payees.map(&:count)
+    assert_no_match(/\d{6}/, payees.map(&:name).join(" "))
   end
 
   test "uses the bank's words, not what the owner wrote about it" do

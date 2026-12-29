@@ -91,7 +91,7 @@ It's at `/mcp`, and has these tools:
 | `summarise_payments` | Gathers your payments by shop, with the most frequent first, so you can work out how to sort them        |
 | `safe_to_spend`      | Says what you can spend in each currency, after bills and money set aside. For now, the money is made up |
 
-They only read. What they answer becomes part of your chat, so the company behind your AI app sees it too. Tuppence **always hides account numbers**, along with anything that could be one. It also **hides names unless it's clearly a business**, going by what your bank says. If that hides too many shops, choose Show names for that app on the Connected apps page.
+They only read. What they answer becomes part of your chat, so the company behind your AI app sees it too. Tuppence **always hides account numbers**, along with anything that could be one. It also **hides who you've paid or been paid by, unless it looks like a business**, going by what your bank says. That can miss someone who takes cards under their own name. Some banks don't say enough to tell, so every name is hidden: if that hides too many shops, choose Show names for that app on the Connected apps page. The names of your own categories and accounts are always shared.
 
 ### From your phone or the web
 

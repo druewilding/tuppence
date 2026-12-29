@@ -5,7 +5,8 @@
     = prose do
       = h1("Connected apps")
       = p("The AI apps you've let in can ask me about your categories and payments. They can't change anything.")
-      = p("I never tell them account numbers. I also hide names, such as friends you've paid, unless I'm sure it's a business. You can let an app see everyone's names, which helps if I'm hiding shops too.")
+      = p("I never tell them account numbers. I also hide who you've paid or been paid by, unless it looks like a business. I can get that wrong if someone takes cards under their own name. You can let an app see everyone's names, which helps if I'm hiding shops too.")
+      = p("They always see what you've called your categories and accounts.")
     - if @connected_apps.any?
       = list do
         - @connected_apps.each do |app|
