@@ -16,6 +16,17 @@ module CapybaraChromeResetFix
 end
 Capybara::Selenium::Driver::ChromeDriver.prepend(CapybaraChromeResetFix)
 
+# When a page is replaced while a test is looking at it, Chrome sometimes calls that an unknown error. Capybara tries
+# again when something has gone from the page, so this tells it that's what happened.
+module CapybaraReplacedPageFix
+  private
+
+  def catch_error?(error, errors = nil)
+    super || (error.is_a?(Selenium::WebDriver::Error::UnknownError) && error.message.include?("does not belong to the document"))
+  end
+end
+Capybara::Node::Base.prepend(CapybaraReplacedPageFix)
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [1400, 1400] do |driver_options|
     driver_options.add_argument("--disable-search-engine-choice-screen")
