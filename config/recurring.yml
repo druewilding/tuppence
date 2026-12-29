@@ -5,3 +5,7 @@ production:
   nightly_backup:
     class: NightlyBackupJob
     schedule: "7 * * * *"
+  # Hourly for the same reasons. BankAccount#due? decides when a bank can be asked again.
+  nightly_fetch:
+    class: NightlyFetchJob
+    schedule: "37 * * * *"

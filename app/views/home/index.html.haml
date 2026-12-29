@@ -6,6 +6,24 @@
       My backups need a look.
       = link_to "See what's going on", backups_path
 
+- if @banks_to_approve.any? || @stuck.any?
+  = section do
+    = stack({ gap: 4 }) do
+      - @banks_to_approve.each do |bank|
+        .klods-alert.klods-alert--warning{ role: "note" }
+          - if bank.works?
+            = "#{bank.bank_name} only lets me in until #{bank.valid_until.to_date.strftime("%-d %B")}. Approve it again before then, and I won't miss a night."
+          - else
+            = "#{bank.bank_name} no longer lets me in, so new payments aren't arriving."
+          = link_to "Approve #{bank.bank_name} again", new_bank_connection_path(country: bank.country, bank: bank.bank_name)
+      - @stuck.each do |bank_account|
+        .klods-alert.klods-alert--warning{ role: "note" }
+          - if bank_account.uid.blank?
+            = "#{bank_account.bank_name} won't show me payments for #{bank_account.account.name}."
+          - else
+            = bank_account.last_fetched_at ? "I haven't managed to fetch payments for #{bank_account.account.name} since #{bank_account.last_fetched_at.to_date.strftime("%-d %B")}." : "I haven't managed to fetch any payments for #{bank_account.account.name} yet."
+          = link_to "See what's going on", account_path(bank_account.account), "aria-label": "See what's going on with #{bank_account.account.name}"
+
 = section do
   = stack({ gap: 4 }) do
     = prose do
@@ -23,5 +41,5 @@
 = section do
   = prose do
     = h2({ id: "next" }, "What's coming")
-    = p("Next come fetching payments from your bank every night, sorting them into categories by myself, budgets, bills and saving up for presents in good time. You can already ask me what's safe to spend, through Claude or another AI app, but I still make that answer up.")
+    = p("Next come spotting money you've moved between your own accounts, sorting payments into categories by myself, budgets, bills and saving up for presents in good time. You can already ask me what's safe to spend, through Claude or another AI app, but I still make that answer up.")
     = p(link({ href: connect_path }, "Connect an AI app to me"))

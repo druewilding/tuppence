@@ -5,9 +5,22 @@ class BankAccount < ApplicationRecord
   # A fetch gives up before this, so one that's still going has been interrupted.
   FETCH_LIMIT = 15.minutes
 
+  # In the morning, when banks have finished their night's work and the backup is done.
+  HOUR = 5
+  # Many banks only allow about four fetches a day when the owner isn't there, so one that failed has to wait.
+  TRY_AGAIN_AFTER = 6.hours
+  # How long payments can stop arriving before it's worth telling the owner.
+  STUCK_AFTER = 2.days
+
   belongs_to :bank_connection
   belongs_to :account, optional: true
   delegate :user, :bank_name, to: :bank_connection
+
+  # In use, so the owner is counting on its payments.
+  scope :followed, -> { joins(:account).merge(Account.active) }
+
+  # Fetches from every account that hasn't been fetched since the last 5 in the morning.
+  def self.fetch_due = followed.includes(:account, :bank_connection).select(&:due?).each(&:fetch_later)
 
   # What to keep about an account from the bank: enough to recognise it, but not its number.
   def self.describe(details)
@@ -64,6 +77,26 @@ class BankAccount < ApplicationRecord
 
   def can_fetch? = account && !account.closed? && uid.present? && bank_connection.works?
 
+  # Whether to fetch without being asked. One the owner asked for this morning counts as tonight's. The first fetch is
+  # always the owner's: it decides how far back the account goes, and banks give less once an approval isn't new.
+  def due?
+    last_night = Time.current.change(hour: HOUR)
+    last_night -= 1.day if last_night.future?
+    return false if !can_fetch? || last_fetched_at.nil? || last_fetched_at >= last_night
+
+    last_try_worked = last_tried_at.nil? || last_tried_at <= last_fetched_at
+    last_try_worked || last_tried_at <= TRY_AGAIN_AFTER.ago
+  end
+
+  # Whether payments aren't arriving, for some other reason than needing approval. It doesn't matter if there's a
+  # problem to show, as whatever went wrong may have stopped that from being written down too.
+  def stuck?
+    return false if account.nil? || account.closed? || !bank_connection.works?
+    return true if uid.blank?
+
+    last_fetched_at ? last_fetched_at < STUCK_AFTER.ago : !fetching?
+  end
+
   # Fetches in the background, as it can take a while. Does nothing if that's already happening. `browser` is what banks
   # want to know about the owner's browser when they've asked for this themselves.
   def fetch_later(browser: {})
@@ -71,7 +104,7 @@ class BankAccount < ApplicationRecord
 
     token = SecureRandom.hex
     claimed = self.class.where(id:).where("fetching_since IS NULL OR fetching_since <= ?", FETCH_LIMIT.ago)
-      .update_all(fetching_since: Time.current, fetch_token: token)
+      .update_all(fetching_since: Time.current, last_tried_at: Time.current, fetch_token: token)
     BankFetchJob.perform_later(id, token, browser) if claimed == 1
   end
 

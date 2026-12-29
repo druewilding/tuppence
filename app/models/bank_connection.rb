@@ -12,12 +12,18 @@ class BankConnection < ApplicationRecord
 
   LONGEST = 180.days
   TIME_TO_APPROVE = 1.hour
+  # Many banks give their full history for this long, and about 90 days after that.
+  FULL_HISTORY = 1.hour
+  # How long before it runs out to ask for another approval.
+  NOTICE = 1.week
 
   belongs_to :user
   has_many :bank_accounts, dependent: :destroy
 
   scope :approved, -> { where.not(session_id: nil) }
   scope :waiting, -> { where(session_id: nil) }
+  # Those that bring in payments for an account the owner uses.
+  scope :followed, -> { approved.where(id: BankAccount.followed.select(:bank_connection_id)) }
 
   # Where the owner approves it, straight after starting.
   attr_accessor :approval_address
@@ -57,6 +63,14 @@ class BankConnection < ApplicationRecord
   end
 
   def works? = session_id.present? && ended_at.nil? && valid_until.future?
+
+  # Counted from before the owner went to the bank, to be on the safe side.
+  def full_history? = created_at > FULL_HISTORY.ago
+
+  # Not for a brand new one, as some banks only give a few days.
+  def runs_out_soon? = works? && valid_until < NOTICE.from_now && created_at < NOTICE.ago
+
+  def needs_approval? = !works? || runs_out_soon?
 
   # Forgets the bank. Payments that have already arrived stay.
   def disconnect(source: BankSource.current)

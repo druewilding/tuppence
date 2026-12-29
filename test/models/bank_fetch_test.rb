@@ -401,7 +401,91 @@ class BankFetchTest < ActiveSupport::TestCase
     assert_includes @bank.asked, [:close, old.session_id]
   end
 
+  test "fetches by itself once a night, from five in the owner's time zone" do
+    Time.use_zone("Europe/Copenhagen") do
+      travel_to Time.zone.local(2026, 12, 29, 12)
+      bring_in
+      travel_to Time.zone.local(2026, 12, 30, 4, 59)
+      assert_equal 0, fetches_at_night
+      travel_to Time.zone.local(2026, 12, 30, 5, 37)
+      @bank.payments = [bank_payment("-12.00", "Overnight")]
+      assert_equal 1, fetches_at_night
+      assert_equal ["Overnight"], owner.movements.by_hand.map(&:description)
+      assert_empty @bank.asked.last.last, "the owner isn't there"
+      travel 1.hour
+      assert_equal 0, fetches_at_night
+
+      # One the owner asks for counts too.
+      travel_to Time.zone.local(2026, 12, 31, 5, 10)
+      run_job
+      travel_to Time.zone.local(2026, 12, 31, 5, 37)
+      assert_equal 0, fetches_at_night
+    end
+  end
+
+  test "a night that goes wrong is tried again, but not so often that the bank minds" do
+    travel_to Time.zone.local(2026, 12, 29, 12)
+    bring_in
+    @bank.error = "ASPSP_ERROR"
+    travel_to Time.zone.local(2026, 12, 30, 5, 37)
+    tries = 24.times.sum { fetches_at_night.tap { travel 1.hour } }
+    assert_equal 4, tries
+
+    @bank.error = nil
+    assert_equal 1, fetches_at_night
+    assert_nil @bank_account.reload.problem
+  end
+
+  test "nights leave out accounts that can't be fetched" do
+    account = bring_in
+    travel 2.days
+    account.close
+    assert_equal 0, fetches_at_night
+    account.reopen
+    @bank_account.bank_connection.update!(ended_at: Time.current)
+    assert_equal 0, fetches_at_night
+    @bank_account.bank_connection.update!(ended_at: nil)
+    @bank_account.reload.stop
+    assert_equal 0, fetches_at_night
+  end
+
+  test "nothing happens at night until banks are set up" do
+    bring_in
+    travel 2.days
+    with_enable_banking(enable_banking_key: "") { NightlyFetchJob.perform_now }
+    assert_no_enqueued_jobs only: BankFetchJob
+  end
+
+  test "a try just before five still has to wait" do
+    travel_to Time.zone.local(2026, 12, 29, 12)
+    bring_in
+    @bank.error = "ASPSP_ERROR"
+    travel_to Time.zone.local(2026, 12, 30, 22, 20)
+    run_job
+    travel_to Time.zone.local(2026, 12, 31, 4, 37)
+    assert_equal [1, 0, 0, 0, 0, 0, 1], 7.times.map { fetches_at_night.tap { travel 1.hour } }
+  end
+
+  test "the first fetch is left to the owner, so that history isn't lost" do
+    @bank_account.open_account(name: "Everyday", kind: "current")
+    @bank.error = "ASPSP_ERROR"
+    run_job
+    @bank.error = nil
+    travel 1.day
+    assert_equal 0, fetches_at_night
+    assert_predicate @bank_account.reload, :sets_start?
+    assert_predicate @bank_account, :stuck?
+  end
+
   private
+
+  # How many times the bank was asked for payments.
+  def fetches_at_night
+    asked = -> { @bank.asked.count { |asked| asked.first == :transactions } }
+    before = asked.call
+    with_bank(@bank) { perform_enqueued_jobs { NightlyFetchJob.perform_now } }
+    asked.call - before
+  end
 
   def bring_in
     @bank_account.open_account(name: "Everyday", kind: "current").tap { fetch }

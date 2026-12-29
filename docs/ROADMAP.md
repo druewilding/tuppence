@@ -18,7 +18,7 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **Categories:** a few to start with, and your own, shared by all your accounts
 - [x] **Refunds:** they come off what you've spent, and don't count as income
 - [x] **Your bank, when you ask:** payments fetched through Enable Banking, without making duplicates
-- [ ] **Your bank, by itself:** new payments fetched every night, and a nudge when a bank needs approving again
+- [x] **Your bank, by itself:** new payments fetched every night, and a nudge when a bank needs approving again
 - [ ] **Transfers between connected accounts:** both ends arrive from the bank, so Tuppence suggests which belong together and you confirm
 - [ ] **Your own rules:** such as "anything from this shop is Groceries", made from the payments that arrived
 - [ ] **UK banks:** Enable Banking doesn't cover them. Monzo has its own way in, and files downloaded from the bank are the backup plan for others, such as NatWest
