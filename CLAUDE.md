@@ -23,6 +23,14 @@ A personal money tracker: a Rails web app with a remote MCP server, so its owner
 
 Active Job, Action Mailer, Active Storage and Action Cable aren't loaded (`config/application.rb`). Turn one on only when it's needed.
 
+## Remote MCP server
+
+`/mcp` is for Claude, not browsers. It's a remote MCP server: Claude reaches it over HTTP, on the owner's computer in development and over the internet once deployed. `app/mcp/mcp_endpoint.rb` sets it up with the official `mcp` gem and `config/routes.rb` serves it directly, without a controller. Tools are in `app/mcp/` too, and only turn answers into JSON: the sums belong in `app/models/`, where the website can use them.
+
+- **There's no sign-in yet, so tools only return demo data,** and say that it's made up.
+- Each request stands alone: no sessions and no open streams. Test new tools both ways that apps connect, as `test/integration/mcp_test.rb` does: with a handshake (up to 2025-11-25) and without (from 2026-07-28).
+- A tool's description tells Claude when to use it. Its annotations say whether it changes anything.
+
 ## klods CSS and JavaScript
 
 Tuppence serves its own copies: `vendor/assets/stylesheets/klods.css`, with its fonts, and `vendor/javascript/klods-js.js`. Don't edit them. `bin/update-klods` replaces them with the latest from npm; Update please only updates gems, so it doesn't.
@@ -55,6 +63,8 @@ All klods builders are available in every view — no include needed.
 
 **One rule**: `=` output lines must be a single Ruby expression. Multi-line array literals break under HAML 6 because it inserts a semicolon after `[`. Use `do` blocks or `- var =` instead.
 
+**Alerts**: Rails' own `alert` helper, for flash messages, hides klods' one. Write `.klods-alert.klods-alert--info` instead.
+
 **Forms** — `Klods::FormBuilder` is the default. Use `f.klods_field` for `<input>` elements, `f.klods_textarea` for textareas, and `f.klods_select` for selects:
 ```haml
 = form_with model: @user do |f|
@@ -70,9 +80,9 @@ All klods builders are available in every view — no include needed.
 **Per-view title and sidebar**:
 ```haml
 - content_for :title, "My Page"
-- content_for :sidebar, toc([toc_item(toc_link({ href: "#section" }, "Section"))])
+- content_for :sidebar, toc({ sub: true }, [toc_item(toc_link({ href: "#section" }, "Section"))])
 ```
-If `:sidebar` isn't set, the layout falls back to a default ToC with a Home link.
+The layout's sidebar lists every page, so add new ones there. `:sidebar` is optional: it's the sections of the current page, shown under its name.
 
 ## Layout
 
