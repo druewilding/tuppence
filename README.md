@@ -2,9 +2,9 @@
 
 > A personal money tracker that you host yourself and can chat to through Claude.
 
-Tuppence is a Rails web app that will keep track of your spending, bills and savings. It will have its own [MCP](https://modelcontextprotocol.io) server, so you can ask Claude "what's safe to spend?" from your phone and get an answer from your own server.
+Tuppence is a Rails web app that will keep track of your spending, bills and savings. It has its own remote [MCP](https://modelcontextprotocol.io) server, so you can ask Claude "what's safe to spend?" from your phone and get an answer from your own server.
 
-**Tuppence is just getting started.** So far it's a home page and a database with nothing in it. There's no sign-in yet, so don't put it online with anything private in it. [The roadmap](docs/ROADMAP.md) says what's coming.
+**Tuppence is just getting started.** So far Claude can ask it what's safe to spend, and it answers with made-up money. There's no sign-in yet, so anyone who can reach your copy can ask too: don't put anything private in it. [The roadmap](docs/ROADMAP.md) says what's coming.
 
 ## Try it on your own computer
 
@@ -30,6 +30,38 @@ docker run -d -p 3000:3000 -v tuppence_storage:/rails/storage \
 ```
 
 Your database is in the `tuppence_storage` volume, so it's still there when you replace the container.
+
+## Ask Claude about it
+
+MCP is how Claude talks to other programs. Many MCP servers are local: Claude starts them on your computer, and only that computer can use them. Tuppence is a **remote MCP server**: it has a web address, so once it's online you can use it from anywhere, including your phone, with your computer switched off.
+
+It's at `/mcp`, and has one tool:
+
+| Tool            | What it does                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------------- |
+| `safe_to_spend` | Says what you can spend in each currency, after bills and money set aside. For now, the money is made up |
+
+### From your phone or the web
+
+[Put Tuppence online](docs/SELF_HOSTING.md), then add `https://tuppence.example.com/mcp`, with your own address, as a custom connector on [claude.ai](https://claude.ai).
+
+### On your own computer
+
+You can try it before putting it online. With Tuppence running on your computer, connect [Claude Code](https://claude.com/claude-code):
+
+```sh
+claude mcp add --transport http tuppence http://localhost:3000/mcp
+```
+
+Then start `claude` and ask "what's safe to spend?". To disconnect it, run `claude mcp remove tuppence`.
+
+To see what Tuppence tells Claude, use the [MCP Inspector](https://github.com/modelcontextprotocol/inspector), which needs Node:
+
+```sh
+npx @modelcontextprotocol/inspector
+```
+
+Choose Streamable HTTP, enter `http://localhost:3000/mcp` and connect. `safe_to_spend` is under Tools.
 
 ## Settings
 
