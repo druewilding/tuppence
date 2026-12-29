@@ -10,7 +10,21 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_230000) do
+  create_table "accounts", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "kind", null: false
+    t.string "name", null: false
+    t.string "currency"
+    t.date "opened_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.date "closed_on"
+    t.index ["user_id", "kind", "name"], name: "index_accounts_on_user_id_and_kind_and_name", unique: true
+    t.check_constraint "(currency IS NULL) = (opened_on IS NULL)", name: "accounts_opened_on"
+    t.check_constraint "(kind IN ('spending', 'income', 'opening', 'exchange')) = (currency IS NULL)", name: "accounts_currency"
+  end
+
   create_table "backups", force: :cascade do |t|
     t.string "name"
     t.integer "bytes"
@@ -27,6 +41,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_200000) do
     t.datetime "updated_at", null: false
     t.index ["application_id"], name: "index_connected_apps_on_application_id"
     t.index ["user_id"], name: "index_connected_apps_on_user_id"
+  end
+
+  create_table "entries", force: :cascade do |t|
+    t.integer "movement_id", null: false
+    t.integer "account_id", null: false
+    t.bigint "minor_units", null: false
+    t.string "currency", null: false
+    t.index ["account_id"], name: "index_entries_on_account_id"
+    t.index ["movement_id"], name: "index_entries_on_movement_id"
+    t.check_constraint "minor_units <> 0", name: "entries_minor_units"
+  end
+
+  create_table "movements", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "kind", null: false
+    t.date "date", null: false
+    t.string "description", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "date"], name: "index_movements_on_user_id_and_date"
   end
 
   create_table "oauth_access_grants", force: :cascade do |t|
@@ -130,8 +164,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_200000) do
     t.index ["passkey_handle"], name: "index_users_on_passkey_handle", unique: true
   end
 
+  add_foreign_key "accounts", "users"
   add_foreign_key "connected_apps", "oauth_applications", column: "application_id"
   add_foreign_key "connected_apps", "users"
+  add_foreign_key "entries", "accounts"
+  add_foreign_key "entries", "movements", on_delete: :cascade
+  add_foreign_key "movements", "users"
   add_foreign_key "oauth_access_grants", "connected_apps", on_delete: :cascade
   add_foreign_key "oauth_access_grants", "oauth_applications", column: "application_id"
   add_foreign_key "oauth_access_grants", "users", column: "resource_owner_id"

@@ -12,7 +12,13 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 
 ## After that
 
-None of this is built yet. It's here so that early decisions don't get in its way.
+### Real money
+
+- [x] **Ledger:** accounts, each in its own currency, and money in and out added by hand. It's double-entry underneath, inspired by GnuCash
+- [ ] **Importing from your bank:** CSV files, without making duplicates when they overlap
+- [ ] **A real "safe to spend":** worked out from your own numbers
+
+The rest isn't built yet. It's here so that early decisions don't get in its way.
 
 ### Fairly soon
 
@@ -22,8 +28,7 @@ None of this is built yet. It's here so that early decisions don't get in its wa
 
 ### Later on
 
-- **Ledger:** double-entry underneath, inspired by GnuCash, with a friendly list of money in and out on top.
-- **Accounts:** each has its own currency. Transfers between accounts, including between currencies, aren't spending. Charts show currencies separately, with an optional combined view in a main currency.
+- **Charts:** they show currencies separately, with an optional combined view in a main currency.
 - **Ownership:** every record belongs to a user and every query is limited to that user, even though there's only one user now.
 - **Buckets:** each has one currency and can only hold money you already have. If you overspend one, Tuppence asks which bucket should cover it. Moving money between buckets never changes the ledger.
 - **Budget period:** the calendar month. Income can be marked as "for next month".

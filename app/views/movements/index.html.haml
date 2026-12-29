@@ -1,0 +1,17 @@
+- content_for :title, "Money in and out · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Money in and out")
+      - if @any_accounts
+        = p("Moving money between your own accounts isn't spending, so it doesn't count as in or out.")
+      - else
+        = p("I need to know about an account before I can keep count.")
+    - if @any_accounts
+      = render "add"
+    - else
+      %div= link_to "Add an account", new_account_path, class: "klods-button klods-button--primary"
+
+- if @any_accounts
+  = render "month", month: @month, address: ->(month) { movements_path(month:) }

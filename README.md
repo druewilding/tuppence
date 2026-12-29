@@ -4,7 +4,7 @@
 
 Tuppence is a Rails web app that will keep track of your spending, bills and savings. It has its own remote [MCP](https://modelcontextprotocol.io) server, so you can ask Claude, or another AI app that supports MCP, "what's safe to spend?" from your phone and get an answer from your own server.
 
-**Tuppence is just getting started.** So far your AI app can ask it what's safe to spend, and it answers with made-up money. Only you can open its website, and only AI apps you've let in can ask it anything. [The roadmap](docs/ROADMAP.md) says what's coming.
+**Tuppence is just getting started.** You can add your accounts and keep a list of money in and out by hand. Your AI app can ask it what's safe to spend, but that answer is still made up. Only you can open its website, and only AI apps you've let in can ask it anything. [The roadmap](docs/ROADMAP.md) says what's coming.
 
 ## Try it on your own computer
 
@@ -58,6 +58,16 @@ bin/rails tuppence:recovery_code
 ```
 
 A passkey only works at the address it was made for, so if you change `TUPPENCE_HOST`, you'll need a recovery code to add a new one.
+
+## Keeping count of your money
+
+Add each account on the Accounts page, with its currency, the day to start counting from and how much was in it. Then add **money out**, **money in** or **money moved** between your own accounts, which isn't spending. Amounts work however you type them: `1,234.50` or `1.234,50`.
+
+Each currency is kept apart, and nothing is ever converted. If you move money between currencies, you say how much left and how much arrived.
+
+When you stop using an account, close it: it's put away, but its history stays. You can also delete one along with everything in it. Transfers to your other accounts then become money in or out, so those balances don't change.
+
+Underneath is a double-entry ledger, so every amount that leaves one place has to arrive in another. Tuppence only keeps count: it never moves real money.
 
 ## Ask your AI app about it
 

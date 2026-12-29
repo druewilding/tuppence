@@ -1,0 +1,31 @@
+- content_for :title, "Change #{@account.name_in_database} · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Change #{@account.name_in_database}")
+    = render "form"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h2("Finished with it?")
+      - if @account.balance.zero?
+        = p("Close it and I'll put it away, but keep its history. You can reopen it whenever you like.")
+      - else
+        = p("You can close it once it's at zero. There's #{@account.balance} in it now, so move that somewhere else first.")
+    - if @account.balance.zero?
+      = button_to "Close this account", close_account_path(@account), class: "klods-button"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h2("Never want to see it again?")
+      - if @account.used?
+        = p("You can delete it, along with everything in it. I'll show you what would go first.")
+      - else
+        = p("Nothing has moved in or out of it yet, so there's nothing much to lose.")
+    - if @account.used?
+      %div= link_to "Delete this account…", delete_account_path(@account), class: "klods-button"
+    - else
+      = button_to "Delete this account", account_path(@account), method: :delete, class: "klods-button", form: { data: { turbo_confirm: "Delete #{@account.name_in_database}?" } }

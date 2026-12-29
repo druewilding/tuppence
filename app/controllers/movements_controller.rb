@@ -1,0 +1,89 @@
+# Money in, money out and money moved between accounts.
+class MovementsController < ApplicationController
+  before_action :find_movement, only: [:edit, :update, :destroy]
+
+  def index
+    @month = MoneyMonth.new(Current.user, start: MoneyMonth.parse_start(params[:month]))
+    @any_accounts = Current.user.accounts.money.exists?
+  end
+
+  def new
+    return unless enough_accounts?
+
+    @form = MovementForm.new(movement: new_movement, date: Date.current, account_id: params[:account].presence || last_account_id)
+  end
+
+  def create
+    @form = MovementForm.new(movement: new_movement, **form_params)
+    if @form.save
+      redirect_to month_path(@form.movement), notice: "Added #{@form.movement.description}."
+    else
+      render :new, status: :unprocessable_content
+    end
+  end
+
+  def edit
+    @form = MovementForm.for(@movement)
+  end
+
+  def update
+    return show_what_changed if params.key?(:kind) && params[:kind] != @movement.kind
+
+    @form = MovementForm.new(movement: @movement, **form_params)
+    if @form.save
+      redirect_to month_path(@movement), notice: "Saved #{@movement.description}."
+    else
+      render :edit, status: :unprocessable_content
+    end
+  end
+
+  def destroy
+    if @movement.destroy
+      redirect_to month_path(@movement), status: :see_other, notice: "Deleted #{@movement.description}."
+    else
+      redirect_to edit_movement_path(@movement), status: :see_other, alert: @movement.errors[:base].first
+    end
+  end
+
+  private
+
+  # Starting balances are changed on their account's page instead.
+  def find_movement
+    @movement = Current.user.movements.by_hand.find(params[:id])
+  end
+
+  # The form was for another kind of movement, so what was typed no longer fits.
+  def show_what_changed
+    @form = MovementForm.for(@movement)
+    @form.errors.add(:base, Movement::CHANGED)
+    render :edit, status: :unprocessable_content
+  end
+
+  def new_movement
+    kind = params[:kind].presence_in(MovementForm::KINDS) || "spending"
+    Current.user.movements.new(kind:)
+  end
+
+  def form_params
+    params.expect(movement: [:description, :date, :account_id, :to_account_id, :amount, :arriving]).to_h.symbolize_keys
+  end
+
+  def month_path(movement) = movements_path(month: movement.date.strftime("%Y-%m"))
+
+  def enough_accounts?
+    count = Current.user.accounts.money.active.count
+    if count.zero?
+      redirect_to new_account_path, alert: "First, tell me about an account for the money to be in."
+    elsif count == 1 && params[:kind] == "transfer"
+      redirect_to new_account_path, alert: "You need two accounts to move money between them. Add another one first."
+    else
+      return true
+    end
+    false
+  end
+
+  # Most people use the same account most of the time.
+  def last_account_id
+    Current.user.movements.by_hand.order(id: :desc).first&.money_entries&.first&.account_id
+  end
+end

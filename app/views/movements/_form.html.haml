@@ -1,0 +1,17 @@
+- words = MoneyHelper::MOVEMENT_WORDS.fetch(@form.kind)
+- choices = [["Choose an account", ""], *account_choices(@form.accounts)]
+= form_with model: @form do |f|
+  = hidden_field_tag :kind, @form.kind, id: nil
+  = stack({ gap: 4 }) do
+    - @form.errors[:base].each do |problem|
+      .klods-alert.klods-alert--danger{ role: "alert" }= problem
+    = f.klods_field :amount, label: "How much?", required: true, inputmode: "decimal", autocomplete: "off", placeholder: "0.00"
+    = f.klods_field :description, label: "What was it?", required: !@form.transfer?, help: ("You can leave this empty." if @form.transfer?), maxlength: 200, autocomplete: "off"
+    = f.klods_select :account_id, choices, label: words[:account], required: true
+    - if @form.transfer?
+      = f.klods_select :to_account_id, choices, label: "To", required: true
+      = f.klods_field :arriving, label: "How much arrived?", help: "Only if the two accounts have different currencies.", inputmode: "decimal", autocomplete: "off"
+    = f.klods_field :date, type: :date, label: "When?", required: true, max: Date.current
+    = cluster({ gap: 2 }) do
+      = f.klods_submit @form.persisted? ? "Save" : "Add"
+      = link({ href: movements_path }, "Cancel")

@@ -1,0 +1,12 @@
+= form_with model: @account do |f|
+  = stack({ gap: 4 }) do
+    = f.klods_field :name, label: "Name", help: "What you call it, such as Everyday or Holiday fund. Leave out account numbers.", required: true, maxlength: 60, autocomplete: "off"
+    = f.klods_select :kind, Account::MONEY_KINDS.invert.to_a, label: "What is it?"
+    - if @account.new_record?
+      = f.klods_select :currency, [["Choose a currency", ""], *Money::DECIMAL_PLACES.keys], label: "Currency", required: true, help: "This can't be changed later."
+    = f.klods_field :opened_on, type: :date, label: "Keep count from", required: true, max: Date.current, help: "I'll only take money in and out from this day on."
+    -# No numbers-only keyboard, as some phones leave out the minus.
+    = f.klods_field :starting_balance, label: "How much was in it at the start of that day?", help: "If you owed money, put a minus in front, such as -250.00.", autocomplete: "off", placeholder: "0.00"
+    = cluster({ gap: 2 }) do
+      = f.klods_submit @account.new_record? ? "Add account" : "Save"
+      = link({ href: @account.new_record? ? accounts_path : account_path(@account) }, "Cancel")

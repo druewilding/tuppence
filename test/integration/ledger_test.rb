@@ -1,0 +1,139 @@
+require "test_helper"
+
+class LedgerPagesTest < ActionDispatch::IntegrationTest
+  include LedgerHelpers
+
+  setup { sign_in_as_owner }
+
+  test "money needs an account first, and moving it needs two" do
+    get movements_url
+    assert_response :success
+    get new_movement_url
+    assert_redirected_to new_account_url
+
+    add_account
+    get new_movement_url
+    assert_response :success
+    get new_movement_url(kind: "transfer")
+    assert_redirected_to new_account_url
+  end
+
+  test "problems are shown next to what was typed" do
+    post accounts_url, params: {account: {name: "Everyday", kind: "current", currency: "", opened_on: "", starting_balance: "lots"}}
+    assert_response :unprocessable_content
+    assert_select "#account_currency-error", "needs choosing"
+    assert_select "input[name='account[starting_balance]'][value=lots]"
+
+    account = add_account
+    post movements_url, params: {kind: "spending", movement: {description: "Coffee", date: "2026-02-31", account_id: account.id, amount: "4x"}}
+    assert_response :unprocessable_content
+    assert_select "#movement_amount-error", /doesn't look like an amount/
+    assert_select "#movement_date-error"
+  end
+
+  test "the ledger's own accounts and movements can't be reached" do
+    account = add_account(starting_balance: "10")
+    hidden = owner.ledger_account("opening")
+
+    get account_url(hidden)
+    assert_response :not_found
+    patch movement_url(account.movements.first), params: {movement: {amount: "1"}}
+    assert_response :not_found
+    post accounts_url, params: {account: {name: "Sneaky", kind: "spending", currency: "", opened_on: ""}}
+    assert_response :unprocessable_content
+  end
+
+  test "an account's currency can't be changed" do
+    account = add_account
+    patch account_url(account), params: {account: {name: "Daily", kind: "cash", currency: "GBP", opened_on: account.opened_on, starting_balance: "0"}}
+
+    assert_redirected_to account_url(account)
+    assert_equal ["Daily", "DKK"], account.reload.values_at(:name, :currency)
+  end
+
+  test "deleting an account that's been used takes its name" do
+    account = add_account
+    add_movement("spending", "5", account:)
+
+    [{}, {typed_name: "Savings"}, {typed_name: ""}, {typed_name: {a: 1}}].each do |params|
+      delete account_url(account), params: params
+      assert_response :unprocessable_content
+      assert Account.exists?(account.id)
+    end
+    delete account_url(account), params: {typed_name: " everyday "}
+    assert_redirected_to accounts_url
+    assert_not Account.exists?(account.id)
+  end
+
+  test "the wrong name never deletes an account, even one that hasn't been used" do
+    account = add_account(starting_balance: "5")
+    delete account_url(account), params: {typed_name: "Savings"}
+
+    assert_response :unprocessable_content
+    assert Account.exists?(account.id)
+    delete account_url(account)
+    assert_not Account.exists?(account.id)
+  end
+
+  test "a transfer form opened before it became spending isn't saved" do
+    account = add_account
+    savings = add_account("Savings")
+    old = add_account("Old")
+    transfer = add_movement("transfer", "50", account:, to_account_id: old.id)
+    old.remove(even_if_used: true)
+    patch movement_url(transfer), params: {kind: "transfer", movement: {description: "x", date: Date.current, account_id: account.id, to_account_id: savings.id, amount: "50"}}
+
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /has changed since you opened it/
+    assert_select "input[name=kind][value=spending]"
+    assert_equal "Something", transfer.reload.description
+  end
+
+  test "a closed account is out of the way until it's reopened" do
+    account = add_account
+    add_account("Savings")
+    post close_account_url(account)
+    assert_redirected_to account_url(account)
+
+    get new_movement_url(account: account.id)
+    assert_select "#movement_account_id option", text: "Everyday (DKK)", count: 0
+    get accounts_url
+    assert_select "h2", "Closed"
+    get edit_account_url(account)
+    assert_redirected_to account_url(account)
+    patch account_url(account), params: {account: {starting_balance: "5"}}
+    assert_redirected_to account_url(account)
+    assert_equal "0.00 DKK", account.balance.to_s
+
+    post reopen_account_url(account)
+    get edit_account_url(account)
+    assert_response :success
+  end
+
+  test "an account with money in it can't be closed" do
+    account = add_account(starting_balance: "5")
+    post close_account_url(account)
+
+    assert_redirected_to edit_account_url(account)
+    assert_not account.reload.closed?
+  end
+
+  test "any month in the address works, even a strange one" do
+    account = add_account
+    ["2026-13", "0000-01", "9999-12", "nonsense", ""].each do |month|
+      get movements_url(month:)
+      assert_response :success
+      get account_url(account, month:)
+      assert_response :success
+    end
+    get movements_url(month: {a: 1})
+    assert_response :success
+  end
+
+  test "what the owner writes stays out of the logs" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    logged = filter.filter("account" => {"name" => "x", "starting_balance" => "x"}, "typed_name" => "x", "movement" => {"description" => "x", "amount" => "x", "arriving" => "x"})
+
+    assert_not_includes logged.to_s, '"x"'
+  end
+end

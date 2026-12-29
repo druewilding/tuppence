@@ -3,6 +3,9 @@ class User < ApplicationRecord
   has_many :passkeys, dependent: :destroy
   has_many :sessions, dependent: :destroy
   has_many :connected_apps, dependent: :destroy
+  # In this order, as an account can't go while money has moved through it.
+  has_many :movements, dependent: :destroy
+  has_many :accounts, dependent: :destroy
 
   class AlreadyClaimed < StandardError; end
   class WrongCode < StandardError; end
@@ -16,5 +19,15 @@ class User < ApplicationRecord
 
       create!(passkey_handle:).tap { |user| user.passkeys.create!(passkey) }
     end
+  end
+
+  # The ledger's side of things, such as where spending goes. Made the first time it's needed.
+  def ledger_account(kind)
+    accounts.find_or_create_by!(kind:, name: Account::LEDGER_KINDS.fetch(kind))
+  end
+
+  # What's in all their open accounts, with one amount for each currency.
+  def balances
+    Account.balances(accounts.money.active.to_a).values.group_by(&:currency).sort.map { |_, amounts| amounts.sum(Money.new(minor_units: 0, currency: amounts.first.currency)) }
   end
 end

@@ -1,0 +1,123 @@
+# What the owner fills in to add or change a movement. It turns "45 kr. on coffee" into the ledger's two sides.
+class MovementForm
+  include ActiveModel::Model
+  include ActiveModel::Attributes
+
+  KINDS = %w[spending income transfer].freeze
+
+  attribute :description, :string
+  attribute :date, :date
+  attribute :account_id, :integer
+  attribute :to_account_id, :integer
+  attribute :amount, :string
+  attribute :arriving, :string
+
+  attr_reader :movement
+  delegate :kind, :persisted?, :to_param, :to_key, to: :movement
+
+  validates :description, presence: true, unless: :transfer?
+  validates :date, presence: true
+  validate :account_is_chosen, :amount_makes_sense
+  with_options if: :transfer? do
+    validate :to_account_makes_sense
+    validate :arriving_makes_sense
+  end
+
+  # So that its fields and address are a movement's.
+  def self.model_name = ActiveModel::Name.new(self, nil, "Movement")
+
+  def self.for(movement)
+    from, to = (movement.kind == "transfer") ? [movement.leaving, movement.arriving] : movement.money_entries
+    new(
+      movement:,
+      description: movement.description,
+      date: movement.date,
+      account_id: from.account_id,
+      to_account_id: to&.account_id,
+      amount: from.money.abs.to_plain_s,
+      arriving: (to.money.to_plain_s if to && to.currency != from.currency)
+    )
+  end
+
+  def initialize(attributes = {})
+    @movement = attributes.fetch(:movement)
+    super(attributes.except(:movement))
+  end
+
+  def transfer? = kind == "transfer"
+
+  # The ones to choose from: those still open, and any that this movement is already in.
+  def accounts
+    @accounts ||= movement.user.accounts.money.active
+      .or(movement.user.accounts.money.where(id: movement.money_entries.map(&:account_id))).order(:name).to_a
+  end
+
+  def save
+    return false unless valid?
+
+    return true if movement.record(description: description.presence || Movement::DEFAULT_TRANSFER, date:, **sides)
+
+    # Its accounts may have changed too.
+    @accounts = nil
+    movement.errors.each { |error| errors.add(attribute_names.include?(error.attribute.to_s) ? error.attribute : :base, error.message) }
+    false
+  end
+
+  private
+
+  def account = accounts.find { |account| account.id == account_id }
+
+  def to_account = accounts.find { |account| account.id == to_account_id }
+
+  def money = account && Money.parse(amount, account.currency)
+
+  def sides
+    case kind
+    when "spending" then {from: account, to: movement.user.ledger_account("spending"), amount: money}
+    when "income" then {from: movement.user.ledger_account("income"), to: account, amount: money}
+    when "transfer" then {from: account, to: to_account, amount: money, arriving: money_arriving}
+    end
+  end
+
+  def exchange? = account && to_account && account.currency != to_account.currency
+
+  def money_arriving = exchange? ? Money.parse(arriving, to_account.currency) : money
+
+  def amount_makes_sense
+    check_amount(:amount, money) if account || amount.blank?
+  end
+
+  def arriving_makes_sense
+    if exchange?
+      if arriving.blank?
+        errors.add(:arriving, "is needed, because #{to_account.name} is in #{to_account.currency}")
+      else
+        check_amount(:arriving, money_arriving)
+      end
+    elsif arriving.present? && account && to_account && Money.parse(arriving, account.currency) != money
+      errors.add(:arriving, "should be empty, because both accounts are in #{account.currency}")
+    end
+  end
+
+  def check_amount(field, money)
+    if attributes[field.to_s].blank?
+      errors.add(field, "can't be blank")
+    elsif money.nil?
+      errors.add(field, "doesn't look like an amount. Try something like 1234.50")
+    elsif !money.positive?
+      errors.add(field, "needs to be more than zero")
+    end
+  end
+
+  def account_is_chosen
+    errors.add(:account_id, "needs choosing") unless account
+  end
+
+  def to_account_makes_sense
+    if to_account.nil?
+      errors.add(:to_account_id, "needs choosing")
+    elsif account == to_account
+      errors.add(:to_account_id, "needs to be a different account")
+    end
+  end
+end

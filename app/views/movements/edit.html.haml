@@ -1,0 +1,8 @@
+- content_for :title, "Change #{@movement.description_in_database} · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Change #{@movement.description_in_database}")
+    = render "form"
+    = button_to "Delete", movement_path(@movement), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Delete #{@movement.description_in_database}", form: { data: { turbo_confirm: "Delete #{@movement.description_in_database}?" } }

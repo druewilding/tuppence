@@ -1,0 +1,5 @@
+- account = local_assigns[:account]
+= cluster({ gap: 2 }) do
+  = link_to "Money out", new_movement_path(kind: "spending", account:), class: "klods-button klods-button--primary"
+  = link_to "Money in", new_movement_path(kind: "income", account:), class: "klods-button"
+  = link_to "Move money", new_movement_path(kind: "transfer", account:), class: "klods-button"

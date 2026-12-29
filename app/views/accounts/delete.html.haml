@@ -1,0 +1,20 @@
+- content_for :title, "Delete #{@account.name} · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Delete #{@account.name}?")
+      = p("Here's what happens if you do:")
+      %ul
+        %li The account goes for good, along with its starting balance.
+        - if @others.positive?
+          %li= "I forget #{pluralize(@others, "payment")} in or out of it, so your totals for past months change."
+        - if @transfers.positive?
+          %li= "#{pluralize(@transfers, "transfer")} to or from your other accounts #{(@transfers == 1) ? "becomes" : "become"} money in or out of those accounts. Their balances stay the same."
+      = p("You can't undo this. If you've only stopped using it, close it instead and keep its history.")
+    = form_with url: account_path(@account), method: :delete do |f|
+      = stack({ gap: 4 }) do
+        = f.klods_field :typed_name, label: "To delete it, type its name", help: @account.name, required: true, autocomplete: "off", autocapitalize: "off", spellcheck: false
+        = cluster({ gap: 2 }) do
+          = f.submit "Delete it for good", class: "klods-button klods-button--danger"
+          = link({ href: account_path(@account) }, "Keep it")
