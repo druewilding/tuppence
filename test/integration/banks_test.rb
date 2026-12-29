@@ -160,6 +160,61 @@ class BanksTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the home page says when a bank needs approving again" do
+    with_bank do
+      connection = connect
+      link = "a[href='#{new_bank_connection_path(country: "DK", bank: PretendBank::NAME)}']"
+      connection.update!(ended_at: Time.current)
+      get root_url
+      assert_select link, count: 0
+
+      connection.bank_accounts.sole.open_account(name: "Mine", kind: "current")
+      get root_url
+      assert_select "[role=note]", text: /no longer lets me in/
+      assert_select link
+
+      connection.update!(ended_at: nil)
+      get root_url
+      assert_select link, count: 0
+
+      connection.update!(valid_until: 6.days.from_now)
+      get root_url
+      assert_select link, count: 0
+
+      connection.update!(created_at: 170.days.ago)
+      get root_url
+      assert_select "[role=note]", text: /only lets me in until #{6.days.from_now.to_date.strftime("%-d %B")}/
+      assert_select link
+
+      owner.accounts.money.sole.close
+      get root_url
+      assert_select link, count: 0
+    end
+  end
+
+  test "the home page says when fetching keeps going wrong" do
+    with_bank do |bank|
+      bank_account = connect.bank_accounts.sole
+      account = bank_account.open_account(name: "Mine", kind: "current")
+      perform_enqueued_jobs { bank_account.fetch_later }
+      bank.error = "ASPSP_ERROR"
+      travel 1.day
+      perform_enqueued_jobs { bank_account.reload.fetch_later }
+      get root_url
+      assert_select "[role=note]", text: /haven't managed/, count: 0
+
+      travel 2.days
+      get root_url
+      assert_select "[role=note]", text: /haven't managed to fetch payments for Mine since/
+      assert_select "a[href='#{account_path(account)}']", text: "See what's going on"
+
+      bank.error = nil
+      perform_enqueued_jobs { bank_account.reload.fetch_later }
+      get root_url
+      assert_select "[role=note]", text: /haven't managed/, count: 0
+    end
+  end
+
   private
 
   def start

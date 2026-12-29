@@ -6,7 +6,7 @@
     = prose do
       = h1(@connection.bank_name)
       - if @connection.works?
-        = p("I can fetch payments until #{@connection.valid_until.to_date.strftime("%-d %B %Y")}. Then you'll need to approve it again.")
+        = p("I fetch new payments every night, until #{@connection.valid_until.to_date.strftime("%-d %B %Y")}. Then you'll need to approve it again.")
     - unless @connection.works?
       .klods-alert.klods-alert--warning{ role: "note" } The bank no longer lets me in. Approve it again, and I'll carry on where I left off.
     - if @bank_accounts.any?
@@ -30,6 +30,6 @@
     - else
       .klods-alert.klods-alert--warning{ role: "note" } The bank let me in, but didn't give me any accounts. Link them to your application at Enable Banking first, then approve it again.
     = cluster({ gap: 2 }) do
-      = link_to "Approve it again", again, class: "klods-button klods-button--sm #{"klods-button--primary" unless @connection.works?}"
+      = link_to "Approve it again", again, class: "klods-button klods-button--sm #{"klods-button--primary" if @connection.needs_approval?}"
       = button_to "Disconnect", bank_connection_path(@connection), method: :delete, class: "klods-button klods-button--sm", form: { data: { turbo_confirm: "Disconnect #{@connection.bank_name}? Everything that's already here stays." } }
       = link({ href: accounts_path }, "All accounts")

@@ -45,10 +45,16 @@ In Tuppence, choose **Accounts → Add an account → Connect a bank**. Approve 
 - **A new account** starts at its first payment. Tuppence works out what was in it to begin with, so that it ends up with the bank's balance.
 - **An account you already have** keeps its start, and only gets payments from then on. Payments you've already added by hand are matched up rather than added twice. For earlier ones, change the day it keeps count from, and what was in it that day.
 
-Press **Fetch now** on the account's page whenever you want the latest. Payments show up once they've settled, which can take a few days for cards.
+From then on, Tuppence fetches new payments by itself every night, from 5 in the morning in your time zone (`TUPPENCE_TIME_ZONE`). Press **Fetch now** on the account's page whenever you want the latest sooner. Payments show up once they've settled, which can take a few days for cards.
+
+## When the approval runs out
+
+The home page tells you a week before, and again if your bank stops letting Tuppence in. Choose **Approve it again** there, and Tuppence carries on with the same accounts. Payments you missed in between arrive with the next fetch, as far back as your bank still goes.
 
 ## Good to know
 
+- **Nothing happens at night on your own computer.** Only a copy that's online fetches by itself.
+- **If a night's fetch fails,** Tuppence tries again about every six hours. If it hasn't worked for two days, the home page says so.
 - **Moving money between two connected accounts** shows up as money out of one and money in to the other, for now. If you add the transfer by hand before fetching, Tuppence matches it up at both ends.
 - **Deleting a payment** keeps it away: it doesn't come back with the next fetch.
 - **Stop fetching** and **Disconnect** both leave everything that has already arrived.
