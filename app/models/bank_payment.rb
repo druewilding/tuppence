@@ -5,6 +5,13 @@ class BankPayment
   # How many there are in an account number, with the bank's part in front, in Denmark and the UK.
   ACCOUNT_NUMBER = 11..14
 
+  # Kinds of card payment that are often to a person, such as through a payment app: sending money, and topping up.
+  MAYBE_A_PERSON = ["4829", "6012", "6051", *"6532".."6540"].freeze
+  COMPANY = %r{\s(a/s|aps|ltd|limited|plc|gmbh|llc|inc)\.?\z}i
+
+  # Card readers and payment apps put themselves in front of whoever was paid, which is often one person.
+  PAID_THROUGH = /\A(i?zettle|sum\s?up|sq|square|mobile\s?pay|vipps|swish|paypal|revolut|wise|venmo|cash app|monzo)\b/i
+
   attr_reader :details
 
   def initialize(details, currency)
@@ -52,6 +59,24 @@ class BankPayment
   def words
     [party, notes.join(" "), details.dig("bank_transaction_code", "description")].filter_map { |text| text.to_s.squish.presence }.first
   end
+
+  # What kind of shop it was, as a four-digit merchant category code (ISO 18245). Only card payments have one.
+  def shop_kind = details["merchant_category_code"].to_s[/\A\d{4}\z/]
+
+  # Whether the bank only gave a number, so the description is the end of it.
+  def only_a_number? = !!without_number(words)
+
+  # Whether it looks like a business was at the other end. When there's any doubt, it says no. It can't tell if someone
+  # who works for themselves takes cards under their own name.
+  def business?
+    name = party.to_s.squish
+    return false if name.empty?
+
+    name.match?(COMPANY) || (shop_kind.present? && !MAYBE_A_PERSON.include?(shop_kind) && !name.match?(PAID_THROUGH))
+  end
+
+  # Whether the description doesn't name a person: it's a business, the end of a number, or Tuppence's own words.
+  def nobody_private? = business? || only_a_number? || words.blank?
 
   private
 

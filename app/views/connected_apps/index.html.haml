@@ -4,7 +4,9 @@
   = stack({ gap: 4 }) do
     = prose do
       = h1("Connected apps")
-      = p("The AI apps you've let in can ask me about your money. They can't change anything.")
+      = p("The AI apps you've let in can ask me about your categories and payments. They can't change anything.")
+      = p("I never tell them account numbers. I also hide who you've paid or been paid by, unless it looks like a business. I can get that wrong if someone takes cards under their own name. You can let an app see everyone's names, which helps if I'm hiding shops too.")
+      = p("They always see what you've called your categories and accounts.")
     - if @connected_apps.any?
       = list do
         - @connected_apps.each do |app|
@@ -15,7 +17,14 @@
                 = "from #{app.site}"
                 %br
                 = "Connected #{time_ago_in_words(app.created_at)} ago, last used #{time_ago_in_words(app.last_used_at)} ago"
-              = button_to "Disconnect", connected_app_path(app), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Disconnect #{app.name}", form: { data: { turbo_confirm: "Disconnect #{app.name}? It won't be able to ask me anything until you connect it again." } }
+                %br
+                = app.sees_names? ? "Sees everyone's names" : "Only sees the names of businesses"
+              = cluster({ gap: 2 }) do
+                - if app.sees_names?
+                  = button_to "Hide names", connected_app_path(app), method: :patch, params: { connected_app: { sees_names: false } }, class: "klods-button klods-button--sm", "aria-label": "Hide people's names from #{app.name}"
+                - else
+                  = button_to "Show names", connected_app_path(app), method: :patch, params: { connected_app: { sees_names: true } }, class: "klods-button klods-button--sm", "aria-label": "Show everyone's names to #{app.name}", form: { data: { turbo_confirm: "Show #{app.name} everyone's names? That includes people you've paid, or who've paid you." } }
+                = button_to "Disconnect", connected_app_path(app), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Disconnect #{app.name}", form: { data: { turbo_confirm: "Disconnect #{app.name}? It won't be able to ask me anything until you connect it again." } }
       = prose do
         = p("An app is disconnected by itself after #{ConnectedApp::IDLE_LIMIT.in_days.to_i} days without asking me anything.")
     - else

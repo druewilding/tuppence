@@ -59,7 +59,7 @@ The home page tells you a week before, and again if your bank stops letting Tupp
 - **Moving money between two connected accounts** shows up as money out of one and money in to the other, for now. If you add the transfer by hand before fetching, Tuppence matches it up at both ends.
 - **Deleting a payment** keeps it away: it doesn't come back with the next fetch.
 - **Stop fetching** and **Disconnect** both leave everything that has already arrived.
-- **Tuppence keeps what the bank said about each payment** in its database, including any account numbers at the other end. That's in your encrypted backups too. AI apps can't see it.
+- **Tuppence keeps what the bank said about each payment** in its database, including any account numbers at the other end. That's in your encrypted backups too. AI apps you've connected see shops, amounts and dates, but never account numbers. Who you paid is hidden unless it looks like a business, or you choose to show them on the Connected apps page.
 - When you press Fetch now, your bank is told your IP address and which browser you use. That's how it knows you're there, and banks limit how often apps can ask without you.
 
 ## If something isn't right

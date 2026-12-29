@@ -1,0 +1,118 @@
+# Lets AI apps see payments a shop at a time, to help the owner sort them. The gathering and hiding is in PayeeSummary.
+class SummarisePaymentsTool < MCP::Tool
+  extend ToolAnswers
+
+  MOST = 200
+
+  HIDDEN_NOTE = "Names are hidden unless they look like a business. The owner can let you see them all, on Tuppence's Connected apps page. " \
+    "Until then, describe hidden ones by their amounts and dates, and don't guess who they are."
+
+  tool_name "summarise_payments"
+  title "Payments by shop"
+  description <<~TEXT.squish
+    Gathers the owner's payments by who they were to or from, such as every payment at one supermarket, with the most frequent first.
+    Use it to help them sort payments into categories, or when they ask what they spend at a shop or on regular bills.
+    To help with sorting, set uncategorised_only, and suggest categories for several shops at a time. Ask about any you can't tell.
+    You can't change categories yet: the owner does that in Tuppence.
+    Money sent between the owner's own accounts can show up here as money out of one and into the other.
+    Account numbers are never included, and some names are hidden.
+  TEXT
+
+  annotations read_only_hint: true, destructive_hint: false, idempotent_hint: true, open_world_hint: false
+
+  input_schema(
+    type: "object",
+    properties: {
+      **ToolAnswers::DAYS,
+      uncategorised_only: {type: "boolean", description: "Only include payments without a category. False if left out"},
+      limit: {type: "integer", minimum: 1, maximum: MOST, description: "How many shops to list. 50 if left out"},
+      offset: {type: "integer", minimum: 0, description: "How many shops to skip, to carry on from an earlier answer"}
+    },
+    additionalProperties: false
+  )
+
+  output_schema(
+    type: "object",
+    properties: {
+      payees: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            name: {type: ["string", "null"], description: "Null if it's hidden"},
+            direction: {type: "string", enum: %w[in out], description: "Whether the money came in or went out"},
+            payments: {type: "integer"},
+            total: ToolAnswers::AMOUNT,
+            smallest: ToolAnswers::AMOUNT,
+            typical: ToolAnswers::AMOUNT,
+            largest: ToolAnswers::AMOUNT,
+            first_on: {type: "string", format: "date"},
+            last_on: {type: "string", format: "date"},
+            merchant_category_code: {type: ["string", "null"], description: "What kind of shop it is (ISO 18245), if the bank says"},
+            accounts: {type: "array", items: {type: "string"}, description: "The owner's accounts it was paid from or into"},
+            categories: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: {type: "string"},
+                  kind: {type: "string", enum: Account::CATEGORY_KINDS},
+                  uncategorised: {type: "boolean"},
+                  payments: {type: "integer"}
+                },
+                required: %w[name kind uncategorised payments],
+                additionalProperties: false
+              }
+            }
+          },
+          required: %w[name direction payments total smallest typical largest first_on last_on merchant_category_code accounts categories],
+          additionalProperties: false
+        }
+      },
+      payees_in_all: {type: "integer"},
+      payments_in_all: {type: "integer"},
+      next_offset: {type: ["integer", "null"], description: "The offset for the next part, or null if this is the end"},
+      hidden_names: {type: "integer", description: "How many of all the payees have a hidden name"},
+      note: {type: ["string", "null"]}
+    },
+    required: %w[payees payees_in_all payments_in_all next_offset hidden_names note],
+    additionalProperties: false
+  )
+
+  class << self
+    def call(server_context:, from: nil, to: nil, uncategorised_only: false, limit: 50, offset: 0)
+      app = connected_app(server_context)
+      all = PayeeSummary.new(app.user, days: days(from, to), uncategorised_only:, show_names: app.sees_names?).payees
+      hidden = all.count { |payee| payee.name.nil? }
+
+      answer_with(
+        payees: all.drop(offset).first(limit).map { |payee| describe(payee) },
+        payees_in_all: all.size,
+        payments_in_all: all.sum(&:count),
+        next_offset: (offset + limit if offset + limit < all.size),
+        hidden_names: hidden,
+        note: (HIDDEN_NOTE if hidden.positive?)
+      )
+    rescue ToolAnswers::BadDate => error
+      problem(error.message)
+    end
+
+    private
+
+    def describe(payee)
+      {
+        name: payee.name,
+        direction: payee.direction,
+        payments: payee.count,
+        **{total: payee.total, smallest: payee.smallest, typical: payee.typical, largest: payee.largest}.transform_values { |money| amount(money) },
+        first_on: payee.first_on.iso8601,
+        last_on: payee.last_on.iso8601,
+        merchant_category_code: payee.shop_kind,
+        accounts: payee.accounts.map { |account| HiddenNumbers.hide(account.name) },
+        categories: payee.categories.map do |category, count|
+          {name: HiddenNumbers.hide(category.name), kind: category.kind, uncategorised: category.uncategorised?, payments: count}
+        end
+      }
+    end
+  end
+end

@@ -51,6 +51,10 @@ class ConnectedAppsTest < ApplicationSystemTestCase
     visit root_url
     within("aside") { click_on "Connected apps" }
     assert_text "Claude Code from claude.ai"
+    accept_confirm { click_on "Show everyone's names to Claude Code" }
+    assert_text "Claude Code can see everyone's names now."
+    click_on "Hide people's names from Claude Code"
+    assert_text "Claude Code only sees the names of businesses now."
     accept_confirm { click_on "Disconnect Claude Code" }
     assert_text "Disconnected Claude Code."
     assert_text "Nothing's connected yet."

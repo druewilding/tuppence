@@ -1,6 +1,9 @@
 require "test_helper"
 
 class McpTest < ActionDispatch::IntegrationTest
+  include LedgerHelpers
+  include BankHelpers
+
   # Apps start with a handshake up to 2025-11-25. From 2026-07-28, each request says which version it speaks instead.
   HANDSHAKE_VERSION = "2025-11-25"
   CURRENT_VERSION = "2026-07-28"
@@ -28,17 +31,18 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_includes result["instructions"], "demo data"
   end
 
-  test "has one tool, which only reads" do
+  test "has tools which only read" do
     [-> { ask "tools/list" }, -> { ask_current "tools/list" }].each do |list_tools|
       list_tools.call
 
       assert_response :success
-      assert_equal ["safe_to_spend"], result["tools"].pluck("name")
+      assert_equal %w[list_categories summarise_payments safe_to_spend], result["tools"].pluck("name")
 
-      tool = result["tools"].first
-      assert_equal true, tool.dig("annotations", "readOnlyHint")
-      assert_equal false, tool.dig("annotations", "destructiveHint")
-      assert_includes tool["description"], "Use it when"
+      result["tools"].each do |tool|
+        assert_equal true, tool.dig("annotations", "readOnlyHint")
+        assert_equal false, tool.dig("annotations", "destructiveHint")
+        assert_match(/Use it (when|to)/, tool["description"])
+      end
     end
   end
 
@@ -62,6 +66,79 @@ class McpTest < ActionDispatch::IntegrationTest
         answer["currencies"].pluck("safe_to_spend")
       )
       assert_equal answer, JSON.parse(result.dig("content", 0, "text"))
+    end
+  end
+
+  test "lists categories, with what's in them" do
+    account = add_account
+    groceries = owner.accounts.categories.find_by!(name: "Groceries")
+    add_movement("spending", "100", account:, category_id: groceries.id)
+    add_movement("income", "30", account:, category_id: groceries.id)
+    add_movement("spending", "5", account: add_account("Pounds", currency: "GBP"), category_id: groceries.id, date: 2.months.ago.to_date)
+    add_movement("income", "900", account:)
+
+    [method(:use), method(:use_current)].each do |use|
+      use.call "list_categories"
+      found = answer["categories"].index_by { |category| category.values_at("name", "kind") }
+      assert_equal [3, ["70.00 DKK", "5.00 GBP"]], [found[%w[Groceries spending]]["payments"], found[%w[Groceries spending]]["totals"].pluck("formatted")]
+      assert_equal [true, 1, ["900.00 DKK"]], found[["Uncategorised income", "income"]].then { [it["uncategorised"], it["payments"], it["totals"].pluck("formatted")] }
+      assert_equal [0, []], found[%w[Fun spending]].values_at("payments", "totals")
+    end
+
+    use "list_categories", from: 1.month.ago.to_date.iso8601
+    assert_equal 2, answer["categories"].find { |category| category["name"] == "Groceries" }["payments"]
+  end
+
+  test "gathers payments by shop, in parts" do
+    fetch_payments(
+      bank_payment("-100", "Example Shop", merchant_category_code: "5411", on: 3.days.ago.to_date),
+      bank_payment("-300", "Example Shop", merchant_category_code: "5411"),
+      bank_payment("-50", "Example Phones A/S")
+    )
+
+    [method(:use), method(:use_current)].each do |use|
+      use.call "summarise_payments", limit: 1
+      assert_equal [2, 3, 1, 0, nil], answer.values_at("payees_in_all", "payments_in_all", "next_offset", "hidden_names", "note")
+      shop = answer["payees"].sole
+      assert_equal ["Example Shop", "out", 2, "5411", ["Everyday"]], shop.values_at("name", "direction", "payments", "merchant_category_code", "accounts")
+      assert_equal ["400.00 DKK", "100.00 DKK", "300.00 DKK"], shop.values_at("total", "smallest", "largest").pluck("formatted")
+      assert_equal [{"name" => "Uncategorised spending", "kind" => "spending", "uncategorised" => true, "payments" => 2}], shop["categories"]
+    end
+
+    use "summarise_payments", limit: 1, offset: 1
+    assert_equal ["Example Phones A/S", nil], [answer["payees"].sole["name"], answer["next_offset"]]
+  end
+
+  test "people's names are only shown to apps that may see them, and account numbers never are" do
+    fetch_payments(bank_payment("-75", "Alex Example"), bank_payment("-20", "Sam Sample 1234 0001234567"))
+
+    use "summarise_payments"
+    assert_equal [nil, nil], answer["payees"].pluck("name")
+    assert_equal 2, answer["hidden_names"]
+    assert_includes answer["note"], "Connected apps"
+    assert_no_match(/Alex|Sam|1234567/, response.body)
+
+    ConnectedApp.last.update!(sees_names: true)
+    use "summarise_payments"
+    assert_equal ["Alex Example", "Sam Sample [number hidden]"], answer["payees"].pluck("name").sort
+    assert_no_match "1234567", response.body
+  end
+
+  test "only shows an app its own owner's money" do
+    stranger = User.create!(passkey_handle: "someone-else")
+    add_movement("spending", "5", account: add_account(user: stranger), user: stranger)
+
+    use "summarise_payments"
+    assert_empty answer["payees"]
+    use "list_categories"
+    assert_equal 0, answer["categories"].sum { |category| category["payments"] }
+  end
+
+  test "explains dates it can't read" do
+    %w[list_categories summarise_payments].each do |tool|
+      use tool, from: "2026-02-31"
+      assert_equal true, result["isError"]
+      assert_match(/date/i, result.dig("content", 0, "text"))
     end
   end
 
@@ -158,6 +235,24 @@ class McpTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def use(tool, **arguments) = ask("tools/call", {name: tool, arguments:})
+
+  def use_current(tool, **arguments) = ask_current("tools/call", {name: tool, arguments:}, "Mcp-Name" => tool)
+
+  def answer
+    assert_equal false, result["isError"], result["content"].to_s
+    result["structuredContent"]
+  end
+
+  def fetch_payments(*payments)
+    with_bank do |bank|
+      bank.payments = payments
+      bank_account = connect_bank(bank).bank_accounts.first
+      bank_account.update!(account: add_account)
+      BankFetch.new(bank_account).call
+    end
+  end
 
   def ask(method, params = {}, headers: {})
     post_message({jsonrpc: "2.0", id: 1, method:, params:}, "MCP-Protocol-Version" => HANDSHAKE_VERSION, **headers)

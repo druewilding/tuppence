@@ -275,6 +275,7 @@ class BankFetchTest < ActiveSupport::TestCase
     report = BankReport.lines.join("\n")
 
     assert_includes report, "Account 1: 2 payments, 1 repeated references"
+    assert_includes report, "  different texts: 2, or 2 without their numbers"
     assert_includes report, "  creditor.name: 1"
     assert_includes report, "  remittance_information[]: 1"
     assert_no_match(/Secret|Private|10\.00/, report)

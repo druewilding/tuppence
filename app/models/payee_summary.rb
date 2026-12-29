@@ -1,0 +1,76 @@
+# Payments gathered by who they were to or from, so that they can be sorted a whole shop at a time. It's for AI apps, so
+# it hides account numbers, and other people's names too unless they look like a business or the owner lets the app see them.
+class PayeeSummary
+  # One shop, person or company, in one currency and one direction. Its name is nil if it's hidden. Amounts are positive.
+  Payee = Data.define(:name, :direction, :count, :total, :smallest, :typical, :largest, :first_on, :last_on, :shop_kind,
+    :accounts, :categories)
+
+  Payment = Data.define(:name, :key, :showable, :date, :money, :account, :category, :shop_kind) do
+    def direction = money.positive? ? "in" : "out"
+  end
+
+  def initialize(user, days: nil.., uncategorised_only: false, show_names: false)
+    @user = user
+    @days = days
+    @uncategorised_only = uncategorised_only
+    @show_names = show_names
+  end
+
+  # The ones with the most payments come first.
+  def payees
+    @payees ||= wanted.group_by { |payment| [payment.key, payment.direction, payment.money.currency] }
+      .sort_by { |key, payments| [-payments.size, key] }
+      .map { |(key, direction, _), payments| gather(key, direction, payments) }
+  end
+
+  private
+
+  def gather(key, direction, payments)
+    amounts = payments.map { |payment| payment.money.abs }.sort_by(&:minor_units)
+    Payee.new(
+      name: name(key, payments), direction:, count: payments.size, total: amounts.reduce(:+),
+      smallest: amounts.first, typical: amounts[(amounts.size - 1) / 2], largest: amounts.last,
+      first_on: payments.map(&:date).min, last_on: payments.map(&:date).max,
+      shop_kind: most_common(payments.filter_map(&:shop_kind)),
+      accounts: payments.map(&:account).uniq, categories: payments.map(&:category).tally
+    )
+  end
+
+  def name(key, payments) = (most_common(payments.map(&:name)) if @show_names || known.include?(key))
+
+  def most_common(things) = things.tally.max_by(&:last)&.first
+
+  # A refund may not say it's from a shop, but it's the same name as when the owner paid there.
+  def known = @known ||= everything.select(&:showable).to_set(&:key)
+
+  def wanted = @uncategorised_only ? everything.select { |payment| payment.category.uncategorised? } : everything
+
+  # Transfers and starting balances have no category, so there's nothing to sort.
+  def everything
+    @everything ||= begin
+      movements = @user.movements.where(kind: %w[spending income], date: @days)
+      from_bank = BankTransaction.where(movement_id: movements.select(:id)).includes(:account).index_by(&:movement_id)
+      movements.includes(entries: :account).order(:date, :id).map { |movement| describe(movement, from_bank[movement.id]&.payment) }
+    end
+  end
+
+  def describe(movement, bank_payment)
+    # The bank's words rather than the owner's, who may have added who they were with.
+    name = HiddenNumbers.hide(bank_payment&.description || movement.description)
+    entry = movement.money_entries.first
+    Payment.new(name:, key: key(name, movement, bank_payment), showable: !!bank_payment&.nobody_private?, date: movement.date, money: entry.money,
+      account: entry.account, category: movement.category, shop_kind: bank_payment&.shop_kind)
+  end
+
+  # What makes two payments the same payee. It can have an account number in it, so it must never leave here.
+  #
+  # Shops often come with a branch or receipt number, which differs each time. For anyone else, a number may be all that
+  # tells one from another.
+  def key(name, movement, bank_payment)
+    words = (bank_payment&.words || movement.description).downcase
+    return words.gsub(/[^[:alnum:]]/, "") if bank_payment&.only_a_number?
+    return words unless bank_payment&.business?
+
+    name.downcase.gsub(HiddenNumbers::HIDDEN, " ").gsub(/(?<![[:alnum:]])\d{3,}(?![[:alnum:]])/, " ").squish.presence || words
+  end
+end

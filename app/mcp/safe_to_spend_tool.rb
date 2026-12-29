@@ -1,17 +1,8 @@
 # Lets AI apps ask what's safe to spend. The sums are in SafeToSpend.
 class SafeToSpendTool < MCP::Tool
-  DEMO_NOTE = "This is made-up demo data, not the owner's real money. Say so whenever you use these figures."
+  extend ToolAnswers
 
-  AMOUNT_SCHEMA = {
-    type: "object",
-    properties: {
-      minor_units: {type: "integer", description: "The amount in the currency's smallest unit, such as øre or pence"},
-      currency: {type: "string", description: "The ISO 4217 currency code"},
-      formatted: {type: "string", description: "The same amount, ready to show"}
-    },
-    required: %w[minor_units currency formatted],
-    additionalProperties: false
-  }.freeze
+  DEMO_NOTE = "This is made-up demo data, not the owner's real money. Say so whenever you use these figures."
 
   tool_name "safe_to_spend"
   title "Safe to spend"
@@ -37,10 +28,10 @@ class SafeToSpendTool < MCP::Tool
         items: {
           type: "object",
           properties: {
-            safe_to_spend: AMOUNT_SCHEMA,
-            balance: AMOUNT_SCHEMA,
-            upcoming_bills: AMOUNT_SCHEMA,
-            set_aside: AMOUNT_SCHEMA
+            safe_to_spend: ToolAnswers::AMOUNT,
+            balance: ToolAnswers::AMOUNT,
+            upcoming_bills: ToolAnswers::AMOUNT,
+            set_aside: ToolAnswers::AMOUNT
           },
           required: %w[safe_to_spend balance upcoming_bills set_aside],
           additionalProperties: false
@@ -53,10 +44,7 @@ class SafeToSpendTool < MCP::Tool
 
   class << self
     def call(**)
-      answer = {demo: true, note: DEMO_NOTE, currencies: SafeToSpend.demo.map { |safe| currency_answer(safe) }}
-
-      # The same answer twice, since some apps only read the text.
-      MCP::Tool::Response.new([{type: "text", text: answer.to_json}], structured_content: answer)
+      answer_with(demo: true, note: DEMO_NOTE, currencies: SafeToSpend.demo.map { |safe| currency_answer(safe) })
     end
 
     private
@@ -69,7 +57,5 @@ class SafeToSpendTool < MCP::Tool
         set_aside: amount(safe.set_aside)
       }
     end
-
-    def amount(money) = {minor_units: money.minor_units, currency: money.currency, formatted: money.to_s}
   end
 end
