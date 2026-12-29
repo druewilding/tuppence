@@ -6,13 +6,21 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 
 - [x] **Foundations:** the app, its database, settings and security policy
 - [x] **Hello, Tuppence:** a remote MCP server, with one tool, `safe_to_spend`, that answers with demo data
-- [ ] **Online:** hosting it yourself, with HTTPS and encrypted backups
+- [x] **Online:** hosting it yourself, with HTTPS and encrypted backups
 - [x] **Sign-in:** passkeys, for one owner
 - [x] **Locking the remote MCP server:** OAuth, so only the apps you connect can use it
 
 ## After that
 
 None of this is built yet. It's here so that early decisions don't get in its way.
+
+### Fairly soon
+
+- **A look of its own:** make the app really pretty, rather than the standard klods look.
+- **An installable web app:** add Tuppence to your phone's home screen or your computer, with a nice icon.
+- **A web page about it:** a little page built with klods, on GitHub Pages at druewilding.com/tuppence, that explains the project with small screenshots. This comes once the app looks great.
+
+### Later on
 
 - **Ledger:** double-entry underneath, inspired by GnuCash, with a friendly list of money in and out on top.
 - **Accounts:** each has its own currency. Transfers between accounts, including between currencies, aren't spending. Charts show currencies separately, with an optional combined view in a main currency.
@@ -29,4 +37,4 @@ None of this is built yet. It's here so that early decisions don't get in its wa
 - **Visualisations:** lots of good ones, readable on a phone.
 - **Personality:** cheeky by default, with gentle and strict as options. No jokes about serious problems, such as a bill you can't cover.
 - **Scale:** it should work for a cup of tea and for a house deposit.
-- **Later:** an installable web app, notifications, a demo mode that loads invented data, and possibly an API.
+- **Last of all:** notifications, a demo mode that loads invented data, and possibly an API.

@@ -10,7 +10,15 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_200000) do
+  create_table "backups", force: :cascade do |t|
+    t.string "name"
+    t.integer "bytes"
+    t.string "error"
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_backups_on_created_at"
+  end
+
   create_table "connected_apps", force: :cascade do |t|
     t.integer "user_id", null: false
     t.integer "application_id", null: false

@@ -7,4 +7,10 @@
 shared:
   host: <%= (ENV["TUPPENCE_HOST"].presence || "localhost").to_json %>
   allowed_apps: <%= (ENV["TUPPENCE_ALLOWED_APPS"].presence || "https://claude.ai/oauth/mcp-oauth-client-metadata https://claude.ai/oauth/claude-code-client-metadata").split.to_json %>
+  backup_public_key: <%= ENV["TUPPENCE_BACKUP_PUBLIC_KEY"].to_s.strip.to_json %>
+  backup_endpoint: <%= ENV["TUPPENCE_BACKUP_ENDPOINT"].to_s.strip.to_json %>
+  backup_region: <%= ENV["TUPPENCE_BACKUP_REGION"].to_s.strip.to_json %>
+  backup_bucket: <%= ENV["TUPPENCE_BACKUP_BUCKET"].to_s.strip.to_json %>
+  backup_storage_key_id: <%= ENV["TUPPENCE_BACKUP_STORAGE_KEY_ID"].to_s.strip.to_json %>
+  backup_storage_secret: <%= ENV["TUPPENCE_BACKUP_STORAGE_SECRET"].to_s.strip.to_json %>
   time_zone: <%= (ENV["TUPPENCE_TIME_ZONE"].presence || "UTC").to_json %>

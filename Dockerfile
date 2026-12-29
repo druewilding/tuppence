@@ -18,6 +18,10 @@ RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y curl libjemalloc2 sqlite3 && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
+# Encrypts backups
+COPY bin/install-age /tmp/install-age
+RUN /tmp/install-age /usr/local/bin && rm /tmp/install-age
+
 # Set production environment
 ENV RAILS_ENV="production" \
     BUNDLE_DEPLOYMENT="1" \

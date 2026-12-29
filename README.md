@@ -99,7 +99,7 @@ The app has to:
 - support remote MCP servers
 - publish who it is in a [Client ID Metadata Document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/), whose address is what goes in the list
 
-Apps that need to register themselves, or be given a client ID and secret, can't connect yet. Only Claude Code has been tested so far.
+Apps that need to register themselves, or be given a client ID and secret, can't connect yet. Claude on the web, on computers and on phones, and Claude Code, have been tested so far.
 
 For the curious: this is OAuth 2.1, as the [MCP specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) describes it. An app gets a token that lasts an hour and only works at your `/mcp`, and swaps it for a new one each time it runs out. If a used one ever turns up again, someone may have copied it, so Tuppence disconnects the app and you connect it again. An app that asks nothing for 90 days is disconnected too.
 
@@ -112,6 +112,7 @@ Settings are environment variables. [`.env.example`](.env.example) explains each
 | `TUPPENCE_HOST`      | The only address Tuppence, and its passkeys, work at | `localhost` |
 | `TUPPENCE_TIME_ZONE` | When your days and months start             | `UTC`       |
 | `TUPPENCE_ALLOWED_APPS` | The AI apps that may ask to connect      | Claude and Claude Code |
+| `TUPPENCE_BACKUP_…`  | Where to send [backups](docs/BACKUPS.md), and the key that locks them | no backups |
 | `SECRET_KEY_BASE`    | Signs cookies. Keep it secret               | none        |
 | `RAILS_LOG_LEVEL`    | How much to write in the log, in production | `info`      |
 
@@ -120,6 +121,10 @@ To use a `.env` file with Docker, add `--env-file .env` in place of `-e SECRET_K
 ## Put it online
 
 [Hosting your own Tuppence](docs/SELF_HOSTING.md) goes through it step by step: a small server, a domain, HTTPS and deploying with Kamal.
+
+## Backups
+
+Every night, Tuppence can copy its database to storage somewhere else, such as Backblaze B2. Each copy is encrypted first, with a key that only you can open. [Backups](docs/BACKUPS.md) explains how to turn them on, and how to get your data back.
 
 ## Development
 
@@ -131,12 +136,15 @@ bin/brakeman             # security checks
 bin/update-klods         # get the latest klods CSS and JavaScript
 ```
 
+The backup tests need [age](https://github.com/FiloSottile/age) 1.4 or later, and are skipped without it.
+
 Tests, examples and screenshots only ever use made-up money.
 
 ## What it's made with
 
 - [Rails](https://rubyonrails.org), with [Hotwire](https://hotwired.dev) and no Node build step
 - [SQLite](https://sqlite.org), so your data is one file that's easy to back up
+- [age](https://github.com/FiloSottile/age), which encrypts the backups
 - [klods](https://www.druewilding.com/klods/), for how it looks
 
 ## Licence

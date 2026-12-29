@@ -1,5 +1,11 @@
 - content_for :sidebar, toc({ sub: true }, [toc_item(toc_link({ href: "#hello" }, "Hello")), toc_item(toc_link({ href: "#next" }, "What's coming"))])
 
+- if Backup.trouble?
+  = section do
+    .klods-alert.klods-alert--danger{ role: "note" }
+      Something's wrong with my backups.
+      = link_to "See what happened", backups_path
+
 = section do
   = prose do
     = h1({ id: "hello" }, "Hello, I'm Tuppence")
@@ -8,5 +14,5 @@
 = section do
   = prose do
     = h2({ id: "next" }, "What's coming")
-    = p("You can already ask me what's safe to spend, through Claude or another AI app, but I make the answer up. Next I'll learn to check which apps are yours. After that come your accounts, budgets, bills and saving up for presents in good time.")
+    = p("You can already ask me what's safe to spend, through Claude or another AI app, but I make the answer up. Next come your accounts, budgets, bills and saving up for presents in good time.")
     = p(link({ href: connect_path }, "Connect an AI app to me"))

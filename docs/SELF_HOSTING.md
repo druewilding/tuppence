@@ -92,6 +92,10 @@ Choose **Connect an AI app** in the menu and follow the steps for your app. When
 
 Connecting Claude on the web connects it on your phone too, as long as you use the same account.
 
+## 8. Turn on backups
+
+Until you do, deleting the server deletes everything Tuppence knows. [Backups](BACKUPS.md) goes through it, and through getting your data back.
+
 ## Afterwards
 
 | To                         | Run                             |
@@ -99,13 +103,14 @@ Connecting Claude on the web connects it on your phone too, as long as you use t
 | Deploy a new version       | `git pull`, then `bin/kamal deploy` |
 | Read the log               | `bin/kamal logs`                |
 | Get back in without a passkey | `bin/kamal recovery-code`   |
+| Back up now                | `bin/kamal backup`              |
 | Open a Rails console       | `bin/kamal console`             |
 | See which versions you have | `bin/kamal app containers`     |
 | Go back to one of them     | `bin/kamal rollback <version>`  |
 
 Kamal deploys your last commit, so changes you haven't committed are left out. Going back to an older version doesn't undo changes to the database.
 
-**Tuppence doesn't make backups yet.** The database is in a Docker volume called `tuppence_storage` on the server, and deleting the server deletes it.
+The database is in a Docker volume called `tuppence_storage` on the server.
 
 ## If something goes wrong
 
@@ -113,5 +118,6 @@ Kamal deploys your last commit, so changes you haven't committed are left out. G
 - **The certificate doesn't work:** check `dig` again, and that the firewall allows ports 80 and 443. `bin/kamal proxy logs` says why.
 - **Your passkey isn't offered:** passkeys only work at the address they were made for. If you've changed `TUPPENCE_HOST`, get back in with a recovery code and add a new one.
 - **"I can't connect that app":** the app isn't in `TUPPENCE_ALLOWED_APPS`, or your server couldn't fetch the document that says who it is. `bin/kamal logs` says which.
+- **A backup didn't work:** the Backups page says why. Once you've fixed it, try again with `bin/kamal backup`.
 - **An app stops working:** look for it on the Connected apps page, which only shows apps that can still ask. If it's gone, connect it again from the app. Changing `TUPPENCE_HOST` cuts off every app, and changing `TUPPENCE_ALLOWED_APPS` cuts off any you leave out.
 - **"Blocked hosts":** `TUPPENCE_HOST` doesn't match the address in your browser. Fix it in `.env` and deploy again.

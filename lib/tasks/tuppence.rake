@@ -12,6 +12,16 @@ namespace :tuppence do
     puts "Enter it at #{address["/setup"]} within an hour. It works once."
   end
 
+  desc "Make a backup now"
+  task back_up: :environment do
+    abort "Backups aren't set up. docs/BACKUPS.md explains how." if BackupStorage.current.unused?
+
+    backup = Backup.make
+    abort "The backup didn't work. #{backup.error}" if backup.failed?
+
+    puts "Backed up as #{backup.name}."
+  end
+
   desc "Make a one-time code for getting back in without a passkey"
   task recovery_code: :environment do
     abort "This Tuppence has no owner yet. Run tuppence:setup_code instead." unless User.exists?

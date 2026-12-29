@@ -1,0 +1,20 @@
+#!/bin/sh -e
+# Installs age, which encrypts backups, on Linux: bin/install-age /usr/local/bin
+#
+# Debian's and Ubuntu's own age can be too old for the quantum-resistant keys that age-keygen makes. To update
+# this, change the version and both checksums, which are on https://github.com/FiloSottile/age/releases.
+version=1.4.0
+
+case "$(uname -m)" in
+  x86_64) arch=amd64 checksum=63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd ;;
+  aarch64) arch=arm64 checksum=2d6f8a8c3eb30f365103993601a71fce71e57eeccf6a4c43c42192f899eab436 ;;
+  *) echo "No age for $(uname -m)" >&2; exit 1 ;;
+esac
+
+folder=$(mktemp -d)
+trap 'rm -rf "$folder"' EXIT
+curl -fsSL --retry 3 -o "$folder/age.tar.gz" \
+  "https://github.com/FiloSottile/age/releases/download/v$version/age-v$version-linux-$arch.tar.gz"
+echo "$checksum  $folder/age.tar.gz" | sha256sum -c - >/dev/null
+tar -xzf "$folder/age.tar.gz" -C "$folder"
+install -m 755 "$folder/age/age" "$folder/age/age-keygen" "$1"

@@ -4,6 +4,7 @@ require "rails/test_help"
 require "webauthn/fake_client"
 require_relative "sign_in_helpers"
 require_relative "connected_app_helpers"
+require_relative "backup_helpers"
 
 module ActiveSupport
   class TestCase

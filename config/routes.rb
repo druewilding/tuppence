@@ -35,6 +35,7 @@ Rails.application.routes.draw do
     delete :others, on: :collection
   end
   resource :recovery_codes, only: [:show, :create]
+  resources :backups, only: [:index, :create]
 
   root "home#index"
 end

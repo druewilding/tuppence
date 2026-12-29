@@ -61,6 +61,12 @@ Rails.application.configure do
   # Use a different cache store in production.
   # config.cache_store = :mem_cache_store
 
+  # Things on a timer, such as the nightly backup, run in the web server's own process (config/puma.rb), which
+  # saves memory on a small server. They have their own database, and forget a job once it's done.
+  config.active_job.queue_adapter = :solid_queue
+  config.solid_queue.connects_to = {database: {writing: :queue}}
+  config.solid_queue.preserve_finished_jobs = false
+
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).
   config.i18n.fallbacks = true
