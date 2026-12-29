@@ -1,5 +1,10 @@
 # Makes sense of a transaction as Enable Banking describes it. Which details a bank fills in varies a lot.
 class BankPayment
+  # How many digits before it's worth hiding most of them.
+  LONG_NUMBER = 8
+  # How many there are in an account number, with the bank's part in front, in Denmark and the UK.
+  ACCOUNT_NUMBER = 11..14
+
   attr_reader :details
 
   def initialize(details, currency)
@@ -41,15 +46,28 @@ class BankPayment
   # Everything it says, for telling payments apart.
   def text = [party, *notes].join(" ").downcase.squish
 
-  def description
-    [party, notes.join(" "), details.dig("bank_transaction_code", "description")]
-      .filter_map { |words| words.to_s.squish.presence }.first&.truncate(200) || (money.positive? ? "Money in" : "Money out")
+  def description = without_number(words) || words&.truncate(200) || (money.positive? ? "Money in" : "Money out")
+
+  # The most useful thing the bank says about it, as it was.
+  def words
+    [party, notes.join(" "), details.dig("bank_transaction_code", "description")].filter_map { |text| text.to_s.squish.presence }.first
   end
 
   private
 
   # Who was at the other end.
   def party = details.dig((details["credit_debit_indicator"] == "CRDT") ? "debtor" : "creditor", "name")
+
+  # A name to use when the bank only gives a long number, such as "From account ending 6789". Descriptions are for
+  # showing around, and full account numbers aren't.
+  def without_number(text)
+    number = text.to_s.gsub(%r{[\s./-]}, "")
+    digits = number.count("0-9")
+    return unless digits >= LONG_NUMBER && number.match?(/\A([A-Z]{2}\d{2}[A-Z0-9]+|\d+)\z/)
+
+    account = number.match?(/\A[A-Z]/) || ACCOUNT_NUMBER.cover?(digits)
+    "#{money.positive? ? "From" : "To"} #{account ? "account" : "number"} ending #{number.last(4)}"
+  end
 
   def notes = Array(details["remittance_information"]).compact
 
