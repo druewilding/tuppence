@@ -2,8 +2,6 @@
 
 This puts Tuppence on a small server of your own, with HTTPS, using [Kamal](https://kamal-deploy.org). You build the app on your own computer, and Kamal sends it to the server and starts it there.
 
-> **`/mcp`, the address AI apps use, has no sign-in yet**, so anyone who finds it can ask for the made-up amounts it gives. The website needs your passkey. Don't put anything private in it yet.
-
 You'll need:
 
 - a domain name whose DNS you can change
@@ -88,6 +86,12 @@ Open your address in a browser, enter the code and make a passkey. The code work
 
 Then, on the Security page, make recovery codes and save them somewhere safe. Add a passkey for your phone there too: choose the option for another device and scan the code with your phone.
 
+## 7. Connect your AI app
+
+Choose **Connect an AI app** in the menu and follow the steps for your app. When it sends you to Tuppence, check that it's the app you're connecting, then choose **Allow**.
+
+Connecting Claude on the web connects it on your phone too, as long as you use the same account.
+
 ## Afterwards
 
 | To                         | Run                             |
@@ -108,4 +112,6 @@ Kamal deploys your last commit, so changes you haven't committed are left out. G
 - **`Permission denied (publickey)`:** the server doesn't have your key, or your key has a passphrase and SSH can't ask for it. `ssh-add ~/.ssh/id_ed25519` fixes the second.
 - **The certificate doesn't work:** check `dig` again, and that the firewall allows ports 80 and 443. `bin/kamal proxy logs` says why.
 - **Your passkey isn't offered:** passkeys only work at the address they were made for. If you've changed `TUPPENCE_HOST`, get back in with a recovery code and add a new one.
+- **"I can't connect that app":** the app isn't in `TUPPENCE_ALLOWED_APPS`, or your server couldn't fetch the document that says who it is. `bin/kamal logs` says which.
+- **An app stops working:** look for it on the Connected apps page, which only shows apps that can still ask. If it's gone, connect it again from the app. Changing `TUPPENCE_HOST` cuts off every app, and changing `TUPPENCE_ALLOWED_APPS` cuts off any you leave out.
 - **"Blocked hosts":** `TUPPENCE_HOST` doesn't match the address in your browser. Fix it in `.env` and deploy again.

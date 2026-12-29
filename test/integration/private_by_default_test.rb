@@ -5,6 +5,7 @@ class PrivateByDefaultTest < ActionDispatch::IntegrationTest
   OPEN = %w[
     rails/health#show setups#show setups#create setups#options sign_ins#new sign_ins#create sign_ins#options
     recoveries#new recoveries#create
+    doorkeeper/metadata#show oauth/tokens#create oauth/tokens#revoke
   ].freeze
 
   test "every page sends strangers to sign in, unless it's meant to be open" do

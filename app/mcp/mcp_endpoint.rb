@@ -3,16 +3,37 @@
 module McpEndpoint
   INSTRUCTIONS = "Tuppence looks after its owner's money. It's just getting started: every figure is made-up demo data, so say so when you use one."
 
-  # The app for the routes to use. It refuses requests meant for any address but this host and localhost, and
-  # requests from other websites.
-  def self.app(host:)
+  # What an app must be allowed to do before it can use any tool.
+  SCOPE = "tuppence:read"
+
+  # The app for the routes to use. It refuses requests without a token, ones meant for any address but this host and
+  # localhost, and ones from other websites.
+  def self.app(url: Rails.configuration.x.mcp_url)
     MCP::Server::Transports::StreamableHTTPTransport.new(
       server,
-      allowed_hosts: [host],
+      allowed_hosts: [URI.parse(url).host],
+      token_verifier: TokenVerifier.new,
+      required_scopes: [SCOPE],
+      resource_metadata: metadata(url),
       # Each request stands alone, and gets one plain answer. Nothing holds a connection open.
       stateless: true,
       enable_json_response: true,
       serve_subscriptions_listen: false
+    )
+  end
+
+  # Tells an app without a token where to get one.
+  def self.metadata_app(url: Rails.configuration.x.mcp_url)
+    not_found = ->(_env) { [404, {}, []] }
+    MCP::Server::OAuth::ProtectedResourceMetadataMiddleware.new(not_found, metadata(url))
+  end
+
+  def self.metadata(url)
+    MCP::Server::OAuth::ProtectedResourceMetadata.new(
+      resource: url,
+      authorization_servers: [url.delete_suffix("/mcp")],
+      scopes_supported: [SCOPE],
+      resource_name: "Tuppence"
     )
   end
 

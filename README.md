@@ -4,7 +4,7 @@
 
 Tuppence is a Rails web app that will keep track of your spending, bills and savings. It has its own remote [MCP](https://modelcontextprotocol.io) server, so you can ask Claude, or another AI app that supports MCP, "what's safe to spend?" from your phone and get an answer from your own server.
 
-**Tuppence is just getting started.** So far your AI app can ask it what's safe to spend, and it answers with made-up money. Its website needs a passkey, but `/mcp`, the address AI apps use, has no sign-in yet. Anyone who can reach your copy can ask it too, so don't put anything private in it. [The roadmap](docs/ROADMAP.md) says what's coming.
+**Tuppence is just getting started.** So far your AI app can ask it what's safe to spend, and it answers with made-up money. Only you can open its website, and only AI apps you've let in can ask it anything. [The roadmap](docs/ROADMAP.md) says what's coming.
 
 ## Try it on your own computer
 
@@ -23,7 +23,7 @@ Then open [http://localhost:3000](http://localhost:3000). Tuppence asks for a se
 bin/rails tuppence:setup_code
 ```
 
-Use `localhost` rather than `127.0.0.1`, as passkeys need a name.
+Use `localhost` rather than `127.0.0.1`, as passkeys need a name. If port 3000 is taken, start it with `PORT=4000 bin/rails server` rather than `-p 4000`, so that Tuppence knows its own address.
 
 ### Or with Docker
 
@@ -36,6 +36,8 @@ docker run -d -p 3000:3000 -v tuppence_storage:/rails/storage \
 ```
 
 Get your setup code with `docker exec tuppence bin/rails tuppence:setup_code`.
+
+To use another port, give it to both Docker and Tuppence, as Tuppence needs to know its own address: `-p 4000:4000 -e PORT=4000`.
 
 Your database is in the `tuppence_storage` volume, so it's still there when you replace the container.
 
@@ -71,7 +73,7 @@ It's at `/mcp`, and has one tool:
 
 [Put Tuppence online](docs/SELF_HOSTING.md), then add `https://tuppence.example.com/mcp`, with your own address, to your AI app. In Claude, that's a custom connector on [claude.ai](https://claude.ai/customize/connectors). Your copy's "Connect an AI app" page, at `/connect`, has your address ready to copy and goes through each step.
 
-Tuppence has only been tested with Claude so far, but any app that supports remote MCP servers should work.
+The first time, your app sends you to Tuppence. Sign in with your passkey, check which app is asking and where you'll be sent back to, and choose Allow. From then on it can ask by itself, but it can't change anything. The Connected apps page shows what's connected and when each app was last used, and disconnects any of them at once.
 
 ### On your own computer
 
@@ -79,17 +81,27 @@ You can try it before putting it online. With Tuppence running on your computer,
 
 ```sh
 claude mcp add --transport http tuppence http://localhost:3000/mcp
+claude mcp login tuppence
 ```
 
-Then start `claude` and ask "what's safe to spend?". To disconnect it, run `claude mcp remove tuppence`.
+The second command opens Tuppence in your browser, so you can allow it. Then start `claude` and ask "what's safe to spend?". To disconnect it, run `claude mcp logout tuppence`, then `claude mcp remove tuppence`.
 
-To see what Tuppence tells an app, use the [MCP Inspector](https://github.com/modelcontextprotocol/inspector), which needs Node:
+### Which apps can connect
+
+Tuppence only lets in the apps in its settings, which are Claude and Claude Code to start with. To let in another, set `TUPPENCE_ALLOWED_APPS`. That replaces the list, and cuts off any app you leave out, so keep the ones you use:
 
 ```sh
-npx @modelcontextprotocol/inspector
+TUPPENCE_ALLOWED_APPS="https://claude.ai/oauth/mcp-oauth-client-metadata https://claude.ai/oauth/claude-code-client-metadata https://app.example.com/client.json"
 ```
 
-Choose Streamable HTTP, enter `http://localhost:3000/mcp` and connect. `safe_to_spend` is under Tools.
+The app has to:
+
+- support remote MCP servers
+- publish who it is in a [Client ID Metadata Document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/), whose address is what goes in the list
+
+Apps that need to register themselves, or be given a client ID and secret, can't connect yet. Only Claude Code has been tested so far.
+
+For the curious: this is OAuth 2.1, as the [MCP specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) describes it. An app gets a token that lasts an hour and only works at your `/mcp`, and swaps it for a new one each time it runs out. If a used one ever turns up again, someone may have copied it, so Tuppence disconnects the app and you connect it again. An app that asks nothing for 90 days is disconnected too.
 
 ## Settings
 
@@ -99,6 +111,7 @@ Settings are environment variables. [`.env.example`](.env.example) explains each
 | -------------------- | ------------------------------------------- | ----------- |
 | `TUPPENCE_HOST`      | The only address Tuppence, and its passkeys, work at | `localhost` |
 | `TUPPENCE_TIME_ZONE` | When your days and months start             | `UTC`       |
+| `TUPPENCE_ALLOWED_APPS` | The AI apps that may ask to connect      | Claude and Claude Code |
 | `SECRET_KEY_BASE`    | Signs cookies. Keep it secret               | none        |
 | `RAILS_LOG_LEVEL`    | How much to write in the log, in production | `info`      |
 

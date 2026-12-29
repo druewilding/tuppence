@@ -5,7 +5,7 @@ class McpTest < ActionDispatch::IntegrationTest
   HANDSHAKE_VERSION = "2025-11-25"
   CURRENT_VERSION = "2026-07-28"
 
-  setup { host! "localhost" }
+  setup { @token = make_token.plaintext_token }
 
   test "starts a session with a handshake" do
     ask "initialize", {protocolVersion: HANDSHAKE_VERSION, capabilities: {}, clientInfo: {name: "test", version: "1"}}
@@ -105,7 +105,7 @@ class McpTest < ActionDispatch::IntegrationTest
   end
 
   test "has nothing to stream" do
-    get "/mcp", headers: {"Accept" => "text/event-stream"}
+    get "/mcp", headers: {"Accept" => "text/event-stream", "Authorization" => "Bearer #{@token}"}
 
     assert_response :method_not_allowed
   end
@@ -126,13 +126,14 @@ class McpTest < ActionDispatch::IntegrationTest
   end
 
   test "answers to the host in the settings" do
-    app = McpEndpoint.app(host: "tuppence.example.com")
+    app = McpEndpoint.app(url: "https://tuppence.example.com/mcp")
     statuses = %w[tuppence.example.com other.example.com].map do |host|
       env = Rack::MockRequest.env_for("https://#{host}/mcp",
         :method => "POST",
         :input => {jsonrpc: "2.0", id: 1, method: "ping"}.to_json,
         "CONTENT_TYPE" => "application/json",
         "HTTP_ACCEPT" => "application/json",
+        "HTTP_AUTHORIZATION" => "Bearer #{@token}",
         "HTTP_HOST" => host)
       app.call(env).first
     end
@@ -175,7 +176,8 @@ class McpTest < ActionDispatch::IntegrationTest
   def post_message(message, headers = {})
     message = message.to_json unless message.is_a?(String)
     post "/mcp", params: message,
-      headers: {"Content-Type" => "application/json", "Accept" => "application/json, text/event-stream", **headers}
+      headers: {"Content-Type" => "application/json", "Accept" => "application/json, text/event-stream",
+                "Authorization" => "Bearer #{@token}", **headers}
   end
 
   def result = response.parsed_body["result"]

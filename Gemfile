@@ -22,6 +22,9 @@ gem "stimulus-rails"
 gem "mcp", "~> 1.15"
 # Checks passkeys [https://github.com/cedarcode/webauthn-ruby]
 gem "webauthn", "~> 3.5", ">= 3.5.2"
+
+# Gives AI apps their own way in, with OAuth. See config/initializers/doorkeeper.rb.
+gem "doorkeeper", "~> 6.0"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 

@@ -2,6 +2,7 @@
 class User < ApplicationRecord
   has_many :passkeys, dependent: :destroy
   has_many :sessions, dependent: :destroy
+  has_many :connected_apps, dependent: :destroy
 
   class AlreadyClaimed < StandardError; end
   class WrongCode < StandardError; end

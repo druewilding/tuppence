@@ -19,6 +19,27 @@ class SignInTest < ActionDispatch::IntegrationTest
     assert_not_nil Passkey.first.last_used_at
   end
 
+  test "an address too long to remember doesn't get in the way of signing in" do
+    room = Authentication::LONGEST_RETURN_TO - connect_url(x: "").to_json.bytesize
+    # The second takes up six times the room, as & is stored as \\u0026.
+    ["#{connect_path}?x=#{"a" * room}", "#{connect_path}?x=#{"&" * (room / 6)}"].each do |longest|
+      get longest
+      assert_nil flash[:alert]
+      post sign_in_path, params: {credential: answer_with_passkey(@device)}
+      assert_redirected_to "http://localhost#{longest}"
+      delete sign_out_path
+
+      get security_path
+      get "#{longest}#{"&" * 5000}"
+      assert_redirected_to sign_in_url
+      follow_redirect!
+      assert_select "[role=alert]", /too long for me to remember/
+      post sign_in_path, params: {credential: answer_with_passkey(@device)}
+      assert_redirected_to root_url
+      delete sign_out_path
+    end
+  end
+
   test "the cookie is out of reach of scripts and other sites" do
     post sign_in_path, params: {credential: answer_with_passkey(@device)}
 

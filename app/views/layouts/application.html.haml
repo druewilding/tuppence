@@ -23,7 +23,7 @@
       - if signed_in?
         = sidebar do
           = toc do
-            - { "Home" => root_path, "Security" => security_path, "Connect an AI app" => connect_path }.each do |name, path|
+            - { "Home" => root_path, "Security" => security_path, "Connect an AI app" => connect_path, "Connected apps" => connected_apps_path }.each do |name, path|
               - here = current_page?(path)
               = toc_item do
                 = toc_link({ href: path, active: here, "aria-current": (here ? "page" : nil) }, name)

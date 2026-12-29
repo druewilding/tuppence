@@ -27,7 +27,7 @@ Active Job, Action Mailer, Active Storage and Action Cable aren't loaded (`confi
 
 `/mcp` is for AI apps, not browsers. It's a remote MCP server: apps reach it over HTTP, on the owner's computer in development and over the internet once deployed. `app/mcp/mcp_endpoint.rb` sets it up with the official `mcp` gem and `config/routes.rb` serves it directly, without a controller. Tools are in `app/mcp/` too, and only turn answers into JSON: the sums belong in `app/models/`, where the website can use them.
 
-- **`/mcp` has no sign-in yet, so tools only return demo data,** and say that it's made up.
+- **Tools only return demo data for now,** and say that it's made up.
 - Each request stands alone: no sessions and no open streams. Test new tools both ways that apps connect, as `test/integration/mcp_test.rb` does: with a handshake (up to 2025-11-25) and without (from 2026-07-28).
 - MCP is an open standard, so any AI app may connect. Say "Claude" only for something specific to Claude, such as its settings page.
 - A tool's description tells the AI when to use it. Its annotations say whether it changes anything.
@@ -37,7 +37,7 @@ Active Job, Action Mailer, Active Storage and Action Cable aren't loaded (`confi
 One owner, signing in with passkeys. The `webauthn` gem does the cryptography: never write any.
 
 - **Every page is private** unless its controller says `open_to_everyone` (`app/controllers/concerns/authentication.rb`). `test/integration/private_by_default_test.rb` checks every route, and lists the open ones.
-- `/mcp` isn't a controller, so none of this covers it.
+- `/mcp` isn't a controller, so none of this covers it. The next section does.
 - `app/controllers/concerns/passkey_checks.rb` is the server's half of using a passkey, and `app/javascript/controllers/passkey_controller.js` the browser's.
 - **Only hashes are stored** of session tokens and one-time codes. Keep codes, tokens and what passkeys send out of the logs (`config/initializers/filter_parameter_logging.rb`).
 - Anything a stranger can send a guess to needs `limit_attempts`.
@@ -45,6 +45,18 @@ One owner, signing in with passkeys. The `webauthn` gem does the cryptography: n
 - A page showing a secret once needs Turbo's `no-cache` tag in `content_for :head`, as `recovery_codes/create.html.haml` has.
 - In tests, use `sign_in_as_owner`, or `sign_in_browser` in system tests (`test/sign_in_helpers.rb`). Passkeys need `localhost`, not `127.0.0.1`.
 - To claim your development copy: `bin/rails tuppence:setup_code`. `tuppence:recovery_code` gets you back in.
+
+## Letting AI apps in
+
+Apps get in with OAuth. Doorkeeper asks the owner and gives out tokens (`config/initializers/doorkeeper.rb`), and the `mcp` gem checks them at `/mcp` through `app/mcp/token_verifier.rb`. Don't write what either already does.
+
+- **Only apps in `TUPPENCE_ALLOWED_APPS` are let in,** and only their documents are ever fetched. Apps can't register.
+- **Everything an app has belongs to one `ConnectedApp`.** Destroying it is how to cut an app off, and what `OauthAccessToken#revoke` does. Reusing a code or a refresh token does it too.
+- Tokens are for `Rails.configuration.x.mcp_url`, which comes from the settings and `PORT`, never from the request.
+- `tuppence:read` is the only scope. A tool that changes anything needs a new one, a line in `config/locales/en.yml` for the consent page, and its own check, since `/mcp` only checks for `tuppence:read`.
+- The consent page's form leads to another site, so it's outside Turbo, and only that page has no `form-action` in its security policy.
+- Controllers built on Doorkeeper's need `layout "application"`.
+- In tests, `ConnectedAppHelpers` has a pretend app. Nothing is fetched from the internet.
 
 ## klods CSS and JavaScript
 

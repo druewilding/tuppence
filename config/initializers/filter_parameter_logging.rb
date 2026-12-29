@@ -6,5 +6,7 @@
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn,
   # One-time codes, and what passkeys send.
-  :code, :credential, :challenge
+  :code, :credential, :challenge,
+  # What an AI app sends to match an answer to its request.
+  /\Astate\z/
 ]

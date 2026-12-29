@@ -36,5 +36,11 @@ module Tuppence
     # Everything a self-hoster can change is in config/tuppence.yml.
     config.x.tuppence = config_for(:tuppence)
     config.time_zone = config.x.tuppence.time_zone
+
+    # Where Tuppence is, for AI apps. What they're given only works here, so it comes from the settings rather
+    # than from whatever address a request used.
+    host = config.x.tuppence.host.downcase
+    config.x.root_url = (host == "localhost") ? "http://localhost:#{ENV.fetch("PORT", 3000)}" : "https://#{host}"
+    config.x.mcp_url = "#{config.x.root_url}/mcp"
   end
 end

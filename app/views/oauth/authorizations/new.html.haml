@@ -1,0 +1,45 @@
+- content_for :title, "Connect #{@pre_auth.client.name.split(": ", 2).last}? · Tuppence"
+- content_for :head do
+  -# Turbo would keep the last page's security policy, which doesn't let the answer go back to the app.
+  %meta{ name: "turbo-visit-control", content: "reload" }
+  %meta{ name: "turbo-cache-control", content: "no-cache" }
+- site = URI.parse(@pre_auth.client.uid).host
+- name = @pre_auth.client.name.split(": ", 2).last
+- back_to = URI.parse(@pre_auth.redirect_uri)
+- answer = { client_id: @pre_auth.client.uid, redirect_uri: @pre_auth.redirect_uri, state: @pre_auth.state, response_type: @pre_auth.response_type, scope: @pre_auth.scope, code_challenge: @pre_auth.code_challenge, code_challenge_method: @pre_auth.code_challenge_method, resource: @pre_auth.resource_indicators.first }
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Can #{name} talk to me?")
+      = p("Only say yes if you've just asked to connect it.")
+    = list do
+      = list_item do
+        %div
+          %strong The app
+          %br
+          = "#{name}, from #{site}"
+      = list_item do
+        %div
+          %strong What it can do
+          - @pre_auth.scopes.each do |scope|
+            %br
+            = t(scope, scope: "doorkeeper.scopes")
+      = list_item do
+        %div
+          %strong Where you'll go next
+          %br
+          - if Doorkeeper::OAuth::Helpers::URIChecker.loopback_uri?(back_to)
+            Back to an app on this computer, at
+            = inline_code("#{back_to.host}:#{back_to.port}")
+          - else
+            = "Back to #{back_to.host}"
+    = prose do
+      = p("You can disconnect it whenever you like, on the Connected apps page.")
+    = cluster({ gap: 2 }) do
+      - { "Allow" => [:post, "klods-button--primary"], "Don't allow" => [:delete, ""] }.each do |label, (method, look)|
+        -# Turbo can't follow the answer to another site.
+        = form_with url: oauth_authorization_path, method:, data: { turbo: false } do |f|
+          - answer.each do |field, value|
+            = f.hidden_field field, value:, id: nil
+          = f.button label, class: "klods-button #{look}"

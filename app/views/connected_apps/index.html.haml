@@ -1,0 +1,25 @@
+- content_for :title, "Connected apps · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Connected apps")
+      = p("The AI apps you've let in can ask me about your money. They can't change anything.")
+    - if @connected_apps.any?
+      = list do
+        - @connected_apps.each do |app|
+          = list_item do
+            = spread({ class: "klods-fill" }) do
+              %div
+                %strong= app.name
+                = "from #{app.site}"
+                %br
+                = "Connected #{time_ago_in_words(app.created_at)} ago, last used #{time_ago_in_words(app.last_used_at)} ago"
+              = button_to "Disconnect", connected_app_path(app), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Disconnect #{app.name}", form: { data: { turbo_confirm: "Disconnect #{app.name}? It won't be able to ask me anything until you connect it again." } }
+      = prose do
+        = p("An app is disconnected by itself after #{ConnectedApp::IDLE_LIMIT.in_days.to_i} days without asking me anything.")
+    - else
+      = prose do
+        = p("Nothing's connected yet.")
+    %div
+      = link_to "Connect an AI app", connect_path, class: "klods-button#{" klods-button--primary" if @connected_apps.none?}"

@@ -2,6 +2,9 @@
 module Authentication
   extend ActiveSupport::Concern
 
+  # The session is kept in a cookie, which can't hold much. Apps that want to connect choose how long their address is.
+  LONGEST_RETURN_TO = 1500
+
   included do
     before_action :resume_session, :require_sign_in
     helper_method :signed_in?
@@ -25,9 +28,19 @@ module Authentication
   def require_sign_in
     return if signed_in?
 
-    # The whole address, not only the path: Rails won't redirect to one that's on another site.
-    session[:return_to] = request.url if request.get? && request.format.html?
+    remember_page if request.get? && request.format.html?
     redirect_to User.exists? ? sign_in_path : setup_path
+  end
+
+  # Where to go after signing in. It's the whole address, not only the path, as Rails won't redirect to another site.
+  def remember_page
+    # Measured as it's stored, since some characters take up more room there.
+    if request.url.to_json.bytesize <= LONGEST_RETURN_TO
+      session[:return_to] = request.url
+    else
+      session.delete(:return_to)
+      flash[:alert] = "That address is too long for me to remember. Sign in, then open it or connect your app again."
+    end
   end
 
   def sign_in(user, passkey: nil)
