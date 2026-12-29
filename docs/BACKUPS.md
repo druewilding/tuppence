@@ -119,6 +119,14 @@ TUPPENCE_BACKUP_STORAGE_SECRET=...
 | `TUPPENCE_BACKUP_STORAGE_KEY_ID` | the access key ID                                     | the `keyID`                                         |
 | `TUPPENCE_BACKUP_STORAGE_SECRET` | the secret access key                                 | the `applicationKey`                                |
 
+Don't put quotes or spaces around the values. The public key is long, so you can let your terminal add it instead. From the `tuppence` folder, with the right path to your key file:
+
+```sh
+printf '\nTUPPENCE_BACKUP_PUBLIC_KEY=%s\n' "$(age-keygen -y ~/tuppence-backup-key.txt)" >> .env
+```
+
+**Changing `.env` does nothing to your live Tuppence until you deploy.** The file stays on your computer: `bin/kamal deploy` reads the settings from it and starts Tuppence on the server with them. Git ignores `.env`, so keep a copy in your password manager too.
+
 Deploy, then make the first backup without waiting for the night:
 
 ```sh
