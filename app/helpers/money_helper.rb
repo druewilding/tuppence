@@ -30,10 +30,20 @@ module MoneyHelper
   def movement_details(movement, month)
     place = movement_place(movement) unless month.account && movement.kind != "transfer"
     category = movement.category unless month.category
-    [movement.date.strftime("%-d %B"), place, (category.name if category && !category.uncategorised?)].compact.join(" · ")
+    [movement.date.strftime("%-d %B"), place, ("Refund" if movement.refund?), (category.name if category && !category.uncategorised?)].compact.join(" · ")
   end
 
   def category_name(category) = category.uncategorised? ? "Uncategorised" : category.name
+
+  # Money in is either income or a refund, so its categories come in two groups.
+  def category_choices(form)
+    choices = [["Uncategorised", ""], *form.categories.map { |category| [category.name, category.id] }]
+    return choices if form.refund_categories.empty?
+
+    refunds = form.refund_categories.map { |category| [category.uncategorised? ? "Uncategorised refund" : category.name, category.id] }
+    # klods doesn't make groups, but it takes options that are already made.
+    grouped_options_for_select([["Money in", choices], ["Refunds", refunds]], form.category_id)
+  end
 
   def account_choices(accounts) = accounts.map { |account| ["#{account.name} (#{account.currency})", account.id] }
 end

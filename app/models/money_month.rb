@@ -18,7 +18,8 @@ class MoneyMonth
 
   def movements = @movements ||= all.where(date: start.all_month).includes(entries: :account).newest_first.to_a
 
-  # Money in and out in each currency, such as {"DKK" => {in: …, out: …}}. Transfers aren't either.
+  # Money in and out in each currency, such as {"DKK" => {in: …, out: …}}. Transfers aren't either. Refunds come off
+  # what went out, which is negative if more came back.
   def totals
     sums = Entry.joins(:movement, :account)
       .where(movements: {user_id: @user.id, date: start.all_month}, accounts: {kind: %w[income spending]})
@@ -32,10 +33,11 @@ class MoneyMonth
   end
 
   # What went to each category of this kind, or came from it, as pairs such as [Groceries, 45.00 DKK]. The biggest come
-  # first in each currency.
+  # first in each currency. Spending is negative if more was refunded than spent.
   def by_category(kind)
+    sign = (kind == "income") ? -1 : 1
     category_sums
-      .filter_map { |(id, currency), sum| [categories_by_id[id], Money.new(minor_units: sum, currency:).abs] if categories_by_id[id].kind == kind }
+      .filter_map { |(id, currency), sum| [categories_by_id[id], Money.new(minor_units: sign * sum, currency:)] if categories_by_id[id].kind == kind }
       .sort_by { |category, money| [money.currency, -money.minor_units, category.name] }
   end
 

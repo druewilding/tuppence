@@ -81,8 +81,11 @@ class Movement < ApplicationRecord
 
   def arriving = money_entries.find { |entry| entry.money.positive? }
 
-  # Where spending went or income came from. Nothing else has one.
+  # Where spending went or income came from, or what a refund was for. Nothing else has one.
   def category = kept_entries.map(&:account).find(&:category?)
+
+  # Money back from something that was bought. It's income to the account, but it comes off what was spent.
+  def refund? = kind == "income" && category&.kind == "spending"
 
   def entry_for(account) = kept_entries.find { |entry| entry.account_id == account.id }
 

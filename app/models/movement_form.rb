@@ -36,7 +36,7 @@ class MovementForm
       date: movement.date,
       account_id: from.account_id,
       to_account_id: to&.account_id,
-      category_id: (movement.category.id if movement.category && !movement.category.uncategorised?),
+      category_id: (movement.category.id if movement.category && (movement.refund? || !movement.category.uncategorised?)),
       amount: from.money.abs.to_plain_s,
       arriving: (to.money.to_plain_s if to && to.currency != from.currency)
     )
@@ -58,13 +58,23 @@ class MovementForm
   # The ones for this kind of movement. They're the same for every account.
   def categories = @categories ||= movement.user.accounts.categories.where(kind:).order(:name).to_a
 
+  # What money in can be a refund for. A refund without a category is different from other money in without one, so the
+  # uncategorised one is here too, and comes first.
+  def refund_categories
+    @refund_categories ||= if kind == "income"
+      movement.user.accounts.any_category.where(kind: "spending").order(:name).partition(&:uncategorised?).flatten
+    else
+      []
+    end
+  end
+
   def save
     return false unless valid?
 
     return true if movement.record(description: description.presence || Movement::DEFAULT_TRANSFER, date:, **sides)
 
     # What there is to choose from may have changed too.
-    @accounts = @categories = nil
+    @accounts = @categories = @refund_categories = nil
     movement.errors.each { |error| errors.add(attribute_names.include?(error.attribute.to_s) ? error.attribute : :base, error.message) }
     false
   end
@@ -75,7 +85,7 @@ class MovementForm
 
   def to_account = accounts.find { |account| account.id == to_account_id }
 
-  def category = categories.find { |category| category.id == category_id }
+  def category = [*categories, *refund_categories].find { |category| category.id == category_id }
 
   # Where the other side of spending or income goes.
   def category_or_none = category || movement.user.ledger_account(kind)

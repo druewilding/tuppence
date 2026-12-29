@@ -106,6 +106,50 @@ class CategoryTest < ActiveSupport::TestCase
     assert_not_includes form.categories.map(&:name), "Fun"
   end
 
+  test "a refund comes off what was spent and isn't income" do
+    add_movement("spending", "300", account: @everyday, category_id: category("Shopping").id)
+    add_movement("spending", "50", account: @everyday, category_id: category("Groceries").id)
+    refund = add_movement("income", "120", account: @everyday, category_id: category("Shopping").id)
+    month = MoneyMonth.new(owner)
+
+    assert refund.refund?
+    assert_equal "770.00 DKK", @everyday.balance.to_s
+    assert_equal [["Shopping", "180.00 DKK"], ["Groceries", "50.00 DKK"]], named(month.by_category("spending"))
+    assert_empty month.by_category("income")
+    assert_equal ["0.00 DKK", "230.00 DKK"], month.totals["DKK"].values_at(:in, :out).map(&:to_s)
+  end
+
+  test "a month can have more refunded than spent" do
+    add_movement("spending", "50", account: @everyday, category_id: category("Groceries").id)
+    add_movement("income", "120", account: @everyday, category_id: category("Shopping").id)
+    month = MoneyMonth.new(owner)
+
+    assert_equal [["Groceries", "50.00 DKK"], ["Shopping", "-120.00 DKK"]], named(month.by_category("spending"))
+    assert_equal "-70.00 DKK", month.totals["DKK"][:out].to_s
+  end
+
+  test "a refund is still one after its category is removed and it's changed" do
+    refund = add_movement("income", "120", account: @everyday, category_id: category("Shopping").id)
+    category("Shopping").remove_category
+    form = MovementForm.for(Movement.find(refund.id))
+    form.description = "Coat sent back"
+
+    assert form.save
+    assert Movement.find(refund.id).refund?
+    assert_equal "-120.00 DKK", MoneyMonth.new(owner).totals["DKK"][:out].to_s
+  end
+
+  test "money in can become a refund, and stop being one" do
+    money = add_movement("income", "120", account: @everyday)
+    assert_not money.refund?
+    [[category("Shopping").id, true], [nil, false]].each do |category_id, refund|
+      form = MovementForm.for(Movement.find(money.id))
+      form.category_id = category_id
+      assert form.save
+      assert_equal refund, Movement.find(money.id).refund?
+    end
+  end
+
   private
 
   def category(name) = owner.accounts.categories.find_by!(name:)
