@@ -10,7 +10,7 @@ class BankConnectionsController < ApplicationController
   end
 
   def create
-    connection = BankConnection.start(user: Current.user, bank_name: params[:bank], country: params[:country])
+    connection = BankConnection.start(user: Current.user, bank_name: params[:bank], country: params[:country], source:)
     return go_to_bank(connection) if connection
 
     show_banks("I can't find that bank, so choose one from the list.")
@@ -27,7 +27,7 @@ class BankConnectionsController < ApplicationController
       connection.destroy!
       redirect_to new_bank_connection_path(country: connection.country), alert: "#{connection.bank_name} didn't let me in, so nothing has changed."
     else
-      connection.approve(params[:code])
+      connection.approve(params[:code], source:)
       connection.bank_accounts.each { |bank_account| bank_account.fetch_later(browser: browser_for_bank) }
       redirect_to bank_connection_path(connection), notice: "Connected to #{connection.bank_name}."
     end
@@ -40,11 +40,14 @@ class BankConnectionsController < ApplicationController
   end
 
   def destroy
-    @connection.disconnect
+    @connection.disconnect(source:)
     redirect_to accounts_path, status: :see_other, notice: "Disconnected #{@connection.bank_name}. Everything that's already here stays."
   end
 
   private
+
+  # The same one for the whole request, as it keeps track of how long the owner has waited.
+  def source = @source ||= BankSource.current
 
   def find_connection
     @connection = Current.user.bank_connections.approved.find(params[:id])
@@ -56,7 +59,7 @@ class BankConnectionsController < ApplicationController
   end
 
   def needs_a_source
-    redirect_to new_bank_connection_path, status: :see_other unless BankSource.current
+    redirect_to new_bank_connection_path, status: :see_other unless source
   end
 
   def show_banks(problem = nil)
@@ -64,7 +67,7 @@ class BankConnectionsController < ApplicationController
     request.content_security_policy = request.content_security_policy.clone.tap { |policy| policy.form_action(false) }
     @country = params[:country].presence_in(BankConnection::COUNTRIES.keys)
     begin
-      @banks = BankSource.current.banks(@country).pluck("name").uniq.sort if @country && BankSource.current
+      @banks = source.banks(@country).pluck("name").uniq.sort if @country && source
     rescue BankSource::Error => error
       problem ||= error.message
     end

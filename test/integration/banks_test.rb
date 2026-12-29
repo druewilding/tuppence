@@ -115,7 +115,7 @@ class BanksTest < ActionDispatch::IntegrationTest
       bank.payments = [bank_payment("-45.00")]
       connection = connect
       account = connection.bank_accounts.sole.open_account(name: "Mine", kind: "current")
-      BankFetchJob.perform_now(connection.bank_accounts.sole.id)
+      perform_enqueued_jobs { connection.bank_accounts.sole.fetch_later }
       bank.error = "ASPSP_ERROR"
       delete bank_connection_url(connection)
       assert_redirected_to accounts_url
@@ -134,6 +134,20 @@ class BanksTest < ActionDispatch::IntegrationTest
       get account_url(account)
       assert_select "a[href='#{new_bank_connection_path(country: "DK", bank: PretendBank::NAME)}']"
       assert_select "form[action$='/fetch']", count: 0
+    end
+  end
+
+  test "changing when an account starts fetches what's from then" do
+    with_bank do |bank|
+      bank.payments = [bank_payment("-5.00", "Early", on: 9.days.ago.to_date)]
+      account = add_account("Mine", opened_on: 3.days.ago.to_date)
+      bank_account = connect.bank_accounts.sole
+      perform_enqueued_jobs do
+        patch bank_account_url(bank_account), params: {account_id: account.id}
+        assert_equal 0, account.movements.by_hand.count
+        patch account_url(account), params: {account: {name: "Mine", kind: "current", opened_on: 10.days.ago.to_date.iso8601, starting_balance: "0"}}
+      end
+      assert_equal ["Early"], account.movements.by_hand.map(&:description)
     end
   end
 

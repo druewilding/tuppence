@@ -8,6 +8,9 @@ require "jwt"
 class EnableBanking
   ADDRESS = "https://api.enablebanking.com"
   MOST_PAGES = 1000
+  # In seconds. Kamal's proxy gives up on a page after 30, so everything that one page asks for has to fit in this.
+  # Reading payments happens in the background, so that can take longer.
+  PAGE_LIMIT = 20
 
   class << self
     def unused? = settings.values.all?(&:blank?)
@@ -39,9 +42,10 @@ class EnableBanking
     def settings = Rails.configuration.x.tuppence.to_h.slice(:enable_banking_app_id, :enable_banking_key)
   end
 
-  def initialize(address: ADDRESS, time_limit: 5.minutes)
+  def initialize(address: ADDRESS, time_limit: 5.minutes, page_limit: PAGE_LIMIT)
     @address = URI(address)
     @time_limit = time_limit
+    @page_ends_at = now + page_limit
   end
 
   # Those that work for people rather than companies.
@@ -123,8 +127,11 @@ class EnableBanking
       request.content_type = "application/json"
       request.body = body.to_json
     end
-    # Kamal's proxy gives up on a page after 30 seconds, but reading payments happens in the background.
-    response = Net::HTTP.start(@address.host, @address.port, use_ssl: @address.scheme == "https", open_timeout: 5, read_timeout: path.start_with?("/accounts/") ? 60 : 20, max_retries: 0) do |http|
+    patience = path.start_with?("/accounts/") ? 60 : @page_ends_at - now
+    raise BankSource::Error, "NO_ANSWER" unless patience.positive?
+
+    response = Net::HTTP.start(@address.host, @address.port, use_ssl: @address.scheme == "https",
+      open_timeout: [5, patience].min, read_timeout: patience, max_retries: 0) do |http|
       http.request(request)
     end
     answer = response.body.present? ? JSON.parse(response.body) : {}
@@ -132,7 +139,8 @@ class EnableBanking
     raise BankSource::Error, "NO_ANSWER" unless answer.is_a?(Hash)
 
     answer
-  rescue JSON::ParserError, SystemCallError, SocketError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, Net::ProtocolError
+  rescue JSON::ParserError, SystemCallError, SocketError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, Net::ProtocolError,
+    Net::HTTPBadResponse, Net::HTTPHeaderSyntaxError
     raise BankSource::Error, "NO_ANSWER"
   end
 

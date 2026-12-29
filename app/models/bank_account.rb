@@ -58,7 +58,7 @@ class BankAccount < ApplicationRecord
   end
 
   # Payments that have already arrived stay.
-  def stop = update!(account: nil)
+  def stop = update!(account: nil, fetching_since: nil, fetch_token: nil)
 
   def fetching? = fetching_since.present? && fetching_since > FETCH_LIMIT.ago
 
@@ -69,9 +69,10 @@ class BankAccount < ApplicationRecord
   def fetch_later(browser: {})
     return unless can_fetch?
 
+    token = SecureRandom.hex
     claimed = self.class.where(id:).where("fetching_since IS NULL OR fetching_since <= ?", FETCH_LIMIT.ago)
-      .update_all(fetching_since: Time.current)
-    BankFetchJob.perform_later(id, browser) if claimed == 1
+      .update_all(fetching_since: Time.current, fetch_token: token)
+    BankFetchJob.perform_later(id, token, browser) if claimed == 1
   end
 
   # What the bank said was in it, if it did.
@@ -82,14 +83,15 @@ class BankAccount < ApplicationRecord
     return unless balance
 
     entries = account.entries.joins(:movement)
-    entries = entries.where(movements: {date: ..balance_on}) if balance_on
+    # What was in it to begin with was there the day before too.
+    entries = entries.merge(Movement.where(date: ..balance_on).or(Movement.where(kind: "opening"))) if balance_on
     balance - Money.new(minor_units: entries.sum(:minor_units), currency:)
   end
 
   private
 
   def follow(chosen, sets_start:)
-    update!(account: chosen, sets_start:, fetching_since: nil, last_fetched_at: nil, last_added: nil, last_unreadable: nil,
+    update!(account: chosen, sets_start:, fetching_since: nil, fetch_token: nil, last_fetched_at: nil, last_added: nil, last_unreadable: nil,
       problem: nil, balance_minor_units: nil, balance_on: nil)
   end
 end

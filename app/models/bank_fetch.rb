@@ -2,6 +2,9 @@
 class BankFetch
   class Failed < StandardError; end
 
+  # The owner stopped this fetch or started another, so it mustn't write anything more.
+  class Replaced < StandardError; end
+
   # Looks this far back each time, as banks can be late with things.
   OVERLAP = 30.days
   # How many days apart the bank and the owner can be about when something happened.
@@ -31,13 +34,25 @@ class BankFetch
     payments = payments.reverse.sort_by.with_index { |payment, index| [payment.date, index] }
     balance, balance_on = read_balance
 
-    set_start(payments, balance, balance_on) if @bank_account.sets_start?
+    write { set_start(payments, balance, balance_on) } if @bank_account.sets_start?
     added = add(new_ones(payments))
-    @bank_account.update!(last_fetched_at: started, last_added: added, last_unreadable: unreadable.size, sets_start: false,
-      problem: nil, balance_minor_units: balance&.minor_units, balance_on:)
+    write do
+      @bank_account.update!(last_fetched_at: started, last_added: added, last_unreadable: unreadable.size, sets_start: false,
+        problem: nil, balance_minor_units: balance&.minor_units, balance_on:)
+    end
   end
 
   private
+
+  # Everything is written through this, which checks that the account is still this fetch's to write to.
+  def write
+    BankAccount.transaction do
+      mine = BankAccount.lock.exists?(id: @bank_account.id, account_id: @account.id, fetch_token: @bank_account.fetch_token)
+      raise Replaced unless mine
+
+      yield
+    end
+  end
 
   def read_balance
     balances = @source.balances(@bank_account.uid, browser: @browser)
@@ -64,23 +79,31 @@ class BankFetch
   def new_ones(payments)
     return [] if payments.empty?
 
-    stored = @account.bank_transactions.where(date: payments.first.date..).order(:id).map(&:payment)
-    left = payments
-    pair = lambda do |&same|
-      by_key = stored.group_by(&same)
-      left = left.reject do |payment|
-        key = same.call(payment)
-        match = by_key[key]&.shift if key
-        stored.delete_at(stored.index { |other| other.equal?(match) }) if match
-        match
-      end
+    first_day = payments.first.date
+    stored = @account.bank_transactions.where(date: (first_day - MOVED)..).order(:id).to_a
+    from_here, from_elsewhere = stored.partition { |row| row.source == source_name }
+    # The earlier ones aren't in this fetch, unless the bank has moved them into it.
+    earlier, from_here = from_here.partition { |row| row.date < first_day }
+
+    left = pair(payments, from_here) { |payment| payment.reference && [payment.reference, payment.date, payment.money] }
+    left = pair(left, from_here) { |payment| [payment.text, payment.date, payment.money] }
+    left = pair(left, from_here) { |payment| [payment.date, payment.money] }
+    left = left.reject do |payment|
+      rows = [from_here, earlier].find { |some| some.any? { |row| moved?(row.payment, payment) } }
+      rows&.delete_at(rows.index { |row| moved?(row.payment, payment) })
     end
-    pair.call { |payment| payment.reference && [payment.reference, payment.date, payment.money] }
-    pair.call { |payment| [payment.text, payment.date, payment.money] }
-    pair.call { |payment| [payment.date, payment.money] }
-    left.reject do |payment|
-      index = stored.index { |other| moved?(other, payment) }
-      stored.delete_at(index) if index
+    # The account here may have followed another one at a bank before. That could be the same one with a new identity,
+    # such as after two banks merge, or a different one. So it has to say the same thing too.
+    pair(left, from_elsewhere) { |payment| payment.text.presence && [payment.text, payment.date, payment.money] }
+  end
+
+  # Takes out the payments that are the same as a stored one, and the stored ones they're the same as.
+  def pair(payments, rows, &same)
+    by_key = rows.group_by { |row| same.call(row.payment) }
+    payments.reject do |payment|
+      key = same.call(payment)
+      match = by_key[key]&.shift if key
+      rows.delete(match) if match
     end
   end
 
@@ -88,26 +111,54 @@ class BankFetch
     after.reference && before.reference == after.reference && before.money == after.money && (before.date - after.date).abs <= MOVED
   end
 
+  # Along with any from before the account started, if the owner has moved its start back since. Gives how many there are
+  # to see.
   def add(payments)
-    payments.each_slice(AT_ONCE) do |some|
-      Movement.transaction { some.each { |payment| add_one(payment) } }
+    rows = payments.map do |payment|
+      @account.bank_transactions.new(source: source_name, date: payment.date, minor_units: payment.money.minor_units, details: payment.details)
     end
-    payments.size
+    rows = (@account.bank_transactions.where(too_early: true, date: @account.reload.opened_on..).to_a + rows).sort_by.with_index { |row, index| [row.date, index] }
+    by_hand = added_by_hand(rows)
+    rows.each_slice(AT_ONCE) { |some| write { some.each { |row| add_one(row, by_hand[row]) } } }
+    rows.count(&:movement)
   end
 
-  def add_one(payment)
-    movement = added_by_hand(payment) || record(payment) unless payment.money.zero? || payment.date < @account.opened_on
-    @account.bank_transactions.create!(movement:, date: payment.date, minor_units: payment.money.minor_units, details: payment.details)
+  def add_one(row, by_hand)
+    row.too_early = row.date < @account.opened_on
+    row.movement = (still_by_hand(by_hand, row) || record(row.payment)) unless row.too_early || row.minor_units.zero?
+    row.save!
   end
 
-  # Something the owner typed in before the bank mentioned it. It keeps what they called it.
-  def added_by_hand(payment)
-    Movement.by_hand.joins(:entries)
-      .where(entries: {account_id: @account.id, minor_units: payment.money.minor_units})
-      .where(date: (payment.date - NEARBY)..(payment.date + NEARBY))
+  # Finds what the owner typed in before the bank mentioned it, which keeps what they called it. The closest days go
+  # first, across all the payments, so that one can't take another's.
+  def added_by_hand(rows)
+    return {} if rows.empty?
+
+    days = (rows.first.date - NEARBY)..(rows.last.date + NEARBY)
+    waiting = unmatched.where(date: days).order(:id).pluck(:id, :date, "entries.minor_units")
+      .map { |id, date, minor_units| {id:, date:, minor_units:} }.group_by { |movement| movement[:minor_units] }
+    found = {}.compare_by_identity
+    (0..NEARBY).each do |apart|
+      rows.each do |row|
+        next if found.key?(row) || row.date < @account.opened_on
+
+        some = waiting[row.minor_units].to_a
+        index = some.index { |movement| (movement[:date] - row.date).abs == apart }
+        found[row] = some.delete_at(index)[:id] if index
+      end
+    end
+    found
+  end
+
+  # It may have been changed or deleted since it was found.
+  def still_by_hand(id, row) = id && unmatched.find_by(id:, entries: {minor_units: row.minor_units})
+
+  def unmatched
+    Movement.by_hand.joins(:entries).where(entries: {account_id: @account.id})
       .where("NOT EXISTS (SELECT 1 FROM bank_transactions WHERE movement_id = movements.id AND bank_transactions.account_id = ?)", @account.id)
-      .min_by { |movement| [(movement.date - payment.date).abs, movement.id] }
   end
+
+  def source_name = @bank_account.identification_hash
 
   def record(payment)
     arriving = payment.money.positive?

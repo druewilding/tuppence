@@ -4,6 +4,7 @@ class BankFetchTest < ActiveSupport::TestCase
   include SignInHelpers
   include LedgerHelpers
   include BankHelpers
+  include ActiveJob::TestHelper
 
   setup do
     @bank = ExampleBank.new
@@ -268,6 +269,111 @@ class BankFetchTest < ActiveSupport::TestCase
     assert_ledger_balances
   end
 
+  test "a payment that moves is recognised, even if it's the first in the fetch" do
+    @bank.payments = [bank_payment("-30.00", on: 6.days.ago.to_date, reference: "3")]
+    bring_in
+    @bank.payments = [bank_payment("-30.00", on: 4.days.ago.to_date, reference: "3")]
+    fetch
+
+    assert_equal 1, owner.movements.by_hand.count
+  end
+
+  test "a fetch that's been replaced writes nothing" do
+    @bank.payments = [bank_payment("-10.00", on: 9.days.ago.to_date)]
+    @bank.balance = "90.00"
+    first = @bank_account.open_account(name: "First", kind: "current")
+    second = nil
+    with_bank(@bank) do
+      @bank_account.reload.fetch_later
+      row = @bank_account
+      answer = @bank.method(:transactions).unbind
+      @bank.define_singleton_method(:transactions) do |*args, **options|
+        singleton_class.remove_method(:transactions)
+        row.reload.stop
+        second = row.open_account(name: "Second", kind: "current")
+        row.fetch_later
+        answer.bind_call(self, *args, **options)
+      end
+      perform_enqueued_jobs
+      assert_equal 0, first.movements.count
+      assert_predicate @bank_account.reload, :sets_start?
+      assert_predicate @bank_account, :fetching?
+      perform_enqueued_jobs
+    end
+
+    assert_equal "100.00", second.reload.starting_balance
+    assert_equal "90.00 DKK", second.balance.to_s
+    assert_not @bank_account.reload.fetching?
+  end
+
+  test "a closing balance from before the account's first payment" do
+    @bank.balance = "500.00"
+    @bank.balance_details = {"balance_type" => "CLBD", "reference_date" => 1.day.ago.to_date.iso8601}
+    bring_in
+
+    assert_predicate @bank_account.difference, :zero?
+  end
+
+  test "accounts in several currencies can share a hash, and a currency never changes" do
+    account = bring_in
+    @bank.accounts = [ExampleBank.account(uid: "uid-2", currency: "XXX")]
+    connect_bank(@bank)
+    assert_equal ["DKK", "uid-2", account], @bank_account.reload.then { |row| [row.currency, row.uid, row.account] }
+
+    @bank.accounts = [ExampleBank.account(uid: "uid-3", currency: "EUR"), ExampleBank.account(uid: "uid-4")]
+    connection = connect_bank(@bank)
+    assert_equal [%w[DKK uid-4], %w[EUR uid-3]], connection.bank_accounts.pluck(:currency, :uid).sort
+    assert_equal account, @bank_account.reload.account
+  end
+
+  test "payments added by hand go to the closest day first" do
+    account = add_account(opened_on: 20.days.ago.to_date)
+    coffee = add_movement("spending", "32", account:, date: 5.days.ago.to_date)
+    @bank.payments = [bank_payment("-32.00", on: 8.days.ago.to_date), bank_payment("-32.00", on: 5.days.ago.to_date)]
+    @bank_account.use_account(account.id)
+    fetch
+
+    assert_equal [8, 5].map { |days| days.days.ago.to_date }, owner.movements.by_hand.order(:date).map(&:date)
+    assert_equal 5.days.ago.to_date, coffee.reload.date
+  end
+
+  test "a different account at the bank has its own payments, but the same one with a new identity doesn't" do
+    @bank.payments = [bank_payment("-100.00", "Shop A", on: 3.days.ago.to_date), bank_payment("-20.00", "Shop B", on: 3.days.ago.to_date)]
+    account = bring_in
+    @bank_account.stop
+    @bank.accounts = [ExampleBank.account("replacement", uid: "uid-9")]
+    @bank_account = connect_bank(@bank).bank_accounts.find_by!(identification_hash: "replacement")
+    @bank_account.use_account(account.id)
+    @bank.payments = [bank_payment("-100.00", "Something else", on: 3.days.ago.to_date), bank_payment("-20.00", "Shop B", on: 3.days.ago.to_date)]
+    2.times { fetch }
+
+    assert_equal ["Shop A", "Shop B", "Something else"], owner.movements.by_hand.map(&:description).sort
+  end
+
+  test "moving the start back brings in what's from then, but not what was deleted" do
+    account = add_account(opened_on: 3.days.ago.to_date)
+    @bank.payments = [bank_payment("-5.00", "Early", on: 60.days.ago.to_date), bank_payment("-6.00", "Late")]
+    @bank_account.use_account(account.id)
+    fetch
+    assert_equal 1, @bank_account.last_added
+    owner.movements.by_hand.sole.destroy!
+
+    account.reload.change(opened_on: 70.days.ago.to_date)
+    fetch
+    assert_equal ["Early"], owner.movements.by_hand.map(&:description)
+    fetch
+    assert_equal 1, owner.movements.by_hand.count
+    assert_ledger_balances
+  end
+
+  test "an approval that's been replaced is closed" do
+    bring_in
+    old = @bank_account.bank_connection
+    with_bank(@bank) { perform_enqueued_jobs { connect_bank(@bank) } }
+
+    assert_includes @bank.asked, [:close, old.session_id]
+  end
+
   private
 
   def bring_in
@@ -280,7 +386,7 @@ class BankFetchTest < ActiveSupport::TestCase
   end
 
   def run_job
-    with_bank(@bank) { BankFetchJob.perform_now(@bank_account.id) }
+    with_bank(@bank) { perform_enqueued_jobs { @bank_account.reload.fetch_later } }
     @bank_account.reload
   end
 end

@@ -66,6 +66,24 @@ class EnableBankingTest < ActiveSupport::TestCase
     end
   end
 
+  test "an answer that isn't even HTTP" do
+    with_answers([nil, ""]) do |client, _|
+      assert_equal "NO_ANSWER", assert_raises(BankSource::Error) { client.banks("DK") }.code
+    end
+  end
+
+  test "one page doesn't wait for one slow answer after another" do
+    with_enable_banking do
+      server = TCPServer.new("127.0.0.1", 0)
+      client = EnableBanking.new(address: "http://127.0.0.1:#{server.addr[1]}", page_limit: 0.3)
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      3.times { assert_equal "NO_ANSWER", assert_raises(BankSource::Error) { client.banks("DK") }.code }
+      assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 0.8
+    ensure
+      server.close
+    end
+  end
+
   test "settings that aren't right, without repeating them" do
     assert_predicate EnableBanking, :unused?
     with_enable_banking(enable_banking_key: "") { assert_match(/missing: TUPPENCE_ENABLE_BANKING_KEY/, EnableBanking.problem) }
@@ -98,7 +116,7 @@ class EnableBankingTest < ActiveSupport::TestCase
         end
         asked << {line:, headers:, body: connection.read(headers["content-length"].to_i)}
         body = body.to_json unless body.is_a?(String)
-        connection.write("HTTP/1.1 #{status} Example\r\nContent-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n#{body}")
+        connection.write("#{status ? "HTTP/1.1 #{status}" : "Nonsense"} Example\r\nContent-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n#{body}")
         connection.close
       end
     end

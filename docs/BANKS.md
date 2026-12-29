@@ -43,7 +43,7 @@ bin/kamal deploy
 In Tuppence, choose **Accounts → Add an account → Connect a bank**. Approve it at your bank, and choose which accounts to bring in. Do this within an hour of approving, as many banks only give their full history for that long, and about 90 days after that.
 
 - **A new account** starts at its first payment. Tuppence works out what was in it to begin with, so that it ends up with the bank's balance.
-- **An account you already have** keeps its start, and only gets payments from then on. Payments you've already added by hand are matched up rather than added twice.
+- **An account you already have** keeps its start, and only gets payments from then on. Payments you've already added by hand are matched up rather than added twice. For earlier ones, change the day it keeps count from, and what was in it that day.
 
 Press **Fetch now** on the account's page whenever you want the latest. Payments show up once they've settled, which can take a few days for cards.
 

@@ -47,12 +47,14 @@ class BankConnection < ApplicationRecord
   # Uses the code from the bank, and finds out which accounts it's for.
   def approve(code, source: BankSource.current)
     answer = source.approve(code)
-    transaction do
+    replaced = transaction do
       update!(session_id: answer.fetch("session_id"), state_digest: nil)
       answer.fetch("accounts").each { |details| take(details) }
       # Any that this one has completely taken over.
       user.bank_connections.approved.where.not(id:).where.missing(:bank_accounts).destroy_all
     end
+    # In the background, as the owner is waiting.
+    replaced.select(&:works?).each { |connection| BankCloseJob.perform_later(connection.session_id) }
   end
 
   def works? = session_id.present? && ended_at.nil? && valid_until.future?
@@ -72,9 +74,18 @@ class BankConnection < ApplicationRecord
 
   # An account that was here before keeps its place, whichever connection it came through.
   def take(details)
-    known = BankAccount.joins(:bank_connection).where(bank_connections: {user_id:})
-      .find_by(identification_hash: details.fetch("identification_hash"))
-    bank_account = known || bank_accounts.new
-    bank_account.update!(bank_connection: self, problem: nil, **BankAccount.describe(details))
+    described = BankAccount.describe(details)
+    bank_account = known_account(described) || bank_accounts.new
+    # An account's currency never changes, though a bank may not always mention it.
+    described.delete(:currency) if bank_account.supported?
+    bank_account.update!(bank_connection: self, problem: nil, **described)
+  end
+
+  # Accounts in several currencies may share a hash, so the currency has to match too, if both are known.
+  def known_account(described)
+    same = BankAccount.joins(:bank_connection).where(bank_connections: {user_id:})
+      .where.not(bank_connection_id: id).where(identification_hash: described[:identification_hash]).to_a
+    same.find { |bank_account| bank_account.currency == described[:currency] } ||
+      (same.first if same.one? && !(same.first.supported? && Money::DECIMAL_PLACES.key?(described[:currency])))
   end
 end

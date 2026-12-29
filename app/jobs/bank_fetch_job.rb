@@ -1,23 +1,27 @@
-# Fetches one bank account's payments, and remembers how it went.
+# Fetches one bank account's payments, and remembers how it went. The token says which fetch this is: if the account has
+# been given a different one since, or none, this one isn't wanted any more.
 class BankFetchJob < ActiveJob::Base
   # They'd include the owner's IP address.
   self.log_arguments = false
 
-  def perform(id, browser = {})
-    bank_account = BankAccount.find_by(id:)
+  def perform(id, token, browser = {})
+    this_fetch = BankAccount.where(id:, fetch_token: token)
+    bank_account = this_fetch.first
     return unless bank_account&.can_fetch?
 
     BankFetch.new(bank_account, browser:).call
+  rescue BankFetch::Replaced
+    # Whatever replaced it says how things are now.
   rescue BankSource::Error => error
-    bank_account.bank_connection.update!(ended_at: Time.current) if error.ended?
-    bank_account.update!(problem: error.message)
+    bank_account.bank_connection.update!(ended_at: Time.current) if error.ended? && this_fetch.exists?
+    this_fetch.update_all(problem: error.message)
   rescue BankFetch::Failed => error
-    bank_account.update!(problem: error.message)
+    this_fetch.update_all(problem: error.message)
   rescue => error
     # Only what kind of problem it was, since the rest could be about the owner's money.
     logger.error("Fetching from a bank failed: #{error.class}\n#{error.backtrace&.first(10)&.join("\n")}")
-    bank_account&.update!(problem: "Something went wrong at my end, so I may not have everything.")
+    this_fetch&.update_all(problem: "Something went wrong at my end, so I may not have everything.")
   ensure
-    BankAccount.where(id:).update_all(fetching_since: nil)
+    this_fetch&.update_all(fetching_since: nil, fetch_token: nil)
   end
 end
