@@ -1,0 +1,32 @@
+# Where Tuppence is heading
+
+## The first milestone
+
+It's done when you can ask Claude on your phone "what's safe to spend?", get a made-up answer from your own server, and nobody else can.
+
+- [x] **Foundations:** the app, its database, settings and security policy
+- [ ] **Hello, Tuppence:** an MCP server on your own computer, with one tool, `safe_to_spend`, that answers with demo data
+- [ ] **Online:** hosting it yourself, with HTTPS and encrypted backups
+- [ ] **Sign-in:** passkeys, for one owner
+- [ ] **Locking the MCP server:** OAuth, so only the apps you connect can use it
+
+## After that
+
+None of this is built yet. It's here so that early decisions don't get in its way.
+
+- **Ledger:** double-entry underneath, inspired by GnuCash, with a friendly list of money in and out on top.
+- **Accounts:** each has its own currency. Transfers between accounts, including between currencies, aren't spending. Charts show currencies separately, with an optional combined view in a main currency.
+- **Ownership:** every record belongs to a user and every query is limited to that user, even though there's only one user now.
+- **Buckets:** each has one currency and can only hold money you already have. If you overspend one, Tuppence asks which bucket should cover it. Moving money between buckets never changes the ledger.
+- **Budget period:** the calendar month. Income can be marked as "for next month".
+- **Safe to spend:** the headline number, after upcoming bills and bucket contributions.
+- **Presents:** person, date and budget, worked backwards into a weekly amount.
+- **Bills:** Tuppence suggests recurring ones and you confirm. You can also add them by hand. It flags missed payments and price rises.
+- **History:** about a year imported at the start, so the charts are useful straight away. Overlapping imports must never create duplicates.
+- **Sources:** each bank source is an optional plug-in. CSV comes first, then Enable Banking and Monzo. Self-hosters bring their own keys. Bank access is read-only, and Tuppence never moves real money.
+- **Claude's permissions:** it can freely add notes, categories and cash purchases. It asks before moving bucket money or deleting. Every change is logged and can be undone. Full account numbers are never sent to it.
+- **Categorising:** simple rules first, with Claude for the odd ones.
+- **Visualisations:** lots of good ones, readable on a phone.
+- **Personality:** cheeky by default, with gentle and strict as options. No jokes about serious problems, such as a bill you can't cover.
+- **Scale:** it should work for a cup of tea and for a house deposit.
+- **Later:** an installable web app, notifications, a demo mode that loads invented data, and possibly an API.

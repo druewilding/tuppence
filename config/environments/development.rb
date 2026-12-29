@@ -43,6 +43,12 @@ Rails.application.configure do
   # Suppress logger output for asset requests.
   config.assets.quiet = true
 
+  # Show an error page if there are migrations still to run.
+  config.active_record.migration_error = :page_load
+
+  # Show the code that ran each query in the log.
+  config.active_record.verbose_query_logs = true
+
   # Raises error for missing translations.
   # config.i18n.raise_on_missing_translations = true
 

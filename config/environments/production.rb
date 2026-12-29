@@ -36,15 +36,14 @@ Rails.application.configure do
   # config.action_dispatch.x_sendfile_header = "X-Sendfile" # for Apache
   # config.action_dispatch.x_sendfile_header = "X-Accel-Redirect" # for NGINX
 
-  # Assume all access to the app is happening through a SSL-terminating reverse proxy.
-  # Can be used together with config.force_ssl for Strict-Transport-Security and secure cookies.
-  # config.assume_ssl = true
+  # Tuppence runs behind a proxy that handles HTTPS, so every request reaching it counts as secure.
+  config.assume_ssl = true
 
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   config.force_ssl = true
 
-  # Skip http-to-https redirect for the default health check endpoint.
-  # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
+  # Only speak for Tuppence's own address, not for any subdomains it may have.
+  config.ssl_options = {hsts: {subdomains: false}}
 
   # Log to STDOUT by default
   config.logger = ActiveSupport::Logger.new($stdout)
@@ -69,11 +68,13 @@ Rails.application.configure do
   # Don't log any deprecations.
   config.active_support.report_deprecations = false
 
-  # Enable DNS rebinding protection and other `Host` header attacks.
-  # config.hosts = [
-  #   "example.com",     # Allow requests from example.com
-  #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
-  # ]
-  # Skip DNS rebinding protection for the default health check endpoint.
-  # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  # Only answer requests for Tuppence's own address. Health checks come from the proxy, which uses another name.
+  config.hosts = [config.x.tuppence.host]
+  config.host_authorization = {exclude: ->(request) { request.path == "/up" }}
+
+  # Don't write the schema file after migrating in production.
+  config.active_record.dump_schema_after_migration = false
+
+  # Show only the id when a record is inspected, so its contents stay out of the logs.
+  config.active_record.attributes_for_inspect = [:id]
 end
