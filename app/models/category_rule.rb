@@ -4,7 +4,9 @@
 # A category is for money out or money in, so its rules are too. Refunds are left to the owner.
 class CategoryRule < ApplicationRecord
   # Banks often garble letters that aren't in English, so "føtex" can arrive as "FOETEX" or "F?TEX".
-  SPELLINGS = {"ø" => "oe", "ö" => "oe", "å" => "aa", "ä" => "ae", "ü" => "ue"}.freeze
+  SPELLINGS = {"ø" => "oe", "ö" => "oe", "å" => "aa", "æ" => "ae", "ä" => "ae", "ü" => "ue"}.freeze
+  # The other way around, such as "oe" for "ø" or "ö".
+  PAIRS = SPELLINGS.group_by(&:last).transform_values { |some| some.map(&:first) }.freeze
   GARBLED = "[^[:alnum:][:space:]]"
   # A question mark stands for any letter, so that words copied from a bank work too.
   ANY_LETTER = "(?:ae|oe|aa|[^[:space:]])"
@@ -71,11 +73,12 @@ class CategoryRule < ApplicationRecord
   # Its words, from the start of a word. Spaces and punctuation don't matter, so "7-eleven" finds "7 ELEVEN" too.
   def pattern
     @patterns ||= {}
-    @patterns[words] ||= /(?<![[:alnum:]])#{letters.map { |word| word.each_char.map { |letter| spelled(letter) }.join }.join("[^[:alnum:]]*")}/i
+    @patterns[words] ||= /(?<![[:alnum:]])#{letters.map { |word| word.scan(/#{PAIRS.keys.join("|")}|./o).map { |letter| spelled(letter) }.join }.join("[^[:alnum:]]*")}/i
   end
 
   def spelled(letter)
     return ANY_LETTER if letter == "?"
+    return "(?:#{[letter, *PAIRS[letter], GARBLED].join("|")})" if PAIRS.key?(letter)
     return letter if letter.ascii_only?
 
     ways = [letter, SPELLINGS[letter], ActiveSupport::Inflector.transliterate(letter, "")].compact_blank.uniq

@@ -8,12 +8,11 @@ class CategorySorter
   # Payments that would go to a rule, under the name they have in Tuppence.
   Match = Data.define(:name, :count, :smallest, :largest, :last_on)
 
-  # How long to wait for the other end of a transfer the owner has accepted, before a rule can have it.
-  WAIT = 14.days
-
-  def initialize(user, without: nil)
+  # Leaves out the rule `without`, and looks at nothing but the movements in `only`, if they're given.
+  def initialize(user, without: nil, only: nil)
     @user = user
     @without = without
+    @only = only
   end
 
   def call
@@ -56,19 +55,10 @@ class CategorySorter
 
   def payments
     @payments ||= begin
-      movements = [
-        Movement.uncategorised(@user).where(user: @user, kept_from_rules: false).where.not(id: waiting),
-        @user.movements.where.not(category_rule_id: nil)
-      ].flat_map { |some| some.includes(:bank_transactions, entries: :account).to_a }.uniq
-      movements.map { |movement| describe(movement) }
+      movements = @user.movements.merge(Movement.waiting_for_rules(@user).or(Movement.where.not(category_rule_id: nil)))
+      movements = movements.where(id: @only) if @only
+      movements.includes(:bank_transactions, entries: :account).map { |movement| describe(movement) }
     end
-  end
-
-  # A rule would stop these from being joined to their other end, which may still be on its way.
-  def waiting
-    return [] unless @user.transfer_rules.accepted.exists?
-
-    TransferFinder.new(@user).one_sided.select { |payment| payment.date >= WAIT.ago.to_date }.map(&:movement_id)
   end
 
   def describe(movement)
@@ -76,10 +66,13 @@ class CategorySorter
       words: words(movement).unicode_normalize, name: movement.description, date: movement.date, money: movement.money_entries.first.money)
   end
 
-  # What the bank called it, as the owner may have changed that, and shops are recognised by it.
+  # What the bank called it, as the owner may have changed that, and shops are recognised by it. PayeeSummary shows the
+  # same names, so that a rule made from one of them fits.
   def words(movement)
     row = movement.bank_transactions.first
-    payment = BankPayment.new(row.details, movement.money_entries.first.currency) if row
-    (payment.words unless payment.nil? || payment.only_a_number?) || movement.description
+    return movement.description unless row
+
+    payment = BankPayment.new(row.details, movement.money_entries.first.currency)
+    (payment.words unless payment.only_a_number?) || payment.description
   end
 end

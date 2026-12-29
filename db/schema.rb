@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_080000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_090000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -86,6 +86,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_080000) do
     t.string "description_before"
     t.date "date_before"
     t.json "kept_apart_from", default: [], null: false
+    t.boolean "kept_from_rules_before", default: false, null: false
     t.index ["account_id", "date"], name: "index_bank_transactions_on_account_id_and_date"
     t.index ["movement_id", "account_id"], name: "index_bank_transactions_on_movement_id_and_account_id"
   end

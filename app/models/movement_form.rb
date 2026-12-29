@@ -10,6 +10,8 @@ class MovementForm
   attribute :account_id, :integer
   attribute :to_account_id, :integer
   attribute :category_id, :integer
+  # The category that was chosen when the form was opened, as text. A rule may have sorted the movement since.
+  attribute :category_was, :string
   attribute :amount, :string
   attribute :arriving, :string
 
@@ -30,13 +32,15 @@ class MovementForm
 
   def self.for(movement)
     from, to = (movement.kind == "transfer") ? [movement.leaving, movement.arriving] : movement.money_entries
+    category_id = movement.category.id if movement.category && (movement.refund? || !movement.category.uncategorised?)
     new(
       movement:,
       description: movement.description,
       date: movement.date,
       account_id: from.account_id,
       to_account_id: to&.account_id,
-      category_id: (movement.category.id if movement.category && (movement.refund? || !movement.category.uncategorised?)),
+      category_id:,
+      category_was: category_id.to_s,
       amount: from.money.abs.to_plain_s,
       arriving: (to.money.to_plain_s if to && to.currency != from.currency)
     )
@@ -71,7 +75,11 @@ class MovementForm
   def save
     return false unless valid?
 
-    return true if movement.record(description: description.presence || Movement::DEFAULT_TRANSFER, date:, **sides)
+    if movement.record(description: description.presence || Movement::DEFAULT_TRANSFER, date:, keep_category: category_untouched?, **sides)
+      CategorySorter.new(movement.user, only: movement).call
+      movement.reload
+      return true
+    end
 
     # What there is to choose from may have changed too.
     @accounts = @categories = @refund_categories = nil
@@ -80,6 +88,9 @@ class MovementForm
   end
 
   private
+
+  # Whether the owner left the category as it was when they opened the form.
+  def category_untouched? = persisted? && !category_was.nil? && category_was == category_id.to_s
 
   def account = accounts.find { |account| account.id == account_id }
 

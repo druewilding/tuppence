@@ -26,6 +26,8 @@ class CategoryRuleTest < ActiveSupport::TestCase
     {
       "føtex" => ["FØTEX HERLEV", "F?TEX HERLEV", "FOETEX", "1202 F±TEX FOOD", "Forretning: FOETEX"],
       "F?TEX" => ["FØTEX", "F?TEX", "FOETEX"],
+      "FOETEX" => ["FØTEX HERLEV", "F?TEX HERLEV", "FOETEX"],
+      "kaerlighed på" => ["KÆRLIGHED PAA", "K?RLIGHED P?"],
       "bog & idé" => ["BOG & ID?, VALBY", "BOG&IDE", "Bog & Idé"],
       "7-eleven" => ["7 Eleven B105", "DSB 7-ELEVEN FL"],
       "coop 365" => ["Coop365 Somewhere"],
@@ -108,13 +110,71 @@ class CategoryRuleTest < ActiveSupport::TestCase
     assert_ledger_balances
   end
 
-  test "one end of an accepted transfer waits for the other" do
+  test "what a rule sorted can still be joined into a transfer, however late the other end is" do
     savings = add_account("Savings")
-    owner.transfer_rules.create!(from_account: @account, to_account: savings, leaving_words: "to savings", arriving_words: "from everyday", accepted: true)
-    fetch bank_payment("-500.00", "To Savings"), bank_payment("-500.00", "To Savings", on: 20.days.ago.to_date)
+    connection = owner.bank_connections.sole
+    connection.bank_accounts.create!(uid: "uid-2", identification_hash: "savings", label: "Savings", currency: "DKK", kind: "savings").use_account(savings.id)
+    fetch bank_payment("-500.00", "To Savings")
     add_rule("to savings", "Home")
+    arrival = ExampleBank.new.tap { |bank| bank.payments = [bank_payment("500.00", "From Everyday")] }
+    BankFetch.new(savings.reload.bank_account, source: arrival).call
 
-    assert_equal [[20.days.ago.to_date, "Home"], [Date.current, nil]], owner.movements.by_hand.order(:date).map { |movement| [movement.date, (movement.category.name unless movement.category.uncategorised?)] }
+    suggestion = TransferFinder.new(owner).suggestions.sole
+    transfer_rule = owner.transfer_rules.create!(accepted: true, **%i[from_account_id to_account_id leaving_words arriving_words].zip(suggestion.key).to_h)
+    assert_equal 1, TransferFinder.new(owner).join
+    transfer = owner.movements.by_hand.sole
+    assert_equal ["transfer", nil], [transfer.kind, transfer.category_rule]
+
+    assert transfer_rule.undo
+    assert_equal({"To Savings" => "Home", "From Everyday" => nil}, sorted)
+    assert_ledger_balances
+  end
+
+  test "splitting a transfer keeps the rules away from what the owner had kept from them" do
+    savings = add_account("Savings")
+    fetch bank_payment("-500.00", "To Savings")
+    out = owner.movements.by_hand.sole
+    into = add_movement("income", "500", account: savings, description: "Pocket money")
+    savings.bank_transactions.create!(date: into.date, minor_units: 500_00, details: bank_payment("500.00", "From Everyday"), movement: into)
+    add_rule("from everyday", "Gifts")
+    assert into.reload.record(description: "Pocket money", date: into.date, from: owner.ledger_account("income"), to: savings, amount: Money.new(minor_units: 500_00, currency: "DKK"))
+    assert_predicate into, :kept_from_rules?
+    rule = owner.transfer_rules.create!(from_account: @account, to_account: savings, leaving_words: "to savings", arriving_words: "from everyday", accepted: true)
+
+    assert out.join(into, rule:)
+    assert out.reload.split
+    CategorySorter.new(owner).call
+    assert_equal [false, true], [out, owner.movements.find_by!(kind: "income")].map { |movement| movement.reload.kept_from_rules }
+    assert_equal({"To Savings" => nil, "Pocket money" => nil}, sorted)
+  end
+
+  test "the rules remember that the owner emptied a category they'd chosen themselves" do
+    fetch bank_payment("-10.00", "Example Shop")
+    add_rule("example", "Groceries")
+    choose("Example Shop", "Fun")
+    choose("Example Shop", nil)
+    fetch
+    assert_equal({"Example Shop" => nil}, sorted)
+
+    choose("Example Shop", "Fun")
+    assert_not owner.movements.by_hand.sole.kept_from_rules?
+  end
+
+  test "payments added by hand are sorted straight away" do
+    add_rule("example", "Groceries")
+    movement = add_movement("spending", "10", account: @account, description: "Example Shop")
+    assert_equal category("Groceries"), movement.category
+    assert_equal category("Fun"), add_movement("spending", "10", account: @account, description: "Example Shop", category_id: category("Fun").id).category
+  end
+
+  test "a payment with only a number goes by the bank's name for it" do
+    fetch bank_payment("-10.00", "00000000006789")
+    movement = owner.movements.by_hand.sole
+    name = movement.description
+    record(movement, owner.ledger_account("spending"), description: "Rent")
+    add_rule(name, "Home")
+
+    assert_equal({"Rent" => "Home"}, sorted)
   end
 
   test "a preview shows what would happen and changes nothing" do

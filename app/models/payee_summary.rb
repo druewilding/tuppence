@@ -9,11 +9,12 @@ class PayeeSummary
     def direction = money.positive? ? "in" : "out"
   end
 
-  def initialize(user, days: nil.., uncategorised_only: false, show_names: false)
+  def initialize(user, days: nil.., uncategorised_only: false, show_names: false, among: user.movements)
     @user = user
     @days = days
     @uncategorised_only = uncategorised_only
     @show_names = show_names
+    @among = among
   end
 
   # The ones with the most payments come first.
@@ -48,7 +49,7 @@ class PayeeSummary
   # Transfers and starting balances have no category, so there's nothing to sort.
   def everything
     @everything ||= begin
-      movements = @user.movements.where(kind: %w[spending income], date: @days)
+      movements = @among.where(kind: %w[spending income], date: @days)
       from_bank = BankTransaction.where(movement_id: movements.select(:id)).includes(:account).index_by(&:movement_id)
       movements.includes(entries: :account).order(:date, :id).map { |movement| describe(movement, from_bank[movement.id]&.payment) }
     end

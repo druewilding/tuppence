@@ -8,6 +8,8 @@
     = f.klods_field :amount, label: "How much?", required: true, inputmode: "decimal", autocomplete: "off", placeholder: "0.00"
     = f.klods_field :description, label: "What was it?", required: !@form.transfer?, help: ("You can leave this empty." if @form.transfer?), maxlength: 200, autocomplete: "off"
     - unless @form.transfer?
+      - if @form.persisted?
+        = f.hidden_field :category_was
       = f.klods_select :category_id, category_choices(@form), label: "Category", help: ("For a refund, choose what you'd bought. It comes off what you've spent." if @form.refund_categories.any?)
     = f.klods_select :account_id, choices, label: words[:account], required: true
     - if @form.transfer?

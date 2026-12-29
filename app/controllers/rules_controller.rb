@@ -8,7 +8,7 @@ class RulesController < ApplicationController
   def index
     @rules = Current.user.category_rules.includes(:category).sort_by { |rule| [rule.category.kind, rule.category.name.downcase, rule.words.downcase] }
     @counts = Current.user.movements.where(category_rule: @rules).group(:category_rule_id).count
-    @unsorted = PayeeSummary.new(Current.user, uncategorised_only: true, show_names: true).payees.first(NEXT)
+    @unsorted = PayeeSummary.new(Current.user, among: Current.user.movements.merge(Movement.waiting_for_rules(Current.user)), show_names: true).payees.first(NEXT)
   end
 
   def new
