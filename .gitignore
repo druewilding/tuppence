@@ -12,7 +12,7 @@
 
 # Rails runtime files
 /tmp/
-/log/*.log
+/log/*.log*
 /storage/*
 !/storage/.keep
 

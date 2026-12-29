@@ -36,6 +36,9 @@ class Account < ApplicationRecord
   belongs_to :user
   has_many :entries
   has_many :movements, through: :entries
+  # Where its payments come from, if the owner connected their bank, and what the bank said about each.
+  has_one :bank_account
+  has_many :bank_transactions
 
   scope :money, -> { where(kind: MONEY_KINDS.keys) }
   # Where all spending goes and income comes from, whether or not the owner has chosen a category.

@@ -1,0 +1,27 @@
+- content_for :title, "Bring in #{@bank_account.label} · Tuppence"
+- others = @bank_account.possible_accounts.to_a
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Bring in #{@bank_account.full_label}")
+      = h2("As a new account") if others.any?
+      = p("I'll fetch as much history as #{@bank_account.bank_name} gives me, and work out what was in it to begin with.")
+    = form_with model: @account, url: bank_account_path(@bank_account), method: :patch do |f|
+      = stack({ gap: 4 }) do
+        = f.klods_field :name, label: "Name", help: "What you call it. Leave out account numbers.", required: true, maxlength: 60, autocomplete: "off"
+        = f.klods_select :kind, Account::MONEY_KINDS.invert.to_a, label: "What is it?"
+        = cluster({ gap: 2 }) do
+          = f.klods_submit "Bring it in"
+          = link({ href: bank_connection_path(@bank_account.bank_connection) }, "Cancel")
+
+- if others.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("Or into one that's already here")
+        = p("I'll fetch payments from the day it starts. If you've already added some of them by hand, I'll match them up rather than add them twice.")
+      = form_with url: bank_account_path(@bank_account), method: :patch do |f|
+        = stack({ gap: 4 }) do
+          = f.klods_select :account_id, [["Choose an account", ""], *account_choices(others)], label: "Which account?", required: true
+          = f.submit "Use this account", class: "klods-button"

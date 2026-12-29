@@ -1,0 +1,35 @@
+- content_for :title, "#{@connection.bank_name} · Tuppence"
+- again = new_bank_connection_path(country: @connection.country, bank: @connection.bank_name)
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1(@connection.bank_name)
+      - if @connection.works?
+        = p("I can fetch payments until #{@connection.valid_until.to_date.strftime("%-d %B %Y")}. Then you'll need to approve it again.")
+    - unless @connection.works?
+      .klods-alert.klods-alert--warning{ role: "note" } The bank no longer lets me in. Approve it again, and I'll carry on where I left off.
+    - if @bank_accounts.any?
+      = prose do
+        = p("Choose which accounts to bring in:") if @bank_accounts.any? { |bank_account| bank_account.account.nil? }
+      = list do
+        - @bank_accounts.each do |bank_account|
+          = list_item do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                %strong= bank_account.full_label
+                %br
+                %small= bank_account.account ? "In #{bank_account.account.name}" : bank_account.currency
+              %div
+                - if bank_account.account
+                  = link_to "Open", account_path(bank_account.account), class: "klods-button klods-button--sm", "aria-label": "Open #{bank_account.account.name}"
+                - elsif bank_account.supported?
+                  = link_to "Bring it in", edit_bank_account_path(bank_account), class: "klods-button klods-button--primary klods-button--sm", "aria-label": "Bring in #{bank_account.full_label}"
+                - else
+                  I don't know this currency yet
+    - else
+      .klods-alert.klods-alert--warning{ role: "note" } The bank let me in, but didn't give me any accounts. Link them to your application at Enable Banking first, then approve it again.
+    = cluster({ gap: 2 }) do
+      = link_to "Approve it again", again, class: "klods-button klods-button--sm #{"klods-button--primary" unless @connection.works?}"
+      = button_to "Disconnect", bank_connection_path(@connection), method: :delete, class: "klods-button klods-button--sm", form: { data: { turbo_confirm: "Disconnect #{@connection.bank_name}? Everything that's already here stays." } }
+      = link({ href: accounts_path }, "All accounts")

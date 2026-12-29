@@ -1,5 +1,7 @@
 # The owner's accounts. Only ever finds money accounts, never the ledger's own.
 class AccountsController < ApplicationController
+  include BankVisits
+
   before_action :find_account, except: [:index, :new, :create]
   before_action :needs_to_be_open, only: [:edit, :update]
 
@@ -8,6 +10,7 @@ class AccountsController < ApplicationController
     @closed = Current.user.accounts.money.closed.order(:name).to_a
     @balances = Account.balances(@accounts)
     @totals = Current.user.balances
+    @banks = Current.user.bank_connections.approved.order(:bank_name, :id)
   end
 
   def show
@@ -32,6 +35,8 @@ class AccountsController < ApplicationController
 
   def update
     if @account.change(account_params)
+      # Its bank may have payments from the days it covers now.
+      @account.bank_account&.fetch_later(browser: browser_for_bank) if @account.saved_change_to_opened_on?
       redirect_to account_path(@account), notice: "Saved #{@account.name}."
     elsif @account.closed?
       needs_to_be_open

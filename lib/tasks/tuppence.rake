@@ -22,6 +22,11 @@ namespace :tuppence do
     puts "Backed up as #{backup.name}."
   end
 
+  desc "Say which details your banks fill in, without saying what's in them"
+  task bank_report: :environment do
+    puts BankReport.lines.presence || "Nothing has arrived from a bank yet."
+  end
+
   desc "Make a one-time code for getting back in without a passkey"
   task recovery_code: :environment do
     abort "This Tuppence has no owner yet. Run tuppence:setup_code instead." unless User.exists?

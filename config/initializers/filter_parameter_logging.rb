@@ -10,5 +10,5 @@ Rails.application.config.filter_parameters += [
   # What an AI app sends to match an answer to its request.
   /\Astate\z/,
   # What the owner writes about their money.
-  "account.name", "category.name", "movement.description", :amount, :arriving, :starting_balance, :typed_name
+  "account.name", "bank_account.name", "category.name", "movement.description", :amount, :arriving, :starting_balance, :typed_name
 ]

@@ -23,6 +23,9 @@ gem "mcp", "~> 1.15"
 # Checks passkeys [https://github.com/cedarcode/webauthn-ruby]
 gem "webauthn", "~> 3.5", ">= 3.5.2"
 
+# Signs requests to Enable Banking [https://github.com/jwt/ruby-jwt]
+gem "jwt", "~> 3.2", require: false
+
 # Gives AI apps their own way in, with OAuth. See config/initializers/doorkeeper.rb.
 gem "doorkeeper", "~> 6.0"
 # Runs things on a timer, such as the nightly backup [https://github.com/rails/solid_queue]

@@ -96,6 +96,10 @@ Connecting Claude on the web connects it on your phone too, as long as you use t
 
 Until you do, deleting the server deletes everything Tuppence knows. [Backups](BACKUPS.md) goes through it, and through getting your data back.
 
+## 9. Connect your bank
+
+Tuppence can fetch your payments, so you don't have to type them in. [Connecting your bank](BANKS.md) goes through it.
+
 ## Afterwards
 
 | To                         | Run                             |

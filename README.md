@@ -4,7 +4,7 @@
 
 Tuppence is a Rails web app that will keep track of your spending, bills and savings. It has its own remote [MCP](https://modelcontextprotocol.io) server, so you can ask Claude, or another AI app that supports MCP, "what's safe to spend?" from your phone and get an answer from your own server.
 
-**Tuppence is just getting started.** You can add your accounts and keep a list of money in and out by hand. Your AI app can ask it what's safe to spend, but that answer is still made up. Only you can open its website, and only AI apps you've let in can ask it anything. [The roadmap](docs/ROADMAP.md) says what's coming.
+**Tuppence is just getting started.** You can connect your bank, or add your accounts and keep a list of money in and out by hand. Your AI app can ask it what's safe to spend, but that answer is still made up. Only you can open its website, and only AI apps you've let in can ask it anything. [The roadmap](docs/ROADMAP.md) says what's coming.
 
 ## Try it on your own computer
 
@@ -73,6 +73,12 @@ When you stop using an account, close it: it's put away, but its history stays. 
 
 Underneath is a double-entry ledger, so every amount that leaves one place has to arrive in another. Tuppence only keeps count: it never moves real money.
 
+### From your bank
+
+Tuppence can **fetch payments from your bank**, in most of Europe and the UK. You approve it at your bank, choose which accounts to bring in, and press Fetch now whenever you want the latest. It can only look. It uses your own free account at [Enable Banking](https://enablebanking.com), and [Connecting your bank](docs/BANKS.md) goes through it.
+
+On your own computer, there's a pretend bank to try first.
+
 ## Ask your AI app about it
 
 MCP is an open standard for how AI apps, such as Claude, talk to other programs. Many MCP servers are local: the app starts them on your computer, and only that computer can use them. Tuppence is a **remote MCP server**: it has a web address, so once it's online you can use it from anywhere, including your phone, with your computer switched off.
@@ -127,6 +133,7 @@ Settings are environment variables. [`.env.example`](.env.example) explains each
 | `TUPPENCE_TIME_ZONE` | When your days and months start             | `UTC`       |
 | `TUPPENCE_ALLOWED_APPS` | The AI apps that may ask to connect      | Claude and Claude Code |
 | `TUPPENCE_BACKUP_…`  | Where to send [backups](docs/BACKUPS.md), and the key that locks them | no backups |
+| `TUPPENCE_ENABLE_BANKING_…` | Your Enable Banking application, for [fetching from your bank](docs/BANKS.md) | no banks |
 | `SECRET_KEY_BASE`    | Signs cookies. Keep it secret               | none        |
 | `RAILS_LOG_LEVEL`    | How much to write in the log, in production | `info`      |
 

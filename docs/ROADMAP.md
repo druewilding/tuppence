@@ -17,7 +17,9 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **Ledger:** accounts, each in its own currency, and money in and out added by hand. It's double-entry underneath, inspired by GnuCash
 - [x] **Categories:** a few to start with, and your own, shared by all your accounts
 - [x] **Refunds:** they come off what you've spent, and don't count as income
-- [ ] **Your bank, by itself:** new payments fetched every night, or when you ask. Enable Banking first, one bank at a time, without making duplicates
+- [x] **Your bank, when you ask:** payments fetched through Enable Banking, without making duplicates
+- [ ] **Your bank, by itself:** new payments fetched every night, and a nudge when a bank needs approving again
+- [ ] **Transfers between connected accounts:** both ends arrive from the bank, so Tuppence suggests which belong together and you confirm
 - [ ] **Your own rules:** such as "anything from this shop is Groceries", made from the payments that arrived
 - [ ] **Monzo,** if Enable Banking doesn't have it
 - [ ] **Guessing categories:** from how you've sorted earlier payments
