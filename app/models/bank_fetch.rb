@@ -40,9 +40,18 @@ class BankFetch
       @bank_account.update!(last_fetched_at: started, last_added: added, last_unreadable: unreadable.size, sets_start: false,
         problem: nil, balance_minor_units: balance&.minor_units, balance_on:)
     end
+    # The other end may have arrived in an earlier fetch, from another bank.
+    join_transfers
   end
 
   private
+
+  # The payments are safely here by now, so a problem with this isn't a problem with the fetch.
+  def join_transfers
+    TransferFinder.new(user).join
+  rescue => error
+    Rails.logger.error("Joining transfers failed: #{error.class}")
+  end
 
   # Everything is written through this, which checks that the account is still this fetch's to write to.
   def write

@@ -14,7 +14,8 @@ class SummarisePaymentsTool < MCP::Tool
     Use it to help them sort payments into categories, or when they ask what they spend at a shop or on regular bills.
     To help with sorting, set uncategorised_only, and suggest categories for several shops at a time. Ask about any you can't tell.
     You can't change categories yet: the owner does that in Tuppence.
-    Money sent between the owner's own accounts can show up here as money out of one and into the other.
+    Money sent between the owner's own accounts is left out once they've said it's a transfer. Until then it's here as money out of one account
+    and into the other: point them to Tuppence's Transfers page, which finds both ends.
     Account numbers are never included, and some names are hidden.
   TEXT
 

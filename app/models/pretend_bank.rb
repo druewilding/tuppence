@@ -64,13 +64,18 @@ class PretendBank
     # The same thing twice in a day is two payments, not a mistake.
     payments.push(["Pretend Coffee", -32_00], ["Pretend Coffee", -32_00]) if date.friday?
     payments << ["No Such Bookshop", 149_00] if date.day == 17
+    payments << ["To rainy day savings", -250_00] if date.friday?
     payments
   end
 
   def savings_on(date)
     return [["Opening deposit", 12_000_00]] if date == FIRST_DAY
 
-    (date.day == 1) ? [["Interest", 21_35]] : []
+    payments = []
+    payments << ["Interest", 21_35] if date.day == 1
+    # What left the everyday account on Friday, unless that was before there was a bank.
+    payments << ["From everyday account", 250_00] if date.monday? && date - 3 >= FIRST_DAY
+    payments
   end
 
   def pounds_on(date)

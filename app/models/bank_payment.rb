@@ -12,6 +12,13 @@ class BankPayment
   # Card readers and payment apps put themselves in front of whoever was paid, which is often one person.
   PAID_THROUGH = /\A(i?zettle|sum\s?up|sq|square|mobile\s?pay|vipps|swish|paypal|revolut|wise|venmo|cash app|monzo)\b/i
 
+  MONTHS = /(?<![[:alpha:]])(januar[iy]?|februar[iy]?|mars|marts|march|märz|april|maj|mai|may|jun[ei]|jul[iy]|augusti?|september|o[ck]tober|november|de[cs]ember|dezember)(?![[:alpha:]])/i
+  # Some of these are names too, so they're only months beside a number.
+  SHORT_MONTH = /jan|feb|mar|apr|jun|jul|aug|sept?|o[ck]t|nov|de[csz]/i
+  SHORT_DATE = /(?<![[:alnum:]])(\d+[\s.\/-]*#{SHORT_MONTH}|#{SHORT_MONTH}[\s.\/-]*\d+)(?![[:alnum:]])/i
+  # Any word with a digit in it, such as 2026 or A1B2-C3.
+  NUMBERED = /(?<![[:alnum:]-])(?=[[:alnum:]-]*\d)[[:alnum:]-]+/
+
   attr_reader :details
 
   def initialize(details, currency)
@@ -63,6 +70,16 @@ class BankPayment
   # What kind of shop it was, as a four-digit merchant category code (ISO 18245). Only card payments have one.
   def shop_kind = details["merchant_category_code"].to_s[/\A\d{4}\z/]
 
+  # Whether it was a card payment at a shop, rather than to a person or an account.
+  def shop? = shop_kind.present? && !MAYBE_A_PERSON.include?(shop_kind)
+
+  # Its words without any dates and references, so that regular payments say the same each time. If that's all there is,
+  # they stay.
+  def kind_of_words
+    text = only_a_number? ? description : [SHORT_DATE, NUMBERED, MONTHS].reduce(words.to_s) { |rest, pattern| rest.gsub(pattern, " ") }.gsub(/(?<![[:alnum:]])[[:punct:]]+(?![[:alnum:]])/, " ")
+    (text.squish.presence || description).downcase
+  end
+
   # Whether the bank only gave a number, so the description is the end of it.
   def only_a_number? = !!without_number(words)
 
@@ -72,7 +89,7 @@ class BankPayment
     name = party.to_s.squish
     return false if name.empty?
 
-    name.match?(COMPANY) || (shop_kind.present? && !MAYBE_A_PERSON.include?(shop_kind) && !name.match?(PAID_THROUGH))
+    name.match?(COMPANY) || (shop? && !name.match?(PAID_THROUGH))
   end
 
   # Whether the description doesn't name a person: it's a business, the end of a number, or Tuppence's own words.
