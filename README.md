@@ -124,7 +124,7 @@ To use a `.env` file with Docker, add `--env-file .env` in place of `-e SECRET_K
 
 ## Backups
 
-Every night, Tuppence can copy its database to storage somewhere else, such as Backblaze B2. Each copy is encrypted first, with a key that only you can open. [Backups](docs/BACKUPS.md) explains how to turn them on, and how to get your data back.
+Every night, Tuppence can copy its database to storage somewhere else, such as Amazon S3 or Backblaze B2. Each copy is encrypted first, with a key that only you can open. [Backups](docs/BACKUPS.md) explains how to turn them on, and how to get your data back.
 
 ## Development
 

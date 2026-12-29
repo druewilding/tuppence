@@ -8,7 +8,12 @@ Tuppence can copy its database to storage somewhere else every night, so that lo
 
 **If you lose your secret key, nobody can open your backups.** Keep it in at least two safe places, and not on the server.
 
-These steps use [Backblaze B2](https://www.backblaze.com/cloud-storage), where the first 10 GB is free. Any storage that works like Amazon S3 should do, as long as it can lock files and delete old ones by itself. Choose a different company from the one that has your server, so that losing one account doesn't lose both.
+There are steps here for two storage companies:
+
+- **[Amazon S3](https://aws.amazon.com/s3/)** takes longer to set up, but you decide exactly what Tuppence's key can do. There's a small charge for what you store, and Tuppence's backups are tiny.
+- **[Backblaze B2](https://www.backblaze.com/cloud-storage)** is simpler, and the first 10 GB is free.
+
+Any other storage that works like Amazon S3 should do, as long as it can lock files and delete old ones by itself. Choose a different company from the one that has your server, so that losing one account doesn't lose both.
 
 ## 1. Make your keys
 
@@ -25,6 +30,28 @@ age-keygen -y tuppence-backup-key.txt
 ```
 
 ## 2. Make somewhere to keep them
+
+### With Amazon S3
+
+Turn on two-factor sign-in for your AWS account first, if you haven't. If the account is on AWS's free plan, upgrade it, since AWS closes those accounts when the plan runs out.
+
+In the [S3 console](https://console.aws.amazon.com/s3/), choose your region at the top, such as Europe (Stockholm) `eu-north-1`. Then choose **Create bucket**:
+
+- **Bucket type:** General purpose
+- **Bucket name:** anything that nobody else has used
+- **Block all public access:** leave it on
+- **Bucket Versioning:** Enable
+- **Advanced settings → Object Lock:** Enable, and confirm that you understand
+
+Leave everything else as it is. Once it's made, and before the first backup, open the bucket:
+
+1. On the **Properties** tab, find **Object Lock** and choose **Edit**. Enable **Default retention**, choose **Compliance mode** and set it to 90 days. Without this, files aren't locked. With it, nobody can delete a backup early, including you: the only way is to close the AWS account.
+2. On the **Management** tab, choose **Create lifecycle rule**. Call it `Delete old backups`, apply it to all objects in the bucket, and tick these two actions:
+   - **Expire current versions of objects:** 90 days after object creation
+   - **Permanently delete noncurrent versions of objects:** 1 day after objects become noncurrent
+3. Create a second lifecycle rule called `Tidy up`, for all objects too, with only **Delete expired object delete markers**. Deleting a file leaves a tiny marker behind, and this clears those away.
+
+### With Backblaze B2
 
 Create a Backblaze B2 account. **You choose where your data is stored when you sign up, and can't change it later.** For the EU, that's EU Central. Turn on two-factor sign-in too.
 
@@ -43,6 +70,33 @@ Copy the bucket's **Endpoint**, which looks like `s3.eu-central-003.backblazeb2.
 
 ## 3. Make a key for Tuppence
 
+### With Amazon S3
+
+This makes a user that can add files to your bucket and do nothing else. In the [IAM console](https://console.aws.amazon.com/iam/):
+
+1. Under **Policies**, choose **Create policy**, then **JSON**. Replace what's there with this, using your bucket's name and keeping the `/*`:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Action": "s3:PutObject",
+         "Resource": "arn:aws:s3:::example-tuppence-backups/*"
+       }
+     ]
+   }
+   ```
+
+   Choose **Next**, call it `tuppence-add-backups` and create it.
+2. Under **Users**, create a user called `tuppence-backups`. It doesn't need access to the console. For its permissions, attach the policy you just made, and nothing else.
+3. Open the user, and under **Security credentials** choose **Create access key**. If it asks what the key is for, choose **Other**.
+
+AWS shows the secret access key once, so copy it now, along with the access key ID. Never use an access key for your main account (the root user) here.
+
+### With Backblaze B2
+
 Under **Application Keys**, choose **Add a New Application Key**. Allow access to only the bucket you just made, and choose **Write Only**. Don't use your account's master key.
 
 Backblaze shows the `applicationKey` once, so copy it now, along with the `keyID`.
@@ -53,11 +107,17 @@ In `.env`:
 
 ```sh
 TUPPENCE_BACKUP_PUBLIC_KEY=age1pq1...
-TUPPENCE_BACKUP_ENDPOINT=https://s3.eu-central-003.backblazeb2.com
+TUPPENCE_BACKUP_ENDPOINT=https://s3.eu-north-1.amazonaws.com
 TUPPENCE_BACKUP_BUCKET=example-tuppence-backups
-TUPPENCE_BACKUP_STORAGE_KEY_ID=your keyID
-TUPPENCE_BACKUP_STORAGE_SECRET=your applicationKey
+TUPPENCE_BACKUP_STORAGE_KEY_ID=...
+TUPPENCE_BACKUP_STORAGE_SECRET=...
 ```
+
+|                                  | Amazon S3                                             | Backblaze B2                                        |
+| -------------------------------- | ----------------------------------------------------- | --------------------------------------------------- |
+| `TUPPENCE_BACKUP_ENDPOINT`       | `https://s3.eu-north-1.amazonaws.com`, with your region | your bucket's endpoint, with `https://` in front |
+| `TUPPENCE_BACKUP_STORAGE_KEY_ID` | the access key ID                                     | the `keyID`                                         |
+| `TUPPENCE_BACKUP_STORAGE_SECRET` | the secret access key                                 | the `applicationKey`                                |
 
 Deploy, then make the first backup without waiting for the night:
 
@@ -70,7 +130,7 @@ It should say "Backed up as", with the file's name. The Backups page in Tuppence
 
 ## 5. Check that you can open one
 
-A backup you've never opened might not be one. In Backblaze, find the file in your bucket and download it. Then, with its name in place of this one:
+A backup you've never opened might not be one. Sign in to your storage's website, find the file in your bucket and download it. Then, with its name in place of this one:
 
 ```sh
 age -d -i tuppence-backup-key.txt -o restored.sqlite3 tuppence-2026-12-29-030700-a1b2c3.sqlite3.age

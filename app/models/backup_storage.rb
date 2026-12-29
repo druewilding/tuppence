@@ -1,4 +1,4 @@
-# Where backups go: anything that works like Amazon S3, such as Backblaze B2. It all comes from the settings.
+# Where backups go: Amazon S3, or anything that works like it, such as Backblaze B2. It all comes from the settings.
 #
 # This only ever adds files. Deleting old ones is the storage's job, so that someone who broke into the server
 # couldn't use Tuppence's own key to get rid of the backups.

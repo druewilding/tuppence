@@ -27,7 +27,7 @@ gem "webauthn", "~> 3.5", ">= 3.5.2"
 gem "doorkeeper", "~> 6.0"
 # Runs things on a timer, such as the nightly backup [https://github.com/rails/solid_queue]
 gem "solid_queue", "~> 1.7"
-# Sends backups to Backblaze B2, or any storage that works like Amazon S3. Only loaded when it's needed.
+# Sends backups to Amazon S3, or storage that works like it. Only loaded when it's needed.
 # [https://github.com/aws/aws-sdk-ruby]
 gem "aws-sdk-s3", "~> 1.250", require: false
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
