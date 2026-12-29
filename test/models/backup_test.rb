@@ -14,7 +14,7 @@ class BackupTest < ActiveSupport::TestCase
     User.create!(passkey_handle: "findable")
     sent = nil
     storage = lambda do |request|
-      sent = {**request.params.slice(:bucket, :key, :content_md5), contents: request.params[:body].read, host: request.client.config.endpoint.host, region: request.client.config.region}
+      sent = {**request.params.slice(:bucket, :key, :content_md5), contents: request.params[:body].read, host: request.client.config.endpoint.host, region: request.client.config.region, attempts: request.client.config.max_attempts}
       {}
     end
 
@@ -24,6 +24,7 @@ class BackupTest < ActiveSupport::TestCase
       assert_not backup.failed?, backup.error
       assert_equal ["example-backups", backup.name], sent.values_at(:bucket, :key)
       assert_equal ["s3.eu-central-003.backblazeb2.com", "eu-central-003"], sent.values_at(:host, :region)
+      assert_equal 1, sent[:attempts], "trying again could outlast the proxy"
       assert_equal sent[:contents].bytesize, backup.bytes
       assert_equal OpenSSL::Digest::MD5.base64digest(sent[:contents]), sent[:content_md5]
       assert_not_includes sent[:contents], "SQLite format"
@@ -92,18 +93,31 @@ class BackupTest < ActiveSupport::TestCase
     assert_no_difference("Backup.count") { NightlyBackupJob.perform_now }
   end
 
-  test "failed, late and half set up backups are trouble" do
+  test "missing, late and half set up backups are trouble" do
     with_backups(backup_bucket: "") { assert Backup.trouble? }
     with_backups do
-      assert_not Backup.trouble?
+      assert Backup.trouble?, "there's never been one"
       Backup.create!(name: "good")
       assert_not Backup.trouble?
       travel 37.hours
       assert Backup.trouble?
+    end
+  end
+
+  test "a failure is only trouble until there's a good one for that night" do
+    with_backups do
+      travel_to Time.zone.local(2026, 12, 29, 3, 7)
+      Backup.create!(name: "good")
+      travel_to Time.zone.local(2026, 12, 29, 10)
+      Backup.create!(error: "No luck by hand")
+      assert_not Backup.trouble?
+
+      travel_to Time.zone.local(2026, 12, 30, 3, 7)
+      Backup.create!(error: "No luck at night")
+      assert Backup.trouble?
+      assert Backup.due?, "it promises to try again"
       Backup.create!(name: "good again")
       assert_not Backup.trouble?
-      Backup.create!(error: "No luck")
-      assert Backup.trouble?
     end
   end
 

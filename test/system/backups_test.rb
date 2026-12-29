@@ -9,7 +9,7 @@ class BackupsSystemTest < ApplicationSystemTestCase
     with_keys do |public_key, _|
       with_backups(backup_public_key: public_key) do
         visit backups_url
-        assert_text "I haven't made a backup yet"
+        assert_text "I haven't made a good backup yet"
         click_on "Back up now"
 
         assert_text "Backed up."

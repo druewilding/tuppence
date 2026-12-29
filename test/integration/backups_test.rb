@@ -12,7 +12,7 @@ class BackupsTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{backups_path}']", count: 0
 
     get root_url
-    assert_select "a[href='#{backups_path}']", text: "See what happened", count: 0
+    assert_select "a[href='#{backups_path}']", text: "See what's going on", count: 0
   end
 
   test "the page shows how the latest backups went" do
@@ -24,9 +24,10 @@ class BackupsTest < ActionDispatch::IntegrationTest
       assert_select "li", text: /tuppence-example.*2 KB/
       assert_select "li strong", text: 2.hours.ago.strftime("%-d %B %Y, %H:%M")
 
+      travel 1.day
       Backup.create!(error: "No <b>luck</b>")
       get backups_url
-      assert_select ".klods-alert--danger", text: /last good backup was about 2 hours ago/
+      assert_select ".klods-alert--danger", text: /last good backup was 1 day ago. I try again every hour/
       assert_select "li", text: /No <b>luck/
     end
   end
@@ -34,7 +35,7 @@ class BackupsTest < ActionDispatch::IntegrationTest
   test "home warns when something's wrong" do
     with_backups(backup_bucket: "") do
       get root_url
-      assert_select "a[href='#{backups_path}']", text: "See what happened"
+      assert_select "a[href='#{backups_path}']", text: "See what's going on"
     end
   end
 

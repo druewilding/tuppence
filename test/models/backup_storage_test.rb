@@ -22,7 +22,12 @@ class BackupStorageTest < ActiveSupport::TestCase
   end
 
   test "it needs a region if the endpoint doesn't have one" do
-    with_backups(backup_endpoint: "https://storage.example.com") { assert_match(/BACKUP_REGION/, BackupStorage.current.problem) }
+    %w[https://storage.example.com https://s3.example.com https://s3.home.example.com s3.amazonaws.com].each do |backup_endpoint|
+      with_backups(backup_endpoint:) { assert_match(/BACKUP_REGION/, BackupStorage.current.problem, backup_endpoint) }
+    end
+    %w[https://s3.eu-central-003.backblazeb2.com s3.us-gov-west-1.amazonaws.com].each do |backup_endpoint|
+      with_backups(backup_endpoint:) { assert BackupStorage.current.ready?, backup_endpoint }
+    end
     with_backups(backup_endpoint: "https://storage.example.com", backup_region: "here") { assert BackupStorage.current.ready? }
   end
 end

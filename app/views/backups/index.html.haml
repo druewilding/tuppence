@@ -16,7 +16,7 @@
       %div= link_to "How to set them up", guide, class: "klods-button klods-button--primary"
     - else
       - if @last_good.nil?
-        .klods-alert.klods-alert--warning{ role: "note" } I haven't made a backup yet. I'll try within the hour, or you can start one now.
+        .klods-alert.klods-alert--warning{ role: "note" } I haven't made a good backup yet. I try every hour, or you can start one now.
       - elsif Backup.trouble?
         .klods-alert.klods-alert--danger{ role: "note" }= "My last good backup was #{time_ago_in_words(@last_good.created_at)} ago. I try again every hour."
       - else

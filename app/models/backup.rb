@@ -24,13 +24,16 @@ class Backup < ApplicationRecord
       worked.where(created_at: last_night..).none?
     end
 
-    # Whether the owner should know that something's wrong.
+    # Whether the owner should have a look: backups are half set up, there's never been a good one, or the good ones
+    # have stopped. It's only true while one is due, so the timer is always trying again.
     def trouble?
       storage = BackupStorage.current
       return !storage.unused? unless storage.ready?
 
-      latest = newest_first.first
-      latest.present? && (latest.failed? || latest.created_at < LATE_AFTER.ago)
+      last_good = worked.newest_first.first
+      return true if last_good.nil? || last_good.created_at < LATE_AFTER.ago
+
+      due? && newest_first.first.failed?
     end
 
     # Always returns a backup, which says if it failed.

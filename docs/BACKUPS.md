@@ -108,3 +108,5 @@ If you've lost the server, first follow [Hosting your own Tuppence](SELF_HOSTING
    ```
 
 Sign in with your passkey and check that everything's there. Anything from after the backup is gone, and you may have to connect your AI apps again.
+
+**Whatever you've removed since the backup is back too,** and that includes ways in. If you'd removed a passkey, signed a browser out or disconnected an app, such as after losing your phone, do it again on the Security and Connected apps pages. Then replace your recovery codes, since any you'd used or replaced since the backup work again.

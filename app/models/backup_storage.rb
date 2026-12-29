@@ -56,7 +56,8 @@ class BackupStorage
     address.include?("://") ? address : "https://#{address}"
   end
 
-  def region = @settings.backup_region.presence || endpoint[%r{://s3\.([a-z0-9-]+)\.}, 1]
+  # Only something shaped like a region counts, such as eu-central-003, since not every address has one.
+  def region = @settings.backup_region.presence || endpoint[%r{://s3\.([a-z]+(?:-[a-z]+)+-\d+)\.}, 1]
 
   def client
     Aws::S3::Client.new(
@@ -67,10 +68,11 @@ class BackupStorage
       # Not every storage knows Amazon's newer checksums.
       request_checksum_calculation: "when_required",
       response_checksum_validation: "when_required",
-      # "Back up now" waits for the answer, so don't keep it waiting long.
+      # "Back up now" waits for the answer, and Kamal's proxy gives up after 30 seconds. So there's only one try,
+      # and the timer has another go within the hour.
       http_open_timeout: 5,
       http_read_timeout: 15,
-      retry_limit: 1
+      max_attempts: 1
     )
   end
 end
