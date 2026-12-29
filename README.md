@@ -67,6 +67,8 @@ Each currency is kept apart, and nothing is ever converted. If you move money be
 
 Give what you spend and receive a **category**, such as Groceries or Salary. You start with a few, and can add, rename or remove them on the Categories page. All your accounts share them. Each month shows where your money went, and each category lists what's in it. If you remove one, its payments stay and become uncategorised.
 
+For a **refund**, add money in and choose what you'd bought, such as Shopping. It comes off what you've spent in the month it arrives, and doesn't count as income.
+
 When you stop using an account, close it: it's put away, but its history stays. You can also delete one along with everything in it. Transfers to your other accounts then become money in or out, so those balances don't change.
 
 Underneath is a double-entry ledger, so every amount that leaves one place has to arrive in another. Tuppence only keeps count: it never moves real money.

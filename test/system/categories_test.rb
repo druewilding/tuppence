@@ -38,4 +38,27 @@ class CategoriesSystemTest < ApplicationSystemTestCase
     assert_no_browser_problems
     assert_ledger_balances
   end
+
+  test "a refund comes off its category" do
+    shopping = owner.accounts.categories.find_by!(name: "Shopping")
+    add_movement("spending", "300", account: add_account, description: "Coat", category_id: shopping.id)
+    visit movements_url
+    click_on "Money in"
+    fill_in "How much?", with: "120"
+    fill_in "What was it?", with: "Money back"
+    find_field("Category").find("optgroup[label=Refunds] option", text: "Shopping").select_option
+    select "Everyday (DKK)", from: "Into which account?"
+    click_on "Add"
+    assert_text "Added Money back."
+    assert_text "Refund · Shopping"
+    assert_no_text "Where it came from"
+
+    find("a", text: /\AShopping/).click
+    assert_selector "h1", text: "Shopping"
+    assert_text "180.00 DKK"
+    click_on "Money back"
+    assert_select "Category", selected: "Shopping"
+    assert_no_browser_problems
+    assert_ledger_balances
+  end
 end

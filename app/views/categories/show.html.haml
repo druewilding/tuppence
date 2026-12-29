@@ -7,7 +7,7 @@
       - if @category.uncategorised?
         = p("Money #{(@category.kind == "spending") ? "out" : "in"} without a category. Choose any of it to give it one.")
       - else
-        = p((@category.kind == "spending") ? "Money out, from all your accounts" : "Money in, to all your accounts")
+        = p((@category.kind == "spending") ? "Money out from all your accounts, minus refunds" : "Money in, to all your accounts")
     = cluster({ gap: 2 }) do
       - unless @category.uncategorised?
         = link_to "Change this category", edit_category_path(@category), class: "klods-button klods-button--sm"
