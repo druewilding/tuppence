@@ -1,0 +1,7 @@
+# What Tuppence does on a timer, in production.
+production:
+  # Hourly, but it only makes a backup when one is due. That way, one that failed is tried again within the
+  # hour, and one missed while Tuppence was off is made when it's back.
+  nightly_backup:
+    class: NightlyBackupJob
+    schedule: "7 * * * *"

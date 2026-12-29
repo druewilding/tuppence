@@ -36,6 +36,8 @@ jobs:
         with:
           ruby-version: .ruby-version
           bundler-cache: true
+      - name: Install age, which encrypts backups
+        run: sudo bin/install-age /usr/local/bin
       - name: Install Chrome
         uses: browser-actions/setup-chrome@v2
       - name: Run tests

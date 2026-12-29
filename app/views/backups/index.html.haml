@@ -1,0 +1,40 @@
+- content_for :title, "Backups · Tuppence"
+- guide = "https://github.com/druewilding/tuppence/blob/main/docs/BACKUPS.md"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Backups")
+      = p("Every night I can copy everything I know to storage somewhere else, in case something happens to my server. I encrypt each copy first, and only your secret key opens it. I don't have that key, so keep it safe.")
+    - if @storage.unused?
+      .klods-alert.klods-alert--warning{ role: "note" } I'm not making backups yet.
+      %div= link_to "How to set them up", guide, class: "klods-button klods-button--primary"
+    - elsif !@storage.ready?
+      .klods-alert.klods-alert--danger{ role: "note" }
+        I can't make backups yet.
+        = @storage.problem
+      %div= link_to "How to set them up", guide, class: "klods-button klods-button--primary"
+    - else
+      - if @last_good.nil?
+        .klods-alert.klods-alert--warning{ role: "note" } I haven't made a good backup yet. I try every hour, or you can start one now.
+      - elsif Backup.trouble?
+        .klods-alert.klods-alert--danger{ role: "note" }= "My last good backup was #{time_ago_in_words(@last_good.created_at)} ago. I try again every hour."
+      - else
+        .klods-alert.klods-alert--success{ role: "note" }= "My last good backup was #{time_ago_in_words(@last_good.created_at)} ago."
+      = button_to "Back up now", backups_path, class: "klods-button klods-button--primary", data: { turbo_submits_with: "Backing up…" }
+      = prose do
+        = p(link({ href: "#{guide}#getting-your-data-back" }, "How to get your data back"))
+
+- if @backups.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("Latest backups")
+      = list do
+        - @backups.each do |backup|
+          = list_item do
+            %div
+              %strong= backup.created_at.strftime("%-d %B %Y, %H:%M")
+              = backup.failed? ? badge({ variant: "danger" }, "Didn't work") : badge({ variant: "success" }, "Worked")
+              %br
+              = backup.failed? ? backup.error : "#{backup.name}, #{number_to_human_size(backup.bytes)}"

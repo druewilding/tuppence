@@ -19,9 +19,10 @@ A personal money tracker: a Rails web app with a remote MCP server, so its owner
 - **HAML**: every view is `.html.haml`
 - **Kamal** deploys it to one server (`config/deploy.yml`), reading everything private from `.env`. `config/cloud-init.yml` sets the server up, and [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md) is the guide: keep them in step
 - **StandardRB** for style, **Brakeman** for security
-- No Redis. Use Solid Queue and Solid Cache when something needs them
+- **Solid Queue** runs things on a timer (`config/recurring.yml`), in production only. It runs inside the web server's process and has its own database
+- No Redis. Use Solid Cache when something needs it
 
-Active Job, Action Mailer, Active Storage and Action Cable aren't loaded (`config/application.rb`). Turn one on only when it's needed.
+Action Mailer, Active Storage and Action Cable aren't loaded (`config/application.rb`). Turn one on only when it's needed.
 
 ## Remote MCP server
 
@@ -57,6 +58,16 @@ Apps get in with OAuth. Doorkeeper asks the owner and gives out tokens (`config/
 - The consent page's form leads to another site, so it's outside Turbo, and only that page has no `form-action` in its security policy.
 - Controllers built on Doorkeeper's need `layout "application"`.
 - In tests, `ConnectedAppHelpers` has a pretend app. Nothing is fetched from the internet.
+
+## Backups
+
+`Backup.make` copies the database with SQLite's `VACUUM INTO`, encrypts it with `age` and sends it to S3-style storage (`BackupStorage`). [docs/BACKUPS.md](docs/BACKUPS.md) is the guide: keep it in step.
+
+- **The secret key never comes near the server,** not even to check a backup. Tuppence only has the public key.
+- **Tuppence only adds backups.** The storage locks them and deletes old ones, so don't write code that deletes any.
+- Everything worth keeping belongs in the main database. The queue's isn't backed up.
+- `bin/install-age` pins age's version for the Docker image and CI. Debian's is too old for the quantum-resistant keys.
+- In tests, `BackupHelpers` has pretend storage. Nothing is sent over the internet.
 
 ## klods CSS and JavaScript
 

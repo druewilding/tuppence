@@ -29,9 +29,15 @@ env:
     TUPPENCE_HOST: <%= setting["TUPPENCE_HOST"] %>
     TUPPENCE_TIME_ZONE: <%= setting["TUPPENCE_TIME_ZONE", "UTC"] %>
     TUPPENCE_ALLOWED_APPS: <%= ENV["TUPPENCE_ALLOWED_APPS"].to_s.to_json %>
+    TUPPENCE_BACKUP_PUBLIC_KEY: <%= ENV["TUPPENCE_BACKUP_PUBLIC_KEY"].to_s.to_json %>
+    TUPPENCE_BACKUP_ENDPOINT: <%= ENV["TUPPENCE_BACKUP_ENDPOINT"].to_s.to_json %>
+    TUPPENCE_BACKUP_REGION: <%= ENV["TUPPENCE_BACKUP_REGION"].to_s.to_json %>
+    TUPPENCE_BACKUP_BUCKET: <%= ENV["TUPPENCE_BACKUP_BUCKET"].to_s.to_json %>
+    TUPPENCE_BACKUP_STORAGE_KEY_ID: <%= ENV["TUPPENCE_BACKUP_STORAGE_KEY_ID"].to_s.to_json %>
     RAILS_LOG_LEVEL: <%= setting["RAILS_LOG_LEVEL", "info"] %>
   secret:
     - SECRET_KEY_BASE
+    - TUPPENCE_BACKUP_STORAGE_SECRET
 
 # The database. Kamal keeps this volume when it replaces the app.
 volumes:
@@ -44,4 +50,5 @@ aliases:
   console: app exec --interactive --reuse "bin/rails console"
   logs: app logs --follow
   setup-code: app exec --reuse "bin/rails tuppence:setup_code"
+  backup: app exec --reuse "bin/rails tuppence:back_up"
   recovery-code: app exec --reuse "bin/rails tuppence:recovery_code"
