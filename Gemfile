@@ -18,8 +18,10 @@ gem "importmap-rails"
 gem "turbo-rails"
 # Hotwire's modest JavaScript framework [https://stimulus.hotwired.dev]
 gem "stimulus-rails"
-# Lets Claude talk to Tuppence [https://github.com/modelcontextprotocol/ruby-sdk]
+# Lets Claude and other AI apps talk to Tuppence [https://github.com/modelcontextprotocol/ruby-sdk]
 gem "mcp", "~> 1.15"
+# Checks passkeys [https://github.com/cedarcode/webauthn-ruby]
+gem "webauthn", "~> 3.5", ">= 3.5.2"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 

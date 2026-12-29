@@ -2,7 +2,7 @@
 
 This puts Tuppence on a small server of your own, with HTTPS, using [Kamal](https://kamal-deploy.org). You build the app on your own computer, and Kamal sends it to the server and starts it there.
 
-> **There's no sign-in yet**, so anyone who finds the address can open it. Don't put anything private in it.
+> **`/mcp`, the address AI apps use, has no sign-in yet**, so anyone who finds it can ask for the made-up amounts it gives. The website needs your passkey. Don't put anything private in it yet.
 
 You'll need:
 
@@ -31,7 +31,7 @@ Everything else is blocked.
 - **Type:** 2 GB of memory or more. If your computer is a Mac with Apple silicon, an Arm server (CAX) is the best choice, since your Mac can build for it directly. Building for an Intel or AMD server (CX or CPX) works too, but it's slower.
 - **Location:** wherever is nearest. It can't be changed later.
 - **Image:** Ubuntu 26.04
-- **Networking:** keep the public IPv4 address. Claude can only reach servers that have one.
+- **Networking:** keep the public IPv4 address. Claude, for one, can only reach servers that have one.
 - **SSH key:** add your public key, such as the contents of `~/.ssh/id_ed25519.pub`. Never the file without `.pub`.
 - **Firewall:** the one you just made
 - **Cloud config:** the whole of [`config/cloud-init.yml`](../config/cloud-init.yml). It installs Docker, turns off passwords for SSH and turns on automatic security updates.
@@ -74,7 +74,19 @@ In `.env`, set `TUPPENCE_HOST`, `TUPPENCE_TIME_ZONE`, `SECRET_KEY_BASE`, `TUPPEN
 bin/kamal setup
 ```
 
-The first time takes a few minutes. Then open your address in a browser.
+The first time takes a few minutes.
+
+## 6. Make it yours
+
+Tuppence belongs to whoever has its setup code, so do this straight away:
+
+```sh
+bin/kamal setup-code
+```
+
+Open your address in a browser, enter the code and make a passkey. The code works once, within an hour, and nobody else can sign up afterwards.
+
+Then, on the Security page, make recovery codes and save them somewhere safe. Add a passkey for your phone there too: choose the option for another device and scan the code with your phone.
 
 ## Afterwards
 
@@ -82,6 +94,7 @@ The first time takes a few minutes. Then open your address in a browser.
 | -------------------------- | ------------------------------- |
 | Deploy a new version       | `git pull`, then `bin/kamal deploy` |
 | Read the log               | `bin/kamal logs`                |
+| Get back in without a passkey | `bin/kamal recovery-code`   |
 | Open a Rails console       | `bin/kamal console`             |
 | See which versions you have | `bin/kamal app containers`     |
 | Go back to one of them     | `bin/kamal rollback <version>`  |
@@ -94,4 +107,5 @@ Kamal deploys your last commit, so changes you haven't committed are left out. G
 
 - **`Permission denied (publickey)`:** the server doesn't have your key, or your key has a passphrase and SSH can't ask for it. `ssh-add ~/.ssh/id_ed25519` fixes the second.
 - **The certificate doesn't work:** check `dig` again, and that the firewall allows ports 80 and 443. `bin/kamal proxy logs` says why.
+- **Your passkey isn't offered:** passkeys only work at the address they were made for. If you've changed `TUPPENCE_HOST`, get back in with a recovery code and add a new one.
 - **"Blocked hosts":** `TUPPENCE_HOST` doesn't match the address in your browser. Fix it in `.env` and deploy again.

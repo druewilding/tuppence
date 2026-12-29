@@ -1,5 +1,5 @@
-# Tuppence's remote MCP server: the front door for Claude, at /mcp. It isn't a controller, so cookies, forgery checks
-# and browser checks don't apply to it.
+# Tuppence's remote MCP server: the front door for Claude and other AI apps, at /mcp. It isn't a controller, so
+# cookies, forgery checks and browser checks don't apply to it.
 module McpEndpoint
   INSTRUCTIONS = "Tuppence looks after its owner's money. It's just getting started: every figure is made-up demo data, so say so when you use one."
 

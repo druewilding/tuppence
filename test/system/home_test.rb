@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
 class HomeTest < ApplicationSystemTestCase
+  setup { sign_in_browser }
+
   test "the page works under the content security policy" do
     visit root_url
 

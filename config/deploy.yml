@@ -42,3 +42,5 @@ asset_path: /rails/public/assets
 aliases:
   console: app exec --interactive --reuse "bin/rails console"
   logs: app logs --follow
+  setup-code: app exec --reuse "bin/rails tuppence:setup_code"
+  recovery-code: app exec --reuse "bin/rails tuppence:recovery_code"

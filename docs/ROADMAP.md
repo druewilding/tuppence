@@ -7,7 +7,7 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **Foundations:** the app, its database, settings and security policy
 - [x] **Hello, Tuppence:** a remote MCP server, with one tool, `safe_to_spend`, that answers with demo data
 - [ ] **Online:** hosting it yourself, with HTTPS and encrypted backups
-- [ ] **Sign-in:** passkeys, for one owner
+- [x] **Sign-in:** passkeys, for one owner
 - [ ] **Locking the remote MCP server:** OAuth, so only the apps you connect can use it
 
 ## After that
@@ -24,8 +24,8 @@ None of this is built yet. It's here so that early decisions don't get in its wa
 - **Bills:** Tuppence suggests recurring ones and you confirm. You can also add them by hand. It flags missed payments and price rises.
 - **History:** about a year imported at the start, so the charts are useful straight away. Overlapping imports must never create duplicates.
 - **Sources:** each bank source is an optional plug-in. CSV comes first, then Enable Banking and Monzo. Self-hosters bring their own keys. Bank access is read-only, and Tuppence never moves real money.
-- **Claude's permissions:** it can freely add notes, categories and cash purchases. It asks before moving bucket money or deleting. Every change is logged and can be undone. Full account numbers are never sent to it.
-- **Categorising:** simple rules first, with Claude for the odd ones.
+- **AI apps' permissions:** they can freely add notes, categories and cash purchases. They ask before moving bucket money or deleting. Every change is logged and can be undone. Full account numbers are never sent to them.
+- **Categorising:** simple rules first, with your AI app for the odd ones.
 - **Visualisations:** lots of good ones, readable on a phone.
 - **Personality:** cheeky by default, with gentle and strict as options. No jokes about serious problems, such as a bill you can't cover.
 - **Scale:** it should work for a cup of tea and for a house deposit.

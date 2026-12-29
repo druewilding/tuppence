@@ -1,0 +1,60 @@
+- content_for :title, "Security · Tuppence"
+- content_for :sidebar do
+  = toc({ sub: true }) do
+    = toc_item(toc_link({ href: "#passkeys" }, "Passkeys"))
+    = toc_item(toc_link({ href: "#recovery-codes" }, "Recovery codes"))
+    = toc_item(toc_link({ href: "#sessions" }, "Where you're signed in"))
+- small = "klods-button klods-button--sm"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Security")
+      = h2({ id: "passkeys" }, "Passkeys")
+      = p("These are how you sign in. Have at least two, on different devices or in a password manager, so losing one doesn't lock you out.")
+    = list do
+      - @passkeys.each do |passkey|
+        = list_item do
+          = spread({ class: "klods-fill" }) do
+            %div
+              %strong= passkey.name
+              %br
+              = passkey.last_used_at ? "Last used #{time_ago_in_words(passkey.last_used_at)} ago" : "Added #{time_ago_in_words(passkey.created_at)} ago"
+            = cluster({ gap: 2 }) do
+              = link_to "Rename", edit_passkey_path(passkey), class: small, "aria-label": "Rename #{passkey.name}"
+              - if @passkeys.many?
+                = button_to "Remove", passkey_path(passkey), method: :delete, class: small, "aria-label": "Remove #{passkey.name}", form: { data: { turbo_confirm: "Remove #{passkey.name}? You won't be able to sign in with it any more." } }
+    %div
+      = link_to "Add a passkey", new_passkey_path, class: "klods-button klods-button--primary"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h2({ id: "recovery-codes" }, "Recovery codes")
+      = p("If you lose every passkey, one of these gets you back in.")
+    - if @recovery_codes_left.zero?
+      .klods-alert.klods-alert--warning{ role: "note" } You have no recovery codes.
+    - else
+      = prose do
+        = p("You have #{pluralize(@recovery_codes_left, "code")} left. Making new ones replaces them.")
+    -# Turbo expects a redirect after a form, but the codes are only ever in this one response.
+    = button_to @recovery_codes_left.zero? ? "Make recovery codes" : "Replace my recovery codes", recovery_codes_path, class: "klods-button", form: { data: { turbo: false } }
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h2({ id: "sessions" }, "Where you're signed in")
+      = p("A browser is signed out by itself after #{Session::IDLE_LIMIT.in_days.to_i} days without a visit.")
+    = list do
+      - @sessions.each do |session|
+        = list_item do
+          = spread({ class: "klods-fill" }) do
+            %div
+              %strong= session.device
+              - if session == Current.session
+                = badge("This one")
+              %br
+              = "Signed in #{time_ago_in_words(session.created_at)} ago, last seen #{time_ago_in_words(session.last_used_at)} ago"
+            = button_to "Sign out", session_path(session), method: :delete, class: small, "aria-label": "Sign out #{session.device}"
+    - if @sessions.many?
+      = button_to "Sign out everywhere else", others_sessions_path, method: :delete, class: "klods-button"

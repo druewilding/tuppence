@@ -1,0 +1,15 @@
+- content_for :title, "Add a passkey · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Add a passkey")
+      = p("Your browser asks where to keep it. To put one on your phone, choose the option for another device and scan the code with your phone.")
+    = form_with model: @passkey, data: { controller: "passkey", action: "passkey#submit", passkey_action_value: "create", passkey_options_value: options_passkeys_path } do |f|
+      = hidden_field_tag :credential, "", id: nil, data: { passkey_target: "credential" }
+      = stack({ gap: 4 }) do
+        = f.klods_field :name, label: "Name", help: "Something you'll recognise, such as the device or password manager it's in.", required: true, maxlength: 60
+        = render "problem"
+        = cluster({ gap: 2 }) do
+          = f.klods_submit "Add passkey", data: { passkey_target: "button" }
+          = link({ href: security_path }, "Cancel")
