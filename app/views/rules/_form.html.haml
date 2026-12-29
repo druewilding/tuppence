@@ -2,8 +2,11 @@
 - address = @rule.new_record? ? rules_path : rule_path(@rule)
 = form_with model: @rule, scope: :rule, url: address do |f|
   = stack({ gap: 4 }) do
-    = f.klods_field :words, label: "When the bank says", required: true, maxlength: 100, autocomplete: "off", help: "Part of the name is enough, from the start of a word. Capitals, spaces and punctuation don't matter, and I know that føtex, FOETEX and F?TEX are the same."
-    = f.klods_select :category_id, rule_category_choices(@rule), label: "Put it in", required: true, help: ("A rule for an account I can't see works for money out and money in." if Current.user.accounts.unseen.any?)
+    - if @rule.for_shop_type?
+      = f.klods_select :shop_type, shop_type_choices, label: "Type of shop", required: true, help: "This only works for card payments, and only if the bank says what type of shop it was. A rule with a shop's own name always wins over this one."
+    - else
+      = f.klods_field :words, label: "When the bank says", required: true, maxlength: 100, autocomplete: "off", help: "Part of the name is enough, from the start of a word. Capitals, spaces and punctuation don't matter, and I know that føtex, FOETEX and F?TEX are the same."
+    = f.klods_select :category_id, rule_category_choices(@rule), label: "Put it in", required: true, help: ("A rule for an account I can't see works for money out and money in." if !@rule.for_shop_type? && Current.user.accounts.unseen.any?)
     - if currencies.any?
       = f.klods_field :at_least_text, label: "Only if it's at least", inputmode: "decimal", autocomplete: "off", help: "Leave both amounts empty for any amount."
       = f.klods_field :at_most_text, label: "Only if it's at most", inputmode: "decimal", autocomplete: "off"
@@ -19,7 +22,7 @@
     = prose do
       %h2#fits= @matches.empty? ? "Nothing fits yet" : "It would sort #{pluralize(@matches.sum(&:count), "payment")}"
       - if @matches.empty?
-        = p("I looked at payments without a category, and ones your rules have sorted. I leave alone anything you've sorted yourself, and anything that one of your rules with longer words fits better.")
+        = p("I looked at payments without a category, and ones your rules have sorted. I leave alone anything you've sorted yourself, and anything that #{@rule.for_shop_type? ? "a rule with the shop's own name fits" : "one of your rules with longer words fits better"}.")
       - else
         = p("Nothing has changed yet.")
     - if @matches.any?

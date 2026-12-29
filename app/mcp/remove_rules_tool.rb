@@ -23,7 +23,7 @@ class RemoveRulesTool < MCP::Tool
 
   output_schema(
     type: "object",
-    properties: {removed: {type: "array", items: {type: "string"}, description: "The words of each rule that was removed"}},
+    properties: {removed: {type: "array", items: {type: "string"}, description: "The words of each rule that was removed, or its type of shop"}},
     required: %w[removed],
     additionalProperties: false
   )
@@ -38,7 +38,7 @@ class RemoveRulesTool < MCP::Tool
         raise RuleTools::BadRules, "Nothing was removed, because there's no rule with the id #{missing.to_sentence}. Use list_rules to see them." if missing.any?
 
         RuleChange.remove(rules, user: app.user, app_name: app.name)
-        answer_with(removed: rules.map { |rule| shown_words(rule, app) })
+        answer_with(removed: rules.map { |rule| shown_words(rule, app) || rule.title })
       end
     end
   end

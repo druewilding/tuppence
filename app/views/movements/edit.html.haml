@@ -8,7 +8,7 @@
     - if @movement.category_rule
       = prose do
         %p
-          = "Your rule for “#{@movement.category_rule.words}” chose this category. Choose another, and I'll leave it as you want it."
+          = "Your rule for #{@movement.category_rule.title} chose this category. Choose another, and I'll leave it as you want it."
           = link_to "Change the rule", edit_rule_path(@movement.category_rule)
     - if @movement.joined?
       = prose do

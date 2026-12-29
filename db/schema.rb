@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -101,6 +101,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_110000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "rule_change_id"
+    t.string "shop_type"
     t.index ["category_id"], name: "index_category_rules_on_category_id"
     t.index ["rule_change_id"], name: "index_category_rules_on_rule_change_id"
     t.index ["user_id"], name: "index_category_rules_on_user_id"

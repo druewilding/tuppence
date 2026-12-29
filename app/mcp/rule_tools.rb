@@ -12,6 +12,8 @@ module RuleTools
     currency: {type: "string", description: "The ISO 4217 code of the currency those amounts are in. Needed if there are any"}
   }.freeze
 
+  SHOP_TYPES = ShopType::ALL.map { |type| "#{type.key} (#{type.name})" }.to_sentence.freeze
+
   # Rules that an app would like to add.
   DRAFTS = {
     type: "object",
@@ -23,12 +25,13 @@ module RuleTools
         items: {
           type: "object",
           properties: {
-            words: {type: "string", maxLength: 100, description: "What the payment's name has in it, such as part of a shop's name"},
+            words: {type: "string", maxLength: 100, description: "What the payment's name has in it, such as part of a shop's name. Leave it out if there's a shop_type"},
+            shop_type: {type: "string", enum: ShopType::KEYS, description: "Instead of words, for every card payment at one type of shop. Only for spending categories. The types are #{SHOP_TYPES}"},
             category: {type: "string", description: "The name of one of the owner's categories, from list_categories. Only the owner can add rules for accounts that Tuppence can't see"},
             kind: {type: "string", enum: Account::CATEGORY_KINDS, description: "Only needed if there's a spending category and an income one with that name"},
             **AMOUNTS
           },
-          required: %w[words category],
+          required: %w[category],
           additionalProperties: false
         }
       }
@@ -39,7 +42,8 @@ module RuleTools
 
   # How an answer describes a rule.
   RULE = {
-    words: {type: "string", description: "Hidden if the rule is for an account that Tuppence can't see, unless the owner lets you see every name"},
+    words: {type: ["string", "null"], description: "Null if it's for a type of shop. Hidden if the rule is for an account that Tuppence can't see, unless the owner lets you see every name"},
+    shop_type: {type: ["string", "null"], description: "The type of shop it's for, or null if it has words"},
     category: {type: "string"},
     kind: ToolAnswers::SORTED_KIND,
     at_least: {anyOf: [ToolAnswers::AMOUNT, {type: "null"}]},
@@ -84,26 +88,33 @@ module RuleTools
     drafts = rules.map do |rule|
       # Compares what apps are shown.
       fitting = categories.select { |category| HiddenNumbers.hide(category.name).casecmp?(rule[:category].squish) && [nil, category.kind].include?(rule[:kind]) }
-      problems << "“#{rule[:words]}”: there's no category called “#{rule[:category]}”" if fitting.empty?
-      problems << "“#{rule[:words]}”: “#{rule[:category]}” is both a spending and an income category, so say which kind" if fitting.many?
-      CategoryRule.new(user:, category: fitting.first, **rule.except(:category, :kind))
+      drafted = CategoryRule.new(user:, category: fitting.first, **rule.except(:category, :kind))
+      problems << "#{drafted.title}: there's no category called “#{rule[:category]}”" if fitting.empty?
+      problems << "#{drafted.title}: “#{rule[:category]}” is both a spending and an income category, so say which kind" if fitting.many?
+      drafted
     end
     refuse(problems) if problems.any?
     drafts
   end
 
   def refuse_invalid(drafts)
-    refuse(drafts.select { |rule| rule.errors.any? }.map { |rule| "“#{rule.words}”: #{rule.errors.full_messages.to_sentence.downcase_first}" })
+    refuse(drafts.select { |rule| rule.errors.any? }.map { |rule| "#{rule.title}: #{rule.errors.full_messages.to_sentence.downcase_first}" })
   end
 
   def refuse(problems) = raise(BadRules, "Nothing was changed, because some rules have a problem. #{problems.join(". ")}.")
 
   # The words of a rule for an account that Tuppence can't see often have the same person's name in them as the account.
-  def shown_words(rule, app) = (rule.category.unseen? && !app.sees_names?) ? HIDDEN_WORDS : HiddenNumbers.hide(rule.words)
+  # Nil for a rule that's for a type of shop.
+  def shown_words(rule, app)
+    return if rule.for_shop_type?
+
+    (rule.category.unseen? && !app.sees_names?) ? HIDDEN_WORDS : HiddenNumbers.hide(rule.words)
+  end
 
   def describe_rule(rule, payments, app)
     {
       words: shown_words(rule, app),
+      shop_type: rule.shop_type,
       category: sorted_name(rule.category, app),
       kind: rule.category.kind,
       at_least: (amount(rule.at_least) if rule.at_least),

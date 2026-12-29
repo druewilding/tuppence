@@ -51,6 +51,41 @@ class CategoryRuleTest < ActiveSupport::TestCase
     assert_ledger_balances
   end
 
+  test "a type of shop sorts every card payment there, but a rule with words always wins" do
+    fetch bank_payment("-90.00", "Example Bistro", merchant_category_code: "5812"), bank_payment("-40.00", "No Such Bar", merchant_category_code: "5813"),
+      bank_payment("-30.00", "Example Supermarket", merchant_category_code: "5411"), bank_payment("-20.00", "Bistro Without a Code"),
+      bank_payment("90.00", "Example Bistro refund", merchant_category_code: "5812")
+    type = add_type_rule("eating_out", "Eating out")
+    expected = {"Example Bistro" => "Eating out", "No Such Bar" => "Eating out", "Example Supermarket" => nil, "Bistro Without a Code" => nil, "Example Bistro refund" => nil}
+    assert_equal expected, sorted
+
+    named = add_rule("no", "Fun")
+    dear = add_type_rule("eating_out", "Presents", at_least_text: "50", currency: "DKK")
+    assert_equal expected.merge("Example Bistro" => "Presents", "No Such Bar" => "Fun"), sorted
+
+    [named, dear].each(&:remove)
+    assert_equal expected, sorted
+    type.remove
+    assert_empty sorted.values.compact
+    assert_ledger_balances
+  end
+
+  test "a rule for a type of shop needs a real type, no words and a category for money out" do
+    add_type_rule("eating_out", "Eating out")
+    unseen = owner.accounts.create!(kind: "unseen", name: "Elsewhere")
+    {
+      shop_type: [{shop_type: ""}, {shop_type: "yachts"}, {shop_type: "eating_out"}],
+      words: [{words: "example"}],
+      category_id: [{category_id: category("Gifts").id}, {category_id: unseen.id}]
+    }.each do |field, attempts|
+      attempts.each do |details|
+        rule = owner.category_rules.new({shop_type: "bakeries", category_id: category("Groceries").id}.merge(details))
+        assert_not rule.change({}), details.inspect
+        assert_equal [field], rule.errors.attribute_names, details.inspect
+      end
+    end
+  end
+
   test "amounts tell things at the same place apart" do
     fetch bank_payment("-24.00", "Trains A"), bank_payment("-1000.00", "Trains B"), bank_payment("-999.99", "Trains C")
     add_rule("trains", "Transport")
@@ -224,9 +259,13 @@ class CategoryRuleTest < ActiveSupport::TestCase
     owner.category_rules.new(words:, category: category(name), **).tap { |rule| assert rule.change({}), rule.errors.full_messages.to_sentence }
   end
 
+  def add_type_rule(shop_type, name, **)
+    owner.category_rules.new(shop_type:, category: category(name), **).tap { |rule| assert rule.change({}), rule.errors.full_messages.to_sentence }
+  end
+
   def category(name) = owner.accounts.categories.find_by!(name:)
 
-  def payment(name) = CategorySorter::Payment.new(movement_id: 1, kind: "spending", category_id: 1, rule_id: nil, words: name, name:, date: Date.current, money: Money.new(minor_units: -5_00, currency: "DKK"))
+  def payment(name) = CategorySorter::Payment.new(movement_id: 1, kind: "spending", category_id: 1, rule_id: nil, words: name, shop_type: nil, name:, date: Date.current, money: Money.new(minor_units: -5_00, currency: "DKK"))
 
   def choose(description, name)
     movement = owner.movements.find_by!(description:)

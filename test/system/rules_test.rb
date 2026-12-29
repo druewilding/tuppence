@@ -28,6 +28,25 @@ class RulesSystemTest < ApplicationSystemTestCase
     assert_ledger_balances
   end
 
+  test "making a rule for a type of shop" do
+    account = add_account
+    cafe = add_movement("spending", "45", account:, description: "Example Café")
+    details = {"credit_debit_indicator" => "DBIT", "creditor" => {"name" => "Example Café"}, "merchant_category_code" => "5814"}
+    account.bank_transactions.create!(date: cafe.date, minor_units: -45_00, details:, movement: cafe)
+    visit rules_url
+    click_on "Add a rule for a type of shop"
+    select "Restaurants, cafés and bars", from: "Type of shop"
+    select "Eating out", from: "Put it in"
+    click_on "See what fits"
+    assert_text "It would sort 1 payment"
+    click_on "Add rule"
+    assert_text "Added your rule. It's sorted 1 payment."
+    assert_no_text "Types of shop without a category"
+    assert_selector "a", text: "Restaurants, cafés and bars"
+    assert_no_browser_problems
+    assert_ledger_balances
+  end
+
   test "undoing what an app added" do
     add_movement("spending", "45", account: add_account, description: "Imaginary Trains")
     rule = CategoryRule.new(words: "trains", category: owner.accounts.categories.find_by!(name: "Transport"))

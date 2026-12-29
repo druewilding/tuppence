@@ -75,6 +75,37 @@ class RulesTest < ActionDispatch::IntegrationTest
     assert_equal 2, PayeeSummary.new(owner, uncategorised_only: true).payees.size
   end
 
+  test "adding, changing and removing one for a type of shop" do
+    cafe = add_movement("spending", "40", account: @account, description: "Example Café")
+    details = {"credit_debit_indicator" => "DBIT", "creditor" => {"name" => "Example Café"}, "merchant_category_code" => "5814"}
+    @account.bank_transactions.create!(date: cafe.date, minor_units: -40_00, details:, movement: cafe)
+    get rules_url
+    assert_select "button[aria-label='Make a rule for restaurants, cafés and bars']"
+
+    get new_rule_url(shop_type: "")
+    assert_select "#rule_words", false
+    assert_select "#rule_category_id optgroup", 1
+    post rules_url, params: {start: true, rule: {shop_type: "eating_out"}}
+    assert_select "#rule_shop_type option[selected][value=eating_out]"
+    post rules_url, params: {rule: {shop_type: "", category_id: @groceries.id}}
+    assert_select "#rule_shop_type-error"
+
+    post rules_url, params: {rule: {shop_type: "eating_out", category_id: @groceries.id, at_least_text: "", at_most_text: ""}}
+    assert_match(/sorted 1 payment\./, flash[:notice])
+    rule = owner.category_rules.sole
+    get edit_movement_url(cafe)
+    assert_select "p", /Your rule for restaurants, cafés and bars chose/
+
+    patch rule_url(rule), params: {rule: {shop_type: "", category_id: @groceries.id}}
+    assert_select "h1", "Change the rule for restaurants, cafés and bars"
+    patch rule_url(rule), params: {rule: {shop_type: "bakeries", category_id: @groceries.id}}
+    assert_predicate cafe.reload.category, :uncategorised?
+    get rules_url
+    assert_select "strong", "Bakeries"
+    delete rule_url(rule)
+    assert_equal "Removed your rule for bakeries.", flash[:notice]
+  end
+
   test "problems are shown next to what was typed" do
     post rules_url, params: {rule: {words: "x", category_id: @account.id, at_least_text: "lots"}}
     assert_response :unprocessable_content
