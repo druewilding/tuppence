@@ -36,11 +36,11 @@ Rails.application.configure do
   # config.action_dispatch.x_sendfile_header = "X-Sendfile" # for Apache
   # config.action_dispatch.x_sendfile_header = "X-Accel-Redirect" # for NGINX
 
-  # Tuppence runs behind a proxy that handles HTTPS, so every request reaching it counts as secure.
-  config.assume_ssl = true
-
-  # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
-  config.force_ssl = true
+  # Online, Tuppence runs behind a proxy that handles HTTPS, so every request reaching it counts as secure, and
+  # browsers must use HTTPS. There's no proxy when trying it at localhost, and browsers trust that without HTTPS.
+  online = config.x.tuppence.host != "localhost"
+  config.assume_ssl = online
+  config.force_ssl = online
 
   # Only speak for Tuppence's own address, not for any subdomains it may have.
   config.ssl_options = {hsts: {subdomains: false}}

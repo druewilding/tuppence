@@ -4,7 +4,7 @@
 
 Tuppence is a Rails web app that will keep track of your spending, bills and savings. It has its own remote [MCP](https://modelcontextprotocol.io) server, so you can ask Claude, or another AI app that supports MCP, "what's safe to spend?" from your phone and get an answer from your own server.
 
-**Tuppence is just getting started.** So far your AI app can ask it what's safe to spend, and it answers with made-up money. There's no sign-in yet, so anyone who can reach your copy can ask too: don't put anything private in it. [The roadmap](docs/ROADMAP.md) says what's coming.
+**Tuppence is just getting started.** So far your AI app can ask it what's safe to spend, and it answers with made-up money. Its website needs a passkey, but `/mcp`, the address AI apps use, has no sign-in yet. Anyone who can reach your copy can ask it too, so don't put anything private in it. [The roadmap](docs/ROADMAP.md) says what's coming.
 
 ## Try it on your own computer
 
@@ -17,7 +17,13 @@ bin/setup
 bin/rails server
 ```
 
-Then open [http://localhost:3000](http://localhost:3000).
+Then open [http://localhost:3000](http://localhost:3000). Tuppence asks for a setup code, which shows that you're the one running it. Make one in another terminal:
+
+```sh
+bin/rails tuppence:setup_code
+```
+
+Use `localhost` rather than `127.0.0.1`, as passkeys need a name.
 
 ### Or with Docker
 
@@ -29,7 +35,27 @@ docker run -d -p 3000:3000 -v tuppence_storage:/rails/storage \
   -e SECRET_KEY_BASE=$(openssl rand -hex 64) --name tuppence tuppence
 ```
 
+Get your setup code with `docker exec tuppence bin/rails tuppence:setup_code`.
+
 Your database is in the `tuppence_storage` volume, so it's still there when you replace the container.
+
+## Signing in
+
+Tuppence has one owner, who signs in with a [passkey](https://fidoalliance.org/passkeys/): your device checks your fingerprint, face or PIN, and there's no password to remember or steal. The first person with a setup code becomes the owner. After that, nobody else can sign up.
+
+The Security page is where you:
+
+- **add more passkeys**, such as one for your phone and one for your computer
+- **make recovery codes**, which each get you back in once if you lose your passkeys. Do this straight away
+- **see where you're signed in**, and sign out anywhere else
+
+If you lose your passkeys and your recovery codes, make a new code on the computer Tuppence runs on:
+
+```sh
+bin/rails tuppence:recovery_code
+```
+
+A passkey only works at the address it was made for, so if you change `TUPPENCE_HOST`, you'll need a recovery code to add a new one.
 
 ## Ask your AI app about it
 
@@ -71,7 +97,7 @@ Settings are environment variables. [`.env.example`](.env.example) explains each
 
 | Setting              | What it's for                               | Default     |
 | -------------------- | ------------------------------------------- | ----------- |
-| `TUPPENCE_HOST`      | The only address Tuppence answers to        | `localhost` |
+| `TUPPENCE_HOST`      | The only address Tuppence, and its passkeys, work at | `localhost` |
 | `TUPPENCE_TIME_ZONE` | When your days and months start             | `UTC`       |
 | `SECRET_KEY_BASE`    | Signs cookies. Keep it secret               | none        |
 | `RAILS_LOG_LEVEL`    | How much to write in the log, in production | `info`      |

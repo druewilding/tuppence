@@ -1,0 +1,12 @@
+- content_for :title, "Rename a passkey · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Rename a passkey")
+    = form_with model: @passkey do |f|
+      = stack({ gap: 4 }) do
+        = f.klods_field :name, label: "Name", required: true, maxlength: 60
+        = cluster({ gap: 2 }) do
+          = f.klods_submit "Save"
+          = link({ href: security_path }, "Cancel")

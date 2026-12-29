@@ -1,0 +1,11 @@
+- content_for :title, "Recovery codes · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Your recovery codes")
+      = p("Save these somewhere safe, such as your password manager, but not only on the device with your passkey. Each one lets you in once.")
+    .klods-alert.klods-alert--warning{ role: "note" } I can't show them again. Any codes you had before have stopped working.
+    = render "connect/copyable", text: @codes.join("\n"), label: "Copy codes"
+    = prose do
+      = p(link({ href: security_path }, "I've saved them"))

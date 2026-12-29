@@ -1,10 +1,13 @@
 require "test_helper"
 
 class ConnectControllerTest < ActionDispatch::IntegrationTest
+  setup { sign_in_as_owner }
+
   test "gives this copy's own address" do
     with_host_setting "tuppence.example.com" do
       host! "tuppence.example.com"
       https!
+      sign_in_as_owner
       get connect_url
     end
 

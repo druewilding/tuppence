@@ -1,0 +1,4 @@
+- if notice
+  .klods-alert.klods-alert--success{ role: "status" }= notice
+- if flash[:alert]
+  .klods-alert.klods-alert--danger{ role: "alert" }= flash[:alert]

@@ -24,4 +24,38 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   end
 
   Capybara.default_max_wait_time = 5
+  Capybara.enable_aria_label = true
+
+  include SignInHelpers
+
+  # Passkeys need a real name rather than an IP address.
+  served_by host: "localhost", port: nil
+
+  # Check forgery protection too, since the passkey script has to send its token.
+  setup { ActionController::Base.allow_forgery_protection = true }
+  teardown do
+    ActionController::Base.allow_forgery_protection = false
+    @device&.remove!
+  end
+
+  private
+
+  # Signs in without a passkey, for tests about something else.
+  def sign_in_browser
+    visit sign_in_url
+    page.driver.browser.manage.add_cookie(name: sign_in_cookie, value: start_session.token)
+  end
+
+  # Gives Chrome a pretend device that keeps passkeys and always recognises its owner.
+  def add_device
+    @device = page.driver.browser.add_virtual_authenticator(
+      Selenium::WebDriver::VirtualAuthenticatorOptions.new(
+        transport: :internal, resident_key: true, user_verification: true, user_verified: true
+      )
+    )
+  end
+
+  def assert_no_browser_problems
+    assert_empty page.driver.browser.logs.get(:browser).map(&:message)
+  end
 end

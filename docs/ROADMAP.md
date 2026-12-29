@@ -7,7 +7,7 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **Foundations:** the app, its database, settings and security policy
 - [x] **Hello, Tuppence:** a remote MCP server, with one tool, `safe_to_spend`, that answers with demo data
 - [ ] **Online:** hosting it yourself, with HTTPS and encrypted backups
-- [ ] **Sign-in:** passkeys, for one owner
+- [x] **Sign-in:** passkeys, for one owner
 - [ ] **Locking the remote MCP server:** OAuth, so only the apps you connect can use it
 
 ## After that

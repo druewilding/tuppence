@@ -30,6 +30,9 @@ module Tuppence
 
     config.action_view.default_form_builder = "Klods::FormBuilder"
 
+    # Turbo's routes for native mobile apps, which Tuppence doesn't have.
+    config.turbo.draw_routes = false
+
     # Everything a self-hoster can change is in config/tuppence.yml.
     config.x.tuppence = config_for(:tuppence)
     config.time_zone = config.x.tuppence.time_zone

@@ -13,8 +13,8 @@ class ConnectController < ApplicationController
     host != "localhost" && request.host.downcase == host
   end
 
-  # /mcp only answers to the host in the settings and to this computer. There's no HTTPS here, even in production,
-  # where Rails assumes a proxy is handling it.
+  # /mcp only answers to the host in the settings and to this computer. There's no HTTPS here, even if
+  # Rails assumes that a proxy is handling it.
   def local_address
     mcp_url(protocol: "http", host: "localhost", port: request.raw_host_with_port[/:(\d+)\z/, 1])
   end

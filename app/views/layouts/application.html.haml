@@ -11,21 +11,25 @@
     = stylesheet_link_tag "klods", "application"
     = javascript_importmap_tags
   %body
-    = page({ sidebar: true }) do
+    = page({ sidebar: signed_in? }) do
       = header do
-        = sidebar_toggle
+        - if signed_in?
+          = sidebar_toggle
         = strong("Tuppence")
         = push
-        = nav_list do
-          = nav_link({ href: "/", active: request.path == "/" }, "Home")
-      = sidebar do
-        = toc do
-          - { "Home" => root_path, "Connect an AI app" => connect_path }.each do |name, path|
-            - here = current_page?(path)
-            = toc_item do
-              = toc_link({ href: path, active: here, "aria-current": (here ? "page" : nil) }, name)
-              - if here && content_for?(:sidebar)
-                = Klods::Core.raw(content_for(:sidebar))
+        - if signed_in?
+          = button_to "Sign out", sign_out_path, method: :delete, class: "klods-button klods-button--sm"
+      - if signed_in?
+        = sidebar do
+          = toc do
+            - { "Home" => root_path, "Security" => security_path, "Connect an AI app" => connect_path }.each do |name, path|
+              - here = current_page?(path)
+              = toc_item do
+                = toc_link({ href: path, active: here, "aria-current": (here ? "page" : nil) }, name)
+                - if here && content_for?(:sidebar)
+                  = Klods::Core.raw(content_for(:sidebar))
       = content do
-        = Klods::Core.raw(yield)
+        = stack({ gap: 4 }) do
+          = render "layouts/messages"
+          %div= Klods::Core.raw(yield)
       = footer("Tuppence")

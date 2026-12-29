@@ -27,10 +27,22 @@ Active Job, Action Mailer, Active Storage and Action Cable aren't loaded (`confi
 
 `/mcp` is for AI apps, not browsers. It's a remote MCP server: apps reach it over HTTP, on the owner's computer in development and over the internet once deployed. `app/mcp/mcp_endpoint.rb` sets it up with the official `mcp` gem and `config/routes.rb` serves it directly, without a controller. Tools are in `app/mcp/` too, and only turn answers into JSON: the sums belong in `app/models/`, where the website can use them.
 
-- **There's no sign-in yet, so tools only return demo data,** and say that it's made up.
+- **`/mcp` has no sign-in yet, so tools only return demo data,** and say that it's made up.
 - Each request stands alone: no sessions and no open streams. Test new tools both ways that apps connect, as `test/integration/mcp_test.rb` does: with a handshake (up to 2025-11-25) and without (from 2026-07-28).
 - MCP is an open standard, so any AI app may connect. Say "Claude" only for something specific to Claude, such as its settings page.
 - A tool's description tells the AI when to use it. Its annotations say whether it changes anything.
+
+## Signing in
+
+One owner, signing in with passkeys. The `webauthn` gem does the cryptography: never write any.
+
+- **Every page is private** unless its controller says `open_to_everyone` (`app/controllers/concerns/authentication.rb`). `test/integration/private_by_default_test.rb` checks every route, and lists the open ones.
+- `/mcp` isn't a controller, so none of this covers it.
+- `app/controllers/concerns/passkey_checks.rb` is the server's half of using a passkey, and `app/javascript/controllers/passkey_controller.js` the browser's.
+- **Only hashes are stored** of session tokens and one-time codes. Keep codes, tokens and what passkeys send out of the logs (`config/initializers/filter_parameter_logging.rb`).
+- Anything a stranger can send a guess to needs `limit_attempts`.
+- In tests, use `sign_in_as_owner`, or `sign_in_browser` in system tests (`test/sign_in_helpers.rb`). Passkeys need `localhost`, not `127.0.0.1`.
+- To claim your development copy: `bin/rails tuppence:setup_code`. `tuppence:recovery_code` gets you back in.
 
 ## klods CSS and JavaScript
 

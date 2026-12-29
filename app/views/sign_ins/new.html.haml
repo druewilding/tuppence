@@ -1,0 +1,15 @@
+- content_for :title, "Sign in · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Is that you?")
+      = p("I only talk about money with my owner. Sign in with your passkey.")
+    = form_with url: sign_in_path, data: { controller: "passkey", action: "passkey#submit", passkey_action_value: "get", passkey_options_value: sign_in_options_path } do |f|
+      = f.hidden_field :credential, value: "", data: { passkey_target: "credential" }
+      = stack({ gap: 4 }) do
+        = render "passkeys/problem"
+        %div
+          = f.klods_submit "Sign in", data: { passkey_target: "button" }
+    = prose do
+      = p(link({ href: recover_path }, "I can't use my passkey"))

@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
 class ConnectTest < ApplicationSystemTestCase
+  setup { sign_in_browser }
+
   test "the address can be copied" do
     visit root_url
     within("aside") { click_on "Connect an AI app" }

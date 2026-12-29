@@ -1,6 +1,8 @@
 require "test_helper"
 
 class HomeControllerTest < ActionDispatch::IntegrationTest
+  setup { sign_in_as_owner }
+
   test "shows the home page in the klods layout" do
     get root_url
 

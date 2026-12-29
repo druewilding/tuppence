@@ -1,0 +1,22 @@
+namespace :tuppence do
+  address = lambda do |path|
+    host = Rails.configuration.x.tuppence.host
+    (host == "localhost") ? "http://localhost:#{ENV.fetch("PORT", 3000)}#{path}" : "https://#{host}#{path}"
+  end
+
+  desc "Make a one-time code for claiming a new copy of Tuppence"
+  task setup_code: :environment do
+    abort "This Tuppence already has an owner. If that's you and you can't sign in, run tuppence:recovery_code." if User.exists?
+
+    puts "Your setup code: #{OneTimeCode.issue_on_server(:setup)}"
+    puts "Enter it at #{address["/setup"]} within an hour. It works once."
+  end
+
+  desc "Make a one-time code for getting back in without a passkey"
+  task recovery_code: :environment do
+    abort "This Tuppence has no owner yet. Run tuppence:setup_code instead." unless User.exists?
+
+    puts "Your recovery code: #{OneTimeCode.issue_on_server(:recovery)}"
+    puts "Enter it at #{address["/recover"]} within an hour. It works once."
+  end
+end
