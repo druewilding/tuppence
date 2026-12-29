@@ -109,11 +109,11 @@ class TransferFinder
     end
   end
 
-  # What the bank sent that's still just as it arrived: uncategorised, and the same amount.
+  # What the bank sent that the owner hasn't sorted, though a rule may have, and that's still the same amount.
   def payments
     @payments ||= BankTransaction.where(account: @user.accounts.money.active)
       .joins(movement: :entries).where("entries.account_id = bank_transactions.account_id AND entries.minor_units = bank_transactions.minor_units")
-      .merge(Movement.uncategorised(@user)).includes(:account).order(:id)
+      .merge(Movement.not_sorted_by_owner(@user)).includes(:account).order(:id)
       .reject { |row| row.payment.shop? }
       .map { |row| Payment.new(id: row.id, movement_id: row.movement_id, account_id: row.account_id, date: row.date, money: row.payment.money, words: row.payment.kind_of_words, name: row.payment.description, kept_apart_from: row.kept_apart_from) }
       .uniq(&:movement_id)

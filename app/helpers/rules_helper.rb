@@ -1,0 +1,26 @@
+module RulesHelper
+  # The currencies a rule's amounts can be in, starting with the one it has.
+  def rule_currencies(rule) = [rule&.currency_in_database, *Current.user.accounts.money.distinct.order(:currency).pluck(:currency)].compact.uniq
+
+  # Which amounts a rule is for, or nothing if it's for all of them.
+  def rule_amounts(rule)
+    if rule.at_least && rule.at_most
+      "#{rule.at_least} to #{rule.at_most}"
+    elsif rule.at_least
+      "#{rule.at_least} or more"
+    elsif rule.at_most
+      "#{rule.at_most} or less"
+    end
+  end
+
+  def rule_category_choices(rule)
+    categories = Current.user.accounts.categories.order(:name).group_by(&:kind)
+    groups = {"spending" => "Money out", "income" => "Money in"}.map do |kind, title|
+      [title, categories.fetch(kind, []).map { |category| [category_choice(category), category.id] }]
+    end
+    grouped_options_for_select(groups, rule.category_id, prompt: "Choose a category")
+  end
+
+  # What to start a rule for this name with: its longest part without a hidden number.
+  def rule_words(name) = name.split(HiddenNumbers::HIDDEN).map { |part| part.gsub(/\A[^[:alnum:]?]+|[^[:alnum:]?]+\z/, "") }.max_by(&:length).to_s.first(100)
+end

@@ -1,0 +1,44 @@
+- content_for :title, "Rules · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Rules")
+      = p("Tell me once where a shop belongs, and I'll sort its old payments and its new ones. I never change anything you've sorted yourself. If two rules fit, the one with the longest words wins.")
+    %div= link_to "Add a rule", new_rule_path, class: "klods-button klods-button--primary"
+
+- if @rules.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("Your rules")
+      = list do
+        - @rules.each do |rule|
+          = list_item({ href: edit_rule_path(rule) }) do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                %strong= "“#{rule.words}”"
+                %br
+                %small= [rule_amounts(rule), pluralize(@counts.fetch(rule.id, 0), "payment")].compact.join(" · ")
+              .money-row__amount= category_label(rule.category)
+
+- if @unsorted.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("Still to sort")
+        %p
+          The names I see most often without a category. If any are you moving money between your own accounts,
+          = succeed "." do
+            = link_to "tell me about those first", transfers_path
+      = list do
+        - @unsorted.each do |payee|
+          - words = rule_words(payee.name)
+          = list_item do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                %strong= payee.name
+                %br
+                %small= "#{pluralize(payee.count, "payment")} #{payee.direction} · #{payee.total}"
+              - if words.present?
+                = button_to "Make a rule", rules_path, params: { start: true, rule: { words: } }, class: "klods-button klods-button--sm", "aria-label": "Make a rule for #{payee.name}", form: { data: { turbo: false } }

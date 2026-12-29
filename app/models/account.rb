@@ -148,7 +148,7 @@ class Account < ApplicationRecord
   end
 
   # Removes a category. What was in it stays, without one. Only the ledger's side changes, and by the same amounts, so
-  # this doesn't need to go through each movement.
+  # this doesn't need to go through each movement. Its rules go too, so another rule may fit what they'd sorted.
   def remove_category
     transaction do
       reload(lock: true)
@@ -156,6 +156,7 @@ class Account < ApplicationRecord
 
       entries.update_all(account_id: user.ledger_account(kind).id)
       destroy!
+      CategorySorter.new(user).call
     end
   end
 

@@ -1,0 +1,245 @@
+require "test_helper"
+
+class CategoryRuleTest < ActiveSupport::TestCase
+  include SignInHelpers
+  include LedgerHelpers
+  include BankHelpers
+
+  setup do
+    @bank = ExampleBank.new
+    @account = add_account
+    connect_bank(@bank).bank_accounts.sole.use_account(@account.id)
+  end
+
+  test "a rule sorts old payments and new ones, and no balance changes" do
+    fetch bank_payment("-50.00", "Example Shop 12"), bank_payment("-20.00", "Another Shop")
+    balance = @account.balance
+    add_rule("example shop", "Groceries")
+    fetch bank_payment("-60.00", "EXAMPLE SHOP 99")
+
+    assert_equal({"Example Shop 12" => "Groceries", "Another Shop" => nil, "EXAMPLE SHOP 99" => "Groceries"}, sorted)
+    assert_equal balance.minor_units - 60_00, @account.balance.minor_units
+    assert_ledger_balances
+  end
+
+  test "it finds words however banks write them, but only from the start of a word" do
+    {
+      "føtex" => ["FØTEX HERLEV", "F?TEX HERLEV", "FOETEX", "1202 F±TEX FOOD", "Forretning: FOETEX"],
+      "F?TEX" => ["FØTEX", "F?TEX", "FOETEX"],
+      "FOETEX" => ["FØTEX HERLEV", "F?TEX HERLEV", "FOETEX"],
+      "kaerlighed på" => ["KÆRLIGHED PAA", "K?RLIGHED P?"],
+      "bog & idé" => ["BOG & ID?, VALBY", "BOG&IDE", "Bog & Idé"],
+      "7-eleven" => ["7 Eleven B105", "DSB 7-ELEVEN FL"],
+      "coop 365" => ["Coop365 Somewhere"],
+      "DSB" => ["DK-NOTA00001 DSB APP", "DSB/12345678"]
+    }.each do |words, names|
+      rule = CategoryRule.new(words:, category: category("Groceries"))
+      names.each { |name| assert rule.fits?(payment(name)), "#{words} should fit #{name}" }
+      assert_not rule.fits?(payment("Another Shop"))
+    end
+    assert_not CategoryRule.new(words: "rema", category: category("Groceries")).fits?(payment("Cinderema"))
+  end
+
+  test "the rule with the longest words wins, whichever came first" do
+    fetch bank_payment("-30.00", "Trains App"), bank_payment("-25.00", "Trains Coffee Shop")
+    cafe = add_rule("trains coffee", "Eating out")
+    add_rule("trains", "Transport")
+    assert_equal({"Trains App" => "Transport", "Trains Coffee Shop" => "Eating out"}, sorted)
+
+    cafe.remove
+    assert_equal({"Trains App" => "Transport", "Trains Coffee Shop" => "Transport"}, sorted)
+    assert_ledger_balances
+  end
+
+  test "amounts tell things at the same place apart" do
+    fetch bank_payment("-24.00", "Trains A"), bank_payment("-1000.00", "Trains B"), bank_payment("-999.99", "Trains C")
+    add_rule("trains", "Transport")
+    add_rule("trains", "Bills", at_least_text: "1.000", currency: "DKK")
+
+    assert_equal({"Trains A" => "Transport", "Trains B" => "Bills", "Trains C" => "Transport"}, sorted)
+  end
+
+  test "it never changes what the owner has sorted, even back to nothing" do
+    fetch bank_payment("-10.00", "Example Shop A"), bank_payment("-20.00", "Example Shop B"), bank_payment("-30.00", "Example Shop C")
+    choose("Example Shop A", "Presents")
+    rule = add_rule("example", "Groceries")
+    choose("Example Shop B", "Fun")
+    choose("Example Shop C", nil)
+    expected = {"Example Shop A" => "Presents", "Example Shop B" => "Fun", "Example Shop C" => nil}
+    assert_equal expected, sorted
+
+    assert rule.change(words: "example shop")
+    fetch
+    assert_equal expected, sorted
+    rule.remove
+    assert_equal expected, sorted
+  end
+
+  test "changing a rule moves what it sorted, and keeps the owner's names" do
+    fetch bank_payment("-10.00", "Example Shop")
+    rule = add_rule("example", "Groceries")
+    movement = owner.movements.by_hand.sole
+    record(movement, category("Groceries"), description: "Birthday cake")
+    assert_equal rule, movement.reload.category_rule
+
+    assert rule.change(category_id: category("Presents").id)
+    assert_equal({"Birthday cake" => "Presents"}, sorted)
+    assert rule.change(words: "something else")
+    assert_equal({"Birthday cake" => nil}, sorted)
+  end
+
+  test "money in only fits a category for money in" do
+    fetch bank_payment("100.00", "Example Shop"), bank_payment("-40.00", "Example Shop")
+    add_rule("example", "Groceries")
+    assert_equal [[nil, "income"], ["Groceries", "spending"]], owner.movements.by_hand.map { |movement| [(movement.category.name unless movement.category.uncategorised?), movement.kind] }.sort_by(&:last)
+
+    add_rule("example", "Gifts")
+    assert_equal %w[Gifts Groceries], sorted_categories
+  end
+
+  test "removing a category takes its rules, and what they sorted goes to the next that fits" do
+    fetch bank_payment("-10.00", "Example Shop"), bank_payment("-10.00", "Example Cinema")
+    add_rule("example", "Shopping")
+    add_rule("example cinema", "Fun")
+    category("Fun").remove_category
+
+    assert_equal({"Example Shop" => "Shopping", "Example Cinema" => "Shopping"}, sorted)
+    category("Shopping").remove_category
+    assert_equal({"Example Shop" => nil, "Example Cinema" => nil}, sorted)
+    assert_equal 0, CategoryRule.count
+    assert_ledger_balances
+  end
+
+  test "what a rule sorted can still be joined into a transfer, however late the other end is" do
+    savings = add_account("Savings")
+    connection = owner.bank_connections.sole
+    connection.bank_accounts.create!(uid: "uid-2", identification_hash: "savings", label: "Savings", currency: "DKK", kind: "savings").use_account(savings.id)
+    fetch bank_payment("-500.00", "To Savings")
+    add_rule("to savings", "Home")
+    arrival = ExampleBank.new.tap { |bank| bank.payments = [bank_payment("500.00", "From Everyday")] }
+    BankFetch.new(savings.reload.bank_account, source: arrival).call
+
+    suggestion = TransferFinder.new(owner).suggestions.sole
+    transfer_rule = owner.transfer_rules.create!(accepted: true, **%i[from_account_id to_account_id leaving_words arriving_words].zip(suggestion.key).to_h)
+    assert_equal 1, TransferFinder.new(owner).join
+    transfer = owner.movements.by_hand.sole
+    assert_equal ["transfer", nil], [transfer.kind, transfer.category_rule]
+
+    assert transfer_rule.undo
+    assert_equal({"To Savings" => "Home", "From Everyday" => nil}, sorted)
+    assert_ledger_balances
+  end
+
+  test "splitting a transfer keeps the rules away from what the owner had kept from them" do
+    savings = add_account("Savings")
+    fetch bank_payment("-500.00", "To Savings")
+    out = owner.movements.by_hand.sole
+    into = add_movement("income", "500", account: savings, description: "Pocket money")
+    savings.bank_transactions.create!(date: into.date, minor_units: 500_00, details: bank_payment("500.00", "From Everyday"), movement: into)
+    add_rule("from everyday", "Gifts")
+    assert into.reload.record(description: "Pocket money", date: into.date, from: owner.ledger_account("income"), to: savings, amount: Money.new(minor_units: 500_00, currency: "DKK"))
+    assert_predicate into, :kept_from_rules?
+    rule = owner.transfer_rules.create!(from_account: @account, to_account: savings, leaving_words: "to savings", arriving_words: "from everyday", accepted: true)
+
+    assert out.join(into, rule:)
+    assert out.reload.split
+    CategorySorter.new(owner).call
+    assert_equal [false, true], [out, owner.movements.find_by!(kind: "income")].map { |movement| movement.reload.kept_from_rules }
+    assert_equal({"To Savings" => nil, "Pocket money" => nil}, sorted)
+  end
+
+  test "the rules remember that the owner emptied a category they'd chosen themselves" do
+    fetch bank_payment("-10.00", "Example Shop")
+    add_rule("example", "Groceries")
+    choose("Example Shop", "Fun")
+    choose("Example Shop", nil)
+    fetch
+    assert_equal({"Example Shop" => nil}, sorted)
+
+    choose("Example Shop", "Fun")
+    assert_not owner.movements.by_hand.sole.kept_from_rules?
+  end
+
+  test "payments added by hand are sorted straight away" do
+    add_rule("example", "Groceries")
+    movement = add_movement("spending", "10", account: @account, description: "Example Shop")
+    assert_equal category("Groceries"), movement.category
+    assert_equal category("Fun"), add_movement("spending", "10", account: @account, description: "Example Shop", category_id: category("Fun").id).category
+  end
+
+  test "a payment with only a number goes by the bank's name for it" do
+    fetch bank_payment("-10.00", "00000000006789")
+    movement = owner.movements.by_hand.sole
+    name = movement.description
+    record(movement, owner.ledger_account("spending"), description: "Rent")
+    add_rule(name, "Home")
+
+    assert_equal({"Rent" => "Home"}, sorted)
+  end
+
+  test "a preview shows what would happen and changes nothing" do
+    fetch bank_payment("-10.00", "Example Shop"), bank_payment("-30.00", "Example Shop"), bank_payment("-5.00", "Example Cinema")
+    add_rule("example cinema", "Fun")
+    before = sorted
+    match = CategorySorter.new(owner).preview(owner.category_rules.new(words: "example", category: category("Shopping"))).sole
+
+    assert_equal ["Example Shop", 2, "10.00 DKK", "30.00 DKK"], [match.name, match.count, match.smallest.to_s, match.largest.to_s]
+    assert_equal before, sorted
+  end
+
+  test "rules that don't make sense aren't saved" do
+    add_rule("example", "Groceries")
+    exchange = owner.ledger_account("exchange")
+    {
+      words: [{words: ""}, {words: "a"}, {words: "??"}, {words: "Example"}],
+      category_id: [{category_id: nil}, {category_id: @account.id}, {category_id: exchange.id}, {category_id: owner.ledger_account("spending").id}],
+      at_least_text: [{at_least_text: "lots", currency: "DKK"}, {at_least_text: "-5", currency: "DKK"}],
+      at_most_text: [{at_least_text: "10", at_most_text: "5", currency: "DKK"}],
+      currency: [{at_least_text: "10"}, {at_least_text: "10", currency: "XXX"}]
+    }.each do |field, attempts|
+      attempts.each do |details|
+        rule = owner.category_rules.new({words: "new", category_id: category("Groceries").id}.merge(details))
+        assert_not rule.change({}), details.inspect
+        assert_includes rule.errors.attribute_names, field, details.inspect
+      end
+    end
+    assert_equal 1, CategoryRule.count
+  end
+
+  test "amounts can be taken away again" do
+    rule = add_rule("trains", "Bills", at_least_text: "900", currency: "DKK")
+    assert_equal "900.00", rule.reload.at_least_text
+    assert CategoryRule.find(rule.id).change(at_least_text: "", at_most_text: "", currency: "DKK")
+    assert_equal [nil, nil, nil], CategoryRule.find(rule.id).then { |plain| [plain.currency, plain.at_least, plain.at_most] }
+  end
+
+  private
+
+  def fetch(*payments)
+    @bank.payments += payments
+    BankFetch.new(@account.reload.bank_account, source: @bank).call
+  end
+
+  def add_rule(words, name, **)
+    owner.category_rules.new(words:, category: category(name), **).tap { |rule| assert rule.change({}), rule.errors.full_messages.to_sentence }
+  end
+
+  def category(name) = owner.accounts.categories.find_by!(name:)
+
+  def payment(name) = CategorySorter::Payment.new(movement_id: 1, kind: "spending", category_id: 1, rule_id: nil, words: name, name:, date: Date.current, money: Money.new(minor_units: -5_00, currency: "DKK"))
+
+  def choose(description, name)
+    movement = owner.movements.find_by!(description:)
+    record(movement, name ? category(name) : owner.ledger_account("spending"))
+  end
+
+  def record(movement, to, description: movement.description)
+    assert movement.record(description:, date: movement.date, from: @account, to:, amount: movement.money_entries.sole.money.abs)
+  end
+
+  def sorted
+    owner.movements.reload.by_hand.order(:id).to_h { |movement| [movement.description, (movement.category.name unless movement.category.uncategorised?)] }
+  end
+
+  def sorted_categories = owner.movements.reload.by_hand.map { |movement| movement.category.name }.sort
+end

@@ -57,7 +57,7 @@ The home page tells you a week before, and again if your bank stops letting Tupp
 - **If a night's fetch fails,** Tuppence tries again about every six hours. If nothing has worked for two days, whatever the reason, the home page says so.
 - **The first fetch is always yours.** If it fails, Tuppence doesn't try again by itself, since your bank may give less history by then. The account's page says what to do.
 - **Moving money between two connected accounts** shows up as money out of one and money in to the other, until you say it's a transfer. The Transfers page finds the same amount leaving one account and arriving in another up to a week later, which leaves room for weekends and bank holidays. Say yes to a kind of transfer once, and Tuppence joins up new ones like it after each fetch.
-  - It only looks at payments without a category, in the same currency, and never at card payments in shops.
+  - It only looks at payments you haven't sorted yourself, in the same currency, and never at card payments in shops.
   - A transfer has the day the money left.
   - Undo separates every transfer of that kind. To separate just one, open it and choose "This isn't a transfer". Tuppence won't join those two again, but it can still match either with another. If you change a transfer's accounts or amount, it's yours, and Undo leaves it as it is.
 - **Deleting a payment** keeps it away: it doesn't come back with the next fetch.

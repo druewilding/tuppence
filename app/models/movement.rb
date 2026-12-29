@@ -8,6 +8,8 @@ class Movement < ApplicationRecord
   belongs_to :user
   # What the owner accepted that made this a transfer, if Tuppence joined it up from two payments.
   belongs_to :transfer_rule, optional: true
+  # The owner's rule that put it in its category, unless they chose the category themselves.
+  belongs_to :category_rule, optional: true
   before_destroy :leaves_closed_accounts_alone, unless: :destroyed_by_association
   has_many :entries, dependent: :destroy, autosave: true
   has_many :bank_transactions
@@ -21,6 +23,12 @@ class Movement < ApplicationRecord
     where(kind: "spending", id: ids.where(account_id: user.ledger_account("spending").id))
       .or(where(kind: "income", id: ids.where(account_id: user.ledger_account("income").id)))
   }
+
+  # What Tuppence may still sort or join up: everything but what the owner has chosen a category for.
+  scope :not_sorted_by_owner, ->(user) { uncategorised(user).or(where.not(category_rule_id: nil)) }
+
+  # The ones without a category that the owner's rules may sort.
+  scope :waiting_for_rules, ->(user) { uncategorised(user).where(kept_from_rules: false) }
 
   normalizes :description, with: ->(description) { description.squish }
 
@@ -36,14 +44,16 @@ class Movement < ApplicationRecord
   #
   # Another tab or app may have changed the movement or its accounts since they were loaded, so they're loaded again
   # first. SQLite lets one transaction write at a time, so nothing can change them in between, and the last one to save
-  # wins.
-  def record(description:, date:, from:, to:, **amounts)
+  # wins. With `keep_category`, it stays in the category it has by then, whichever one was given.
+  def record(description:, date:, from:, to:, keep_category: false, **amounts)
     transaction do
       loaded_kind = kind
       reload(lock: true) if persisted?
       # Such as a transfer that became spending because the other account was deleted.
       next refuse(CHANGED) if kind != loaded_kind
 
+      category_before = category
+      from, to = [from, to].map { |account| account.category? ? category_before : account } if keep_category && category_before
       accounts = user.accounts.where(id: [from, to]).lock.index_by(&:id)
       gone = [from, to].find { |account| !accounts.key?(account.id) }
       next refuse("That #{gone.category? ? "category" : "account"} isn't here any more. Choose another one.") if gone
@@ -53,6 +63,11 @@ class Movement < ApplicationRecord
       move_money(from: accounts[from.id], to: accounts[to.id], **amounts)
       # It's no longer the two payments that were joined up, so it can't be split into them.
       self.transfer_rule = nil if where_money_is != before
+      # The owner knows better than their rule. If they'd rather it had no category, the rules leave it that way.
+      if category_before && category != category_before
+        self.category_rule = nil
+        self.kept_from_rules = category.uncategorised? && (kept_from_rules || !category_before.uncategorised?)
+      end
       save
     end
   end
@@ -78,7 +93,7 @@ class Movement < ApplicationRecord
     transaction do
       both = [self, arrival]
       next false unless user.transfer_rules.accepted.exists?(rule.id)
-      next false unless Movement.uncategorised(user).where(id: both.map(&:id), user:).count == 2
+      next false unless Movement.not_sorted_by_owner(user).where(id: both.map(&:id), user:).count == 2
 
       both.each(&:reload)
       out, into = both.map { |movement| movement.money_entries.sole }
@@ -90,11 +105,11 @@ class Movement < ApplicationRecord
 
       own_words = both.find { |movement| movement.named_by_owner? }&.description
       both.zip(rows) do |movement, its_rows|
-        its_rows.each { |row| row.update!(movement: self, description_before: movement.description, date_before: movement.date) }
+        its_rows.each { |row| row.update!(movement: self, description_before: movement.description, date_before: movement.date, kept_from_rules_before: movement.kept_from_rules) }
       end
       arrival.destroy!
       # When it left, unless the other account hadn't started by then.
-      assign_attributes(kind: "transfer", transfer_rule: rule, description: own_words || DEFAULT_TRANSFER, date: [date, into.account.opened_on].max)
+      assign_attributes(kind: "transfer", transfer_rule: rule, category_rule: nil, description: own_words || DEFAULT_TRANSFER, date: [date, into.account.opened_on].max)
       move_money(from: out.account, to: into.account, amount: into.money)
       save!
       true
@@ -120,9 +135,10 @@ class Movement < ApplicationRecord
       [[into_rows, arrival, out_rows], [out_rows, self, into_rows]].each do |rows, movement, others|
         rows.each do |row|
           row.kept_apart_from |= others.map(&:id) if keep_apart
-          row.update!(movement:, description_before: nil, date_before: nil)
+          row.update!(movement:, description_before: nil, date_before: nil, kept_from_rules_before: false)
         end
       end
+      CategorySorter.new(user, only: [self, arrival]).call
       true
     end
   end
@@ -171,10 +187,11 @@ class Movement < ApplicationRecord
     false
   end
 
-  # What one end of a joined transfer was called, and its day, unless its account starts later than that now.
+  # What one end of a joined transfer was called, whether rules could sort it, and its day, unless its account starts later
+  # than that now.
   def as_it_was(rows, entry)
     row = rows.first
-    {description: row.description_before, date: [row.date_before, entry.account.opened_on].max}
+    {description: row.description_before, date: [row.date_before, entry.account.opened_on].max, kept_from_rules: row.kept_from_rules_before}
   end
 
   def where_money_is = money_entries.map { |entry| [entry.account_id, entry.money] }.to_set

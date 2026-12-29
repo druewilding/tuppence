@@ -42,6 +42,8 @@ class BankFetch
     end
     # The other end may have arrived in an earlier fetch, from another bank.
     join_transfers
+    # After the transfers, as only payments without a category can be joined.
+    sort_into_categories
   end
 
   private
@@ -51,6 +53,12 @@ class BankFetch
     TransferFinder.new(user).join
   rescue => error
     Rails.logger.error("Joining transfers failed: #{error.class}")
+  end
+
+  def sort_into_categories
+    CategorySorter.new(user).call
+  rescue => error
+    Rails.logger.error("Sorting into categories failed: #{error.class}")
   end
 
   # Everything is written through this, which checks that the account is still this fetch's to write to.

@@ -1,0 +1,14 @@
+- content_for :title, "Change a rule · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Change the rule for “#{@rule.words_in_database}”")
+    = render "form"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h2("Don't need it?")
+      = p("Remove it, and what it sorted becomes uncategorised again, unless another of your rules fits.")
+    = button_to "Remove this rule", rule_path(@rule), method: :delete, class: "klods-button", form: { data: { turbo_confirm: "Remove the rule for “#{@rule.words_in_database}”?" } }

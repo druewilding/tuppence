@@ -1,0 +1,37 @@
+- currencies = rule_currencies(@rule)
+- address = @rule.new_record? ? rules_path : rule_path(@rule)
+= form_with model: @rule, scope: :rule, url: address do |f|
+  = stack({ gap: 4 }) do
+    = f.klods_field :words, label: "When the bank says", required: true, maxlength: 100, autocomplete: "off", help: "Part of the name is enough, from the start of a word. Capitals, spaces and punctuation don't matter, and I know that føtex, FOETEX and F?TEX are the same."
+    = f.klods_select :category_id, rule_category_choices(@rule), label: "Put it in", required: true
+    - if currencies.any?
+      = f.klods_field :at_least_text, label: "Only if it's at least", inputmode: "decimal", autocomplete: "off", help: "Leave both amounts empty for any amount."
+      = f.klods_field :at_most_text, label: "Only if it's at most", inputmode: "decimal", autocomplete: "off"
+      - if currencies.many?
+        = f.klods_select :currency, currencies, label: "Currency of those amounts"
+    = cluster({ gap: 2 }) do
+      = f.submit "See what fits", name: "preview", class: "klods-button", formaction: "#{address}#fits", data: { turbo: false }
+      = f.klods_submit @rule.new_record? ? "Add rule" : "Save"
+      = link({ href: rules_path }, "Cancel")
+
+- if @matches
+  = stack({ gap: 4 }) do
+    = prose do
+      %h2#fits= @matches.empty? ? "Nothing fits yet" : "It would sort #{pluralize(@matches.sum(&:count), "payment")}"
+      - if @matches.empty?
+        = p("I looked at payments without a category, and ones your rules have sorted. I leave alone anything you've sorted yourself, and anything that one of your rules with longer words fits better.")
+      - else
+        = p("Nothing has changed yet.")
+    - if @matches.any?
+      = list do
+        - @matches.first(30).each do |match|
+          = list_item do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                %strong= match.name
+                %br
+                %small= "#{pluralize(match.count, "payment")} · last on #{match.last_on.strftime("%-d %B %Y")}"
+              .money-row__amount= safe_join([match.smallest, match.largest].uniq.map { |money| money_tag(money) }, " to ")
+      - if @matches.size > 30
+        = prose do
+          = p("And #{pluralize(@matches.size - 30, "other name")}.")

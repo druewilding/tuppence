@@ -7,7 +7,7 @@
       = p("When you move money between your own accounts, one bank says it left and the other says it arrived. Tell me which ones are transfers, and I'll join them up so they don't count as money out or in.")
     - if @suggestions.empty?
       = prose do
-        = p(@rules.any? ? "Nothing new to ask you about." : "I haven't found any yet. I look for the same amount leaving one account and arriving in another within a week, among payments from your bank that don't have a category.")
+        = p(@rules.any? ? "Nothing new to ask you about." : "I haven't found any yet. I look for the same amount leaving one account and arriving in another within a week, among payments from your bank that you haven't sorted yourself.")
 
 - if @suggestions.any?
   = section do
