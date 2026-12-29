@@ -16,7 +16,7 @@
                 = th({ scope: "row" }, currency)
                 = td { money_tag(total[:in]) }
                 = td { money_tag(total[:out]) }
-    - if month.category && month.movements.any?
+    - if month.category&.category? && month.movements.any?
       = render "accounts/totals", totals: month.by_category(month.category.kind).map(&:last)
     - if month.movements.any?
       = list do

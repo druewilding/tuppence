@@ -1,5 +1,8 @@
 # Money going from one place to another: spending, income, a transfer between the owner's accounts, or what was in an
 # account to begin with. Its entries cancel out in each currency.
+#
+# "Transfer" is for two accounts that Tuppence knows. Money to or from one that it can't see keeps the kind it arrived with,
+# spending or income, which then only says which way it went.
 class Movement < ApplicationRecord
   KINDS = %w[spending income transfer opening].freeze
   DEFAULT_TRANSFER = "Transfer"
@@ -53,7 +56,7 @@ class Movement < ApplicationRecord
       next refuse(CHANGED) if kind != loaded_kind
 
       category_before = category
-      from, to = [from, to].map { |account| account.category? ? category_before : account } if keep_category && category_before
+      from, to = [from, to].map { |account| account.sorted_into? ? category_before : account } if keep_category && category_before
       accounts = user.accounts.where(id: [from, to]).lock.index_by(&:id)
       gone = [from, to].find { |account| !accounts.key?(account.id) }
       next refuse("That #{gone.category? ? "category" : "account"} isn't here any more. Choose another one.") if gone
@@ -172,8 +175,9 @@ class Movement < ApplicationRecord
 
   def arriving = money_entries.find { |entry| entry.money.positive? }
 
-  # Where spending went or income came from, or what a refund was for. Nothing else has one.
-  def category = kept_entries.map(&:account).find(&:category?)
+  # Where spending went or income came from, or what a refund was for. For money to or from an account that Tuppence can't
+  # see, it's that account. Nothing else has one.
+  def category = kept_entries.map(&:account).find(&:sorted_into?)
 
   # Money back from something that was bought. It's income to the account, but it comes off what was spent.
   def refund? = kind == "income" && category&.kind == "spending"

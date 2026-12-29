@@ -9,6 +9,9 @@ class PayeeSummary
     def direction = money.positive? ? "in" : "out"
   end
 
+  # What the owner's rules could still sort, for the owner.
+  def self.unsorted(user) = new(user, among: user.movements.merge(Movement.waiting_for_rules(user)), show_names: true).payees
+
   def initialize(user, days: nil.., uncategorised_only: false, show_names: false, among: user.movements)
     @user = user
     @days = days

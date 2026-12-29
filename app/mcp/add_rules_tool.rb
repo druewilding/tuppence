@@ -40,7 +40,7 @@ class AddRulesTool < MCP::Tool
         drafts = draft(rules, app.user)
         RuleChange.add(drafts, user: app.user, app_name: app.name) || refuse_invalid(drafts)
         found = CategorySorter.new(app.user, names: visible_payments(app).names).tally
-        described = drafts.map { |rule| {id: rule.id, **describe_rule(rule, found[rule.id].size)} }
+        described = drafts.map { |rule| {id: rule.id, **describe_rule(rule, found[rule.id].size, app)} }
         answer_with(rules: described, payments_in_all: described.sum { |rule| rule[:payments] }, note: note(app))
       end
     end

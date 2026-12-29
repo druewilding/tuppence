@@ -3,7 +3,7 @@
 = form_with model: @rule, scope: :rule, url: address do |f|
   = stack({ gap: 4 }) do
     = f.klods_field :words, label: "When the bank says", required: true, maxlength: 100, autocomplete: "off", help: "Part of the name is enough, from the start of a word. Capitals, spaces and punctuation don't matter, and I know that føtex, FOETEX and F?TEX are the same."
-    = f.klods_select :category_id, rule_category_choices(@rule), label: "Put it in", required: true
+    = f.klods_select :category_id, rule_category_choices(@rule), label: "Put it in", required: true, help: ("A rule for an account I can't see works for money out and money in." if Current.user.accounts.unseen.any?)
     - if currencies.any?
       = f.klods_field :at_least_text, label: "Only if it's at least", inputmode: "decimal", autocomplete: "off", help: "Leave both amounts empty for any amount."
       = f.klods_field :at_most_text, label: "Only if it's at most", inputmode: "decimal", autocomplete: "off"

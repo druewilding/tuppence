@@ -11,6 +11,11 @@ module ToolAnswers
     additionalProperties: false
   }.freeze
 
+  # What kind of thing payments are sorted into.
+  SORTED_KIND = {type: "string", enum: Account::SORTED_KINDS, description: "'unseen' is an account that Tuppence can't see, so those are transfers rather than spending or income"}.freeze
+
+  UNSEEN_NAME = "An account that Tuppence can't see (name hidden)"
+
   DAYS = {
     from: {type: "string", format: "date", description: "The first day to include, such as 2026-01-01. Leave it out to go back to the start"},
     to: {type: "string", format: "date", description: "The last day to include. Leave it out to go up to today"}
@@ -23,6 +28,9 @@ module ToolAnswers
 
   # The same answer twice, since some apps only read the text.
   def answer_with(**answer) = MCP::Tool::Response.new([{type: "text", text: answer.to_json}], structured_content: answer)
+
+  # What an app may call something that payments are sorted into. An account that Tuppence can't see may have a person's name.
+  def sorted_name(account, app) = (account.unseen? && !app.sees_names?) ? UNSEEN_NAME : HiddenNumbers.hide(account.name)
 
   # Something the app can put right.
   def problem(text) = MCP::Tool::Response.new([{type: "text", text:}], error: true)

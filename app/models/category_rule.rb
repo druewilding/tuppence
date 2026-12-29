@@ -1,7 +1,8 @@
 # The owner's own rule for sorting payments, such as "anything from Example Supermarket is Groceries". It can be only for
 # some amounts, to tell apart things that are paid for in the same place. CategorySorter puts the rules to use.
 #
-# A category is for money out or money in, so its rules are too. Refunds are left to the owner.
+# A category is for money out or money in, so its rules are too. Refunds are left to the owner. Its category can also be an
+# account that Tuppence can't see, and then the rule is for both.
 class CategoryRule < ApplicationRecord
   # Banks often garble letters that aren't in English, so "føtex" can arrive as "FOETEX" or "F?TEX".
   SPELLINGS = {"ø" => "oe", "ö" => "oe", "å" => "aa", "æ" => "ae", "ä" => "ae", "ü" => "ue"}.freeze
@@ -44,7 +45,7 @@ class CategoryRule < ApplicationRecord
     end
   end
 
-  def fits?(payment) = payment.kind == category.kind && amount_fits?(payment.money.abs) && payment.words.match?(pattern)
+  def fits?(payment) = (category.unseen? || payment.kind == category.kind) && amount_fits?(payment.money.abs) && payment.words.match?(pattern)
 
   # When several rules fit a payment, the one that says the most wins: the longest words, then one with amounts.
   def strength = [letters.sum(&:length), currency ? 1 : 0, id || Float::INFINITY]
@@ -89,7 +90,7 @@ class CategoryRule < ApplicationRecord
   end
 
   def category_is_the_owners
-    return if category && category.user_id == user_id && category.category? && !category.uncategorised?
+    return if category && category.user_id == user_id && category.sorted_into? && !category.uncategorised?
 
     errors.add(:category_id, category_id ? "isn't here any more, so choose another one" : "needs choosing")
   end
@@ -119,6 +120,6 @@ class CategoryRule < ApplicationRecord
     return if errors.any?
 
     same = user.category_rules.where.not(id:).where(currency:, at_least_minor_units:, at_most_minor_units:).includes(:category)
-    errors.add(:words, "already has a rule") if same.any? { |rule| rule.words.downcase == words.downcase && rule.category.kind == category.kind }
+    errors.add(:words, "already has a rule") if same.any? { |rule| rule.words.downcase == words.downcase && (rule.category.kind == category.kind || rule.category.unseen? || category.unseen?) }
   end
 end

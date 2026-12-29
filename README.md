@@ -81,6 +81,8 @@ Tuppence can **fetch payments from your bank**, in most of Europe, but not in th
 
 If you move money between two accounts that are both connected, one bank says it left and the other says it arrived. The **Transfers** page finds those pairs and asks you about each kind once. Say yes, and Tuppence joins them up, along with new ones as they arrive, so they don't count as spending or income. You can undo it.
 
+Sometimes only one side is there, such as savings at a bank that can't be connected, or someone paying their share into a joint account. On the same page, **add an account I can't see**, give it a name, and make a rule for the payments to and from it. They no longer count as spending or income, and you can see how much has gone each way. AI apps don't see its name, or the words in its rules, unless you let them see everyone's names. They can't add rules for it.
+
 On your own computer, there's a pretend bank to try first.
 
 ## Ask your AI app about it
@@ -99,7 +101,7 @@ It's at `/mcp`, and has these tools:
 | `add_rules`          | Adds rules, and sorts your payments with them                                                            |
 | `remove_rules`       | Removes rules                                                                                            |
 
-The first three only read. The ones for **rules** only work if you tick the box about them when you connect the app, and that's all an app can ever change: it can't touch payments you've sorted yourself, or move money. It can also see the words in your rules, even if they're someone's name, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
+The first three only read. The ones for **rules** only work if you tick the box about them when you connect the app, and that's all an app can ever change: it can't touch payments you've sorted yourself, or move money. It can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
 
 What the tools answer becomes part of your chat, so the company behind your AI app sees it too. Tuppence **always hides account numbers**, along with anything that could be one. It also **hides who you've paid or been paid by, unless it looks like a business**, going by what your bank says. That can miss someone who takes cards under their own name. Some banks don't say enough to tell, so every name is hidden: if that hides too many shops, choose Show names for that app on the Connected apps page. The names of your own categories and accounts are always shared.
 

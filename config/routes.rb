@@ -58,6 +58,7 @@ Rails.application.routes.draw do
     post :split, on: :member
   end
   resources :transfers, only: [:index, :create, :destroy]
+  resources :unseen_accounts, except: [:index], path: "unseen-accounts"
 
   root "home#index"
 end

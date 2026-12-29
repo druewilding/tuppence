@@ -33,12 +33,12 @@ class RemoveRulesTool < MCP::Tool
       explaining_problems do
         app = rules_app(server_context)
         ids = ids.uniq
-        rules = app.user.category_rules.where(id: ids).to_a
+        rules = app.user.category_rules.where(id: ids).includes(:category).to_a
         missing = ids - rules.map(&:id)
         raise RuleTools::BadRules, "Nothing was removed, because there's no rule with the id #{missing.to_sentence}. Use list_rules to see them." if missing.any?
 
         RuleChange.remove(rules, user: app.user, app_name: app.name)
-        answer_with(removed: rules.map { |rule| HiddenNumbers.hide(rule.words) })
+        answer_with(removed: rules.map { |rule| shown_words(rule, app) })
       end
     end
   end

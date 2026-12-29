@@ -222,6 +222,37 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal "income", answer["rules"].sole["kind"]
   end
 
+  test "accounts that Tuppence can't see keep their names, and apps can't add rules for them" do
+    allow_rules
+    other = owner.accounts.create!(kind: "unseen", name: "Zelda")
+    fetch_payments(bank_payment("-100", "Zelda Bank A/S"))
+    rule = owner.category_rules.new(words: "zelda bank", category: other).tap { assert it.change({}) }
+
+    [["summarise_payments", -> { answer["payees"].sole["categories"].sole.values_at("name", "kind") }], ["list_rules", -> { answer["rules"].sole.values_at("category", "kind") }]].each do |tool, shown|
+      ConnectedApp.last.update!(sees_names: false)
+      use tool
+      assert_equal [ToolAnswers::UNSEEN_NAME, "unseen"], shown.call
+      ConnectedApp.last.update!(sees_names: true)
+      use tool
+      assert_equal ["Zelda", "unseen"], shown.call
+    end
+
+    use "add_rules", rules: [{words: "shop", category: "Zelda"}]
+    assert_match(/no category called “Zelda”/, result.dig("content", 0, "text"))
+    use "list_categories"
+    assert_no_match(/zelda/i, response.body)
+
+    use "list_rules"
+    assert_equal "zelda bank", answer["rules"].sole["words"]
+    ConnectedApp.last.update!(sees_names: false)
+    use "list_rules"
+    assert_equal RuleTools::HIDDEN_WORDS, answer["rules"].sole["words"]
+    assert_no_match(/zelda/i, response.body)
+    use "remove_rules", ids: [rule.id]
+    assert_equal [RuleTools::HIDDEN_WORDS], answer["removed"]
+    assert_no_match(/zelda/i, response.body)
+  end
+
   test "an app can't touch someone else's rules" do
     allow_rules
     stranger = User.create!(passkey_handle: "someone-else")

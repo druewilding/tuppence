@@ -23,7 +23,7 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **Transfers:** both ends of moving money between your own accounts are found and joined up, so it doesn't count as spending or income
 - [x] **Your own rules:** such as "anything from this shop is Groceries". They sort old payments and new ones, but never change one you've sorted yourself
 - [x] **AI apps can help sort:** they try out, add and remove rules, with a separate permission, a preview, a history and a way to undo it
-- [ ] **Money to and from accounts I can't see:** you say that some payments are transfers even though only one side is here, such as savings at a bank that can't be connected, or someone paying their share into a joint account. They don't count as spending or income
+- [x] **Money to and from accounts I can't see:** you say that some payments are transfers even though only one side is here, such as savings at a bank that can't be connected, or someone paying their share into a joint account. They don't count as spending or income
 - [ ] **AI apps can manage categories:** adding and renaming them, with the same history and undo
 - [ ] **Charts and trends:** what goes to each category compared with what's usual, what's gone up, and bills that have become more expensive
 - [ ] **Expected payments:** regular bills and one-offs, ticked off when they arrive. You can tell your AI app "I just spent about this much here, and it's a present"

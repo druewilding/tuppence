@@ -64,18 +64,18 @@ class PreviewRulesTool < MCP::Tool
         drafts = draft(rules, app.user)
         visible = visible_payments(app)
         found = RuleChange.preview(drafts, user: app.user, names: visible.names) || refuse_invalid(drafts)
-        answer_with(rules: drafts.zip(found).map { |rule, ids| describe(rule, ids, visible) }, payments_in_all: found.sum(&:size), note: note(app))
+        answer_with(rules: drafts.zip(found).map { |rule, ids| describe(rule, ids, visible, app) }, payments_in_all: found.sum(&:size), note: note(app))
       end
     end
 
     private
 
-    def describe(rule, ids, visible)
+    def describe(rule, ids, visible, app)
       payees = visible.payees_of(ids.to_set)
       names = payees.first(NAMES).map do |payee|
         {name: payee.name, payments: payee.count, smallest: amount(payee.smallest), largest: amount(payee.largest), last_on: payee.last_on.iso8601}
       end
-      {**describe_rule(rule, ids.size), names:, more_names: payees.size - names.size}
+      {**describe_rule(rule, ids.size, app), names:, more_names: payees.size - names.size}
     end
   end
 end

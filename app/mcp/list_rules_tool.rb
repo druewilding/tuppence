@@ -41,7 +41,7 @@ class ListRulesTool < MCP::Tool
         app = rules_app(server_context)
         rules = app.user.category_rules.includes(:category, :rule_change).order(:id)
         found = CategorySorter.new(app.user, names: visible_payments(app).names).tally
-        answer_with(rules: rules.map { |rule| {id: rule.id, **describe_rule(rule, found[rule.id].size), added_by: rule.rule_change&.app_name} }, note: note(app))
+        answer_with(rules: rules.map { |rule| {id: rule.id, **describe_rule(rule, found[rule.id].size, app), added_by: rule.rule_change&.app_name} }, note: note(app))
       end
     end
   end

@@ -62,6 +62,9 @@ class MovementForm
   # The ones for this kind of movement. They're the same for every account.
   def categories = @categories ||= movement.user.accounts.categories.where(kind:).order(:name).to_a
 
+  # The accounts that Tuppence can't see, which money can be to or from.
+  def unseen_accounts = @unseen_accounts ||= movement.user.accounts.unseen.order(:name).to_a
+
   # What money in can be a refund for. A refund without a category is different from other money in without one, so the
   # uncategorised one is here too, and comes first.
   def refund_categories
@@ -82,7 +85,7 @@ class MovementForm
     end
 
     # What there is to choose from may have changed too.
-    @accounts = @categories = @refund_categories = nil
+    @accounts = @categories = @refund_categories = @unseen_accounts = nil
     movement.errors.each { |error| errors.add(attribute_names.include?(error.attribute.to_s) ? error.attribute : :base, error.message) }
     false
   end
@@ -96,7 +99,7 @@ class MovementForm
 
   def to_account = accounts.find { |account| account.id == to_account_id }
 
-  def category = [*categories, *refund_categories].find { |category| category.id == category_id }
+  def category = [*categories, *refund_categories, *unseen_accounts].find { |category| category.id == category_id }
 
   # Where the other side of spending or income goes.
   def category_or_none = category || movement.user.ledger_account(kind)

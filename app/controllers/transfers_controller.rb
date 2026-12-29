@@ -8,6 +8,7 @@ class TransfersController < ApplicationController
     @one_sided = finder.one_sided
     @rules = Current.user.transfer_rules.includes(:from_account, :to_account).order(:id).to_a
     @counts = Current.user.movements.where(transfer_rule: @rules).group(:transfer_rule_id).count
+    @unseen = Current.user.accounts.unseen.order(:name).to_a
     @accounts = Current.user.accounts.money.index_by(&:id)
   end
 

@@ -18,6 +18,8 @@ module RulesHelper
     groups = {"spending" => "Money out", "income" => "Money in"}.map do |kind, title|
       [title, categories.fetch(kind, []).map { |category| [category_choice(category), category.id] }]
     end
+    unseen = Current.user.accounts.unseen.order(:name).map { |account| [category_choice(account), account.id] }
+    groups << [MoneyHelper::UNSEEN, unseen] if unseen.any?
     grouped_options_for_select(groups, rule.category_id, prompt: "Choose a category")
   end
 

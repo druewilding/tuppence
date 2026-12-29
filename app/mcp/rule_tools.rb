@@ -24,7 +24,7 @@ module RuleTools
           type: "object",
           properties: {
             words: {type: "string", maxLength: 100, description: "What the payment's name has in it, such as part of a shop's name"},
-            category: {type: "string", description: "The name of one of the owner's categories, from list_categories"},
+            category: {type: "string", description: "The name of one of the owner's categories, from list_categories. Only the owner can add rules for accounts that Tuppence can't see"},
             kind: {type: "string", enum: Account::CATEGORY_KINDS, description: "Only needed if there's a spending category and an income one with that name"},
             **AMOUNTS
           },
@@ -39,13 +39,15 @@ module RuleTools
 
   # How an answer describes a rule.
   RULE = {
-    words: {type: "string"},
+    words: {type: "string", description: "Hidden if the rule is for an account that Tuppence can't see, unless the owner lets you see every name"},
     category: {type: "string"},
-    kind: {type: "string", enum: Account::CATEGORY_KINDS},
+    kind: ToolAnswers::SORTED_KIND,
     at_least: {anyOf: [ToolAnswers::AMOUNT, {type: "null"}]},
     at_most: {anyOf: [ToolAnswers::AMOUNT, {type: "null"}]},
     payments: {type: "integer", description: "How many payments it sorts, leaving out any whose name is hidden from you"}
   }.freeze
+
+  HIDDEN_WORDS = "[words hidden]"
 
   HIDDEN_NOTE = "Payments whose names are hidden from you aren't counted, so rules may sort more than this. The owner can see them on Tuppence's Rules page, " \
     "or let you see every name on its Connected apps page."
@@ -96,10 +98,13 @@ module RuleTools
 
   def refuse(problems) = raise(BadRules, "Nothing was changed, because some rules have a problem. #{problems.join(". ")}.")
 
-  def describe_rule(rule, payments)
+  # The words of a rule for an account that Tuppence can't see often have the same person's name in them as the account.
+  def shown_words(rule, app) = (rule.category.unseen? && !app.sees_names?) ? HIDDEN_WORDS : HiddenNumbers.hide(rule.words)
+
+  def describe_rule(rule, payments, app)
     {
-      words: HiddenNumbers.hide(rule.words),
-      category: HiddenNumbers.hide(rule.category.name),
+      words: shown_words(rule, app),
+      category: sorted_name(rule.category, app),
       kind: rule.category.kind,
       at_least: (amount(rule.at_least) if rule.at_least),
       at_most: (amount(rule.at_most) if rule.at_most),

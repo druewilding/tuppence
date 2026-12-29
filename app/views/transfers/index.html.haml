@@ -41,6 +41,23 @@
                   = hidden_field_tag "transfer[accepted]", accepted, id: nil
                   %button{ type: "submit", class: ["klods-button", ("klods-button--primary" if accepted == "true")], "aria-label": "#{words}: #{from.name} to #{to.name}, #{first.leaving.name}" }= words
 
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h2(MoneyHelper::UNSEEN)
+      = p("Sometimes only one end is here, such as savings at a bank I can't connect to, or someone paying their share into a joint account. Tell me about the other account, and I'll stop counting that money as spending or income.")
+    - if @unseen.any?
+      = list do
+        - @unseen.each do |account|
+          = list_item({ href: unseen_account_path(account) }) do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                %strong= category_label(account)
+              .money-row__amount
+                - account.flows.each do |flow|
+                  %div= money_tag(flow.came - flow.went, change: true)
+    %div= link_to "Add an account I can't see", new_unseen_account_path, class: "klods-button"
+
 - if @one_sided.any?
   = section do
     = stack({ gap: 4 }) do
