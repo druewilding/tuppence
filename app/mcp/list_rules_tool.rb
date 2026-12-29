@@ -28,19 +28,20 @@ class ListRulesTool < MCP::Tool
           required: ["id", *RuleTools::RULE.keys.map(&:to_s), "added_by"],
           additionalProperties: false
         }
-      }
+      },
+      note: RuleTools::NOTE
     },
-    required: %w[rules],
+    required: %w[rules note],
     additionalProperties: false
   )
 
   class << self
     def call(server_context:)
       explaining_problems do
-        user = rules_app(server_context).user
-        rules = user.category_rules.includes(:category, :rule_change).order(:id)
-        counts = user.movements.where(category_rule: rules).group(:category_rule_id).count
-        answer_with(rules: rules.map { |rule| {id: rule.id, **describe_rule(rule, counts.fetch(rule.id, 0)), added_by: rule.rule_change&.app_name} })
+        app = rules_app(server_context)
+        rules = app.user.category_rules.includes(:category, :rule_change).order(:id)
+        found = CategorySorter.new(app.user, names: visible_payments(app).names).tally
+        answer_with(rules: rules.map { |rule| {id: rule.id, **describe_rule(rule, found[rule.id].size), added_by: rule.rule_change&.app_name} }, note: note(app))
       end
     end
   end

@@ -9,16 +9,25 @@ class CategorySorter
   Match = Data.define(:name, :count, :smallest, :largest, :last_on)
 
   # Leaves out the rule or rules in `without`, and looks at nothing but the movements in `only`, if they're given.
-  def initialize(user, without: nil, only: nil)
+  #
+  # With `names`, from PayeeSummary#names, it goes by those and leaves out payments without one. That's for telling an app
+  # what rules fit, as it could guess its way to a hidden name otherwise. Never sort with it.
+  def initialize(user, without: nil, only: nil, names: nil)
     @user = user
     @without = without
     @only = only
+    @names = names
   end
 
   def call
     Movement.transaction do
       payments.group_by { |payment| best(payment, rules) }.each { |rule, some| place(some, rule) }
     end
+  end
+
+  # The ids of the movements that go to each rule, by the rule's id. It changes nothing.
+  def tally
+    payments.group_by { |payment| best(payment, rules)&.id }.transform_values { |some| some.map(&:movement_id) }.tap { |found| found.default = [].freeze }
   end
 
   # What a rule would sort if it were saved as it is now, with the most frequent first.
@@ -57,13 +66,14 @@ class CategorySorter
     @payments ||= begin
       movements = @user.movements.merge(Movement.waiting_for_rules(@user).or(Movement.where.not(category_rule_id: nil)))
       movements = movements.where(id: @only) if @only
+      movements = movements.where(id: @names.keys) if @names
       movements.includes(:bank_transactions, entries: :account).map { |movement| describe(movement) }
     end
   end
 
   def describe(movement)
     Payment.new(movement_id: movement.id, kind: movement.kind, category_id: movement.category.id, rule_id: movement.category_rule_id,
-      words: words(movement).unicode_normalize, name: movement.description, date: movement.date, money: movement.money_entries.first.money)
+      words: (@names ? @names.fetch(movement.id) : words(movement)).unicode_normalize, name: movement.description, date: movement.date, money: movement.money_entries.first.money)
   end
 
   # What the bank called it, as the owner may have changed that, and shops are recognised by it. PayeeSummary shows the

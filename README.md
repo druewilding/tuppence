@@ -99,7 +99,7 @@ It's at `/mcp`, and has these tools:
 | `add_rules`          | Adds rules, and sorts your payments with them                                                            |
 | `remove_rules`       | Removes rules                                                                                            |
 
-The first three only read. The ones for **rules** only work if you tick the box about them when you connect the app, and that's all an app can ever change: it can't touch payments you've sorted yourself, or move money. It can also see the words in your rules, even if they're someone's name. The Rules page lists what each app added and removed, with a button to undo it.
+The first three only read. The ones for **rules** only work if you tick the box about them when you connect the app, and that's all an app can ever change: it can't touch payments you've sorted yourself, or move money. It can also see the words in your rules, even if they're someone's name, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
 
 What the tools answer becomes part of your chat, so the company behind your AI app sees it too. Tuppence **always hides account numbers**, along with anything that could be one. It also **hides who you've paid or been paid by, unless it looks like a business**, going by what your bank says. That can miss someone who takes cards under their own name. Some banks don't say enough to tell, so every name is hidden: if that hides too many shops, choose Show names for that app on the Connected apps page. The names of your own categories and accounts are always shared.
 

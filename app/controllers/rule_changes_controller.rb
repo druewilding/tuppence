@@ -2,7 +2,19 @@
 class RuleChangesController < ApplicationController
   def destroy
     change = Current.user.rule_changes.find(params[:id])
-    count = helpers.pluralize(change.undo, "rule")
-    redirect_to rules_path, status: :see_other, notice: change.added? ? "Undone. I've taken away #{count}." : "Undone. I've put back #{count}."
+    count = change.undo
+    return redirect_to(rules_path, status: :see_other, alert: change.errors[:base].first) unless count
+
+    redirect_to rules_path, status: :see_other, notice: "Undone. #{what_happened(change, count)}"
+  end
+
+  private
+
+  def what_happened(change, count)
+    rules = helpers.pluralize(count, "rule")
+    return "I've taken away #{rules}." if change.added?
+
+    lost = change.rules.size - count
+    "I've put back #{rules}.#{" #{helpers.pluralize(lost, "rule")} couldn't go back, as the category has gone." if lost.positive?}"
   end
 end

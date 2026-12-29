@@ -34,7 +34,7 @@ class PreviewRulesTool < MCP::Tool
               items: {
                 type: "object",
                 properties: {
-                  name: {type: ["string", "null"], description: "Null if it's hidden"},
+                  name: {type: "string"},
                   payments: {type: "integer"},
                   smallest: ToolAnswers::AMOUNT,
                   largest: ToolAnswers::AMOUNT,
@@ -50,9 +50,10 @@ class PreviewRulesTool < MCP::Tool
           additionalProperties: false
         }
       },
-      payments_in_all: {type: "integer"}
+      payments_in_all: {type: "integer"},
+      note: RuleTools::NOTE
     },
-    required: %w[rules payments_in_all],
+    required: %w[rules payments_in_all note],
     additionalProperties: false
   )
 
@@ -61,15 +62,16 @@ class PreviewRulesTool < MCP::Tool
       explaining_problems do
         app = rules_app(server_context)
         drafts = draft(rules, app.user)
-        found = RuleChange.preview(drafts, user: app.user) || refuse_invalid(drafts)
-        answer_with(rules: drafts.zip(found).map { |rule, ids| describe(rule, ids, app) }, payments_in_all: found.sum(&:size))
+        visible = visible_payments(app)
+        found = RuleChange.preview(drafts, user: app.user, names: visible.names) || refuse_invalid(drafts)
+        answer_with(rules: drafts.zip(found).map { |rule, ids| describe(rule, ids, visible) }, payments_in_all: found.sum(&:size), note: note(app))
       end
     end
 
     private
 
-    def describe(rule, ids, app)
-      payees = ids.empty? ? [] : PayeeSummary.new(app.user, among: app.user.movements.where(id: ids), show_names: app.sees_names?).payees
+    def describe(rule, ids, visible)
+      payees = visible.payees_of(ids.to_set)
       names = payees.first(NAMES).map do |payee|
         {name: payee.name, payments: payee.count, smallest: amount(payee.smallest), largest: amount(payee.largest), last_on: payee.last_on.iso8601}
       end

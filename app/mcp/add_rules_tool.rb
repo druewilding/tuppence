@@ -26,9 +26,10 @@ class AddRulesTool < MCP::Tool
           additionalProperties: false
         }
       },
-      payments_in_all: {type: "integer"}
+      payments_in_all: {type: "integer"},
+      note: RuleTools::NOTE
     },
-    required: %w[rules payments_in_all],
+    required: %w[rules payments_in_all note],
     additionalProperties: false
   )
 
@@ -38,8 +39,9 @@ class AddRulesTool < MCP::Tool
         app = rules_app(server_context)
         drafts = draft(rules, app.user)
         RuleChange.add(drafts, user: app.user, app_name: app.name) || refuse_invalid(drafts)
-        counts = app.user.movements.where(category_rule: drafts).group(:category_rule_id).count
-        answer_with(rules: drafts.map { |rule| {id: rule.id, **describe_rule(rule, counts.fetch(rule.id, 0))} }, payments_in_all: counts.values.sum)
+        found = CategorySorter.new(app.user, names: visible_payments(app).names).tally
+        described = drafts.map { |rule| {id: rule.id, **describe_rule(rule, found[rule.id].size)} }
+        answer_with(rules: described, payments_in_all: described.sum { |rule| rule[:payments] }, note: note(app))
       end
     end
   end

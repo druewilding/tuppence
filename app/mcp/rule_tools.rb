@@ -44,8 +44,12 @@ module RuleTools
     kind: {type: "string", enum: Account::CATEGORY_KINDS},
     at_least: {anyOf: [ToolAnswers::AMOUNT, {type: "null"}]},
     at_most: {anyOf: [ToolAnswers::AMOUNT, {type: "null"}]},
-    payments: {type: "integer", description: "How many payments it sorts"}
+    payments: {type: "integer", description: "How many payments it sorts, leaving out any whose name is hidden from you"}
   }.freeze
+
+  HIDDEN_NOTE = "Payments whose names are hidden from you aren't counted, so rules may sort more than this. The owner can see them on Tuppence's Rules page, " \
+    "or let you see every name on its Connected apps page."
+  NOTE = {type: ["string", "null"]}.freeze
 
   class NotAllowed < StandardError; end
   class BadRules < StandardError; end
@@ -58,6 +62,12 @@ module RuleTools
 
     connected_app(server_context)
   end
+
+  # The payments an app may know the names of. Only ever tell it which rules fit these, by the names it sees, or it could
+  # find out a hidden name or number by guessing.
+  def visible_payments(app) = PayeeSummary.new(app.user, show_names: app.sees_names?)
+
+  def note(app) = (HIDDEN_NOTE unless app.sees_names?)
 
   def explaining_problems
     yield

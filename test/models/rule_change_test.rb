@@ -45,12 +45,46 @@ class RuleChangeTest < ActiveSupport::TestCase
     assert_not change.undoable?
 
     category("Fun").remove_category
-    draft("SHOP", "Groceries").change({})
-    assert_equal 1, removal.undo
-    assert_equal %w[Groceries Transport], categories
+    assert_equal 2, removal.undo
+    assert_equal %w[Shopping Transport], categories
     back = owner.category_rules.find_by!(words: "trains")
     assert_equal [15_00, "DKK", change], [back.at_least_minor_units, back.currency, back.rule_change]
     assert_ledger_balances
+  end
+
+  test "a removal can still be undone once the rule in its way has gone" do
+    draft("shop", "Groceries").change({})
+    removal = RuleChange.remove(owner.category_rules.to_a, user: owner, app_name: "Example App")
+    replacement = add(draft("shop", "Fun"))
+
+    assert_nil removal.undo
+    assert_match(/already a rule for “shop”/, removal.errors[:base].first)
+    assert_predicate removal.reload, :undoable?
+    assert_equal ["Fun", nil], categories
+
+    replacement.undo
+    assert_equal 1, removal.undo
+    assert_equal ["Groceries", nil], categories
+  end
+
+  test "a rule that's put back wins and loses as it did before" do
+    older = draft("example", "Groceries").tap { it.change({}) }
+    # Just as long, so the newer one wins.
+    draft("station", "Transport").change({})
+    station = add_movement("spending", "5", account: @account, description: "Example Station")
+    assert_equal category("Transport"), station.reload.category
+
+    RuleChange.remove([older], user: owner, app_name: "Example App").undo
+    assert_equal category("Transport"), station.reload.category
+    assert CategoryRule.exists?(older.id)
+  end
+
+  test "everything that can still be undone is shown, however old" do
+    old = add(draft("shop", "Shopping"))
+    undone = add(draft("trains", "Transport")).tap(&:undo)
+    latest = add(draft("trains", "Travel"))
+    assert_equal [latest, old], owner.rule_changes.worth_showing(1).to_a
+    assert_equal [latest, undone, old], owner.rule_changes.worth_showing(2).to_a
   end
 
   test "nothing is added unless every rule is valid" do

@@ -68,6 +68,7 @@ Double entry: every `Movement` has `Entry` rows that add up to zero in each curr
 - Each request stands alone: no sessions and no open streams. Test new tools both ways that apps connect, as `test/integration/mcp_test.rb` does: with a handshake (up to 2025-11-25) and without (from 2026-07-28).
 - MCP is an open standard, so any AI app may connect. Say "Claude" only for something specific to Claude, such as its settings page.
 - **The tools for rules need `tuppence:rules`,** which `RuleTools#rules_app` checks. An app without it still sees them, so that it can explain how to turn them on.
+- **An app could guess its way to a hidden name or number with rules,** so those tools only say which payments fit by the names that app can see (`RuleTools#visible_payments`). Rules it adds still sort every payment, which shows in the categories, so the consent page says so.
 - Rules that an app adds or removes go through `RuleChange`, a batch at a time, all or nothing. It keeps what the owner needs to undo it. A rule the owner changes is no longer the app's.
 - A tool's description tells the AI when to use it. Its annotations say whether it changes anything.
 

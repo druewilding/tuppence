@@ -144,15 +144,35 @@ class McpTest < ActionDispatch::IntegrationTest
     [method(:use), method(:use_current)].each do |use|
       use.call("preview_rules", rules:)
       groceries, fun, nowhere = answer["rules"]
-      # The longer words win, and names that may be people's are hidden.
-      assert_equal [["Groceries", 2], ["Fun", 1], ["Salary", 0]], [groceries, fun, nowhere].map { it.values_at("category", "payments") }
-      assert_equal ["Example Shop A/S", nil], groceries["names"].pluck("name")
+      # The longer words win, and payments whose names are hidden aren't mentioned.
+      assert_equal [["Groceries", 1], ["Fun", 1], ["Salary", 0]], [groceries, fun, nowhere].map { it.values_at("category", "payments") }
+      assert_equal ["Example Shop A/S"], groceries["names"].pluck("name")
       assert_equal "50.00 DKK", fun.dig("at_least", "formatted")
-      assert_equal 3, answer["payments_in_all"]
+      assert_equal 2, answer["payments_in_all"]
+      assert_match(/aren't counted/, answer["note"])
       assert_no_match "Shoppers", response.body
     end
     assert_equal [0, 0], [CategoryRule.count, RuleChange.count]
     assert_equal 4, Movement.waiting_for_rules(owner).count
+  end
+
+  test "rules can't be used to guess hidden names or numbers" do
+    allow_rules
+    fetch_payments(bank_payment("-75", "Zelda Example"), bank_payment("-20", "Example Phones 0001234567 A/S"))
+    guesses = [{words: "ze", category: "Fun"}, {words: "example phones", category: "Bills"}, {words: "example phones 0001", category: "Home"}]
+    use "preview_rules", rules: guesses
+    assert_equal [0, 1, 0], answer["rules"].pluck("payments")
+    use "add_rules", rules: guesses
+    assert_equal [0, 1, 0], answer["rules"].pluck("payments")
+    use "list_rules"
+    assert_equal [0, 1, 0], answer["rules"].pluck("payments")
+    # They still sort everything they fit.
+    assert_equal [1, 0, 1], owner.category_rules.order(:id).map { it.movements.count }
+
+    ConnectedApp.last.update!(sees_names: true)
+    use "list_rules"
+    assert_equal [1, 1, 0], answer["rules"].pluck("payments")
+    assert_nil answer["note"]
   end
 
   test "adding rules, listing them and removing them" do
