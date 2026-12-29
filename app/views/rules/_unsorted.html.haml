@@ -1,0 +1,13 @@
+-# Names without a category, each with a button to start a rule. With a category, that's chosen already.
+- category = local_assigns[:category]
+= list do
+  - payees.each do |payee|
+    - words = rule_words(payee.name)
+    = list_item do
+      = spread({ class: "klods-fill" }) do
+        .money-row__what
+          %strong= payee.name
+          %br
+          %small= "#{pluralize(payee.count, "payment")} #{payee.direction} · #{payee.total}"
+        - if words.present?
+          = button_to "Make a rule", rules_path, params: { start: true, rule: { words:, category_id: category&.id }.compact }, class: "klods-button klods-button--sm", "aria-label": "Make a rule for #{payee.name}", form: { data: { turbo: false } }

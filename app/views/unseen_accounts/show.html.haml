@@ -1,0 +1,45 @@
+- content_for :title, "#{@account.name} · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1 do
+        = category_label(@account)
+      = p("I can't see this account, so I don't know what's in it. Money to and from it doesn't count as spending or income.")
+    - if @flows.any?
+      = table_wrap do
+        = table({ dense: true }) do
+          = thead do
+            = tr do
+              = th({ scope: "col" }, "Currency")
+              = th({ scope: "col" }, "Came from it")
+              = th({ scope: "col" }, "Went to it")
+              = th({ scope: "col" }, "Altogether")
+          = tbody do
+            - @flows.each do |flow|
+              = tr do
+                = th({ scope: "row" }, flow.came.currency)
+                = td { money_tag(flow.came) }
+                = td { money_tag(flow.went) }
+                = td { money_tag(flow.came - flow.went, change: true) }
+    = cluster({ gap: 2 }) do
+      = link_to "Add a rule for it", new_rule_path(category: @account), class: "klods-button klods-button--primary"
+      = link_to "Change this account", edit_unseen_account_path(@account), class: "klods-button"
+      = link({ href: transfers_path }, "All transfers")
+
+- if @rules.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("How I recognise it")
+      = render "rules/list", rules: @rules, counts: @counts
+
+- if @unsorted.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("Is any of this #{@account.name}?")
+        = p("The names I see most often without a category, leaving out shops. Choose one, and I'll show you what fits before you add it.")
+      = render "rules/unsorted", payees: @unsorted, category: @account
+
+= render "movements/month", month: @month, address: ->(month) { unseen_account_path(@account, month:) }

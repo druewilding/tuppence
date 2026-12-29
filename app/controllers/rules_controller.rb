@@ -11,13 +11,13 @@ class RulesController < ApplicationController
   def index
     @rules = Current.user.category_rules.includes(:category, :rule_change).sort_by { |rule| [rule.category.kind, rule.category.name.downcase, rule.words.downcase] }
     @counts = Current.user.movements.where(category_rule: @rules).group(:category_rule_id).count
-    @unsorted = PayeeSummary.new(Current.user, among: Current.user.movements.merge(Movement.waiting_for_rules(Current.user)), show_names: true).payees.first(NEXT)
+    @unsorted = PayeeSummary.unsorted(Current.user).first(NEXT)
     @changes = Current.user.rule_changes.worth_showing(CHANGES).includes(:category_rules)
-    @categories = Current.user.accounts.categories.index_by(&:id)
+    @categories = Current.user.accounts.categories.or(Current.user.accounts.unseen).index_by(&:id)
   end
 
   def new
-    @rule = Current.user.category_rules.new
+    @rule = Current.user.category_rules.new(category_id: params[:category])
   end
 
   # Also shows what a rule would do before it's added. That isn't a GET, as addresses end up in logs and the browser's
@@ -28,7 +28,7 @@ class RulesController < ApplicationController
     return preview(:new) if params.key?(:preview)
 
     if @rule.change({})
-      redirect_to rules_path, notice: "Added your rule. #{what_it_sorted}"
+      redirect_to page_for(@rule), notice: "Added your rule. #{what_it_sorted}"
     else
       render :new, status: :unprocessable_content
     end
@@ -44,7 +44,7 @@ class RulesController < ApplicationController
     end
 
     if @rule.change(rule_params)
-      redirect_to rules_path, notice: "Saved your rule. #{what_it_sorted}"
+      redirect_to page_for(@rule), notice: "Saved your rule. #{what_it_sorted}"
     else
       render :edit, status: :unprocessable_content
     end
@@ -52,7 +52,7 @@ class RulesController < ApplicationController
 
   def destroy
     @rule.remove
-    redirect_to rules_path, status: :see_other, notice: "Removed your rule for “#{@rule.words}”."
+    redirect_to page_for(@rule), status: :see_other, notice: "Removed your rule for “#{@rule.words}”."
   end
 
   private
@@ -67,6 +67,9 @@ class RulesController < ApplicationController
     @matches = CategorySorter.new(Current.user).preview(@rule)
     render page
   end
+
+  # Back to the account that Tuppence can't see, if it's for one.
+  def page_for(rule) = rule.category.unseen? ? unseen_account_path(rule.category) : rules_path
 
   def what_it_sorted
     count = @rule.movements.count

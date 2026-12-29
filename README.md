@@ -81,6 +81,8 @@ Tuppence can **fetch payments from your bank**, in most of Europe, but not in th
 
 If you move money between two accounts that are both connected, one bank says it left and the other says it arrived. The **Transfers** page finds those pairs and asks you about each kind once. Say yes, and Tuppence joins them up, along with new ones as they arrive, so they don't count as spending or income. You can undo it.
 
+Sometimes only one side is there, such as savings at a bank that can't be connected, or someone paying their share into a joint account. On the same page, **add an account I can't see**, give it a name, and make a rule for the payments to and from it. They no longer count as spending or income, and you can see how much has gone each way. AI apps don't see its name unless you let them see everyone's, and can't add rules for it.
+
 On your own computer, there's a pretend bank to try first.
 
 ## Ask your AI app about it

@@ -1,0 +1,8 @@
+- content_for :title, "Add an account I can't see · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Add an account I can't see")
+      = p("Such as savings at a bank I can't connect to, or the account someone pays their share from. I won't know what's in it, but I'll stop counting money to and from it as spending or income.")
+    = render "form"

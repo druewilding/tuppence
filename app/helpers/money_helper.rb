@@ -5,6 +5,8 @@ module MoneyHelper
     "transfer" => {title: "Move money", account: "From"}
   }.freeze
 
+  UNSEEN = "Accounts I can't see"
+
   # An amount that stays on one line and lines up with others.
   def money_tag(money, change: false)
     text = (change && money.positive?) ? "+#{money}" : money.to_s
@@ -47,14 +49,16 @@ module MoneyHelper
   # For the choices in a menu, which can only be text.
   def category_choice(category) = "#{category.category_emoji} #{category.name}"
 
-  # Money in is either income or a refund, so its categories come in two groups.
+  # Money in is either income or a refund, so its categories come in groups. So do accounts that Tuppence can't see.
   def category_choices(form)
     choices = [["Uncategorised", ""], *form.categories.map { |category| [category_choice(category), category.id] }]
-    return choices if form.refund_categories.empty?
-
     refunds = form.refund_categories.map { |category| [category.uncategorised? ? "Uncategorised refund" : category_choice(category), category.id] }
+    unseen = form.unseen_accounts.map { |account| [category_choice(account), account.id] }
+    return choices if refunds.empty? && unseen.empty?
+
     # klods doesn't make groups, but it takes options that are already made.
-    grouped_options_for_select([["Money in", choices], ["Refunds", refunds]], form.category_id)
+    groups = [[MOVEMENT_WORDS.dig(form.kind, :title), choices], ["Refunds", refunds], [UNSEEN, unseen]].reject { |_, some| some.empty? }
+    grouped_options_for_select(groups, form.category_id)
   end
 
   def account_choices(accounts) = accounts.map { |account| ["#{account.name} (#{account.currency})", account.id] }

@@ -1,0 +1,7 @@
+= form_with model: @account, scope: :unseen_account, url: (@account.new_record? ? unseen_accounts_path : unseen_account_path(@account)) do |f|
+  = stack({ gap: 4 }) do
+    = f.klods_field :name, label: "Name", required: true, maxlength: 60, autocomplete: "off", help: "What you call it, such as Holiday savings or someone's name. Leave out account numbers."
+    = f.klods_field :emoji, label: "Emoji", autocomplete: "off", placeholder: Account::UNSEEN_EMOJI, help: "Just one, if you'd like one."
+    = cluster({ gap: 2 }) do
+      = f.klods_submit @account.new_record? ? "Add account" : "Save"
+      = link({ href: @account.new_record? ? transfers_path : unseen_account_path(@account) }, "Cancel")

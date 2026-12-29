@@ -5,6 +5,9 @@
 #
 # Categories are on the ledger's side too: Groceries is somewhere spending goes. They have no currency, so they're shared
 # by all of the owner's accounts.
+#
+# So are accounts that Tuppence can't see, such as someone else's. Payments are sorted into them just like a category, by
+# the owner or their rules, but then they're transfers rather than spending or income.
 class Account < ApplicationRecord
   MONEY_KINDS = {
     "current" => "Current account",
@@ -24,6 +27,8 @@ class Account < ApplicationRecord
   }.freeze
 
   CATEGORY_KINDS = %w[spending income].freeze
+  # Everything that payments can be sorted into.
+  SORTED_KINDS = [*CATEGORY_KINDS, "unseen"].freeze
 
   # What a new owner starts with. They can rename or remove any of these.
   BASIC_CATEGORIES = {
@@ -37,9 +42,13 @@ class Account < ApplicationRecord
   # For categories that the owner hasn't chosen one for, and for money without a category.
   ANY_EMOJI = "🏷️"
   UNCATEGORISED_EMOJI = "❔"
+  UNSEEN_EMOJI = "↔️"
 
   # Exactly one, which can be made of several characters, as flags and skin tones are.
   ONE_EMOJI = /\A(?=.*(?:\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]{2}))\X\z/
+
+  # What came from an account that Tuppence can't see, and what went to it, in one currency.
+  Flow = Data.define(:came, :went)
 
   EARLIEST = Date.new(1900)
 
@@ -54,6 +63,7 @@ class Account < ApplicationRecord
   # Where all spending goes and income comes from, whether or not the owner has chosen a category.
   scope :any_category, -> { where(kind: CATEGORY_KINDS) }
   scope :categories, -> { any_category.where.not([:kind, :name] => LEDGER_KINDS.slice(*CATEGORY_KINDS).to_a) }
+  scope :unseen, -> { where(kind: "unseen") }
   scope :active, -> { where(closed_on: nil) }
   scope :closed, -> { where.not(closed_on: nil) }
 
@@ -61,9 +71,10 @@ class Account < ApplicationRecord
   normalizes :name, with: ->(name) { name.squish }
   normalizes :emoji, with: ->(emoji) { emoji.squish.presence }
 
-  validates :kind, inclusion: {in: MONEY_KINDS.keys + LEDGER_KINDS.keys}
+  validates :kind, inclusion: {in: MONEY_KINDS.keys + LEDGER_KINDS.keys + ["unseen"]}
   validates :name, presence: true, length: {maximum: 60}
   validates :name, if: :category?, uniqueness: {scope: [:user_id, :kind], case_sensitive: false, message: "is already used by another category"}
+  validates :name, if: :unseen?, uniqueness: {scope: [:user_id, :kind], case_sensitive: false, message: "is already used by another account like this"}
   validates :emoji, format: {with: ONE_EMOJI, message: "needs to be one emoji"}, allow_nil: true
   with_options if: :money? do
     validates :name, uniqueness: {scope: :user_id, case_sensitive: false, conditions: -> { money }, message: "is already used by another account"}
@@ -88,11 +99,21 @@ class Account < ApplicationRecord
 
   def category? = CATEGORY_KINDS.include?(kind)
 
+  # One that Tuppence can't see.
+  def unseen? = kind == "unseen"
+
+  # Whether payments can be sorted into it.
+  def sorted_into? = SORTED_KINDS.include?(kind)
+
   # The one for money without a category, which can't be renamed or removed.
   def uncategorised? = category? && name_in_database == LEDGER_KINDS[kind]
 
   # The one to show, since every category has one.
-  def category_emoji = uncategorised? ? UNCATEGORISED_EMOJI : (emoji || ANY_EMOJI)
+  def category_emoji
+    return UNCATEGORISED_EMOJI if uncategorised?
+
+    emoji || (unseen? ? UNSEEN_EMOJI : ANY_EMOJI)
+  end
 
   def closed? = closed_on.present?
 
@@ -109,6 +130,15 @@ class Account < ApplicationRecord
 
   # Whether anything has happened in it since it was opened.
   def used? = later_movements.exists?
+
+  # The money to and from an account that Tuppence can't see, for each currency. Its own side of the ledger is what went there.
+  def flows
+    sums = [entries.where(minor_units: ...0), entries.where(minor_units: 1..)].map { |some| some.group(:currency).sum(:minor_units) }
+    sums.flat_map(&:keys).uniq.sort.map do |currency|
+      came, went = sums.map { |sum| Money.new(minor_units: sum.fetch(currency, 0).abs, currency:) }
+      Flow.new(came:, went:)
+    end
+  end
 
   # Changes the details of an account or category. Returns false if they aren't valid, or if it's been closed since it
   # was loaded. If it's gone altogether, it's not found.
@@ -149,12 +179,18 @@ class Account < ApplicationRecord
 
   # Removes a category. What was in it stays, without one. Only the ledger's side changes, and by the same amounts, so
   # this doesn't need to go through each movement. Its rules go too, so another rule may fit what they'd sorted.
+  #
+  # It does the same for an account that Tuppence can't see, whose payments become spending or income again.
   def remove_category
     transaction do
       reload(lock: true)
-      raise ArgumentError, "#{kind} can't be removed" if !category? || uncategorised?
+      raise ArgumentError, "#{kind} can't be removed" if !sorted_into? || uncategorised?
 
-      entries.update_all(account_id: user.ledger_account(kind).id)
+      if unseen?
+        CATEGORY_KINDS.each { |way| entries.joins(:movement).where(movements: {kind: way}).update_all(account_id: user.ledger_account(way).id) }
+      else
+        entries.update_all(account_id: user.ledger_account(kind).id)
+      end
       destroy!
       CategorySorter.new(user).call
     end

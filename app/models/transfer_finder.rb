@@ -48,12 +48,14 @@ class TransferFinder
     rules.select(&:accepted).sum { |rule| chosen.fetch(rule.key, []).count { |pair| join_pair(pair, rule) } }
   end
 
-  # Payments that look like one end of an accepted transfer, without the other end. The latest come first.
+  # Payments that look like one end of an accepted transfer, without the other end. The latest come first. It leaves out ones
+  # that a rule says are to or from an account that Tuppence can't see.
   def one_sided
     accepted = rules.select(&:accepted)
     leaving = accepted.map { |rule| [rule.from_account_id, rule.leaving_words] }.to_set
     arriving = accepted.map { |rule| [rule.to_account_id, rule.arriving_words] }.to_set
-    payments.select { |payment| payment.kept_apart_from.empty? && (payment.money.negative? ? leaving : arriving).include?([payment.account_id, payment.words]) }
+    unseen = Entry.where(account: @user.accounts.unseen).pluck(:movement_id).to_set
+    payments.select { |payment| payment.kept_apart_from.empty? && !unseen.include?(payment.movement_id) && (payment.money.negative? ? leaving : arriving).include?([payment.account_id, payment.words]) }
       .sort_by { |payment| [payment.date, payment.movement_id] }.reverse
   end
 

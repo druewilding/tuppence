@@ -16,6 +16,7 @@ class SummarisePaymentsTool < MCP::Tool
     You can't change one payment's category: the owner does that in Tuppence. For several payments at one shop, suggest a rule: some words from the name, and a category. Try rules out with preview_rules.
     Money sent between the owner's own accounts is left out once they've said it's a transfer. Until then it's here as money out of one account
     and into the other: point them to Tuppence's Transfers page, which finds both ends.
+    Money to or from an account that Tuppence can't see, such as at another bank or someone else's, can be marked as a transfer there too.
     Account numbers are never included, and some names are hidden.
   TEXT
 
@@ -57,7 +58,7 @@ class SummarisePaymentsTool < MCP::Tool
                 type: "object",
                 properties: {
                   name: {type: "string"},
-                  kind: {type: "string", enum: Account::CATEGORY_KINDS},
+                  kind: ToolAnswers::SORTED_KIND,
                   uncategorised: {type: "boolean"},
                   payments: {type: "integer"}
                 },
@@ -87,7 +88,7 @@ class SummarisePaymentsTool < MCP::Tool
       hidden = all.count { |payee| payee.name.nil? }
 
       answer_with(
-        payees: all.drop(offset).first(limit).map { |payee| describe(payee) },
+        payees: all.drop(offset).first(limit).map { |payee| describe(payee, app) },
         payees_in_all: all.size,
         payments_in_all: all.sum(&:count),
         next_offset: (offset + limit if offset + limit < all.size),
@@ -100,7 +101,7 @@ class SummarisePaymentsTool < MCP::Tool
 
     private
 
-    def describe(payee)
+    def describe(payee, app)
       {
         name: payee.name,
         direction: payee.direction,
@@ -111,7 +112,7 @@ class SummarisePaymentsTool < MCP::Tool
         merchant_category_code: payee.shop_kind,
         accounts: payee.accounts.map { |account| HiddenNumbers.hide(account.name) },
         categories: payee.categories.map do |category, count|
-          {name: HiddenNumbers.hide(category.name), kind: category.kind, uncategorised: category.uncategorised?, payments: count}
+          {name: sorted_name(category, app), kind: category.kind, uncategorised: category.uncategorised?, payments: count}
         end
       }
     end
