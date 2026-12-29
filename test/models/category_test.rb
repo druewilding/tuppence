@@ -1,5 +1,6 @@
 require "test_helper"
 require Rails.root.join("db/migrate/20261229233000_add_basic_categories")
+require Rails.root.join("db/migrate/20261230060000_add_more_categories")
 
 class CategoryTest < ActiveSupport::TestCase
   include SignInHelpers
@@ -9,7 +10,7 @@ class CategoryTest < ActiveSupport::TestCase
   teardown { assert_ledger_balances }
 
   test "a new owner starts with a few, which stay removed" do
-    assert_equal Account::BASIC_CATEGORIES.values.flatten.sort, owner.accounts.categories.pluck(:name).sort
+    assert_equal basic_categories, owner.accounts.categories.pluck(:name, :emoji).sort
 
     category("Fun").remove_category
     assert_not_includes User.find(owner.id).accounts.categories.pluck(:name), "Fun"
@@ -19,11 +20,40 @@ class CategoryTest < ActiveSupport::TestCase
     add_movement("spending", "5", account: @everyday)
     owner.accounts.categories.delete_all
     owner.ledger_account("income").delete
-    ActiveRecord::Migration.suppress_messages { 2.times { AddBasicCategories.new.up } }
+    ActiveRecord::Migration.suppress_messages do
+      2.times { AddBasicCategories.new.up }
+      AddMoreCategories.new.up
+    end
 
-    assert_equal Account::BASIC_CATEGORIES.values.flatten.sort, owner.accounts.categories.pluck(:name).sort
+    assert_equal basic_categories, owner.accounts.categories.pluck(:name, :emoji).sort
     assert_equal 2, owner.accounts.any_category.count(&:uncategorised?)
     assert owner.accounts.any_category.all?(&:valid?)
+  end
+
+  test "an owner's own categories, and what's in Home and bills, are left alone" do
+    %w[Home Bills Travel Crafts Cash].each { |name| category(name).remove_category }
+    used = owner.accounts.create!(kind: "spending", name: "Home and bills")
+    add_movement("spending", "5", account: @everyday, category_id: used.id)
+    owner.accounts.create!(kind: "spending", name: "crafts", emoji: "🪡")
+    ActiveRecord::Migration.suppress_messages { 2.times { AddMoreCategories.new.up } }
+
+    names = owner.accounts.categories.where(kind: "spending").pluck(:name, :emoji).to_h
+    assert_equal ["🏠", "🪡", "🧳", "💵"], names.values_at("Home and bills", "crafts", "Travel", "Cash")
+    assert_empty names.keys & ["Home", "Bills", "Crafts"]
+    assert_equal 1, used.entries.count
+  end
+
+  test "an emoji is one emoji, or left out" do
+    fun = category("Fun")
+    ["🎲", " 🍽️ ", "🇩🇰", "👩🏽‍🎨"].each do |emoji|
+      assert fun.change(emoji:), emoji
+      assert_equal emoji.strip, fun.reload.category_emoji
+    end
+    ["a", "7", "🎲🎲", "🎲 dice"].each { |emoji| assert_not category("Fun").change(emoji:), emoji }
+
+    assert fun.change(emoji: "")
+    assert_equal Account::ANY_EMOJI, fun.reload.category_emoji
+    assert_equal Account::UNCATEGORISED_EMOJI, owner.ledger_account("spending").category_emoji
   end
 
   test "they're shared by accounts in any currency, which are never added together" do
@@ -151,6 +181,8 @@ class CategoryTest < ActiveSupport::TestCase
   end
 
   private
+
+  def basic_categories = Account::BASIC_CATEGORIES.values.flat_map(&:to_a).sort
 
   def category(name) = owner.accounts.categories.find_by!(name:)
 

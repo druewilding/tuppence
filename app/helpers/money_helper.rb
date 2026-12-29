@@ -30,17 +30,23 @@ module MoneyHelper
   def movement_details(movement, month)
     place = movement_place(movement) unless month.account && movement.kind != "transfer"
     category = movement.category unless month.category
-    [movement.date.strftime("%-d %B"), place, ("Refund" if movement.refund?), (category.name if category && !category.uncategorised?)].compact.join(" · ")
+    safe_join([movement.date.strftime("%-d %B"), place, ("Refund" if movement.refund?), (category_label(category) if category && !category.uncategorised?)].compact, " · ")
   end
 
   def category_name(category) = category.uncategorised? ? "Uncategorised" : category.name
 
+  # With its emoji, which screen readers skip, as the name says it all.
+  def category_label(category) = safe_join([tag.span(category.category_emoji, "aria-hidden": true), " ", category_name(category)])
+
+  # For the choices in a menu, which can only be text.
+  def category_choice(category) = "#{category.category_emoji} #{category.name}"
+
   # Money in is either income or a refund, so its categories come in two groups.
   def category_choices(form)
-    choices = [["Uncategorised", ""], *form.categories.map { |category| [category.name, category.id] }]
+    choices = [["Uncategorised", ""], *form.categories.map { |category| [category_choice(category), category.id] }]
     return choices if form.refund_categories.empty?
 
-    refunds = form.refund_categories.map { |category| [category.uncategorised? ? "Uncategorised refund" : category.name, category.id] }
+    refunds = form.refund_categories.map { |category| [category.uncategorised? ? "Uncategorised refund" : category_choice(category), category.id] }
     # klods doesn't make groups, but it takes options that are already made.
     grouped_options_for_select([["Money in", choices], ["Refunds", refunds]], form.category_id)
   end

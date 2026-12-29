@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_060000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -20,6 +20,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_040000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.date "closed_on"
+    t.string "emoji"
     t.index ["user_id", "kind", "name"], name: "index_accounts_on_user_id_and_kind_and_name", unique: true
     t.check_constraint "(currency IS NULL) = (opened_on IS NULL)", name: "accounts_opened_on"
     t.check_constraint "(kind IN ('spending', 'income', 'opening', 'exchange')) = (currency IS NULL)", name: "accounts_currency"

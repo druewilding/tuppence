@@ -17,8 +17,8 @@ class CategoriesController < ApplicationController
   end
 
   def create
-    details = params.expect(category: [:name, :kind])
-    @category = Current.user.accounts.new(name: details[:name], kind: allowed_kind(details[:kind]))
+    details = params.expect(category: [:name, :kind, :emoji])
+    @category = Current.user.accounts.new(name: details[:name], emoji: details[:emoji], kind: allowed_kind(details[:kind]))
     if @category.save
       redirect_to categories_path, notice: "Added #{@category.name}."
     else
@@ -30,7 +30,7 @@ class CategoriesController < ApplicationController
   end
 
   def update
-    if @category.change(params.expect(category: [:name]))
+    if @category.change(params.expect(category: [:name, :emoji]))
       redirect_to category_path(@category), notice: "Saved #{@category.name}."
     else
       render :edit, status: :unprocessable_content

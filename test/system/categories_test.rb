@@ -12,6 +12,7 @@ class CategoriesSystemTest < ApplicationSystemTestCase
     assert_text "Groceries"
     click_on "Add a category"
     fill_in "Name", with: "Yarn"
+    page.execute_script("document.querySelector('#category_emoji').value = '🐑'")
     click_on "Add category"
     assert_text "Added Yarn."
 
@@ -25,8 +26,8 @@ class CategoriesSystemTest < ApplicationSystemTestCase
     assert_text "Added Blue wool."
     assert_text "Where it went"
 
-    find("a", text: /\AYarn/).click
-    assert_selector "h1", text: "Yarn"
+    find("a", text: /\A🐑 Yarn/).click
+    assert_selector "h1", text: "🐑 Yarn"
     assert_text "Blue wool"
     click_on "Change this category"
     accept_confirm { click_on "Remove this category" }
@@ -50,14 +51,14 @@ class CategoriesSystemTest < ApplicationSystemTestCase
     select "Everyday (DKK)", from: "Into which account?"
     click_on "Add"
     assert_text "Added Money back."
-    assert_text "Refund · Shopping"
+    assert_text "Refund · 🛍️ Shopping"
     assert_no_text "Where it came from"
 
-    find("a", text: /\AShopping/).click
+    find("a", text: /\A🛍️ Shopping/).click
     assert_selector "h1", text: "Shopping"
     assert_text "180.00 DKK"
     click_on "Money back"
-    assert_select "Category", selected: "Shopping"
+    assert_select "Category", selected: "🛍️ Shopping"
     assert_no_browser_problems
     assert_ledger_balances
   end

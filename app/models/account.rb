@@ -27,9 +27,19 @@ class Account < ApplicationRecord
 
   # What a new owner starts with. They can rename or remove any of these.
   BASIC_CATEGORIES = {
-    "spending" => ["Groceries", "Eating out", "Home and bills", "Transport", "Shopping", "Health", "Fun", "Presents"],
-    "income" => ["Salary", "Interest", "Gifts"]
+    "spending" => {
+      "Groceries" => "🛒", "Eating out" => "🍽️", "Home" => "🏠", "Bills" => "🧾", "Transport" => "🚌", "Travel" => "🧳",
+      "Shopping" => "🛍️", "Crafts" => "🧶", "Health" => "💊", "Fun" => "🎉", "Presents" => "🎁", "Cash" => "💵"
+    },
+    "income" => {"Salary" => "💼", "Interest" => "📈", "Gifts" => "💝"}
   }.freeze
+
+  # For categories that the owner hasn't chosen one for, and for money without a category.
+  ANY_EMOJI = "🏷️"
+  UNCATEGORISED_EMOJI = "❔"
+
+  # Exactly one, which can be made of several characters, as flags and skin tones are.
+  ONE_EMOJI = /\A(?=.*(?:\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]{2}))\X\z/
 
   EARLIEST = Date.new(1900)
 
@@ -49,10 +59,12 @@ class Account < ApplicationRecord
 
   attr_readonly :currency
   normalizes :name, with: ->(name) { name.squish }
+  normalizes :emoji, with: ->(emoji) { emoji.squish.presence }
 
   validates :kind, inclusion: {in: MONEY_KINDS.keys + LEDGER_KINDS.keys}
   validates :name, presence: true, length: {maximum: 60}
   validates :name, if: :category?, uniqueness: {scope: [:user_id, :kind], case_sensitive: false, message: "is already used by another category"}
+  validates :emoji, format: {with: ONE_EMOJI, message: "needs to be one emoji"}, allow_nil: true
   with_options if: :money? do
     validates :name, uniqueness: {scope: :user_id, case_sensitive: false, conditions: -> { money }, message: "is already used by another account"}
     validates :currency, inclusion: {in: Money::DECIMAL_PLACES.keys, message: "needs choosing"}
@@ -78,6 +90,9 @@ class Account < ApplicationRecord
 
   # The one for money without a category, which can't be renamed or removed.
   def uncategorised? = category? && name_in_database == LEDGER_KINDS[kind]
+
+  # The one to show, since every category has one.
+  def category_emoji = uncategorised? ? UNCATEGORISED_EMOJI : (emoji || ANY_EMOJI)
 
   def closed? = closed_on.present?
 

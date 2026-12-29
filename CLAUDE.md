@@ -34,7 +34,7 @@ Double entry: every `Movement` has `Entry` rows that add up to zero in each curr
 - A balance is always added up from the entries, never stored.
 - A closed account always has a balance of zero, and `Movement` refuses anything that would change that. Offer `accounts.money.active` wherever the owner chooses one.
 - Deleting an account (`Account#remove`) turns its transfers into income or spending, so other balances stay the same.
-- **Categories are ledger accounts** of kind spending or income, without a currency, so every account shares them. `accounts.categories` is the owner's own, and `accounts.any_category` includes the two uncategorised ones, which can't be renamed or removed. Removing a category (`Account#remove_category`) makes what's in it uncategorised.
+- **Categories are ledger accounts** of kind spending or income, without a currency, so every account shares them. `accounts.categories` is the owner's own, and `accounts.any_category` includes the two uncategorised ones, which can't be renamed or removed. Removing a category (`Account#remove_category`) makes what's in it uncategorised. Show one with `category_label`, which adds its emoji. A change to `Account::BASIC_CATEGORIES` only reaches new owners, so existing ones need a migration.
 - **A refund is a movement of kind income in a spending category** (`Movement#refund?`), so it lowers spending. A month's spending can be negative, so don't use `abs` on it.
 - Transfers and starting balances aren't income or spending.
 - `Money.parse` reads what people type, in English or Danish style. It returns nil rather than guess.
