@@ -24,12 +24,13 @@ class ListCategoriesTool < MCP::Tool
           type: "object",
           properties: {
             name: {type: "string"},
+            emoji: {type: "string"},
             kind: {type: "string", enum: Account::CATEGORY_KINDS},
             uncategorised: {type: "boolean", description: "Whether this is where payments without a category are"},
             payments: {type: "integer"},
             totals: {type: "array", items: ToolAnswers::AMOUNT, description: "One for each currency. Spending is negative if more was refunded than spent"}
           },
-          required: %w[name kind uncategorised payments totals],
+          required: %w[name emoji kind uncategorised payments totals],
           additionalProperties: false
         }
       }
@@ -49,7 +50,7 @@ class ListCategoriesTool < MCP::Tool
     private
 
     def describe(category, count, sums)
-      {name: HiddenNumbers.hide(category.name), kind: category.kind, uncategorised: category.uncategorised?, payments: count, totals: sums.map { |money| amount(money) }}
+      {name: HiddenNumbers.hide(category.name), emoji: category.category_emoji, kind: category.kind, uncategorised: category.uncategorised?, payments: count, totals: sums.map { |money| amount(money) }}
     end
   end
 end

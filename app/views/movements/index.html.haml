@@ -26,5 +26,5 @@
             - rows.each do |category, money|
               = list_item({ href: category_path(category, month: @month.start.strftime("%Y-%m")) }) do
                 = spread({ class: "klods-fill" }) do
-                  .money-row__what= category_name(category)
+                  .money-row__what= category_label(category)
                   .money-row__amount= money_tag(money)

@@ -1,6 +1,7 @@
 = form_with model: @category, scope: :category, url: (@category.new_record? ? categories_path : category_path(@category)) do |f|
   = stack({ gap: 4 }) do
     = f.klods_field :name, label: "Name", required: true, maxlength: 60, autocomplete: "off"
+    = f.klods_field :emoji, label: "Emoji", autocomplete: "off", placeholder: Account::ANY_EMOJI, help: "Just one. On a phone, use the emoji keyboard. On a Mac, press Control, Command and Space. On Windows, press the Windows key and full stop."
     - if @category.new_record?
       = f.klods_select :kind, [["Money out", "spending"], ["Money in", "income"]], label: "What is it for?"
     = cluster({ gap: 2 }) do

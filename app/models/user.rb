@@ -40,7 +40,7 @@ class User < ApplicationRecord
     Account::BASIC_CATEGORIES.each do |kind, names|
       # First, so that the owner can't take its name.
       ledger_account(kind)
-      names.each { |name| accounts.create!(kind:, name:) }
+      names.each { |name, emoji| accounts.create!(kind:, name:, emoji:) }
     end
   end
 end

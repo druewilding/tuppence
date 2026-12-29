@@ -6,12 +6,12 @@ class CategoriesTest < ActionDispatch::IntegrationTest
   setup { sign_in_as_owner }
 
   test "adding, renaming and removing one" do
-    post categories_url, params: {category: {name: "Yarn", kind: "spending"}}
+    post categories_url, params: {category: {name: "Yarn", kind: "spending", emoji: "🧶"}}
     assert_redirected_to categories_url
     yarn = owner.accounts.categories.find_by!(name: "Yarn")
-    patch category_url(yarn), params: {category: {name: "Wool", kind: "income"}}
+    patch category_url(yarn), params: {category: {name: "Wool", kind: "income", emoji: "🐑"}}
     assert_redirected_to category_url(yarn)
-    assert_equal ["Wool", "spending"], yarn.reload.values_at(:name, :kind)
+    assert_equal ["Wool", "spending", "🐑"], yarn.reload.values_at(:name, :kind, :emoji)
     delete category_url(yarn)
     assert_redirected_to categories_url
     assert_not Account.exists?(yarn.id)
@@ -43,7 +43,7 @@ class CategoriesTest < ActionDispatch::IntegrationTest
     uncategorised = owner.ledger_account("spending")
     tea = add_movement("spending", "5", account: add_account, description: "Tea")
     get category_url(uncategorised)
-    assert_select "h1", "Uncategorised"
+    assert_select "h1", /Uncategorised/
     assert_select "a[href='#{edit_movement_path(tea)}']"
     assert_select "a[href='#{edit_category_path(uncategorised)}']", false
 

@@ -18,4 +18,4 @@
         = list do
           - @categories[kind].each do |category|
             = list_item({ href: category_path(category) }) do
-              .money-row__what= category.name
+              .money-row__what= category_label(category)

@@ -3,7 +3,8 @@
 = section do
   = stack({ gap: 4 }) do
     = prose do
-      = h1(category_name(@category))
+      = h1 do
+        = category_label(@category)
       - if @category.uncategorised?
         = p("Money #{(@category.kind == "spending") ? "out" : "in"} without a category. Choose any of it to give it one.")
       - else
