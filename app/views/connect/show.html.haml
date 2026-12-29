@@ -1,65 +1,69 @@
-- content_for :title, "Connect Claude · Tuppence"
+- content_for :title, "Connect an AI app · Tuppence"
 - content_for :sidebar do
   = toc({ sub: true }) do
     = toc_item(toc_link({ href: "#address" }, "My address"))
-    = toc_item(toc_link({ href: "#phone-and-web" }, "Phone and web"))
+    = toc_item(toc_link({ href: "#claude" }, "Claude"))
     = toc_item(toc_link({ href: "#claude-code" }, "Claude Code"))
+    = toc_item(toc_link({ href: "#other-apps" }, "Other apps"))
     = toc_item(toc_link({ href: "#ask" }, "What to ask"))
 
 = section do
   = stack({ gap: 4 }) do
     = prose do
-      = h1("Connect Claude")
-      = p("I have a remote MCP server, which is how Claude talks to me. Connect it once, then ask Claude about your money from anywhere.")
+      = h1("Connect an AI app")
+      = p("I have a remote MCP server, which is how AI apps like Claude talk to me. Connect one, then ask it about your money from anywhere.")
 
       = h2({ id: "address" }, "My address")
-      = p("This is what Claude needs to find me:")
-    = render "copyable", text: mcp_url, label: "Copy address"
+      = p("This is what an app needs to find me:")
+    = render "copyable", text: @address, label: "Copy address"
     - if @only_on_this_computer
-      .klods-alert.klods-alert--info{ role: "note" } This copy of me only works on this computer, so your phone and claude.ai can't reach it. Use Claude Code, or put me online first.
+      .klods-alert.klods-alert--info{ role: "note" } This address only works on the computer I'm running on, so your phone and apps on the web can't reach it. Use an app on that computer, such as Claude Code, or put me online first.
 
 = section do
-  = stack({ gap: 4 }) do
-    = prose do
-      = h2({ id: "phone-and-web" }, "Phone and web")
-      = p("Do this part in a browser. Once I'm connected, I'm in the Claude apps on your phone and computer too.")
-      %ol
-        %li
-          Open
-          = succeed "." do
-            = link({ href: "https://claude.ai/customize/connectors", target: "_blank", rel: "noopener" }, "Claude's connectors page")
-        %li
-          Choose
+  = prose do
+    = h2({ id: "claude" }, "Claude")
+    = p("Do this part in a browser. Once I'm connected, I'm in the Claude apps on your phone and computer too.")
+    %ol
+      %li
+        Open
+        = succeed "." do
+          = link({ href: "https://claude.ai/customize/connectors", target: "_blank", rel: "noopener" }, "Claude's connectors page")
+      %li
+        Choose
+        %strong Add
+        and then
+        = succeed "." do
+          %strong Add custom connector
+      %li
+        Paste my address, including the
+        = inline_code("/mcp")
+        at the end, and choose
+        = succeed "." do
+          %strong Continue
+      %li
+        Name me Tuppence. If Claude asks for a sign-in method, choose
+        = succeed "." do
+          %strong No sign-in
+      %li
+        Choose
+        = succeed "." do
           %strong Add
-          and then
-          = succeed "." do
-            %strong Add custom connector
-        %li
-          Paste my address, including the
-          = inline_code("/mcp")
-          at the end, and choose
-          = succeed "." do
-            %strong Continue
-        %li
-          Name me Tuppence. If Claude asks for a sign-in method, choose
-          = succeed "." do
-            %strong No sign-in
-        %li
-          Choose
-          = succeed "." do
-            %strong Add
-      = p("If Claude doesn't seem to know me in a chat, press the + button, choose Connectors and check I'm turned on.")
+    = p("If Claude doesn't seem to know me in a chat, press the + button, choose Connectors and check I'm turned on.")
 
 = section do
   = stack({ gap: 4 }) do
     = prose do
       = h2({ id: "claude-code" }, "Claude Code")
       = p("Run this in a terminal:")
-    = render "copyable", text: "claude mcp add --transport http tuppence #{mcp_url}", label: "Copy command"
+    = render "copyable", text: "claude mcp add --transport http tuppence #{@address}", label: "Copy command"
 
 = section do
-  = stack({ gap: 4 }) do
-    = prose do
-      = h2({ id: "ask" }, "What to ask")
-      = p("Try “what's safe to spend?”. The first time, Claude may ask if it can use me.")
-      = p("For now I make the money up, so please don't buy a sofa on my say-so. I can't check who's asking yet either, so anyone with my address can hear the same made-up answer.")
+  = prose do
+    = h2({ id: "other-apps" }, "Other apps")
+    = p("Any app that can use a remote MCP server can talk to me. Look for MCP servers or connectors in its settings, then add my address. If it asks, my transport is Streamable HTTP and there's no sign-in.")
+
+= section do
+  = prose do
+    = h2({ id: "ask" }, "What to ask")
+    = p("Try “what's safe to spend?”. The first time, your app may ask if it can use me.")
+    = p("For now I make the money up, so please don't buy a sofa on my say-so. I can't check who's asking yet either, so anyone with my address can hear the same made-up answer.")

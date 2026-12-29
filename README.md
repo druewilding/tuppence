@@ -1,10 +1,10 @@
 # Tuppence
 
-> A personal money tracker that you host yourself and can chat to through Claude.
+> A personal money tracker that you host yourself and can chat to through Claude and other AI apps.
 
-Tuppence is a Rails web app that will keep track of your spending, bills and savings. It has its own remote [MCP](https://modelcontextprotocol.io) server, so you can ask Claude "what's safe to spend?" from your phone and get an answer from your own server.
+Tuppence is a Rails web app that will keep track of your spending, bills and savings. It has its own remote [MCP](https://modelcontextprotocol.io) server, so you can ask Claude, or another AI app that supports MCP, "what's safe to spend?" from your phone and get an answer from your own server.
 
-**Tuppence is just getting started.** So far Claude can ask it what's safe to spend, and it answers with made-up money. There's no sign-in yet, so anyone who can reach your copy can ask too: don't put anything private in it. [The roadmap](docs/ROADMAP.md) says what's coming.
+**Tuppence is just getting started.** So far your AI app can ask it what's safe to spend, and it answers with made-up money. There's no sign-in yet, so anyone who can reach your copy can ask too: don't put anything private in it. [The roadmap](docs/ROADMAP.md) says what's coming.
 
 ## Try it on your own computer
 
@@ -31,9 +31,9 @@ docker run -d -p 3000:3000 -v tuppence_storage:/rails/storage \
 
 Your database is in the `tuppence_storage` volume, so it's still there when you replace the container.
 
-## Ask Claude about it
+## Ask your AI app about it
 
-MCP is how Claude talks to other programs. Many MCP servers are local: Claude starts them on your computer, and only that computer can use them. Tuppence is a **remote MCP server**: it has a web address, so once it's online you can use it from anywhere, including your phone, with your computer switched off.
+MCP is an open standard for how AI apps, such as Claude, talk to other programs. Many MCP servers are local: the app starts them on your computer, and only that computer can use them. Tuppence is a **remote MCP server**: it has a web address, so once it's online you can use it from anywhere, including your phone, with your computer switched off.
 
 It's at `/mcp`, and has one tool:
 
@@ -43,11 +43,13 @@ It's at `/mcp`, and has one tool:
 
 ### From your phone or the web
 
-[Put Tuppence online](docs/SELF_HOSTING.md), then add `https://tuppence.example.com/mcp`, with your own address, as a custom connector on [claude.ai](https://claude.ai/customize/connectors). Your copy's "Connect Claude" page, at `/connect`, has your address ready to copy and goes through each step.
+[Put Tuppence online](docs/SELF_HOSTING.md), then add `https://tuppence.example.com/mcp`, with your own address, to your AI app. In Claude, that's a custom connector on [claude.ai](https://claude.ai/customize/connectors). Your copy's "Connect an AI app" page, at `/connect`, has your address ready to copy and goes through each step.
+
+Tuppence has only been tested with Claude so far, but any app that supports remote MCP servers should work.
 
 ### On your own computer
 
-You can try it before putting it online. With Tuppence running on your computer, connect [Claude Code](https://claude.com/claude-code):
+You can try it before putting it online. With Tuppence running on your computer, connect an app that's on it too, such as [Claude Code](https://claude.com/claude-code):
 
 ```sh
 claude mcp add --transport http tuppence http://localhost:3000/mcp
@@ -55,7 +57,7 @@ claude mcp add --transport http tuppence http://localhost:3000/mcp
 
 Then start `claude` and ask "what's safe to spend?". To disconnect it, run `claude mcp remove tuppence`.
 
-To see what Tuppence tells Claude, use the [MCP Inspector](https://github.com/modelcontextprotocol/inspector), which needs Node:
+To see what Tuppence tells an app, use the [MCP Inspector](https://github.com/modelcontextprotocol/inspector), which needs Node:
 
 ```sh
 npx @modelcontextprotocol/inspector

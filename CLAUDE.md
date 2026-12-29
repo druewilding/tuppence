@@ -1,6 +1,6 @@
 # Tuppence
 
-A personal money tracker: a Rails web app with a remote MCP server, so its owner can ask Claude about their money from anywhere. It's public and MIT licensed, and other people host their own copies. [docs/ROADMAP.md](docs/ROADMAP.md) says what's built and what's coming.
+A personal money tracker: a Rails web app with a remote MCP server, so its owner can ask Claude, or another AI app, about their money from anywhere. It's public and MIT licensed, and other people host their own copies. [docs/ROADMAP.md](docs/ROADMAP.md) says what's built and what's coming.
 
 ## Ground rules
 
@@ -25,11 +25,12 @@ Active Job, Action Mailer, Active Storage and Action Cable aren't loaded (`confi
 
 ## Remote MCP server
 
-`/mcp` is for Claude, not browsers. It's a remote MCP server: Claude reaches it over HTTP, on the owner's computer in development and over the internet once deployed. `app/mcp/mcp_endpoint.rb` sets it up with the official `mcp` gem and `config/routes.rb` serves it directly, without a controller. Tools are in `app/mcp/` too, and only turn answers into JSON: the sums belong in `app/models/`, where the website can use them.
+`/mcp` is for AI apps, not browsers. It's a remote MCP server: apps reach it over HTTP, on the owner's computer in development and over the internet once deployed. `app/mcp/mcp_endpoint.rb` sets it up with the official `mcp` gem and `config/routes.rb` serves it directly, without a controller. Tools are in `app/mcp/` too, and only turn answers into JSON: the sums belong in `app/models/`, where the website can use them.
 
 - **There's no sign-in yet, so tools only return demo data,** and say that it's made up.
 - Each request stands alone: no sessions and no open streams. Test new tools both ways that apps connect, as `test/integration/mcp_test.rb` does: with a handshake (up to 2025-11-25) and without (from 2026-07-28).
-- A tool's description tells Claude when to use it. Its annotations say whether it changes anything.
+- MCP is an open standard, so any AI app may connect. Say "Claude" only for something specific to Claude, such as its settings page.
+- A tool's description tells the AI when to use it. Its annotations say whether it changes anything.
 
 ## klods CSS and JavaScript
 

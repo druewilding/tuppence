@@ -20,7 +20,7 @@
           = nav_link({ href: "/", active: request.path == "/" }, "Home")
       = sidebar do
         = toc do
-          - { "Home" => root_path, "Connect Claude" => connect_path }.each do |name, path|
+          - { "Home" => root_path, "Connect an AI app" => connect_path }.each do |name, path|
             - here = current_page?(path)
             = toc_item do
               = toc_link({ href: path, active: here, "aria-current": (here ? "page" : nil) }, name)

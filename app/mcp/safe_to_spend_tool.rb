@@ -1,4 +1,4 @@
-# Lets Claude ask what's safe to spend. The sums are in SafeToSpend.
+# Lets AI apps ask what's safe to spend. The sums are in SafeToSpend.
 class SafeToSpendTool < MCP::Tool
   DEMO_NOTE = "This is made-up demo data, not the owner's real money. Say so whenever you use these figures."
 

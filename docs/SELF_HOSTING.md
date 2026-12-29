@@ -31,7 +31,7 @@ Everything else is blocked.
 - **Type:** 2 GB of memory or more. If your computer is a Mac with Apple silicon, an Arm server (CAX) is the best choice, since your Mac can build for it directly. Building for an Intel or AMD server (CX or CPX) works too, but it's slower.
 - **Location:** wherever is nearest. It can't be changed later.
 - **Image:** Ubuntu 26.04
-- **Networking:** keep the public IPv4 address. Claude can only reach servers that have one.
+- **Networking:** keep the public IPv4 address. Claude, for one, can only reach servers that have one.
 - **SSH key:** add your public key, such as the contents of `~/.ssh/id_ed25519.pub`. Never the file without `.pub`.
 - **Firewall:** the one you just made
 - **Cloud config:** the whole of [`config/cloud-init.yml`](../config/cloud-init.yml). It installs Docker, turns off passwords for SSH and turns on automatic security updates.

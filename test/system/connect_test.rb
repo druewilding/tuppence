@@ -3,8 +3,8 @@ require "application_system_test_case"
 class ConnectTest < ApplicationSystemTestCase
   test "the address can be copied" do
     visit root_url
-    within("aside") { click_on "Connect Claude" }
-    assert_selector "h1", text: "Connect Claude"
+    within("aside") { click_on "Connect an AI app" }
+    assert_selector "h1", text: "Connect an AI app"
 
     page.driver.browser.add_permission("clipboard-write", "granted")
     page.driver.browser.add_permission("clipboard-read", "granted")
