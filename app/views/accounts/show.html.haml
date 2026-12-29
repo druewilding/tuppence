@@ -18,4 +18,7 @@
         = link_to "Change this account", edit_account_path(@account), class: "klods-button klods-button--sm"
         = link({ href: accounts_path }, "All accounts")
 
+- if @account.bank_account && !@account.closed?
+  = render "bank_accounts/status", bank_account: @account.bank_account
+
 = render "movements/month", month: @month, address: ->(month) { account_path(@account, month:) }

@@ -29,6 +29,19 @@
         = h2("Altogether")
       = render "totals", totals: @totals
 
+- if @banks.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("Your banks")
+      = list do
+        - @banks.each do |bank|
+          = list_item({ href: bank_connection_path(bank) }) do
+            .money-row__what
+              %strong= bank.bank_name
+              %br
+              %small= bank.works? ? "I can fetch payments until #{bank.valid_until.to_date.strftime("%-d %B %Y")}" : "Needs approving again"
+
 - if @closed.any?
   = section do
     = stack({ gap: 4 }) do

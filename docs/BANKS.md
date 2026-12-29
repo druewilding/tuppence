@@ -1,0 +1,63 @@
+# Connecting your bank
+
+Tuppence can fetch your payments and balances from your bank, so you don't have to type them in. It does this through [Enable Banking](https://enablebanking.com), a licensed company that talks to banks across Europe and the UK. It's free for reading your own accounts.
+
+- **It can only look.** Tuppence never asks for permission to make payments, and you sign in at your bank, not in Tuppence.
+- **You use your own Enable Banking account.** Your payments pass through Enable Banking on their way to your server, and nobody else's.
+- **You approve each bank yourself,** and again when the approval runs out. That's after about 180 days at most banks.
+
+On your own computer there's a pretend bank with made-up money, so you can try it all before setting anything up. It goes away once the settings below are filled in, and it's never there in production.
+
+## 1. Make an application at Enable Banking
+
+Create an account at [enablebanking.com](https://enablebanking.com), and check that your bank is in their list. Then add an application under **API applications** in the control panel:
+
+- **Environment:** Production. The sandbox only has test banks
+- **Private key:** let your browser make it. It downloads a `.pem` file. Keep that private
+- **Name and description:** anything, such as Tuppence
+- **Redirect URL:** `https://tuppence.example.com/banks/approved`, with your own address. It has to match exactly
+- **Email, privacy and terms addresses:** they ask for these because most applications are for other people. Yours is only for you, so use your own email and your own site
+
+## 2. Link your accounts
+
+The new application starts out inactive. Choose **Activate by linking accounts**, and go through it for each bank that you want to use. An application like this only ever sees the accounts that you link here, so nobody else could use it, and Enable Banking doesn't need a contract.
+
+This doesn't connect them to Tuppence yet. That's step 4.
+
+## 3. Fill in your settings
+
+In `.env`, set `TUPPENCE_ENABLE_BANKING_APP_ID` to the application's ID. Then turn the key into one line, which this does:
+
+```sh
+base64 < your-application.pem | tr -d '\n'
+```
+
+Set `TUPPENCE_ENABLE_BANKING_KEY` to what it prints. Save the `.pem` file in your password manager, delete the download, and deploy:
+
+```sh
+bin/kamal deploy
+```
+
+## 4. Connect
+
+In Tuppence, choose **Accounts → Add an account → Connect a bank**. Approve it at your bank, and choose which accounts to bring in. Do this within an hour of approving, as many banks only give their full history for that long, and about 90 days after that.
+
+- **A new account** starts at its first payment. Tuppence works out what was in it to begin with, so that it ends up with the bank's balance.
+- **An account you already have** keeps its start, and only gets payments from then on. Payments you've already added by hand are matched up rather than added twice.
+
+Press **Fetch now** on the account's page whenever you want the latest. Payments show up once they've settled, which can take a few days for cards.
+
+## Good to know
+
+- **Moving money between two connected accounts** shows up as money out of one and money in to the other, for now. If you add the transfer by hand before fetching, Tuppence matches it up at both ends.
+- **Deleting a payment** keeps it away: it doesn't come back with the next fetch.
+- **Stop fetching** and **Disconnect** both leave everything that has already arrived.
+- **Tuppence keeps what the bank said about each payment** in its database, including any account numbers at the other end. That's in your encrypted backups too. AI apps can't see it.
+- When you press Fetch now, your bank is told your IP address and which browser you use. That's how it knows you're there, and banks limit how often apps can ask without you.
+
+## If something isn't right
+
+- **No accounts after approving:** link them at Enable Banking first (step 2), then approve again.
+- **"Enable Banking doesn't know this copy's address":** the redirect URL doesn't match. Compare it with step 1.
+- **The balance doesn't match:** payments that haven't settled are the usual reason. If it stays that way, change what was in the account at the start.
+- **Payments have odd names, or details are missing:** `bin/kamal bank-report` says which details your banks fill in, and how often. It doesn't say what's in them, so it's safe to share in a bug report.

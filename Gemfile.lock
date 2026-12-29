@@ -453,6 +453,7 @@ DEPENDENCIES
   haml-rails
   importmap-rails
   jbuilder
+  jwt (~> 3.2)
   kamal
   klods-ruby
   mcp (~> 1.15)

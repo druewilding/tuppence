@@ -4,4 +4,13 @@
   = stack({ gap: 4 }) do
     = prose do
       = h1("Add an account")
+      = h2("From your bank")
+      = p("Connect your bank, and I'll fetch your payments and work out what's in there. I can only look: I can't move any money.")
+    %div= link_to "Connect a bank", new_bank_connection_path, class: "klods-button klods-button--primary"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h2("Or add it yourself")
+      = p("For cash, or anything your bank can't tell me about. You can connect it to a bank later.")
     = render "form"

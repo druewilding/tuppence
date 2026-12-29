@@ -8,6 +8,7 @@ class AccountsController < ApplicationController
     @closed = Current.user.accounts.money.closed.order(:name).to_a
     @balances = Account.balances(@accounts)
     @totals = Current.user.balances
+    @banks = Current.user.bank_connections.approved.order(:bank_name, :id)
   end
 
   def show

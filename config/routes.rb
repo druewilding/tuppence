@@ -44,6 +44,13 @@ Rails.application.routes.draw do
       get :delete
     end
   end
+  # The bank sends the owner back to /banks/approved. EnableBanking.return_address has it too.
+  resources :bank_connections, only: [:new, :create, :show, :destroy], path: "banks" do
+    get :approved, on: :collection
+  end
+  resources :bank_accounts, only: [:edit, :update, :destroy], path: "bank-accounts" do
+    post :fetch, on: :member
+  end
   resources :categories
   resources :movements, except: [:show], path: "money"
 

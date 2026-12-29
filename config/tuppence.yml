@@ -13,4 +13,6 @@ shared:
   backup_bucket: <%= ENV["TUPPENCE_BACKUP_BUCKET"].to_s.strip.to_json %>
   backup_storage_key_id: <%= ENV["TUPPENCE_BACKUP_STORAGE_KEY_ID"].to_s.strip.to_json %>
   backup_storage_secret: <%= ENV["TUPPENCE_BACKUP_STORAGE_SECRET"].to_s.strip.to_json %>
+  enable_banking_app_id: <%= ENV["TUPPENCE_ENABLE_BANKING_APP_ID"].to_s.strip.to_json %>
+  enable_banking_key: <%= ENV["TUPPENCE_ENABLE_BANKING_KEY"].to_s.strip.to_json %>
   time_zone: <%= (ENV["TUPPENCE_TIME_ZONE"].presence || "UTC").to_json %>

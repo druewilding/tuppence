@@ -11,6 +11,8 @@
           %li= "I forget #{pluralize(@others, "payment")} in or out of it, so your totals for past months change."
         - if @transfers.positive?
           %li= "#{pluralize(@transfers, "transfer")} to or from your other accounts #{(@transfers == 1) ? "becomes" : "become"} money in or out of those accounts. Their balances stay the same."
+        - if @account.bank_account
+          %li= "I stop fetching payments for it from #{@account.bank_account.bank_name}. Nothing changes at the bank."
       = p("You can't undo this. If you've only stopped using it, close it instead and keep its history.")
     = form_with url: account_path(@account), method: :delete do |f|
       = stack({ gap: 4 }) do

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_233000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_234500) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -31,6 +31,55 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_233000) do
     t.string "error"
     t.datetime "created_at", null: false
     t.index ["created_at"], name: "index_backups_on_created_at"
+  end
+
+  create_table "bank_accounts", force: :cascade do |t|
+    t.integer "bank_connection_id", null: false
+    t.integer "account_id"
+    t.string "uid"
+    t.string "identification_hash", null: false
+    t.string "label", null: false
+    t.string "number_ending"
+    t.string "currency", null: false
+    t.string "kind", null: false
+    t.boolean "sets_start", default: false, null: false
+    t.datetime "fetching_since"
+    t.datetime "last_fetched_at"
+    t.integer "last_added"
+    t.integer "last_unreadable"
+    t.string "problem"
+    t.bigint "balance_minor_units"
+    t.date "balance_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_bank_accounts_on_account_id", unique: true
+    t.index ["bank_connection_id"], name: "index_bank_accounts_on_bank_connection_id"
+    t.index ["identification_hash"], name: "index_bank_accounts_on_identification_hash"
+  end
+
+  create_table "bank_connections", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "bank_name", null: false
+    t.string "country", null: false
+    t.string "state_digest"
+    t.string "session_id"
+    t.datetime "valid_until"
+    t.datetime "ended_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["state_digest"], name: "index_bank_connections_on_state_digest", unique: true
+    t.index ["user_id"], name: "index_bank_connections_on_user_id"
+  end
+
+  create_table "bank_transactions", force: :cascade do |t|
+    t.integer "account_id", null: false
+    t.integer "movement_id"
+    t.date "date", null: false
+    t.bigint "minor_units", null: false
+    t.json "details", null: false
+    t.datetime "created_at", null: false
+    t.index ["account_id", "date"], name: "index_bank_transactions_on_account_id_and_date"
+    t.index ["movement_id", "account_id"], name: "index_bank_transactions_on_movement_id_and_account_id"
   end
 
   create_table "connected_apps", force: :cascade do |t|
@@ -165,6 +214,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_233000) do
   end
 
   add_foreign_key "accounts", "users"
+  add_foreign_key "bank_accounts", "accounts", on_delete: :nullify
+  add_foreign_key "bank_accounts", "bank_connections"
+  add_foreign_key "bank_connections", "users"
+  add_foreign_key "bank_transactions", "accounts", on_delete: :cascade
+  add_foreign_key "bank_transactions", "movements", on_delete: :nullify
   add_foreign_key "connected_apps", "oauth_applications", column: "application_id"
   add_foreign_key "connected_apps", "users"
   add_foreign_key "entries", "accounts"
