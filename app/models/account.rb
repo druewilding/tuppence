@@ -123,12 +123,7 @@ class Account < ApplicationRecord
 
   # What was in it at the end of a day, as its bank would say. What was in it to begin with was there the day before too.
   def balance_on(day)
-    # A transfer has the day it left, but this bank only counts it from the day it arrived.
-    sum = entries.joins(:movement).where(<<~SQL, account_id: id, day:).sum(:minor_units)
-      movements.kind = 'opening' OR :day >= COALESCE(
-        (SELECT MIN(date) FROM bank_transactions WHERE movement_id = movements.id AND account_id = :account_id AND movements.kind = 'transfer'),
-        movements.date)
-    SQL
+    sum = entries.joins(:movement).where("movements.kind = 'opening' OR #{Entry::COUNTS_FROM} <= ?", day).sum(:minor_units)
     Money.new(minor_units: sum, currency:)
   end
 

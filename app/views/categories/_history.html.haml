@@ -1,0 +1,21 @@
+-# A category month by month, with a chart for each currency.
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h2("Month by month")
+    - histories.each do |history|
+      .category-history
+        - if histories.many?
+          = prose do
+            = h3("In #{Money::NAMES.fetch(history.currency)}")
+        = render "charts/columns", history: history, showing: month.start, address: ->(start) { category_path(category, month: start) }
+        %p
+          - if history.average
+            Average:
+            = money_tag(history.average)
+            = "a month, over #{history.whole_months.size} whole months"
+            %br
+          - if history.most.money.positive?
+            Most:
+            = money_tag(history.most.money)
+            = "in #{month_words(history.most)}"

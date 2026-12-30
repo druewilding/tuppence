@@ -17,6 +17,8 @@ class CategoriesSystemTest < ApplicationSystemTestCase
     assert_text "Added Yarn."
 
     within("aside") { click_on "Money in and out" }
+    # The Categories page has a link called "Money out" too.
+    assert_selector "h1", text: "Money in and out"
     click_on "Money out"
     fill_in "How much?", with: "120"
     fill_in "What was it?", with: "Blue wool"

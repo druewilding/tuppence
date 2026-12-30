@@ -130,3 +130,304 @@ a.chart-list__row:hover .money-row__what {
 .chart-bar rect {
   fill: var(--chart-colour);
 }
+
+/* Stretched to whatever size it's given, so the lines have to keep their own thickness. */
+.sparkline {
+  display: block;
+  flex: none;
+  width: 6rem;
+  height: 2rem;
+  overflow: visible;
+  color: var(--klods-color-accent);
+}
+
+.sparkline--big {
+  width: 100%;
+  height: var(--chart-height);
+}
+
+.sparkline__above {
+  stop-color: var(--klods-color-accent);
+}
+
+.sparkline__below {
+  stop-color: var(--klods-color-danger);
+}
+
+.sparkline path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.sparkline .sparkline__end {
+  stroke-width: 7;
+}
+
+.sparkline .sparkline__zero {
+  stroke: var(--klods-color-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+/* The big one, which says what was there on the day under the pointer. Up and down still scrolls the page by touch. */
+.sparkline-days {
+  position: relative;
+  touch-action: pan-y;
+}
+
+.sparkline-days__mark {
+  position: absolute;
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--klods-color-fg);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.sparkline-days__note {
+  position: absolute;
+  bottom: 100%;
+  padding: var(--klods-space-1) var(--klods-space-2);
+  font-size: var(--klods-font-size-sm);
+  background: var(--klods-color-surface-2);
+  border-radius: var(--klods-radius-sm);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.account-row__balance {
+  display: flex;
+  gap: var(--klods-space-4);
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+/* Wide enough for most amounts, so that the lines are underneath each other. */
+.account-row__balance .money-row__amount {
+  min-width: 7.5rem;
+}
+
+/* On a phone the line goes under the amount, or there'd be no room for the account's name. */
+@media (max-width: 40rem) {
+  .account-row__balance {
+    flex-direction: column-reverse;
+    gap: var(--klods-space-1);
+    align-items: flex-end;
+  }
+
+  .account-row__balance .money-row__amount {
+    min-width: 0;
+  }
+
+  .account-row__balance .sparkline {
+    height: 1.5rem;
+  }
+}
+
+.balance-history p {
+  margin-block: var(--klods-space-2) 0;
+}
+
+.balance-history__ends {
+  margin-block-start: var(--klods-space-2);
+  display: flex;
+  justify-content: space-between;
+  color: var(--klods-color-muted);
+}
+
+.muted-note {
+  color: var(--klods-color-muted);
+}
+
+/* A column for each month, sharing the width, with its name underneath. */
+.columns {
+  display: grid;
+  grid-auto-columns: minmax(0, 6rem);
+  grid-auto-flow: column;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.columns__month {
+  position: relative;
+  display: block;
+  font-size: var(--klods-font-size-sm);
+  line-height: 1.3;
+  color: var(--klods-color-muted);
+  text-align: center;
+  text-decoration: none;
+}
+
+.columns__month span,
+.columns__month small {
+  display: block;
+}
+
+.columns__month small {
+  font-size: 0.7rem;
+}
+
+.columns__month svg {
+  display: block;
+  width: 100%;
+  height: var(--chart-height);
+  margin-block-end: var(--klods-space-1);
+  overflow: visible;
+}
+
+.columns__month rect {
+  fill: var(--klods-color-accent);
+  opacity: 0.5;
+}
+
+.columns__month path {
+  stroke: var(--klods-color-muted);
+  vector-effect: non-scaling-stroke;
+}
+
+.columns__month:hover rect,
+.columns__month[aria-current] rect {
+  opacity: 1;
+}
+
+.columns__month:hover,
+.columns__month[aria-current] {
+  color: var(--klods-color-fg);
+}
+
+.columns__month[aria-current] span:not(.columns__note) {
+  font-weight: 600;
+}
+
+/* What was there that month, above the column. The ones at the ends stay inside the chart. */
+.columns__month .columns__note {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  z-index: 1;
+  display: none;
+  padding: var(--klods-space-1) var(--klods-space-2);
+  font-size: var(--klods-font-size-sm);
+  font-weight: normal;
+  color: var(--klods-color-fg);
+  background: var(--klods-color-surface-2);
+  border-radius: var(--klods-radius-sm);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.columns li:nth-child(-n + 2) .columns__note {
+  left: 0;
+  transform: none;
+}
+
+.columns li:nth-child(n + 3):nth-last-child(-n + 2) .columns__note {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.columns__month:focus-visible .columns__note {
+  display: block;
+}
+
+/* Touching a column goes straight to its month. */
+@media (hover: hover) {
+  .columns__month:hover .columns__note {
+    display: block;
+  }
+}
+
+.category-history p {
+  margin-block: var(--klods-space-3) 0;
+}
+
+/* Room for the notes above the columns. */
+.category-history .chart-with-axis {
+  margin-block-start: var(--klods-space-6);
+}
+
+.category-history + .category-history {
+  margin-block-start: var(--klods-space-6);
+}
+
+/* A chart with amounts up its side, level with faint lines across it. */
+.chart-with-axis {
+  --chart-height: 9rem;
+
+  display: flex;
+  gap: var(--klods-space-2);
+}
+
+/* Room for the note above the line. */
+.balance-history .chart-with-axis {
+  margin-block-start: var(--klods-space-6);
+}
+
+.chart-with-axis__chart {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Wide enough for most amounts, so that charts under each other line up. */
+.axis {
+  position: relative;
+  flex: none;
+  min-width: 3.75rem;
+  height: var(--chart-height);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.axis__width {
+  display: block;
+  height: 0;
+  visibility: hidden;
+}
+
+.axis svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.axis text {
+  fill: var(--klods-color-muted);
+  text-anchor: end;
+}
+
+.sparkline .chart-line,
+.columns__month .chart-line {
+  stroke: var(--klods-color-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Twelve names have to fit beside the amounts on a phone. */
+@media (max-width: 40rem) {
+  .columns__month {
+    font-size: 0.7rem;
+  }
+
+  .columns__month small {
+    font-size: 0.6rem;
+  }
+}
+
+@media (max-width: 25rem) {
+  .columns__month {
+    font-size: 0.6rem;
+  }
+
+  .columns__month small {
+    font-size: 0.55rem;
+  }
+}

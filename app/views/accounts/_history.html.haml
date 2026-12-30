@@ -1,0 +1,25 @@
+- sparkline = history.sparkline
+- points = sparkline.points.zip(history.days).map { |place, day| [*place, "#{day.date.to_fs(:day)}: #{day.money}"] }
+- ticks = chart_ticks(sparkline, history.currency)
+.balance-history
+  .chart-with-axis
+    = render "charts/axis", ticks: ticks
+    .chart-with-axis__chart
+      .sparkline-days{ data: { controller: "sparkline", sparkline_points_value: points.to_json, action: "pointermove->sparkline#show pointerdown->sparkline#show pointerleave->sparkline#hide" } }
+        = render "charts/sparkline", sparkline: sparkline, id: "line", class: "sparkline--big", ticks: ticks
+        .sparkline-days__mark{ hidden: true, data: { sparkline_target: "mark" } }
+        .sparkline-days__note.money{ hidden: true, data: { sparkline_target: "note" } }
+      .balance-history__ends
+        %small= history.days.first.date.to_fs(:day)
+        %small Today
+  - if history.changed?
+    %p
+      Highest:
+      = money_tag(history.highest.money)
+      = "on #{history.highest.date.to_fs(:day)}"
+      %br
+      Lowest:
+      = money_tag(history.lowest.money)
+      = "on #{history.lowest.date.to_fs(:day)}"
+  - else
+    %p It hasn't changed in this time.

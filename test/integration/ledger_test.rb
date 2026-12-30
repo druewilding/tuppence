@@ -5,6 +5,103 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
 
   setup { sign_in_as_owner }
 
+  test "a payment's page has its account in the sidebar, and a transfer has the one it was opened from" do
+    from, to = add_account("From"), add_account("To")
+    transfer = add_movement("transfer", "40", account: from, to_account_id: to.id)
+    here = -> { css_select("aside a[aria-current=page]").map { |link| link.text.strip } }
+
+    get account_url(to)
+    assert_select "a[href=?]", edit_movement_path(transfer, account: to)
+    {edit_movement_url(transfer, account: to) => "To", edit_movement_url(transfer) => "From", edit_movement_url(transfer, account: 0) => "From",
+     new_movement_url(kind: "income", account: to) => "To"}.each do |url, name|
+      get url
+      assert_equal [name], here.call
+    end
+
+    # It isn't there until it's saved.
+    spending = add_movement("spending", "5", account: from)
+    patch movement_url(spending), params: {movement: {description: "", date: Date.current, account_id: to.id, amount: "5"}}
+    assert_response :unprocessable_content
+    assert_equal ["From"], here.call
+
+    empty = add_account("Old")
+    [["income", "5"], ["spending", "5"]].each { |kind, amount| add_movement(kind, amount, account: empty) }
+    empty.close
+    get edit_movement_url(empty.movements.first)
+    assert_equal ["Money in and out"], here.call
+  end
+
+  test "the sidebar still says where you are on the pages under a page" do
+    category = owner.accounts.categories.first
+    movement = add_movement("spending", "30", account: add_account)
+    {category_url(category, month: "2026-12") => "Categories", edit_category_url(category) => "Categories", new_rule_url => "Rules",
+     new_unseen_account_url => "Transfers", edit_movement_url(movement) => "Everyday", new_movement_url => "Money in and out"}.each do |url, name|
+      get url
+      assert_equal [name], css_select("aside a[aria-current=page]").map { |link| link.text.strip }
+    end
+  end
+
+  test "the sidebar links to the headings that are on the page" do
+    get rules_url
+    assert_select "aside .klods-toc--sub", 0
+    add_movement("spending", "30", account: add_account, description: "Example Shop")
+
+    {rules_url => ["Still to sort"], transfers_url => [MoneyHelper::UNSEEN], categories_url(month: "2026-01") => ["Where it went", "Money out", "Money in"]}.each do |url, labels|
+      get url
+      links = css_select("aside .klods-toc--sub a")
+      assert_equal labels, links.map { |link| link.text.strip }
+      links.each { |link| assert_select "main h2#{link["href"]}, .klods-content h2#{link["href"]}", 1 }
+    end
+  end
+
+  test "the sidebar lists the accounts under Accounts, and says which one this is" do
+    account = add_account("Everyday")
+    add_account("Bills")
+    old = add_account("Old")
+    old.close
+
+    get root_url
+    assert_select "aside .klods-toc--sub a[href^='/accounts/']", 0
+    get accounts_url
+    assert_equal %w[Bills Everyday], css_select("aside .klods-toc--sub a").map { |link| link.text.strip }
+    assert_equal ["Accounts"], css_select("aside a[aria-current=page]").map { |link| link.text.strip }
+    [account_url(account), edit_account_url(account)].each do |url|
+      get url
+      assert_equal ["Everyday"], css_select("aside a[aria-current=page]").map { |link| link.text.strip }
+    end
+    get new_file_import_url
+    assert_select "aside .klods-toc--sub a", 2
+    get account_url(old)
+    assert_equal ["Accounts"], css_select("aside a[aria-current=page]").map { |link| link.text.strip }
+  end
+
+  test "accounts have a line of how their balance has changed" do
+    account = add_account(starting_balance: "100")
+    new_one = add_account("New", opened_on: Date.current)
+    add_movement("spending", "30", account:, date: 1.week.ago.to_date)
+
+    get accounts_path
+    assert_select ".sparkline", 1
+    assert_select ".sparkline__zero", 0
+    get account_path(account)
+    points = JSON.parse(css_select(".sparkline-days").sole["data-sparkline-points-value"])
+    assert_equal "#{Date.current.to_fs(:day)}: 70.00kr", points.last.last
+    assert_select ".sparkline__zero", 1
+    assert_select "linearGradient", 0
+    assert_select ".sparkline g[stroke=currentColor]", 1
+    assert_equal %w[0kr 20kr 40kr 60kr 80kr 100kr], css_select(".axis text").map(&:text)
+    assert_select ".balance-history p", /Highest:\s+100.00kr\s+on #{8.days.ago.to_date.to_fs(:day)}\s+Lowest:\s+70.00kr/
+    add_movement("spending", "80", account:)
+    get account_path(account)
+    assert_select ".sparkline g[stroke='url(#line)']", 1
+    assert_select "linearGradient#line", 1
+    get account_path(new_one)
+    assert_select ".sparkline", 0
+    new_one.close
+    get account_path(new_one)
+    assert_response :success
+  end
+
   test "money needs an account first, and moving it needs two" do
     get movements_url
     assert_response :success

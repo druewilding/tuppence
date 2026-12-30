@@ -43,7 +43,7 @@ Double entry: every `Movement` has `Entry` rows that add up to zero in each curr
 - Transfers and starting balances aren't income or spending.
 - **A `Plan` is what the owner expects until payday,** and never touches the ledger. `RegularPayments` finds what's paid at a steady rhythm, and `PlanSuggestions` fills in a new plan and points out what may be forgotten. `PlanProgress` works out afresh which payments since then belong to which line, so only the owner's own ticks are saved. What's left is worked out twice, in `Plan#left` (with `PlanProgress::Done#still`) and in `plan_controller.js` as the owner types, so change both. Every button on the page saves the whole form. When in doubt, be cautious: something due on payday counts as still to pay, and a bill that varies is the most it has cost lately.
 - A plan's own page is a summary that only reads (`PlanSummary`), and the form is on its edit page. Saving goes back to the summary, and every other button stays on the form.
-- **Charts are SVG drawn by the server,** from `app/views/charts/`, so they work without JavaScript or inline styles. `Doughnut` only works out the shapes. Each chart has one currency and calendar months, except in a plan, and says every amount in words beside it. Their colours are in `charts.css`, which says how they were chosen.
+- **Charts are SVG drawn by the server,** from `app/views/charts/`, so they work without JavaScript or inline styles. A script may only add extras, such as what was there on the day under the pointer. `Doughnut`, `Sparkline` and `ColumnChart` only work out the shapes. Each chart has one currency and calendar months, except in a plan and for balances (`BalanceHistory`, the last three months), and says every amount in words beside it. Their colours are in `charts.css`, which says how they were chosen.
 - **Write amounts with `Money#to_s`** ("£5.00", "5.00kr"), which `plan_controller.js` copies, and **dates with `to_fs(:day)`** ("Wed 30 Dec 2026"). Months by themselves are "December 2026".
 - `Money.parse` reads what people type, in English or Danish style. It returns nil rather than guess.
 - Keep descriptions, names and amounts out of the logs.
@@ -167,7 +167,7 @@ All klods builders are available in every view — no include needed.
 - content_for :title, "My Page"
 - content_for :sidebar, toc({ sub: true }, [toc_item(toc_link({ href: "#section" }, "Section"))])
 ```
-The layout's sidebar lists every page, so add new ones there. `:sidebar` is optional: it's the sections of the current page, shown under its name.
+The layout's sidebar lists every page, so add new ones there. `:sidebar` is optional: it's the sections of the current page, shown under its name. If some sections aren't always there, write their headings with `sidebar_heading` instead, which adds each one as it's shown. Under Accounts, the layout lists the owner's accounts there instead (`SidebarHelper`).
 
 ## Layout
 

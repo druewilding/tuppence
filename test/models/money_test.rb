@@ -1,6 +1,10 @@
 require "test_helper"
 
 class MoneyTest < ActiveSupport::TestCase
+  test "every currency has a name" do
+    assert_equal Money::DECIMAL_PLACES.keys, Money::NAMES.keys
+  end
+
   test "each currency is written its own way, and those that could be mistaken for another keep their code" do
     written = {"GBP" => "-£1,234.50", "EUR" => "-€1,234.50", "DKK" => "-1,234.50kr", "SEK" => "-1,234.50 SEK", "USD" => "-1,234.50 USD"}
     assert_equal written, written.to_h { |currency, _| [currency, Money.new(minor_units: -1234_50, currency:).to_s] }

@@ -1,0 +1,18 @@
+-# Every column is a link to its month, which says the same in words.
+- ticks = chart_ticks(history.chart, history.currency)
+.chart-with-axis.chart-with-axis--columns
+  = render "charts/axis", ticks: ticks
+  %ul.columns.chart-with-axis__chart{ data: { currency: history.currency } }
+    - history.months.zip(history.chart.columns).each_with_index do |(month, column), place|
+      - words = "#{month_words(month)}: #{month.money}"
+      %li
+        = link_to address.call(month.start.strftime("%Y-%m")), class: "columns__month", "aria-label": words, "aria-current": ("true" if month.start == showing) do
+          %svg{ viewBox: "0 0 100 #{ColumnChart::HEIGHT}", preserveAspectRatio: "none", "aria-hidden": "true" }
+            - ticks.reject(&:zero).each do |tick|
+              %path.chart-line{ d: "M 0 #{tick.down * ColumnChart::HEIGHT / 100} H 100" }
+            %rect{ x: 14, y: column.top, width: 72, height: column.height }
+            %path{ d: "M 0 #{history.chart.zero} H 100" }
+          %span= month.start.strftime("%b")
+          - if place.zero? || month.start.month == 1
+            %small= month.start.year
+          %span.columns__note.money{ "aria-hidden": "true" }= words

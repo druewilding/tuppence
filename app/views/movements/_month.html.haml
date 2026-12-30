@@ -22,7 +22,7 @@
       = list do
         - month.movements.each do |movement|
           - opening = movement.kind == "opening"
-          = list_item({ href: opening ? edit_account_path(month.account) : edit_movement_path(movement) }) do
+          = list_item({ href: opening ? edit_account_path(month.account) : edit_movement_path(movement, account: month.account) }) do
             = spread({ class: "klods-fill" }) do
               .money-row__what
                 %strong= movement.description

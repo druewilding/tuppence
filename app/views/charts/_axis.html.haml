@@ -1,0 +1,7 @@
+-# Goes beside a chart of the same height, inside .chart-with-axis. It's as wide as its longest amount, thanks to the hidden ones.
+.axis{ "aria-hidden": "true" }
+  - ticks.each do |tick|
+    %span.axis__width= tick.words
+  %svg
+    - ticks.each do |tick|
+      %text{ x: "100%", y: "#{tick.down}%", dy: "0.35em" }= tick.words
