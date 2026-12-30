@@ -73,6 +73,8 @@ Give what you spend and receive a **category**, such as 🛒 Groceries or 💼 S
 
 For one-offs that aren't worth a rule, the **To sort** page lists every payment without a category, from all your months and accounts. Choose a category there and the payment leaves the list, and your rules never change it.
 
+**Shops** lists everyone you've paid, by how often or how much, and you can find one by name. Each has a page with a chart of what you've spent there each month, and every payment from all your accounts.
+
 For a **refund**, add money in and choose what you'd bought, such as Shopping. It comes off what you've spent in the month it arrives, and doesn't count as income.
 
 When you stop using an account, close it: it's put away, but its history stays. You can also delete one along with everything in it. Transfers to your other accounts then become money in or out, so those balances don't change.

@@ -17,9 +17,12 @@ class BankPayment
   NATWEST_DIRECT_DEBIT = "D/D"
 
   MONTHS = /(?<![[:alpha:]])(januar[iy]?|februar[iy]?|mars|marts|march|märz|april|maj|mai|may|jun[ei]|jul[iy]|augusti?|september|o[ck]tober|november|de[cs]ember|dezember)(?![[:alpha:]])/i
+  MONTH_OR_NAME = /\A(april|may|maj|mai|june|juni|juli)\z/i
   # Some of these are names too, so they're only months beside a number.
   SHORT_MONTH = /jan|feb|mar|apr|jun|jul|aug|sept?|o[ck]t|nov|de[csz]/i
   SHORT_DATE = /(?<![[:alnum:]])(\d+[\s.\/-]*#{SHORT_MONTH}|#{SHORT_MONTH}[\s.\/-]*\d+)(?![[:alnum:]])/i
+  # Such as 2026-12-30, 30/12/2026, 30.12 or only the year.
+  FULL_DATE = %r{(?<![[:alnum:]./-])(20\d\d([./-]\d{1,2}){0,2}|\d{1,2}[./-]\d{1,2}([./-](20)?\d\d)?|\d{1,2}[./-]20\d\d)(?![[:alnum:]/-]|\.\d)}
   # Any word with a digit in it, such as 2026 or A1B2-C3.
   NUMBERED = /(?<![[:alnum:]-])(?=[[:alnum:]-]*\d)[[:alnum:]-]+/
 
@@ -38,6 +41,14 @@ class BankPayment
     Money.new(minor_units: minor_units.to_i, currency:) if minor_units.frac.zero?
   rescue ArgumentError
     nil
+  end
+
+  # Takes out the dates and months, but leaves other numbers, as those may say who it was to.
+  def self.without_dates(text)
+    rest = [SHORT_DATE, FULL_DATE].reduce(text) { |some, pattern| some.gsub(pattern, " ") }
+    # April Example and June Example are two people, but "Rent April" and "Rent June" aren't two landlords.
+    rest = rest.gsub(MONTHS) { |month| (month.match?(MONTH_OR_NAME) && !($~.pre_match.match?(/[[:alpha:]]/) && !$~.post_match.match?(/[[:alpha:]]/))) ? month : " " }
+    rest.gsub(/(?<![[:alnum:]])[[:punct:]]+(?![[:alnum:]])/, " ").squish
   end
 
   # Payments that haven't settled can still change or disappear.

@@ -1,0 +1,35 @@
+- content_for :title, "#{@shop.name} · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      %h1.title
+        = category_bubble(@shop.category)
+        = @shop.name
+      = p(shop_summary(@shop))
+      - if @shop.came_in.any?
+        = p("I've left out #{@shop.came_in.to_sentence} that came in, as it isn't marked as a refund.")
+    = cluster({ gap: 2 }) do
+      = link({ href: shops_path }, "All shops")
+    = render "accounts/totals", totals: @shop.spent
+
+- if @histories.any?
+  = render "charts/history", histories: @histories, showing: @month, address: ->(month) { shop_path(@shop.id, month:, anchor: "payments") }
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      %h2#payments= @month ? "Payments in #{@month.strftime("%B %Y")}" : "Payments"
+      - if @month
+        %p= link_to "See every month", shop_path(@shop.id, anchor: "payments")
+      - if @movements.empty?
+        = p("Nothing in or out this month.")
+    = render "movements/days", movements: @movements
+    - if @last_page > 1
+      - address = ->(page) { shop_path(@shop.id, month: @month&.strftime("%Y-%m"), page: (page if page > 1), anchor: "payments") }
+      %nav.pages{ "aria-label": "Pages" }
+        - if @page > 1
+          = link_to "← Newer", address.call(@page - 1), rel: "prev", class: "klods-button klods-button--sm"
+        %span.pages__here= "Page #{@page} of #{@last_page}"
+        - if @page < @last_page
+          = link_to "Older →", address.call(@page + 1), rel: "next", class: "klods-button klods-button--sm"

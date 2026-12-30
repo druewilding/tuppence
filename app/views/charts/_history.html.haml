@@ -1,4 +1,4 @@
--# A category month by month, with a chart for each currency.
+-# A category or a shop month by month, with a chart for each currency.
 = section do
   = stack({ gap: 4 }) do
     = prose do
@@ -8,7 +8,7 @@
         - if histories.many?
           = prose do
             = h3("In #{Money::NAMES.fetch(history.currency)}")
-        = render "charts/columns", history: history, showing: month.start, address: ->(start) { category_path(category, month: start) }
+        = render "charts/columns", history: history, showing: showing, address: address
         - if history.average || history.most.money.positive?
           %dl.chart-facts
             - if history.average

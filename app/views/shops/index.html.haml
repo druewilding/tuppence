@@ -1,0 +1,34 @@
+- content_for :title, "Shops · Tuppence"
+
+= section({ data: { controller: "find" } }) do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Shops")
+      = p("Every shop, company and person you've paid, from all your accounts, minus refunds.")
+    .choices
+      - { order: ["Put first", ShopsController::ORDERS], period: ["How far back", ShopsController::PERIODS.transform_values(&:first)] }.each do |name, (label, choices)|
+        %nav.choice{ "aria-label": label }
+          - here = { order: @order, period: @period }
+          - choices.each do |value, words|
+            = link_to words, shops_path(here.merge(name => value)), "aria-current": ("true" if here[name] == value)
+    - if @shops.any?
+      -# It only works with JavaScript, so that script shows it.
+      %input.klods-input{ type: "search", hidden: true, placeholder: "Find a shop or person", "aria-label": "Find a shop or person", autocomplete: "off", data: { find_target: "box", action: "find#find" } }
+      - shop_lists(@shops, @order).each do |title, rows|
+        .shops{ data: { find_target: "group" } }
+          - if title
+            %h2= title
+          = render layout: "shared/first_few", locals: { items: rows, few: 20 } do |(shop, amounts)|
+            = list_item({ href: shop_path(shop.id), lead: category_bubble(shop.category), data: { find_target: "item", name: shop.name } }) do
+              = spread({ class: "klods-fill" }) do
+                .money-row__what
+                  %strong= shop.name
+                  %small= shop_details(shop)
+                .money-row__amount
+                  - amounts.each do |money|
+                    %div= money_tag(money)
+      %p.muted-note{ role: "status", data: { find_target: "nothing" } }
+    - else
+      .feeling.paper
+        = render "shared/mascot", mood: :asleep
+        %p= (@period == "always") ? "You haven't paid anyone yet." : "You haven't paid anyone in the last #{ShopsController::PERIODS.fetch(@period).first}."

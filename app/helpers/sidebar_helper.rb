@@ -2,7 +2,8 @@ module SidebarHelper
   # What the owner comes here for. On a phone, the first few are along the bottom of the screen too.
   MAIN_PAGES = {
     "Home" => [:root_path, :home], "Plan" => [:plans_path, :plan], "Accounts" => [:accounts_path, :accounts],
-    "Money" => [:movements_path, :money], "Expected" => [:expected_payments_path, :expected], "Categories" => [:categories_path, :categories], "To sort" => [:to_sort_index_path, :to_sort]
+    "Money" => [:movements_path, :money], "Expected" => [:expected_payments_path, :expected], "To sort" => [:to_sort_index_path, :to_sort],
+    "Categories" => [:categories_path, :categories], "Shops" => [:shops_path, :shops]
   }.freeze
   # What keeps it all going.
   OTHER_PAGES = {
@@ -51,6 +52,7 @@ module SidebarHelper
     when expected_payments_path then controller_name == "expected_payments"
     when plans_path then controller_name == "plans"
     when categories_path then controller_name == "categories"
+    when shops_path then controller_name == "shops"
     when rules_path then controller_name == "rules"
     when movements_path then controller_name == "movements" && !sidebar_account
     when transfers_path then %w[transfers unseen_accounts].include?(controller_name)

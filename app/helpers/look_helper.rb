@@ -8,6 +8,7 @@ module LookHelper
     expected: "M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 8v4l3 2",
     accounts: "M6 6h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3zM3 10.5h18M15 15h2",
     categories: "M12 4H5a1 1 0 0 0-1 1v7l8 8 8-8zM8.5 8.5v.01",
+    shops: "M5 9h14l-1 11H6zM9 12V7a3 3 0 0 1 6 0v5",
     rules: "M4 6l1.5 1.5L8 5M12 6.5h8M4 12l1.5 1.5L8 11M12 12.5h8M4 18l1.5 1.5L8 17M12 18.5h8",
     transfers: "M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4",
     ai_apps: "M6 5h12a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6l-5 4v-4H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM8.5 11v.01M12 11v.01M15.5 11v.01",

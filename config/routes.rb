@@ -56,6 +56,8 @@ Rails.application.routes.draw do
   # Files of payments, for banks that can't be connected.
   resources :file_imports, only: [:new, :create, :show, :update, :destroy], path: "file-imports"
   resources :categories
+  # Everyone the owner has paid. The id is a payment's, as shops are only worked out.
+  resources :shops, only: [:index, :show]
   resources :rules, except: [:show]
   resources :rule_changes, only: [:destroy], path: "rule-changes"
   resources :movements, except: [:show], path: "money" do

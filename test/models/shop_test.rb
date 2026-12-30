@@ -1,0 +1,79 @@
+require "test_helper"
+
+class ShopTest < ActiveSupport::TestCase
+  include SignInHelpers
+  include LedgerHelpers
+  include BankHelpers
+
+  setup do
+    travel_to Time.zone.local(2026, 12, 30, 12)
+    @account = add_account
+    @fun = owner.accounts.categories.find_by!(name: "Fun")
+  end
+
+  test "the same shop is one, whichever account and branch it was" do
+    pounds = add_account("Pounds", currency: "GBP")
+    from_bank "-10", "Example Shop 1234", merchant_category_code: "5411"
+    from_bank "-30", "EXAMPLE SHOP 5678", merchant_category_code: "5411"
+    add_movement("spending", "20", account: @account, description: "Example shop")
+    add_movement("spending", "4", account: pounds, description: "Example Shop")
+    add_movement("income", "5", account: @account, description: "Example shop", category_id: owner.ledger_account("spending").id)
+    add_movement("spending", "7", account: @account, description: "Another")
+
+    shop, other = Shop.all(owner)
+    assert_equal 4, shop.count
+    assert_equal ["55.00kr", "£4.00"], shop.spent.map(&:to_s)
+    assert_equal ["20.00kr", "£4.00"], shop.usual.map(&:to_s)
+    assert_equal 5, shop.movements.size
+    assert_equal ["Another", 1], [other.name, other.count]
+  end
+
+  test "people are there too, with their names" do
+    from_bank "-10", "Kim Example"
+    assert_equal ["Kim Example"], names
+  end
+
+  test "dates don't make another shop, but names and numbers do" do
+    ["Rent November 2026", "Rent 12/2026", "Rent April", "April Example", "June Example", "Payment app 11112222", "Payment app 33334444"].each do |name|
+      add_movement("spending", "10", account: @account, description: name)
+    end
+    assert_equal ["April Example", "June Example", "Payment app 11112222", "Payment app 33334444", "Rent April"], names.sort
+    assert_equal 3, Shop.all(owner).first.count
+  end
+
+  test "income, transfers and accounts I can't see aren't spending" do
+    unseen = owner.accounts.create!(kind: "unseen", name: "Elsewhere")
+    add_movement("income", "100", account: @account, description: "Work")
+    add_movement("spending", "50", account: @account, description: "Savings", category_id: unseen.id)
+    add_movement("transfer", "50", account: @account, description: "Moved", to_account_id: add_account("Other").id)
+    assert_empty names
+    owner.movements.each { |movement| assert_nil Shop.of(movement) }
+
+    add_movement("spending", "5", account: @account, description: "Work")
+    shop = Shop.all(owner).sole
+    assert_equal [["5.00kr"], ["100.00kr"]], [shop.spent, shop.came_in].map { |amounts| amounts.map(&:to_s) }
+  end
+
+  test "it keeps its id when only some of its payments count" do
+    first = add_movement("spending", "5", account: @account, description: "Cinema", date: Date.new(2026, 1, 5), category_id: @fun.id)
+    add_movement("spending", "8", account: @account, description: "Cinema", category_id: @fun.id)
+    add_movement("spending", "8", account: @account, description: "Long ago", date: Date.new(2026, 1, 5))
+
+    shop = Shop.all(owner, days: Date.new(2026, 12, 1)..).sole
+    assert_equal [first.id, 1, @fun], [shop.id, shop.count, shop.category]
+    assert_equal "13.00kr", Shop.of(first).spent.sole.to_s
+    months = Shop.of(first).histories.sole.months
+    assert_equal ["5.00kr", "8.00kr"], [months.first, months.last].map { |month| month.money.to_s }
+  end
+
+  private
+
+  def names = Shop.all(owner).map(&:name)
+
+  def from_bank(amount, name, **)
+    details = bank_payment(amount, name, **)
+    payment = BankPayment.new(details, "DKK")
+    movement = add_movement("spending", payment.money.abs.to_plain_s, account: @account, description: payment.description)
+    @account.bank_transactions.create!(movement:, date: payment.date, minor_units: payment.money.minor_units, details:)
+  end
+end

@@ -1,5 +1,5 @@
-# What went to a category each month in one currency, or came from it, for a year. Refunds come off spending, so a month can
-# be less than nothing.
+# What went to a category or a Shop each month in one currency, or came from a category, for a year. Refunds come off
+# spending, so a month can be less than nothing.
 class CategoryHistory
   MONTHS = 12
 
@@ -10,21 +10,29 @@ class CategoryHistory
 
   attr_reader :months
 
-  # One for each currency with something in it. It's the latest year, unless the month being looked at is before that.
-  def self.all(category, showing: Date.current)
+  # The latest year, unless the month being looked at is before that.
+  def self.days(showing)
     first = [Date.current.months_ago(MONTHS - 1), showing].min.beginning_of_month
-    last = first.months_since(MONTHS - 1)
-    sums = category.entries.joins(:movement).where(movements: {date: first..last.end_of_month})
+    first..first.months_since(MONTHS - 1).end_of_month
+  end
+
+  def self.all(category, showing: Date.current)
+    days = days(showing)
+    sums = category.entries.joins(:movement).where(movements: {date: days})
       .group(:currency, Arel.sql("strftime('%Y-%m', movements.date)")).sum(:minor_units)
-    opened = category.user.accounts.money.group(:currency).minimum(:opened_on)
     # Income leaves the ledger's side to reach the owner, so it's negative there.
     sign = (category.kind == "income") ? -1 : 1
+    build(category.user, sums.transform_values { |sum| sign * sum }, days:)
+  end
 
+  # One for each currency with something in it. `sums` are by currency and month, such as ["DKK", "2026-12"].
+  def self.build(user, sums, days:)
+    opened = user.accounts.money.group(:currency).minimum(:opened_on)
     sums.keys.map(&:first).uniq.sort.map do |currency|
       # Nothing is known from before then, which isn't the same as spending nothing.
-      since = [first, opened[currency]].compact.max
-      months = (since.beginning_of_month..last).select { |day| day.day == 1 }.map do |start|
-        Month.new(start:, money: Money.new(minor_units: sign * sums.fetch([currency, start.strftime("%Y-%m")], 0), currency:))
+      since = [days.first, opened[currency]].compact.max
+      months = (since.beginning_of_month..days.last).select { |day| day.day == 1 }.map do |start|
+        Month.new(start:, money: Money.new(minor_units: sums.fetch([currency, start.strftime("%Y-%m")], 0), currency:))
       end
       new(months, since:)
     end
