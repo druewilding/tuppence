@@ -9,7 +9,7 @@
   = stack({ gap: 4 }) do
     = prose do
       = h1("What's in your file")
-      = p("#{pluralize(payments.size, "payment")}, from #{long_date(@import.first_on)} to #{long_date(@import.last_on)}. I haven't added anything yet.")
+      = p("#{pluralize(payments.size, "payment")}, from #{@import.first_on.to_fs(:day)} to #{@import.last_on.to_fs(:day)}. I haven't added anything yet.")
       %ul
         %li= "There was #{@import.opening} in the account before the first one."
         %li= "There was #{@import.closing} in it after the last one."
@@ -22,7 +22,7 @@
         The balances don't all follow on from each other, so some payments may be missing from the file:
         %ul
           - @import.gaps_found.first(10).each do |gap|
-            %li= "#{gap.money.abs} #{gap.money.positive? ? "more" : "less"} than I'd expect, between #{long_date(gap.after)} and #{long_date(gap.before)}"
+            %li= "#{gap.money.abs} #{gap.money.positive? ? "more" : "less"} than I'd expect, between #{gap.after.to_fs(:day)} and #{gap.before.to_fs(:day)}"
 
 = section do
   = stack({ gap: 4 }) do
@@ -80,5 +80,5 @@
             .money-row__what
               %strong= payment.description
               %br
-              %small= safe_join([payment.date.strftime("%-d %B"), payment.details.dig("bank_transaction_code", "description")].compact_blank, " · ")
+              %small= safe_join([payment.date.to_fs(:day), payment.details.dig("bank_transaction_code", "description")].compact_blank, " · ")
             .money-row__amount= money_tag(payment.money, change: true)

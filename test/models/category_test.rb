@@ -65,12 +65,12 @@ class CategoryTest < ActiveSupport::TestCase
     add_movement("income", "10", account: @everyday, category_id: category("Gifts").id)
     month = MoneyMonth.new(owner)
 
-    assert_equal [["Uncategorised spending", "80.00 DKK"], ["Groceries", "50.00 DKK"], ["Groceries", "3.00 GBP"]], named(month.by_category("spending"))
-    assert_equal [["Gifts", "10.00 DKK"]], named(month.by_category("income"))
-    assert_equal "130.00 DKK", month.totals["DKK"][:out].to_s
+    assert_equal [["Uncategorised spending", "80.00kr"], ["Groceries", "50.00kr"], ["Groceries", "£3.00"]], named(month.by_category("spending"))
+    assert_equal [["Gifts", "10.00kr"]], named(month.by_category("income"))
+    assert_equal "130.00kr", month.totals["DKK"][:out].to_s
     groceries = MoneyMonth.new(owner, category: category("Groceries"))
     assert_equal 3, groceries.movements.size
-    assert_equal [["Groceries", "50.00 DKK"], ["Groceries", "3.00 GBP"]], named(groceries.by_category("spending"))
+    assert_equal [["Groceries", "50.00kr"], ["Groceries", "£3.00"]], named(groceries.by_category("spending"))
   end
 
   test "removing one keeps what was in it, without a category" do
@@ -78,7 +78,7 @@ class CategoryTest < ActiveSupport::TestCase
     category("Eating out").remove_category
 
     assert coffee.reload.category.uncategorised?
-    assert_equal "955.00 DKK", @everyday.balance.to_s
+    assert_equal "955.00kr", @everyday.balance.to_s
     assert_nil MovementForm.for(coffee).category_id
   end
 
@@ -143,10 +143,10 @@ class CategoryTest < ActiveSupport::TestCase
     month = MoneyMonth.new(owner)
 
     assert refund.refund?
-    assert_equal "770.00 DKK", @everyday.balance.to_s
-    assert_equal [["Shopping", "180.00 DKK"], ["Groceries", "50.00 DKK"]], named(month.by_category("spending"))
+    assert_equal "770.00kr", @everyday.balance.to_s
+    assert_equal [["Shopping", "180.00kr"], ["Groceries", "50.00kr"]], named(month.by_category("spending"))
     assert_empty month.by_category("income")
-    assert_equal ["0.00 DKK", "230.00 DKK"], month.totals["DKK"].values_at(:in, :out).map(&:to_s)
+    assert_equal ["0.00kr", "230.00kr"], month.totals["DKK"].values_at(:in, :out).map(&:to_s)
   end
 
   test "a month can have more refunded than spent" do
@@ -154,8 +154,8 @@ class CategoryTest < ActiveSupport::TestCase
     add_movement("income", "120", account: @everyday, category_id: category("Shopping").id)
     month = MoneyMonth.new(owner)
 
-    assert_equal [["Groceries", "50.00 DKK"], ["Shopping", "-120.00 DKK"]], named(month.by_category("spending"))
-    assert_equal "-70.00 DKK", month.totals["DKK"][:out].to_s
+    assert_equal [["Groceries", "50.00kr"], ["Shopping", "-120.00kr"]], named(month.by_category("spending"))
+    assert_equal "-70.00kr", month.totals["DKK"][:out].to_s
   end
 
   test "a refund is still one after its category is removed and it's changed" do
@@ -166,7 +166,7 @@ class CategoryTest < ActiveSupport::TestCase
 
     assert form.save
     assert Movement.find(refund.id).refund?
-    assert_equal "-120.00 DKK", MoneyMonth.new(owner).totals["DKK"][:out].to_s
+    assert_equal "-120.00kr", MoneyMonth.new(owner).totals["DKK"][:out].to_s
   end
 
   test "money in can become a refund, and stop being one" do

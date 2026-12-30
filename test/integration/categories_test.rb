@@ -69,9 +69,9 @@ class CategoriesTest < ActionDispatch::IntegrationTest
     assert_select ".doughnut", 2
     assert_select "[data-currency=DKK]" do
       assert_select ".doughnut__slice", 2
-      assert_select ".doughnut__amount", "380.00"
-      assert_select ".doughnut title", "Groceries: 300.00 DKK, 75%"
-      assert_select "li", /Fun\s*-20\.00 DKK\s*Refunded/
+      assert_select ".doughnut__amount", "380.00kr"
+      assert_select ".doughnut title", "Groceries: 300.00kr, 75%"
+      assert_select "li", /Fun\s*-20\.00kr\s*Refunded/
     end
     assert_select "[data-currency=GBP] .doughnut a[href='#{category_path(groceries, month: "2026-12")}']"
 

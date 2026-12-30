@@ -1,4 +1,4 @@
-- payday = @plan.ends_on_in_database.strftime("%-d %B")
+- payday = @plan.ends_on_in_database.to_fs(:day)
 - content_for :title, "Plan until #{payday} · Tuppence"
 
 = section do
@@ -6,7 +6,7 @@
     = prose do
       = h1("Plan until #{payday}")
       - if @plan.over?
-        = p("This plan is finished. It went from #{long_date(@plan.starts_on)} to #{long_date(@plan.ends_on)}, and this is how it turned out.")
+        = p("This plan is finished. It went from #{@plan.starts_on.to_fs(:day)} to #{@plan.ends_on.to_fs(:day)}, and this is how it turned out.")
       - else
         = p("Day #{@plan.days - @plan.days_left + 1} of #{@plan.days}. #{plan_days_left(@plan)}")
     = cluster({ gap: 2 }) do

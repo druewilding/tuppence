@@ -21,13 +21,13 @@ Money = Data.define(:minor_units, :currency) do
 
   def zero? = minor_units.zero?
 
-  # Such as "5,249.50 DKK".
-  def to_s = "#{digits(delimiter: ",")} #{currency}"
+  # Such as "£5,249.50" or "5,249.50kr".
+  def to_s = "#{"-" if negative?}#{Money.written(abs.digits(delimiter: ","), currency)}"
 
   # Such as "5249.50", for a form.
   def to_plain_s = digits(delimiter: "")
 
-  private
+  protected
 
   def digits(delimiter:)
     places = Money::DECIMAL_PLACES.fetch(currency)
@@ -36,6 +36,8 @@ Money = Data.define(:minor_units, :currency) do
 
     "#{"-" if minor_units.negative?}#{whole.to_fs(:delimited, delimiter:)}#{decimals}"
   end
+
+  private
 
   def minor_units_of(other)
     raise ArgumentError, "Can't combine #{currency} with #{other.currency}" unless currency == other.currency
@@ -51,6 +53,14 @@ class Money
     "AUD" => 2, "CAD" => 2, "CHF" => 2, "CZK" => 2, "DKK" => 2, "EUR" => 2, "GBP" => 2, "HUF" => 2, "INR" => 2,
     "ISK" => 0, "JPY" => 0, "NOK" => 2, "NZD" => 2, "PLN" => 2, "RON" => 2, "SEK" => 2, "USD" => 2, "ZAR" => 2
   }.freeze
+
+  # What goes before and after an amount. Other currencies have their code after it, as "kr" and "$" could be several.
+  SYMBOLS = {"GBP" => ["£", ""], "EUR" => ["€", ""], "DKK" => ["", "kr"]}.freeze
+
+  def self.symbols(currency) = SYMBOLS.fetch(currency) { ["", " #{currency}"] }
+
+  # Adds the currency to an amount that's already text.
+  def self.written(text, currency) = symbols(currency).then { |before, after| "#{before}#{text}#{after}" }
 
   # Enough for a house deposit, and small enough that adding lots of them up still fits in the database.
   MOST_DIGITS = 13

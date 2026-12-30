@@ -9,5 +9,5 @@
       %a{ href: part.href, tabindex: "-1" }= drawn
     - else
       = drawn
-  %text.doughnut__amount{ x: "50%", y: "50%", class: ("doughnut__amount--long" if amount.to_s.length > 14) }= amount.to_s.delete_suffix(" #{amount.currency}")
-  %text.doughnut__label{ x: "50%", y: "62%" }= "#{amount.currency} #{label}"
+  %text.doughnut__amount{ x: "50%", y: "50%", class: ("doughnut__amount--long" if amount.to_s.length > 10) }= amount
+  %text.doughnut__label{ x: "50%", y: "62%" }= label

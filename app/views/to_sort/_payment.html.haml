@@ -6,7 +6,7 @@
         .money-row__what
           %strong= link_to movement.description, edit_movement_path(movement)
           %br
-          %small= "#{movement.date.strftime("%-d %B %Y")} · #{entry.account.name}"
+          %small= "#{movement.date.to_fs(:day)} · #{entry.account.name}"
         .money-row__amount= money_tag(entry.money, change: true)
       = cluster({ gap: 2 }) do
         = form_with url: to_sort_path(movement), method: :patch, class: "sort-form" do

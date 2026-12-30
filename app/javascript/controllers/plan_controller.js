@@ -22,13 +22,14 @@ const typedWithoutSeparator = (text) => {
   return [text, minus, whole, undefined, part]
 }
 
-const show = (minorUnits, { places, currency }) => {
+// The same as Money#to_s.
+const show = (minorUnits, { places, before, after }) => {
   if (Number.isNaN(minorUnits)) return "?"
 
   const digits = String(Math.abs(minorUnits)).padStart(Number(places) + 1, "0")
   const split = digits.length - Number(places)
   const whole = digits.slice(0, split).replace(/\B(?=(\d{3})+$)/g, ",")
-  return `${minorUnits < 0 ? "-" : ""}${whole}${Number(places) ? `.${digits.slice(split)}` : ""} ${currency}`
+  return `${minorUnits < 0 ? "-" : ""}${before}${whole}${Number(places) ? `.${digits.slice(split)}` : ""}${after}`
 }
 
 // Works out what's left in each account as the owner types, before anything is saved. Plan#left does the same sum.

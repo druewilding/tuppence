@@ -10,7 +10,7 @@
       - else
         - if left.negative?
           %p.plan-problem= "#{left.abs} short. Something needs to change for this to fit."
-        %small.plan-note= ["#{plan.balance(account)} in the account", ("latest payment on #{plan.latest_payment_on(account).strftime("%-d %B")}" if plan.latest_payment_on(account))].compact.join(", ")
+        %small.plan-note= ["#{plan.balance(account)} in the account", ("latest payment on #{plan.latest_payment_on(account).to_fs(:day)}" if plan.latest_payment_on(account))].compact.join(", ")
 
     - if doughnut.any?
       .chart-pair

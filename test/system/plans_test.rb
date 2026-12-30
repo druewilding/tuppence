@@ -97,25 +97,25 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_left plan.left(@here), plan.left(@abroad)
     assert_field "Done: Example Union", checked: true, disabled: true
     assert_field "Arrived: Send to Abroad", checked: true, disabled: true
-    assert_text "1 of 5 done, the last on 1 January"
+    assert_text "1 of 5 done, the last on Fri 1 Jan 2027"
 
-    find("summary", text: "Done on 1 January, 985.00 DKK").click
+    find("summary", text: "Done on Fri 1 Jan 2027, 985.00kr").click
     assert_link "Example Union"
-    assert_text "700.00 DKK so far, 70.00 DKK over"
+    assert_text "700.00kr so far, 70.00kr over"
     # The 70 that went over for eating out came off the unexpected. Planning for it gives that back.
     left = plan.left(@here)
     fill_in "Amount in DKK: Eating out", with: "700"
     assert_left left - dkk(70_00), plan.left(@abroad)
     fill_in "Amount in DKK: Eating out", with: "800"
     assert_left left - dkk(170_00), plan.left(@abroad)
-    assert_text "700.00 DKK so far, 100.00 DKK left"
+    assert_text "700.00kr so far, 100.00kr left"
     fill_in "How many times: To Pocket", with: "3"
     assert_left left - dkk(170_00) + dkk(3000_00), plan.left(@abroad)
     click_on "Save"
     assert_text "Saved."
     plan.reload
     assert_equal left - dkk(170_00) + dkk(3000_00), plan.left(@here)
-    assert_css "[data-summary='#{@here.id}'] .doughnut__amount", text: plan.left(@here).to_s.delete_suffix(" DKK")
+    assert_css "[data-summary='#{@here.id}'] .doughnut__amount", text: plan.left(@here).to_s
     click_on "Change the plan"
     assert_left plan.left(@here), plan.left(@abroad)
   end

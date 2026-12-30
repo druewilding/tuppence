@@ -1,6 +1,17 @@
 require "test_helper"
 
 class MoneyTest < ActiveSupport::TestCase
+  test "each currency is written its own way, and those that could be mistaken for another keep their code" do
+    written = {"GBP" => "-£1,234.50", "EUR" => "-€1,234.50", "DKK" => "-1,234.50kr", "SEK" => "-1,234.50 SEK", "USD" => "-1,234.50 USD"}
+    assert_equal written, written.to_h { |currency, _| [currency, Money.new(minor_units: -1234_50, currency:).to_s] }
+    assert_equal "1,234 JPY", Money.new(minor_units: 1234, currency: "JPY").to_s
+  end
+
+  test "dates are written with their weekday" do
+    assert_equal "Wed 30 Dec 2026", Date.new(2026, 12, 30).to_fs(:day)
+    assert_equal "Fri 1 Jan 2027", Time.zone.local(2027, 1, 1, 9).to_fs(:day)
+  end
+
   test "adds and subtracts one currency" do
     assert_equal dkk(15_50), dkk(10_25) + dkk(5_25)
     assert_equal dkk(-5_00), dkk(5_00) - dkk(10_00)
@@ -19,9 +30,9 @@ class MoneyTest < ActiveSupport::TestCase
   end
 
   test "is easy to read" do
-    assert_equal "1,234,567.89 DKK", dkk(1_234_567_89).to_s
-    assert_equal "0.05 DKK", dkk(5).to_s
-    assert_equal "-0.50 DKK", dkk(-50).to_s
+    assert_equal "1,234,567.89kr", dkk(1_234_567_89).to_s
+    assert_equal "0.05kr", dkk(5).to_s
+    assert_equal "-0.50kr", dkk(-50).to_s
   end
 
   test "currencies without decimals" do

@@ -18,7 +18,7 @@ class ExchangePrice
   # The middle one.
   def self.usual(prices) = prices.sort_by(&:value)[prices.size / 2]
 
-  # Such as "8.50 to 9.00 DKK for each GBP". They need to be between the same currencies.
+  # Such as "8.50 to 9.00kr for each £1". They need to be between the same currencies.
   def self.range(prices)
     amounts = prices.sort_by { |price| price.amount.to_d }.map(&:amount).values_at(0, -1).uniq
     prices.first.to_s.sub(prices.first.amount, amounts.join(" to "))
@@ -43,10 +43,10 @@ class ExchangePrice
   # How far apart two prices are, where 0.01 is about one per cent.
   def apart(other) = Math.log(value / other.value).abs
 
-  # Such as "8.75 DKK for each GBP". The currency that's worth less always comes first, so that prices can be compared.
+  # Such as "8.75kr for each £1". The currency that's worth less always comes first, so that prices can be compared.
   def to_s
     less, more = [leaving.currency, arriving.currency].sort_by { |currency| ROUGH_WORTH.fetch(currency) }
-    "#{amount} #{less} for each #{more}"
+    "#{Money.written(amount, less)} for each #{Money.written("1", more)}"
   end
 
   # Only the number, such as "8.75".

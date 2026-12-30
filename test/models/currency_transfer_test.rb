@@ -20,11 +20,11 @@ class CurrencyTransferTest < ActiveSupport::TestCase
     suggestion = finder.suggestions.sole
     assert_predicate suggestion, :exchange?
     assert_equal [-2, -2, -2], suggestion.pairs.map(&:days)
-    assert_equal ["8.75 DKK for each GBP", "9.00 DKK for each GBP"], suggestion.prices.map(&:to_s)
+    assert_equal ["8.75kr for each £1", "9.00kr for each £1"], suggestion.prices.map(&:to_s)
 
     assert_equal 3, accept(suggestion)
     transfer = owner.movements.by_hand.newest_first.last
-    assert_equal ["transfer", Date.new(2026, 1, 12), "-9,000.00 DKK", "1,000.00 GBP"], [transfer.kind, transfer.date, transfer.leaving.money.to_s, transfer.arriving.money.to_s]
+    assert_equal ["transfer", Date.new(2026, 1, 12), "-9,000.00kr", "£1,000.00"], [transfer.kind, transfer.date, transfer.leaving.money.to_s, transfer.arriving.money.to_s]
     assert_equal balances, [@here, @abroad].map(&:balance)
     assert_ledger_balances
   end

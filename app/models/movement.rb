@@ -217,7 +217,7 @@ class Movement < ApplicationRecord
     return unless date
 
     account = money_entries.map(&:account).find { |account| account.opened_on > date }
-    errors.add(:date, "is before #{account.name} starts, on #{account.opened_on.strftime("%-d %B %Y")}") if account
+    errors.add(:date, "is before #{account.name} starts, on #{account.opened_on.to_fs(:day)}") if account
   end
 
   # Looks in the database, since an account may have been closed since this was loaded.

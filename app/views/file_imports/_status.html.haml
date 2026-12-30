@@ -11,7 +11,7 @@
       - if importing
         %p{ role: "status", data: { controller: "refresh" } }= "Adding #{pluralize(importing.payments.size, "payment")} from your file. This can take a minute…"
       - elsif latest
-        = p("#{newest.added.zero? ? "There was nothing new" : "I added #{pluralize(newest.added, "payment")}"} from the last file you gave me. The latest payments I have are from #{long_date(latest.last_on)}.")
+        = p("#{newest.added.zero? ? "There was nothing new" : "I added #{pluralize(newest.added, "payment")}"} from the last file you gave me. The latest payments I have are from #{latest.last_on.to_fs(:day)}.")
         - if latest.difference.zero?
           = p("The balance matches the bank's for that day.")
         - else
@@ -21,11 +21,11 @@
         The bank's balances don't follow on from each other, so some payments may be missing:
         %ul
           - gaps.first(10).each do |gap|
-            %li= (gap.after == gap.before) ? "on #{long_date(gap.before)}" : "between #{long_date(gap.after)} and #{long_date(gap.before)}"
+            %li= (gap.after == gap.before) ? "on #{gap.before.to_fs(:day)}" : "between #{gap.after.to_fs(:day)} and #{gap.before.to_fs(:day)}"
         A file that covers those days could fix that.
     - imports.select(&:stuck?).each do |import|
       .klods-alert.klods-alert--danger{ role: "alert" }
-        = "I didn't finish adding your file for #{long_date(import.first_on)} to #{long_date(import.last_on)}. #{import.problem || "I was interrupted."}"
-        = link_to "Try again", file_import_path(import), "aria-label": "Try again with the file for #{long_date(import.first_on)} to #{long_date(import.last_on)}"
+        = "I didn't finish adding your file for #{import.first_on.to_fs(:day)} to #{import.last_on.to_fs(:day)}. #{import.problem || "I was interrupted."}"
+        = link_to "Try again", file_import_path(import), "aria-label": "Try again with the file for #{import.first_on.to_fs(:day)} to #{import.last_on.to_fs(:day)}"
     - unless importing
       %div= link_to "Bring in another file", new_file_import_path, class: "klods-button"

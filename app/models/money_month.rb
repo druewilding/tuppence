@@ -32,7 +32,7 @@ class MoneyMonth
     end
   end
 
-  # What went to each category of this kind, or came from it, as pairs such as [Groceries, 45.00 DKK]. The biggest come
+  # What went to each category of this kind, or came from it, as pairs such as [Groceries, 45.00kr]. The biggest come
   # first in each currency. Spending is negative if more was refunded than spent.
   def by_category(kind)
     sign = (kind == "income") ? -1 : 1

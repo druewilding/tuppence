@@ -103,7 +103,7 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_url(account)
     patch account_url(account), params: {account: {starting_balance: "5"}}
     assert_redirected_to account_url(account)
-    assert_equal "0.00 DKK", account.balance.to_s
+    assert_equal "0.00kr", account.balance.to_s
 
     post reopen_account_url(account)
     get edit_account_url(account)

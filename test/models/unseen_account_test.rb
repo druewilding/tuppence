@@ -21,7 +21,7 @@ class UnseenAccountTest < ActiveSupport::TestCase
 
     assert_equal [0, 30_00], [totals[:in], totals[:out]].map(&:minor_units)
     assert_equal balance.minor_units - 5_00, @account.balance.minor_units
-    assert_equal [["500.00 DKK", "125.00 DKK"]], @other.flows.map { |flow| [flow.came.to_s, flow.went.to_s] }
+    assert_equal [["500.00kr", "125.00kr"]], @other.flows.map { |flow| [flow.came.to_s, flow.went.to_s] }
     assert_ledger_balances
   end
 
@@ -29,7 +29,7 @@ class UnseenAccountTest < ActiveSupport::TestCase
     pounds = add_account("Pounds", currency: "GBP")
     add_movement("spending", "10", account: @account, category_id: @other.id)
     add_movement("income", "3", account: pounds, category_id: @other.id)
-    assert_equal [["0.00 DKK", "10.00 DKK"], ["3.00 GBP", "0.00 GBP"]], @other.flows.map { |flow| [flow.came.to_s, flow.went.to_s] }
+    assert_equal [["0.00kr", "10.00kr"], ["£3.00", "£0.00"]], @other.flows.map { |flow| [flow.came.to_s, flow.went.to_s] }
   end
 
   test "removing it turns everything back, and other rules get another go" do

@@ -56,7 +56,7 @@ class CategoriesSystemTest < ApplicationSystemTestCase
 
     find("a", text: /\A🛍️ Shopping/).click
     assert_selector "h1", text: "Shopping"
-    assert_text "180.00 DKK"
+    assert_text "180.00kr"
     click_on "Money back"
     assert_select "Category", selected: "🛍️ Shopping"
     assert_no_browser_problems

@@ -11,7 +11,7 @@ class LedgerTest < ActiveSupport::TestCase
     add_movement("spending", "45", account: @everyday)
     add_movement("income", "200.50", account: @everyday)
 
-    assert_equal "1,155.50 DKK", @everyday.balance.to_s
+    assert_equal "1,155.50kr", @everyday.balance.to_s
     assert_equal({"DKK" => {in: money(200_50), out: money(45_00)}}, MoneyMonth.new(owner).totals)
   end
 
@@ -19,8 +19,8 @@ class LedgerTest < ActiveSupport::TestCase
     savings = add_account("Savings", kind: "savings")
     add_movement("transfer", "300", account: @everyday, to_account_id: savings.id)
 
-    assert_equal ["700.00 DKK", "300.00 DKK"], [@everyday, savings].map { |account| account.balance.to_s }
-    assert_equal ["1,000.00 DKK"], owner.balances.map(&:to_s)
+    assert_equal ["700.00kr", "300.00kr"], [@everyday, savings].map { |account| account.balance.to_s }
+    assert_equal ["1,000.00kr"], owner.balances.map(&:to_s)
     assert_empty MoneyMonth.new(owner).totals
   end
 
@@ -29,7 +29,7 @@ class LedgerTest < ActiveSupport::TestCase
     transfer = add_movement("transfer", "900", account: @everyday, to_account_id: pounds.id, arriving: "103.45")
 
     assert_equal 4, transfer.entries.count
-    assert_equal ["100.00 DKK", "103.45 GBP"], owner.balances.map(&:to_s)
+    assert_equal ["100.00kr", "£103.45"], owner.balances.map(&:to_s)
     assert_empty MoneyMonth.new(owner).totals
   end
 
@@ -40,7 +40,7 @@ class LedgerTest < ActiveSupport::TestCase
 
     assert form.save
     assert_equal 2, coffee.reload.entries.size
-    assert_equal ["1,000.00 DKK", "-30.00 DKK"], [@everyday, savings].map { |account| account.balance.to_s }
+    assert_equal ["1,000.00kr", "-30.00kr"], [@everyday, savings].map { |account| account.balance.to_s }
   end
 
   test "when a movement is changed twice at once, the last change wins and its money counts once" do
@@ -53,7 +53,7 @@ class LedgerTest < ActiveSupport::TestCase
     assert forms.all?(&:save)
     assert_equal 2, coffee.entries.reload.size
     assert_equal "Coffee", coffee.reload.description
-    assert_equal "980.00 DKK", @everyday.balance.to_s
+    assert_equal "980.00kr", @everyday.balance.to_s
   end
 
   test "a movement deleted in the meantime stays deleted" do
@@ -62,7 +62,7 @@ class LedgerTest < ActiveSupport::TestCase
     coffee.destroy!
 
     assert_raises(ActiveRecord::RecordNotFound) { form.save }
-    assert_equal "1,000.00 DKK", @everyday.balance.to_s
+    assert_equal "1,000.00kr", @everyday.balance.to_s
   end
 
   test "a change that's refused leaves everything as it was" do
@@ -71,7 +71,7 @@ class LedgerTest < ActiveSupport::TestCase
 
     assert_not form.save
     assert_match(/is before Everyday starts/, form.errors[:date].first)
-    assert_equal "955.00 DKK", @everyday.balance.to_s
+    assert_equal "955.00kr", @everyday.balance.to_s
     assert_equal "Something", coffee.reload.description
   end
 
@@ -106,19 +106,19 @@ class LedgerTest < ActiveSupport::TestCase
     movement = owner.movements.new(kind: "spending", date: Date.current, description: "Cheeky")
       .move_money(from: theirs, to: owner.ledger_account("spending"), amount: money(1))
     assert_not movement.valid?
-    assert_equal ["1,000.00 DKK"], owner.balances.map(&:to_s)
+    assert_equal ["1,000.00kr"], owner.balances.map(&:to_s)
   end
 
   test "starting balances can change, go below zero or be nothing" do
     @everyday.update!(starting_balance: "-1.234,50")
-    assert_equal "-1,234.50 DKK", @everyday.balance.to_s
+    assert_equal "-1,234.50kr", @everyday.balance.to_s
     assert_equal "-1234.50", Account.find(@everyday.id).starting_balance
 
     @everyday.update!(name: "Daily")
-    assert_equal "-1,234.50 DKK", @everyday.balance.to_s
+    assert_equal "-1,234.50kr", @everyday.balance.to_s
 
     @everyday.update!(starting_balance: "")
-    assert_equal "0.00 DKK", @everyday.balance.to_s
+    assert_equal "0.00kr", @everyday.balance.to_s
     assert_not @everyday.update(starting_balance: "lots")
   end
 
@@ -127,7 +127,7 @@ class LedgerTest < ActiveSupport::TestCase
     @everyday.update!(opened_on: earlier)
 
     assert_equal [earlier], @everyday.movements.pluck(:date)
-    assert_equal "1,000.00 DKK", @everyday.balance.to_s
+    assert_equal "1,000.00kr", @everyday.balance.to_s
   end
 
   test "an account can't start after its first movement, or in the future" do
@@ -145,7 +145,7 @@ class LedgerTest < ActiveSupport::TestCase
 
     add_movement("income", "10", account: spare)
     assert spare.close
-    assert_equal ["1,000.00 DKK"], owner.balances.map(&:to_s)
+    assert_equal ["1,000.00kr"], owner.balances.map(&:to_s)
     assert_equal 2, MoneyMonth.new(owner, account: spare).movements.size
 
     assert_raises(RuntimeError) { add_movement("spending", "1", account: spare) }
@@ -156,7 +156,7 @@ class LedgerTest < ActiveSupport::TestCase
     form = MovementForm.for(Movement.find(book.id))
     form.amount = "11"
     assert_not form.save
-    assert_equal "0.00 GBP", spare.balance.to_s
+    assert_equal "£0.00", spare.balance.to_s
 
     spare.reopen
     assert form.save
@@ -197,7 +197,7 @@ class LedgerTest < ActiveSupport::TestCase
 
     assert_not form.save
     assert_equal [Movement::CHANGED], form.errors[:base]
-    assert_equal "950.00 DKK", @everyday.balance.to_s
+    assert_equal "950.00kr", @everyday.balance.to_s
   end
 
   test "an account closed a moment ago can't be changed" do
@@ -207,7 +207,7 @@ class LedgerTest < ActiveSupport::TestCase
 
     assert_not stale.change(name: "Daily", starting_balance: "5")
     assert stale.closed?
-    assert_equal ["Everyday", "0.00 DKK"], [stale.reload.name, stale.balance.to_s]
+    assert_equal ["Everyday", "0.00kr"], [stale.reload.name, stale.balance.to_s]
   end
 
   test "deleting a used account leaves the other accounts' balances alone" do
@@ -233,7 +233,7 @@ class LedgerTest < ActiveSupport::TestCase
     add_movement("transfer", "50", account: old, to_account_id: @everyday.id)
     assert old.close
     assert @everyday.remove(even_if_used: true)
-    assert_equal "0.00 DKK", old.balance.to_s
+    assert_equal "0.00kr", old.balance.to_s
     assert old.closed?
     assert old.remove(even_if_used: true)
     assert_equal 0, Movement.count

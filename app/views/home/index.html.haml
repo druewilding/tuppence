@@ -12,7 +12,7 @@
       - @banks_to_approve.each do |bank|
         .klods-alert.klods-alert--warning{ role: "note" }
           - if bank.works?
-            = "#{bank.bank_name} only lets me in until #{bank.valid_until.to_date.strftime("%-d %B")}. Approve it again before then, and I won't miss a night."
+            = "#{bank.bank_name} only lets me in until #{bank.valid_until.to_date.to_fs(:day)}. Approve it again before then, and I won't miss a night."
           - else
             = "#{bank.bank_name} no longer lets me in, so new payments aren't arriving."
           = link_to "Approve #{bank.bank_name} again", new_bank_connection_path(country: bank.country, bank: bank.bank_name)
@@ -21,7 +21,7 @@
           - if bank_account.uid.blank?
             = "#{bank_account.bank_name} won't show me payments for #{bank_account.account.name}."
           - else
-            = bank_account.last_fetched_at ? "I haven't managed to fetch payments for #{bank_account.account.name} since #{bank_account.last_fetched_at.to_date.strftime("%-d %B")}." : "I haven't managed to fetch any payments for #{bank_account.account.name} yet."
+            = bank_account.last_fetched_at ? "I haven't managed to fetch payments for #{bank_account.account.name} since #{bank_account.last_fetched_at.to_date.to_fs(:day)}." : "I haven't managed to fetch any payments for #{bank_account.account.name} yet."
           = link_to "See what's going on", account_path(bank_account.account), "aria-label": "See what's going on with #{bank_account.account.name}"
 
 = section do

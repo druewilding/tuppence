@@ -23,7 +23,7 @@ class FileImportTest < ActiveSupport::TestCase
     assert_equal 0, owner.movements.count
     account = import.open_account(name: "UK", kind: "current")
 
-    assert_equal [Date.new(2025, 3, 1), "100.00", "580.00 GBP"], [account.reload.opened_on, account.starting_balance, account.balance.to_s]
+    assert_equal [Date.new(2025, 3, 1), "100.00", "£580.00"], [account.reload.opened_on, account.starting_balance, account.balance.to_s]
     assert_equal 2, import.reload.added
     assert_empty import.payments
     assert_matches_bank account
@@ -37,7 +37,7 @@ class FileImportTest < ActiveSupport::TestCase
       files.drop(1).each { |payments, opening| assert start_import(*payments, opening:, number:).use_account }
 
       assert_equal 4, account.movements.by_hand.count, index
-      assert_equal [Date.new(2025, 3, 1), "100.00", "490.00 GBP"], [account.reload.opened_on, account.starting_balance, account.balance.to_s], index
+      assert_equal [Date.new(2025, 3, 1), "100.00", "£490.00"], [account.reload.opened_on, account.starting_balance, account.balance.to_s], index
       assert_matches_bank account
     end
   end
@@ -71,9 +71,9 @@ class FileImportTest < ActiveSupport::TestCase
     start_import(*LAST_YEAR).use_account
 
     assert_equal [[Date.new(2025, 12, 31), Date.new(2026, 1, 2)]], gaps(account)
-    assert_equal "-120.00 GBP", (account.balance - Money.new(minor_units: 610_00, currency: "GBP")).to_s
+    assert_equal "-£120.00", (account.balance - Money.new(minor_units: 610_00, currency: "GBP")).to_s
     start_import(*middle, opening: "580").use_account
-    assert_equal "610.00 GBP", account.balance.to_s
+    assert_equal "£610.00", account.balance.to_s
     assert_matches_bank account
   end
 
@@ -84,10 +84,10 @@ class FileImportTest < ActiveSupport::TestCase
       contents = natwest_file(*payments, number: "1234567#{index}")
       account = FileImport.start(user: owner, contents: contents.lines.reject { |line| line.include?("TWO") }.join).open_account(name: "UK #{index}", kind: "current")
       assert_equal [[first, third]], gaps(account)
-      assert_equal "-2.00 GBP", account.file_imports.sole.difference.to_s
+      assert_equal "-£2.00", account.file_imports.sole.difference.to_s
 
       FileImport.start(user: owner, contents:).use_account
-      assert_equal "94.00 GBP", account.balance.to_s
+      assert_equal "£94.00", account.balance.to_s
       assert_matches_bank account
     end
   end
@@ -103,7 +103,7 @@ class FileImportTest < ActiveSupport::TestCase
       assert_equal 2, again.count_new
       again.use_account
 
-      assert_equal ["100.00", "86.00 GBP"], [account.reload.starting_balance, account.balance.to_s]
+      assert_equal ["100.00", "£86.00"], [account.reload.starting_balance, account.balance.to_s]
       assert_empty gaps(account)
       assert_ledger_balances
     end
@@ -115,7 +115,7 @@ class FileImportTest < ActiveSupport::TestCase
     start_import(*THIS_YEAR, opening: "580").use_account
 
     assert_empty gaps(account)
-    assert_equal "-20.00 GBP", account.file_imports.order(:last_on).last.difference.to_s
+    assert_equal "-£20.00", account.file_imports.order(:last_on).last.difference.to_s
   end
 
   test "a day that ends where it started" do
@@ -133,7 +133,7 @@ class FileImportTest < ActiveSupport::TestCase
 
     assert_equal "Electricity", typed.reload.description
     assert_equal 4, account.movements.by_hand.count
-    assert_equal ["100.00", "490.00 GBP"], [account.reload.starting_balance, account.balance.to_s]
+    assert_equal ["100.00", "£490.00"], [account.reload.starting_balance, account.balance.to_s]
     assert_ledger_balances
   end
 
@@ -142,7 +142,7 @@ class FileImportTest < ActiveSupport::TestCase
     add_movement("spending", "45", account:, description: "Electricity", date: Date.new(2026, 1, 1))
     start_import([Date.new(2025, 12, 30), "D/D", "PRETEND POWER", "-45.00"], [Date.new(2026, 1, 5), "POS", "TEA", "-5.00"], opening: "625").use_account(account.id)
 
-    assert_equal "575.00 GBP", account.balance.to_s
+    assert_equal "£575.00", account.balance.to_s
     assert_matches_bank account
   end
 
@@ -196,7 +196,7 @@ class FileImportTest < ActiveSupport::TestCase
     owner.category_rules.create!(words: "pretend power", category: bills)
     start_import([Date.new(2026, 1, 1), "BAC", "IMAGINARY WISE , REF 1", "1000.00"], *THIS_YEAR).open_account(name: "UK", kind: "current")
 
-    assert_equal ["1,000.00 GBP"], wise.flows.map { |flow| flow.came.to_s }
+    assert_equal ["£1,000.00"], wise.flows.map { |flow| flow.came.to_s }
     assert_equal 2, bills.entries.count
     assert_empty MoneyMonth.new(owner, start: Date.new(2026, 1, 1)).totals.values.reject { |total| total[:in].zero? }
   end

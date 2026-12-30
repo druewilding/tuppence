@@ -6,7 +6,7 @@
     = prose do
       = h1(@connection.bank_name)
       - if @connection.works?
-        = p("I fetch new payments every night, until #{@connection.valid_until.to_date.strftime("%-d %B %Y")}. Then you'll need to approve it again.")
+        = p("I fetch new payments every night, until #{@connection.valid_until.to_date.to_fs(:day)}. Then you'll need to approve it again.")
     - unless @connection.works?
       .klods-alert.klods-alert--warning{ role: "note" } The bank no longer lets me in. Approve it again, and I'll carry on where I left off.
     - if @bank_accounts.any?

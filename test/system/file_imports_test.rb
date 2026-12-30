@@ -27,7 +27,7 @@ class FileImportsSystemTest < ApplicationSystemTestCase
     # The page shows the result by itself.
     perform_enqueued_jobs
     assert_text "I added 2 payments from the last file"
-    assert_text "146.50 GBP"
+    assert_text "£146.50"
     assert_text "The balance matches the bank's"
     assert_no_browser_problems
     assert_ledger_balances

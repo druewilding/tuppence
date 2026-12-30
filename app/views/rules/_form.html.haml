@@ -33,7 +33,7 @@
               .money-row__what
                 %strong= match.name
                 %br
-                %small= "#{pluralize(match.count, "payment")} · last on #{match.last_on.strftime("%-d %B %Y")}"
+                %small= "#{pluralize(match.count, "payment")} · last on #{match.last_on.to_fs(:day)}"
               .money-row__amount= safe_join([match.smallest, match.largest].uniq.map { |money| money_tag(money) }, " to ")
       - if @matches.size > 30
         = prose do

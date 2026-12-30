@@ -40,7 +40,7 @@
             .money-row__what
               %strong= bank.bank_name
               %br
-              %small= bank.works? ? "I can fetch payments until #{bank.valid_until.to_date.strftime("%-d %B %Y")}" : "Needs approving again"
+              %small= bank.works? ? "I can fetch payments until #{bank.valid_until.to_date.to_fs(:day)}" : "Needs approving again"
 
 - if @closed.any?
   = section do
@@ -53,4 +53,4 @@
             .money-row__what
               %strong= account.name
               %br
-              %small= "Closed #{account.closed_on.strftime("%-d %B %Y")}"
+              %small= "Closed #{account.closed_on.to_fs(:day)}"

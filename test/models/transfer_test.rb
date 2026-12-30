@@ -67,7 +67,7 @@ class TransferTest < ActiveSupport::TestCase
     assert_equal 2, owner.movements.by_hand.count
     assert_equal ["transfer"], owner.movements.by_hand.map(&:kind).uniq
     assert_empty finder.one_sided
-    assert_equal ["-1,000.00 DKK", "1,000.00 DKK"], [@wages, @lunch].map { |account| account.balance.to_s }
+    assert_equal ["-1,000.00kr", "1,000.00kr"], [@wages, @lunch].map { |account| account.balance.to_s }
   end
 
   test "numbers in the words don't matter" do
@@ -183,7 +183,7 @@ class TransferTest < ActiveSupport::TestCase
 
     assert_empty owner.transfer_rules.reload
     assert_equal ["spending", "Transfer to Lunch", nil], owner.movements.by_hand.sole.then { |movement| [movement.kind, movement.description, movement.transfer_rule_id] }
-    assert_equal "-500.00 DKK", @wages.balance.to_s
+    assert_equal "-500.00kr", @wages.balance.to_s
   end
 
   test "a transfer that left before the other account started has the day it started" do

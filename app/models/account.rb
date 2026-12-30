@@ -221,7 +221,7 @@ class Account < ApplicationRecord
 
   def opens_before_its_movements
     first = later_movements.minimum(:date) if persisted? && opened_on
-    errors.add(:opened_on, "can't be after its first movement, on #{first.strftime("%-d %B %Y")}") if first && first < opened_on
+    errors.add(:opened_on, "can't be after its first movement, on #{first.to_fs(:day)}") if first && first < opened_on
   end
 
   def starting_balance_is_an_amount

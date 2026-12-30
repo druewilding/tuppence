@@ -22,7 +22,7 @@ class BackupsTest < ActionDispatch::IntegrationTest
       get backups_url
       assert_select ".klods-alert--success", text: /about 2 hours ago/
       assert_select "li", text: /tuppence-example.*2 KB/
-      assert_select "li strong", text: 2.hours.ago.strftime("%-d %B %Y, %H:%M")
+      assert_select "li strong", text: 2.hours.ago.strftime("%a %-d %b %Y, %H:%M")
 
       travel 1.day
       Backup.create!(error: "No <b>luck</b>")

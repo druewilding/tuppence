@@ -62,7 +62,7 @@ class FileImportsTest < ActionDispatch::IntegrationTest
     contents = natwest_file([days[0], "POS", "ONE", "-1.00"], [days[1], "POS", "TWO", "-2.00"], [days[2], "POS", "THREE", "-3.00"])
     upload contents.lines.reject { |line| line.include?("TWO") }.join
     follow_redirect!
-    assert_select ".klods-alert--warning li", /2.00 GBP less/
+    assert_select ".klods-alert--warning li", /£2.00 less/
 
     perform_enqueued_jobs { patch file_import_url(owner.file_imports.sole), params: {account: {name: "UK", kind: "current"}} }
     account = owner.accounts.money.sole

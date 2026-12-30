@@ -6,6 +6,6 @@
       - done.payments.each do |payment|
         %li
           = link_to payment.name, edit_movement_path(payment.movement)
-          = "#{payment.date.strftime("%-d %B")}, #{payment.money}"
+          = "#{payment.date.to_fs(:day)}, #{payment.money}"
       - unless done.extra.zero?
         %li= "Everyday spending that went over, #{done.extra}"

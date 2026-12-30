@@ -30,7 +30,7 @@
               .money-row__what
                 %strong= "#{change.app_name} #{change.kind} #{count}"
                 %br
-                %small= [change.created_at.strftime("%-d %B %Y"), ("undone" if change.undone_at)].compact.join(" · ")
+                %small= [change.created_at.to_fs(:day), ("undone" if change.undone_at)].compact.join(" · ")
                 = details do
                   %summary See #{change.rules.one? ? "it" : "them"}
                   = stack({ gap: 1 }) do

@@ -5,7 +5,7 @@
 = form_with model: @plan, class: "plan", data: { controller: "plan", plan_unsaved_value: @plan.errors.any? || @plan.lines.any? { |line| line.errors.any? }, action: "input->plan#change turbo:submit-start@document->plan#send turbo:submit-end@document->plan#sent turbo:morph@document->plan#redraw" } do |f|
   = stack({ gap: 4 }) do
     = prose do
-      = h1("Change your plan until #{@plan.ends_on_in_database.strftime("%-d %B")}")
+      = h1("Change your plan until #{@plan.ends_on_in_database.to_fs(:day)}")
       = p("Change anything until what's left is more than zero. I tick things off as your payments come in. None of this touches your real money, and I only save it when you press a button.")
     - if @plan.errors.any? || @plan.lines.any? { |line| line.errors.any? }
       .klods-alert.klods-alert--danger{ role: "alert" }
@@ -16,7 +16,7 @@
     .plan-left
       - @plan.ordered_accounts.each do |account|
         - left = @plan.left(account)
-        .plan-left__account{ class: ("plan-left__account--short" if left.negative?), data: { plan_target: "account", account: account.id, balance: @plan.balance(account).minor_units, places: Money::DECIMAL_PLACES.fetch(account.currency), currency: account.currency } }
+        .plan-left__account{ class: ("plan-left__account--short" if left.negative?), data: { plan_target: "account", account: account.id, balance: @plan.balance(account).minor_units, **currency_data(account.currency) } }
           %small= "Left in #{account.name}"
           %strong.money.plan-left__amount{ data: { plan_target: "left" } }= left
       .plan-left__save
@@ -31,7 +31,7 @@
               .plan-line__what
                 %h2.plan-column__name= account.name
                 - if @plan.latest_payment_on(account)
-                  %small= "Latest payment on #{@plan.latest_payment_on(account).strftime("%-d %B")}"
+                  %small= "Latest payment on #{@plan.latest_payment_on(account).to_fs(:day)}"
               = money_tag(@plan.balance(account))
             - coming = @plan.arriving_in(account)
             - if coming.any?
@@ -39,7 +39,7 @@
                 %h3 On its way here
                 - coming.each do |line|
                   - done = @plan.progress.arriving(line)
-                  .plan-line{ class: ("plan-line--paid" if done.finished?), data: { plan_target: "coming", line: line.id, places: Money::DECIMAL_PLACES.fetch(account.currency), currency: account.currency, **plan_done_data(done) } }
+                  .plan-line{ class: ("plan-line--paid" if done.finished?), data: { plan_target: "coming", line: line.id, **currency_data(account.currency), **plan_done_data(done) } }
                     .plan-line__what
                       = render "tick", name: "plan[lines][#{line.id}][arrived]", label: "Arrived: #{line.name}", text: line.name, done: done
                       %small= "From #{line.account.name}"
