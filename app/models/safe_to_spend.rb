@@ -8,18 +8,38 @@ class SafeToSpend
   Line = Data.define(:account, :balance, :checked_on, :latest_payment_on, :pay, :everyday, :aside, :arriving, :pots) do
     def planned? = !pay.nil?
 
-    def amount = (balance - pay - everyday - aside if planned?)
+    # Never less than nothing. `status` says why there's nothing.
+    def amount = (at_least_nothing(spare) if planned?)
 
-    # The same as Plan#left.
-    def once_arrived = (amount + arriving if planned?)
+    # The same as Plan#left, so it's less than zero if the plan doesn't fit.
+    def once_arrived = (spare + arriving if planned?)
+
+    # "waiting" is fine: the plan fits, but some of what it's for has to come from money that's on its way. "short" is when that
+    # isn't enough either.
+    def status
+      return unless planned?
+      return "short" if once_arrived.negative?
+
+      spare.negative? ? "waiting" : "fits"
+    end
+
+    def short_by = (once_arrived.abs if status == "short")
+
+    # What this account adds to the total. One that's waiting takes nothing from the others, but one that's short does.
+    def towards_total = (status == "short") ? once_arrived : amount
+
+    private
+
+    # What's here now, without everything the plan needs.
+    def spare = balance - pay - everyday - aside
+
+    def at_least_nothing(money) = money.with(minor_units: [money.minor_units, 0].max)
   end
 
   # What's left of an amount for everyday spending, and how much went over it.
   Pot = Data.define(:category, :name, :left, :over)
 
-  Total = Data.define(:amount, :arriving) do
-    def once_arrived = amount + arriving
-  end
+  Total = Data.define(:amount, :arriving, :once_arrived)
 
   # `only` is the accounts to say it for, or every open one if it's left out.
   def initialize(user, only: nil)
@@ -44,7 +64,8 @@ class SafeToSpend
   # The accounts in the plan together, with one total for each currency.
   def totals
     lines.select(&:planned?).group_by { |line| line.account.currency }.sort.map do |currency, some|
-      Total.new(amount: sum(some.map(&:amount), currency), arriving: sum(some.map(&:arriving), currency))
+      together = sum(some.map(&:towards_total), currency)
+      Total.new(amount: together.with(minor_units: [together.minor_units, 0].max), arriving: sum(some.map(&:arriving), currency), once_arrived: sum(some.map(&:once_arrived), currency))
     end
   end
 

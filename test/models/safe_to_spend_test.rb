@@ -45,9 +45,25 @@ class SafeToSpendTest < ActiveSupport::TestCase
     assert_matches_the_plan
   end
 
-  test "goes below zero when the plan doesn't fit" do
+  test "is nothing when the plan doesn't fit, and says how much it's short" do
+    assert_equal ["fits", nil], [safe(@here).status, safe(@here).short_by]
     line("other", "Example Boat", "9000")
-    assert_equal [-3000_00, -2700_00], [safe(@here).amount, safe(@here).once_arrived].map(&:minor_units)
+    here = safe(@here)
+    assert_equal ["short", 0, -2700_00, 2700_00], [here.status, here.amount.minor_units, here.once_arrived.minor_units, here.short_by.minor_units]
+    # It takes from what's spare in the others.
+    assert_equal [0, -2100_00], total("DKK")
+    line("other", "Boat sold", "-2650")
+    assert_equal ["short", 50_00], [safe(@here).status, safe(@here).short_by.minor_units]
+    assert_equal [50_00, 550_00], total("DKK")
+    assert_matches_the_plan
+  end
+
+  test "an account that's waiting for money has nothing spare yet, and takes nothing from the others" do
+    line("category", "Groceries", "450", account: @pocket, category: owner.accounts.categories.find_by!(name: "Groceries"))
+    pocket = safe(@pocket)
+    assert_equal ["waiting", 0, 150_00, nil], [pocket.status, pocket.amount.minor_units, pocket.once_arrived.minor_units, pocket.short_by]
+    assert_equal [6000_00, 6450_00], total("DKK")
+    assert_matches_the_plan
   end
 
   test "a transfer with a minus leaves the account it's to" do
@@ -65,7 +81,7 @@ class SafeToSpendTest < ActiveSupport::TestCase
 
   test "an account outside the plan only has a balance" do
     rainy = safe(@rainy)
-    assert_equal [7000_00, false, nil], [rainy.balance.minor_units, rainy.planned?, rainy.amount]
+    assert_equal [7000_00, false, nil, nil], [rainy.balance.minor_units, rainy.planned?, rainy.amount, rainy.status]
     assert_equal @rainy, SafeToSpend.new(owner).lines.last.account
   end
 
@@ -96,6 +112,8 @@ class SafeToSpendTest < ActiveSupport::TestCase
   def line(kind, name, amount, account: @here, **) = @plan.lines.create!(kind:, name:, amount:, account:, **)
 
   def safe(account) = SafeToSpend.new(owner.reload).lines.find { |line| line.account == account }
+
+  def total(currency) = SafeToSpend.new(owner.reload).totals.find { |some| some.amount.currency == currency }.then { |some| [some.amount.minor_units, some.once_arrived.minor_units] }
 
   def pots = safe(@here).pots.map { |pot| [pot.name, pot.left.minor_units, pot.over.minor_units] }
 

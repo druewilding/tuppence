@@ -83,6 +83,14 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal ["800.00kr"], answer["totals"].map { |total| total["safe_to_spend"]["formatted"] }
     assert_no_match(/GBP|Abroad/, response.body)
 
+    plan.lines.create!(kind: "bill", name: "Example Storage", amount: "510", account: abroad)
+    use "safe_to_spend", currency: "GBP"
+    assert_equal ["waiting", "£0.00", "£10.00", nil], answer["accounts"].sole.then { |some| [some["plan_status"], some["safe_to_spend"]["formatted"], some["once_it_arrives"]["formatted"], some["short_by"]] }
+    plan.lines.last.update!(amount: "600")
+    use "safe_to_spend", currency: "GBP"
+    assert_equal ["short", "£0.00", "-£80.00", "£80.00"], answer["accounts"].sole.then { |some| [some["plan_status"], *some.values_at("safe_to_spend", "once_it_arrives", "short_by").pluck("formatted")] }
+    plan.lines.last.destroy!
+
     use_current "safe_to_spend", accounts: ["abroad"]
     assert_equal ["Abroad"], answer["accounts"].pluck("name")
     assert_equal [["£500.00", "£520.00"]], answer["totals"].map { |total| total.values_at("safe_to_spend", "once_it_arrives").pluck("formatted") }

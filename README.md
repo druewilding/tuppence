@@ -144,7 +144,7 @@ It's at `/mcp`, and has these tools:
 | `add_rules`          | Adds rules, and sorts your payments with them                                                            |
 | `remove_rules`       | Removes rules                                                                                            |
 
-The first three only read. **What's safe to spend** comes from your plan until payday: what's in each account, without what still has to be paid, is for everyday spending or is put aside. Money that's still on its way doesn't count until it arrives, but you also get what's left once it has. You can ask about only one currency or some of your accounts, such as while you're abroad. Without a plan, you only get your balances.
+The first three only read. **What's safe to spend** comes from your plan until payday: what's in each account, without what still has to be paid, is for everyday spending or is put aside. Money that's still on its way doesn't count until it arrives, but you also get what's left once it has. It's never less than zero: if nothing is spare yet, you hear whether the plan is only waiting for money, or really short. You can ask about only one currency or some of your accounts, such as while you're abroad. Without a plan, you only get your balances.
 
 The others each need a permission. They're all ticked when you connect an app, so untick any you don't want it to have. **`start_plan`** makes a plan when you don't have one that's still going, filled in from what you usually pay. Your app should check the accounts and the payday with you first. It can't change a plan or delete one: you do that on the Plan page, which says which app made it.
 

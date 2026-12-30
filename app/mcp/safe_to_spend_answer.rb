@@ -9,7 +9,7 @@ module SafeToSpendAnswer
   MAY_PLAN = "Offer to make one with start_plan, after checking the accounts and the payday in suggested_plan with them."
   MAY_NOT_PLAN = "They can make one on Tuppence's Plan page."
 
-  ONCE_IT_ARRIVES = ToolAnswers::AMOUNT.merge(description: "What's safe to spend once still_to_arrive is here, which is what the Plan page says is left").freeze
+  ONCE_IT_ARRIVES = ToolAnswers::AMOUNT.merge(description: "What's safe to spend once still_to_arrive is here, which is what the Plan page says is left. Less than zero if the plan is short").freeze
 
   SCHEMA = {
     type: "object",
@@ -57,7 +57,9 @@ module SafeToSpendAnswer
             balance: ToolAnswers::AMOUNT,
             checked_on: {type: "string", format: "date", description: "When Tuppence last asked its bank, or was given a file from it. Left out if the owner adds its payments by hand"},
             latest_payment_on: {type: "string", format: "date", description: "The latest payment from its bank. It can be long ago in a quiet account that's up to date"},
-            safe_to_spend: ToolAnswers::AMOUNT.merge(description: "Before still_to_arrive is here. Less than zero if the plan needs more than there is so far"),
+            safe_to_spend: ToolAnswers::AMOUNT.merge(description: "What's spare now, before still_to_arrive is here. Never less than zero"),
+            plan_status: {type: "string", enum: %w[fits waiting short], description: "'waiting' isn't a problem: the plan fits, but nothing's spare until still_to_arrive is here. 'short' is when the plan needs more than there'll be"},
+            short_by: ToolAnswers::AMOUNT.merge(description: "How much more the plan needs. Only there if it's short"),
             still_to_pay: ToolAnswers::AMOUNT.merge(description: "Regular payments, transfers and other things in the plan"),
             for_everyday_spending: ToolAnswers::AMOUNT,
             put_aside: ToolAnswers::AMOUNT.merge(description: "Savings, the unexpected and a buffer"),
@@ -125,7 +127,8 @@ module SafeToSpendAnswer
     return about unless line.planned?
 
     about.merge(
-      safe_to_spend: amount(line.amount), still_to_pay: amount(line.pay), for_everyday_spending: amount(line.everyday), put_aside: amount(line.aside),
+      safe_to_spend: amount(line.amount), plan_status: line.status, **(line.short_by ? {short_by: amount(line.short_by)} : {}),
+      still_to_pay: amount(line.pay), for_everyday_spending: amount(line.everyday), put_aside: amount(line.aside),
       still_to_arrive: amount(line.arriving), once_it_arrives: amount(line.once_arrived),
       everyday_categories: line.pots.map { |pot| {name: HiddenNumbers.hide(pot.name), left: amount(pot.left), over: amount(pot.over)} }
     )
