@@ -116,12 +116,13 @@ a.chart-list__row:hover .money-row__what {
   fill: var(--chart-colour);
 }
 
-/* Stretched to whatever size it's given, so the lines have to keep their own thickness. */
+/* Stretched to whatever size it's given, so the lines have to keep their own thickness.
+   The small ones are about the same shape as the big one on the same screen, so that they look alike. */
 .sparkline {
   display: block;
   flex: none;
-  width: 6rem;
-  height: 2rem;
+  width: 7.5rem;
+  height: 1.25rem;
   overflow: visible;
   color: var(--klods-color-accent);
 }
@@ -193,7 +194,7 @@ a.chart-list__row:hover .money-row__what {
 
 /* Wide enough for most amounts, so that the lines are underneath each other. */
 .account-row__balance .money-row__amount {
-  min-width: 7.5rem;
+  min-width: 6.5rem;
 }
 
 /* On a phone the line goes under the amount, or there'd be no room for the account's name. */
@@ -209,7 +210,8 @@ a.chart-list__row:hover .money-row__what {
   }
 
   .account-row__balance .sparkline {
-    height: 1.5rem;
+    width: 4rem;
+    height: 2.25rem;
   }
 }
 
