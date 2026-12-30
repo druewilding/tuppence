@@ -25,6 +25,7 @@ class MoneySearchTest < ActiveSupport::TestCase
     @account.bank_transactions.create!(movement:, date: Date.current, minor_units: -1000, details:)
     ["toys", "birthday toys", "99123456"].each { |text| assert_equal ["Birthday present"], found(text) }
     assert_empty found("9912")
+    ["99.12", "£9912", "-3456", "9912dkk"].each { |text| assert_empty found(text), text }
   end
 
   test "amounts, in or out, however they're written" do
@@ -33,9 +34,10 @@ class MoneySearchTest < ActiveSupport::TestCase
     spend "1249", "Sofa"
     add_movement("income", "249.95", account: @account, description: "Boots back")
     assert_equal ["Boots back", "Pounds", "Boots"], found("249")
-    ["249.95", "249,95", "249.95kr", "249.95 DKK", "-249.95"].each { |text| assert_equal ["Boots back", "Boots"], found(text), text }
+    ["249.95", "249,95", "249.95kr", "249.95 DKK", "249.95dkk", "DKK249.95", "-249.95"].each { |text| assert_equal ["Boots back", "Boots"], found(text), text }
     assert_equal ["Pounds"], found("£249")
     assert_equal ["Sofa"], found("1.249")
+    assert_empty found("ref249")
   end
 
   test "shops, categories and accounts, with shops only when they have several payments" do

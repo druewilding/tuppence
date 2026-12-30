@@ -29,14 +29,27 @@ class Shop
 
   # The newest first. Transfers and starting balances aren't to a shop.
   def self.described(movements)
-    movements.where(kind: %w[spending income]).newest_first.includes(entries: :account, bank_transactions: :account).map do |movement|
+    businesses = Set.new
+    payments = movements.where(kind: %w[spending income]).newest_first.includes(entries: :account, bank_transactions: :account).map do |movement|
       bank_payment = movement.bank_transactions.first&.payment
       # The bank's words rather than the owner's, who may have added who they were with.
-      Payment.new(movement:, key: PayeeSummary.key(movement, bank_payment, dates: false), name: bank_payment&.description || movement.description,
-        money: movement.money_entries.first.money)
+      key = PayeeSummary.key(movement, bank_payment, dates: false)
+      businesses << key if bank_payment&.business?
+      Payment.new(movement:, key:, name: bank_payment&.description || movement.description, money: movement.money_entries.first.money)
     end
+    payments.map { |payment| with_its_shop(payment, businesses) }
   end
   private_class_method :described
+
+  # A refund may not say it's from a shop, so its branch or receipt number is still there. Without it, it could be from one
+  # that the owner has paid.
+  def self.with_its_shop(payment, businesses)
+    return payment if payment.money.negative? || businesses.include?(payment.key)
+
+    key = PayeeSummary.business_key(payment.name)
+    businesses.include?(key) ? payment.with(key:) : payment
+  end
+  private_class_method :with_its_shop
 
   def initialize(user, payments, id: payments.map { |payment| payment.movement.id }.min)
     @user = user

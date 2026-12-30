@@ -7,7 +7,8 @@ class MoneySearch
   MOST = 50
 
   # What may be beside an amount. Only some of it says which currency it is, as "kr" and "$" could be several.
-  CURRENCY = /kr\.?|\$|£|€|\b[a-z]{3}\b/i
+  # A code can be right beside the number, but only a real one, as "ref123" isn't an amount.
+  CURRENCY = /kr\.?|\$|£|€|\b[a-z]{3}\b|(?<![[:alpha:]])(?:#{Money::DECIMAL_PLACES.keys.join("|")})(?![[:alpha:]])/i
 
   attr_reader :text
 
@@ -71,12 +72,14 @@ class MoneySearch
     patterns.any? && patterns.all? { |pattern| ways.any? { |way| way.match?(pattern) } }
   end
 
-  # A number has to be a whole one, or it would be found in the middle of every long reference.
+  # A number has to be a whole one, or it would be found in the middle of every long reference. That goes for "24.95" and
+  # "£249" too.
   def patterns
     @patterns ||= text.split.filter_map do |word|
       next unless (pattern = Spelling.pattern(word).presence)
 
-      word.match?(/\A\d+\z/) ? /(?<!\d)#{pattern}(?!\d)/ : /#{pattern}/i
+      letters = word.scan(/[[:alnum:]?]/)
+      /#{"(?<!\\d)" if letters.first.match?(/\d/)}#{pattern}#{"(?!\\d)" if letters.last.match?(/\d/)}/i
     end
   end
 

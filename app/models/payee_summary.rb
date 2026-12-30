@@ -22,7 +22,12 @@ class PayeeSummary
       return dates ? words : BankPayment.without_dates(words).presence || words
     end
 
-    HiddenNumbers.hide(bank_payment.description).downcase.gsub(HiddenNumbers::HIDDEN, " ").gsub(/(?<![[:alnum:]])\d{3,}(?![[:alnum:]])/, " ").squish.presence || words
+    business_key(bank_payment.description) || words
+  end
+
+  # Without its numbers, or nil if there's nothing else.
+  def self.business_key(name)
+    HiddenNumbers.hide(name).downcase.gsub(HiddenNumbers::HIDDEN, " ").gsub(/(?<![[:alnum:]])\d{3,}(?![[:alnum:]])/, " ").squish.presence
   end
 
   # What the owner's rules could still sort, for the owner.

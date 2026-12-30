@@ -41,6 +41,26 @@ class ShopTest < ActiveSupport::TestCase
     assert_equal 3, Shop.all(owner).first.count
   end
 
+  test "people whose last name is a month are still themselves" do
+    ["Kim May", "Kim June", "Kim", "Rent for May", "Rent for June 2026", "Garden 3 May", "Garden June 2026"].each do |name|
+      add_movement("spending", "10", account: @account, description: name)
+    end
+    assert_equal ["Kim", "Kim June", "Kim May"], names.grep(/Kim/).sort
+    assert_equal [2], Shop.all(owner).select { |shop| shop.name.start_with?("Rent") }.map(&:count)
+  end
+
+  test "a refund goes with its shop, even if it only has the name and another number" do
+    from_bank "-50", "Example Shop 1234", merchant_category_code: "5411"
+    from_bank "20", "Example Shop 5678"
+    from_bank "-10", "Kim Example 1234"
+    from_bank "5", "Kim Example 5678"
+
+    shop = Shop.all(owner).find { |some| some.name.start_with?("Example") }
+    assert_equal [2, 1, "30.00kr"], [shop.movements.size, shop.count, shop.spent.sole.to_s]
+    assert_equal shop.id, Shop.of(owner.movements.find_by!(description: "Example Shop 5678")).id
+    assert_equal ["Kim Example 1234", "Kim Example 5678"], names.grep(/Kim/).sort
+  end
+
   test "income, transfers and accounts I can't see aren't spending" do
     unseen = owner.accounts.create!(kind: "unseen", name: "Elsewhere")
     add_movement("income", "100", account: @account, description: "Work")
@@ -73,7 +93,8 @@ class ShopTest < ActiveSupport::TestCase
   def from_bank(amount, name, **)
     details = bank_payment(amount, name, **)
     payment = BankPayment.new(details, "DKK")
-    movement = add_movement("spending", payment.money.abs.to_plain_s, account: @account, description: payment.description)
+    refund = {category_id: owner.ledger_account("spending").id} if payment.money.positive?
+    movement = add_movement(refund ? "income" : "spending", payment.money.abs.to_plain_s, account: @account, description: payment.description, **refund.to_h)
     @account.bank_transactions.create!(movement:, date: payment.date, minor_units: payment.money.minor_units, details:)
   end
 end

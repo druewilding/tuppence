@@ -40,4 +40,27 @@ class SearchSystemTest < ApplicationSystemTestCase
     assert_field "Find a name or an amount", with: ""
     assert_no_browser_problems
   end
+
+  test "leaving just after typing still gets there" do
+    visit movements_url
+    assert_field "Find a name or an amount"
+    # Slower than the pause before it looks.
+    network(latency: 800)
+    page.execute_script(<<~JS)
+      const box = document.querySelector("#money-find input[type=search]")
+      box.value = "corner"
+      box.dispatchEvent(new Event("input", { bubbles: true }))
+      document.querySelector("aside a[href='/shops']").click()
+    JS
+    assert_selector "h1", text: "Shops", wait: 5
+  ensure
+    network(latency: 0)
+  end
+
+  private
+
+  def network(latency:)
+    page.driver.browser.execute_cdp("Network.enable")
+    page.driver.browser.execute_cdp("Network.emulateNetworkConditions", offline: false, latency:, downloadThroughput: -1, uploadThroughput: -1)
+  end
 end

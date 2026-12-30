@@ -20,6 +20,10 @@ class ShopsSystemTest < ApplicationSystemTestCase
     assert_text "F?TEX City"
     assert_no_selector "summary", text: "Show the other"
 
+    fill_in "Find a shop or person", with: "F?TEX City"
+    assert_selector ".klods-list > li", count: 1
+    assert_text "F?TEX City"
+
     fill_in "Find a shop or person", with: "nowhere"
     assert_text "I can't find “nowhere” here."
     assert_no_selector ".klods-list > li"

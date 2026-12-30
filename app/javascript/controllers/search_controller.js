@@ -10,12 +10,17 @@ export default class extends Controller {
   }
 
   disconnect() {
-    clearTimeout(this.timer)
+    this.stop()
   }
 
   type() {
-    clearTimeout(this.timer)
+    this.stop()
     this.timer = setTimeout(() => this.look(), 300)
+  }
+
+  // On the way to another page, looking would stop the owner from getting there.
+  stop() {
+    clearTimeout(this.timer)
   }
 
   // An empty box is sent too, so that the answer to an earlier one can't arrive after it.

@@ -33,10 +33,13 @@ export default class extends Controller {
   }
 
   // Banks often garble letters that aren't in English, so "føtex" can arrive as "FOETEX" or "F?TEX". Spelling does the
-  // same on the server.
+  // same on the server. A question mark that's typed stands for any letter, so names can be typed as they're shown.
   pattern(typed) {
-    const letters = this.plain(typed).replaceAll("?", "")
-    return new RegExp(letters.replace(/aa|ae|oe|ue|[aou]/g, (some) => `(?:${some[0]}[ae]?|\\?)`))
+    return new RegExp(
+      this.plain(typed).replace(/aa|ae|oe|ue|[aou?]/g, (some) =>
+        some === "?" ? "(?:ae|oe|aa|.)" : `(?:${some[0]}[ae]?|\\?)`
+      )
+    )
   }
 
   // Only small letters and numbers, and a question mark for any letter that the bank lost.
