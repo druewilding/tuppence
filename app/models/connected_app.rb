@@ -38,6 +38,9 @@ class ConnectedApp < ApplicationRecord
   # Whether the owner let it make plans.
   def makes_plans? = allowed?(McpEndpoint::PLANS_SCOPE)
 
+  # Whether the owner let it look after the payments they expect.
+  def expects_payments? = allowed?(McpEndpoint::EXPECTED_SCOPE)
+
   # Notes that it's in use, but not on every request.
   def used
     update!(last_used_at: Time.current) if last_used_at < 1.minute.ago

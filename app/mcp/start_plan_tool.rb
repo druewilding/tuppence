@@ -42,7 +42,7 @@ class StartPlanTool < MCP::Tool
       day = read_day(rest.fetch(:until))
       # Two at once would make two plans.
       app.user.with_lock { start(app, accounts, day) }
-      safe_to_spend_answer(app.user, may_plan: true)
+      safe_to_spend_answer(app, may_plan: true)
     rescue CannotStart, SafeToSpendAnswer::UnknownAccount, ToolAnswers::BadDate => error
       problem(error.message)
     end

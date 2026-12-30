@@ -5,7 +5,11 @@
     %ul
       - done.payments.each do |payment|
         %li
-          = link_to payment.name, edit_movement_path(payment.movement), data: { modal: true }
-          = "#{payment.date.to_fs(:day)}, #{payment.money}"
+          - if payment.expected
+            = link_to payment.name, edit_expected_payment_path(payment.expected), data: { modal: true }
+            = "#{payment.date.to_fs(:day)}, about #{payment.money}, not here yet"
+          - else
+            = link_to payment.name, edit_movement_path(payment.movement), data: { modal: true }
+            = "#{payment.date.to_fs(:day)}, #{payment.money}"
       - unless done.extra.zero?
         %li= "Everyday spending that went over, #{done.extra}"

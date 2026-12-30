@@ -1,0 +1,171 @@
+require "test_helper"
+
+class ExpectedPaymentTest < ActiveSupport::TestCase
+  include SignInHelpers
+  include LedgerHelpers
+  include ConnectedAppHelpers
+  include BankHelpers
+  include PlanHelpers
+
+  setup do
+    travel_to PAYDAY.noon
+    @account = add_account("Here", starting_balance: "10000")
+  end
+
+  test "it's ticked off when its payment arrives, which goes in its category" do
+    dinner = expect("Cecilie's", "2500", category: "Eating out")
+    from_bank("-2380", "CECILIE BISTRO KBH")
+    assert_equal [dinner], find
+    movement = dinner.reload.movement
+    assert_equal ["Eating out", nil], [movement.category.name, movement.category_rule]
+    assert_ledger_balances
+  end
+
+  test "it needs to be sure, and otherwise only asks" do
+    tickets = expect("Film at Grand Teater", "192")
+    dinner = expect("Cecilie's", "2500")
+    # Too much, another shop, too early, and another account.
+    much = from_bank("-3500", "Cecilie's")
+    other = from_bank("-192", "Example Shop")
+    from_bank("-192", "Grand Teatret", on: Date.current - 3)
+    elsewhere = from_bank("-192", "Grand Teatret", account: add_account("There"))
+    assert_empty find
+    assert_equal [[other, elsewhere], [much]], [tickets, dinner].map { |expected| maybe(expected) }
+
+    from_bank("-192", "Grand Teatret")
+    assert_equal [tickets], find
+  end
+
+  test "each payment is only for one of them, and the closest amount wins" do
+    small, big = expect("Example Café", "50"), expect("Example Café", "60")
+    payment = from_bank("-58", "Example Café")
+    assert_equal [big], find
+    assert_not small.tick_off(payment)
+    assert_empty maybe(small)
+    assert_predicate small.reload, :waiting?
+  end
+
+  test "a payment that wasn't it goes back to how it was, and isn't tried again" do
+    owner.category_rules.new(words: "Cecilie", category: category("Fun")).change({})
+    dinner = expect("Cecilie's", "2500", category: "Eating out")
+    payment = from_bank("-2500", "Cecilie's")
+    CategorySorter.new(owner).call
+    find
+    assert_equal "Eating out", payment.reload.category.name
+
+    assert dinner.untick
+    assert_equal "Fun", payment.reload.category.name
+    assert payment.category_rule
+    assert_empty find
+    assert_predicate dinner.reload, :waiting?
+    assert_ledger_balances
+  end
+
+  test "it leaves a payment in the category the owner chose" do
+    payment = from_bank("-2500", "Cecilie's")
+    payment.record(description: "Cecilie's", date: payment.date, from: @account, to: category("Fun"), amount: Money.new(minor_units: 2500_00, currency: "DKK"))
+    dinner = expect("Cecilie's", "2500", category: "Eating out")
+    find
+    assert_equal "Fun", payment.reload.category.name
+    dinner.reload.untick
+    assert_equal "Fun", payment.reload.category.name
+  end
+
+  test "it waits again if its payment is deleted" do
+    dinner = expect("Cecilie's", "2500")
+    from_bank("-2500", "Cecilie's").tap { find }.destroy!
+    assert_predicate dinner.reload, :waiting?
+  end
+
+  test "an app can't use it to find out who the owner paid" do
+    app = make_token.connected_app
+    guess = expect("Alex Example", "500", connected_app: app)
+    payment = from_bank("-450", "Alex Example")
+    assert_empty find
+    assert_empty ExpectedPaymentFinder.new(owner).maybe(guess, app:)
+    assert_equal [payment], maybe(guess)
+    app.update!(sees_names: true)
+    assert_equal [guess], find
+  end
+
+  test "one that an app added is ticked off by a shop's payment" do
+    dinner = expect("Cecilie's", "2500", connected_app: make_token.connected_app)
+    from_bank("-2450", "CECILIE BISTRO", merchant_category_code: "5812")
+    assert_equal [dinner], find
+  end
+
+  test "a fetch from the bank ticks it off" do
+    dinner = expect("Cecilie's", "2500")
+    with_bank do |bank|
+      bank.payments = [bank_payment("-2500", "Cecilie's")]
+      bank.balance = "7500"
+      bank_account = connect_bank(bank).bank_accounts.first
+      bank_account.update!(account: @account)
+      BankFetch.new(bank_account).call
+    end
+    assert dinner.reload.movement
+  end
+
+  test "it's in the plan as if it had arrived, so nothing changes when it does" do
+    plan = owner.plans.create!(starts_on: PAYDAY, ends_on: Date.new(2027, 1, 29), accounts: [@account])
+    eating = plan.lines.create!(kind: "category", name: "Eating out", category: category("Eating out"), account: @account, minor_units: 2000_00)
+    unexpected = plan.lines.create!(kind: "unexpected", name: "Unexpected", account: @account, minor_units: 600_00)
+    travel_to 1.day.from_now
+    sums = -> {
+      fresh = Plan.find(plan.id)
+      stills = [eating, unexpected].map { |line| fresh.progress.leaving(fresh.lines.find(line.id)).still.minor_units }
+      safe = SafeToSpend.new(owner).lines.sole
+      [fresh.left(@account), safe.amount, safe.once_arrived].map(&:minor_units) + stills
+    }
+    assert_equal [7400_00, 7400_00, 7400_00, 2000_00, 600_00], sums.call
+
+    expect("Cecilie's", "2500", category: "Eating out")
+    assert_equal [7400_00, 7400_00, 7400_00, 0, 100_00], sums.call
+    from_bank("-2500", "Cecilie's")
+    find
+    assert_equal [7400_00, 7400_00, 7400_00, 0, 100_00], sums.call
+
+    # More than was kept for the unexpected.
+    expect("Example Vet", "300")
+    assert_equal [7200_00, 7200_00, 7200_00, 0, 0], sums.call
+  end
+
+  test "it isn't counted twice if the plan already has it" do
+    plan = owner.plans.create!(starts_on: PAYDAY, ends_on: Date.new(2027, 1, 29), accounts: [@account])
+    named = plan.lines.create!(kind: "other", name: "Dentist", account: @account, minor_units: 900_00)
+    regular = plan.lines.create!(kind: "bill", name: "Example Power", regular_key: "example power", account: @account, minor_units: 400_00)
+    left = Plan.find(plan.id).left(@account)
+    expect("Dentist", "900")
+    expect("Example Power", "400")
+    fresh = Plan.find(plan.id)
+    assert_equal left, fresh.left(@account)
+    assert_equal [true, true], [named, regular].map { |line| fresh.progress.leaving(fresh.lines.find(line.id)).seen? }
+    assert_not PlanSummary.all_paid?([PlanSummary.new(fresh, @account)])
+  end
+
+  test "it has to make sense" do
+    [{amount: "lots"}, {amount: ""}, {amount: "-5"}, {name: " "}, {paid_on: nil}, {paid_on: 2.years.from_now}, {account: nil},
+      {category: owner.accounts.categories.find_by!(kind: "income")}].each do |wrong|
+      expected = owner.expected_payments.new(name: "Example", amount: "5", account: @account, paid_on: Date.current, **wrong)
+      assert_not expected.valid?, wrong.inspect
+    end
+  end
+
+  private
+
+  def expect(name, amount, category: nil, **) = owner.expected_payments.create!(name:, amount:, account: @account, category: category && category(category), paid_on: Date.current, **)
+
+  def category(name) = owner.accounts.categories.find_by!(kind: "spending", name:)
+
+  def find = ExpectedPaymentFinder.new(owner).call
+
+  def maybe(expected) = ExpectedPaymentFinder.new(owner).maybe(expected).map(&:movement)
+
+  # As if it had been fetched, without looking for what it is.
+  def from_bank(amount, name, account: @account, on: Date.current, **)
+    movement = owner.movements.new(kind: "spending")
+    assert movement.record(description: name, date: on, from: account, to: owner.ledger_account("spending"), amount: Money.parse(amount.delete("-"), account.currency))
+    account.bank_transactions.create!(movement:, date: on, minor_units: movement.money_entries.sole.minor_units, details: bank_payment(amount, name, **))
+    movement
+  end
+end

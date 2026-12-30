@@ -16,8 +16,10 @@
         = render "shared/mascot", mood: :happy
         %p
           %strong That's everything paid until payday!
-    .button-row
+    .button-row.button-row--pair
       = link_to "Change the plan", edit_plan_path(@plan), class: "klods-button klods-button--primary"
+      - unless @plan.over?
+        = link_to "Expect a payment", new_expected_payment_path, class: "klods-button", data: { modal: true }
       = link_to "Make another plan", new_plan_path, class: "klods-button"
     - if @forgotten.any?
       .klods-alert.klods-alert--info{ role: "note" }

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -128,6 +128,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
     t.index ["account_id"], name: "index_entries_on_account_id"
     t.index ["movement_id"], name: "index_entries_on_movement_id"
     t.check_constraint "minor_units <> 0", name: "entries_minor_units"
+  end
+
+  create_table "expected_payments", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "account_id", null: false
+    t.integer "category_id"
+    t.integer "movement_id"
+    t.integer "connected_app_id"
+    t.string "name", null: false
+    t.bigint "minor_units", null: false
+    t.date "paid_on", null: false
+    t.string "made_by"
+    t.boolean "sorted_it", default: false, null: false
+    t.json "not_these", default: [], null: false
+    t.datetime "ticked_at"
+    t.string "ticked_by"
+    t.datetime "removed_at"
+    t.string "removed_by"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_expected_payments_on_account_id"
+    t.index ["category_id"], name: "index_expected_payments_on_category_id"
+    t.index ["connected_app_id"], name: "index_expected_payments_on_connected_app_id"
+    t.index ["movement_id"], name: "index_expected_payments_on_movement_id", unique: true
+    t.index ["user_id"], name: "index_expected_payments_on_user_id"
+    t.check_constraint "minor_units > 0", name: "expected_payments_minor_units"
   end
 
   create_table "file_imports", force: :cascade do |t|
@@ -348,6 +374,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
   add_foreign_key "connected_apps", "users"
   add_foreign_key "entries", "accounts"
   add_foreign_key "entries", "movements", on_delete: :cascade
+  add_foreign_key "expected_payments", "accounts", column: "category_id", on_delete: :nullify
+  add_foreign_key "expected_payments", "accounts", on_delete: :cascade
+  add_foreign_key "expected_payments", "connected_apps", on_delete: :nullify
+  add_foreign_key "expected_payments", "movements", on_delete: :nullify
+  add_foreign_key "expected_payments", "users"
   add_foreign_key "file_imports", "accounts", on_delete: :cascade
   add_foreign_key "file_imports", "users"
   add_foreign_key "movements", "category_rules", on_delete: :nullify

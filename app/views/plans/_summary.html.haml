@@ -28,6 +28,15 @@
       %p.plan-problem= "#{left.abs} short. Something needs to change for this to fit."
 
   = stack({ gap: 5 }) do
+    - if summary.expected_payments.any?
+      .plan-section
+        %h3 Expected, but not here yet
+        - summary.expected_payments.each do |expected|
+          .plan-line
+            .plan-line__what
+              = link_to expected.name, edit_expected_payment_path(expected), data: { modal: true }
+              %small= [expected.category&.name, expected.paid_on.to_fs(:day)].compact.join(" · ")
+            = money_tag(expected.money)
     - summary.pots.each do |title, rows|
       .plan-section
         %h3= title

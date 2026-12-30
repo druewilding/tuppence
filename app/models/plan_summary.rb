@@ -45,7 +45,7 @@ class PlanSummary
   end
 
   # Whether everything that had to be paid from these accounts has been, and there was something. It isn't if any are short.
-  def self.all_paid?(summaries) = summaries.any?(&:paid_any?) && summaries.none? { |summary| summary.to_pay.any? || summary.left.negative? }
+  def self.all_paid?(summaries) = summaries.any?(&:paid_any?) && summaries.none? { |summary| summary.to_pay.any? || summary.expected_payments.any? || summary.left.negative? }
 
   attr_reader :account
 
@@ -83,6 +83,9 @@ class PlanSummary
   def paid_any? = finished.any? { |row| to_be_paid?(row) }
 
   def finished = by_date(rows.select { |row| row.done.finished? })
+
+  # What has been spent, or is about to be, but hasn't left the account yet.
+  def expected_payments = @plan.expected_from(account)
 
   # Everything in the plan that this account pays, or that arrives in it.
   def rows = [*leaving, *arriving]

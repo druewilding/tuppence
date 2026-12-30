@@ -18,7 +18,7 @@
       %summary What they can see and do
       = prose do
         %p
-          They can ask me about your categories and payments, how much is in each account and what your plan leaves you to spend. They always see what you've called your categories and accounts. They can't change anything, apart from what you left ticked when you connected one. With the box about plans, it can make a plan until payday when you don't have one that's still going. With the box about rules, it can add and remove your rules, and the
+          They can ask me about your categories and payments, how much is in each account and what your plan leaves you to spend. They always see what you've called your categories and accounts. They can't change anything, apart from what you left ticked when you connected one. With the box about plans, it can make a plan until payday when you don't have one that's still going. With the box about payments you're expecting, it can add them when you tell it what you've spent, and tick them off when they arrive. With the box about rules, it can add and remove your rules, and the
           = link_to "Rules page", rules_path
           shows what it did and lets you undo it.
         = p("I never tell them account numbers. I also hide who you've paid or been paid by, unless it looks like a business. I can get that wrong if someone takes cards under their own name. You can let an app see everyone's names, which helps if I'm hiding shops too.")
@@ -99,6 +99,7 @@
     %ul
       %li “What's safe to spend?”
       %li “Can I afford to eat out tonight?”
+      %li “I just spent about 300 kr on dinner”, if you left the box about payments you're expecting ticked.
       %li “Which shops do I pay most often?”
       %li “Help me choose some categories for my payments.”
       %li “Suggest some rules for my payments, and show me what they'd do”, if you left the box about rules ticked.

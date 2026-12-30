@@ -1,0 +1,13 @@
+= form_with model: @expected do |f|
+  = stack({ gap: 4 }) do
+    = f.klods_field :amount, label: "About how much?", required: true, inputmode: "decimal", autocomplete: "off", placeholder: "0.00"
+    = f.klods_field :name, label: "Where, or what for?", required: true, help: "The shop's name is best, as that's how I'll know its payment.", maxlength: 200, autocomplete: "off"
+    = f.klods_select :category_id, expected_category_choices, label: "Category", help: "I'll put the payment in it too."
+    = f.klods_select :account_id, account_choices(@accounts), label: "From which account?", required: true
+    = f.klods_field :paid_on, type: :date, label: "When?", required: true, help: "The day you paid, or will pay."
+    = cluster({ gap: 2 }) do
+      = f.klods_submit @expected.persisted? ? "Save" : "Add"
+      - if turbo_frame_request?
+        %button.klods-button{ type: "button", data: { action: "modal#close" } } Cancel
+      - else
+        = link({ href: expected_payments_path }, "Cancel")

@@ -12,11 +12,12 @@
         I haven't saved anything yet, because something needs another look.
         = @plan.errors[:base].to_sentence
 
+    -# The balance is without what's expected to leave, which counts as used in the lines.
     -# First, so that pressing Enter in any field saves.
     .plan-left
       - @plan.ordered_accounts.each do |account|
         - left = @plan.left(account)
-        .plan-left__account{ class: ("plan-left__account--short" if left.negative?), data: { plan_target: "account", account: account.id, balance: @plan.balance(account).minor_units, **currency_data(account.currency) } }
+        .plan-left__account{ class: ("plan-left__account--short" if left.negative?), data: { plan_target: "account", account: account.id, balance: @plan.spare_balance(account).minor_units, **currency_data(account.currency) } }
           %small= "Left in #{account.name}"
           %strong.money.plan-left__amount{ data: { plan_target: "left" } }= left
       .plan-left__save
@@ -33,6 +34,10 @@
                 - if @plan.latest_payment_on(account)
                   %small= "Latest payment on #{@plan.latest_payment_on(account).to_fs(:day)}"
               = money_tag(@plan.balance(account))
+            - if @plan.expected_from(account).any?
+              %p.plan-note
+                = "#{@plan.expected(account)} of that is expected to leave soon."
+                = link_to "See what", expected_payments_path
             - coming = @plan.arriving_in(account)
             - if coming.any?
               .plan-section

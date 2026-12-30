@@ -36,7 +36,7 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **A plan until payday:** what you expect to pay from each account, filled in from what you usually pay, with room for savings and surprises. You see what's left as you change things, with each currency side by side, and get a reminder of what you paid this time last year
 - [x] **Plans that tick themselves off:** regular payments are ticked off when they arrive, everyday spending comes off its category, and anything unplanned comes off what you kept for the unexpected. Each side of a transfer is ticked off by itself
 - [x] **A summary of your plan:** what the money is for, what's left, and what's still to come. Changing the plan has its own page
-- [ ] **Expected payments:** one-offs, ticked off when they arrive. You can tell your AI app "I just spent about this much here, and it's a present"
+- [x] **Expected payments:** what you've spent, or are about to, comes off your plan before your bank says so, and is ticked off when it arrives. You can tell your AI app "I just spent about this much here, and it's a present"
 - [x] **A real "safe to spend":** ask your AI app, and it says what your plan leaves you, for each account in it and altogether in each currency
 - [x] **AI apps can start a plan:** when there isn't one, they offer to make it, with a separate permission
 - [x] **Adding an account to a plan:** without starting again, with what Tuppence expects there filled in

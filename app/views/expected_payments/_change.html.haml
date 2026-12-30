@@ -1,0 +1,2 @@
+= render "expected_payments/form"
+= button_to "Stop expecting it", expected_payment_path(@expected), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Stop expecting #{@expected.name_in_database}"
