@@ -972,6 +972,19 @@ form + .klods-section {
   line-height: 1.4;
 }
 
+/* Room to press it with a finger, without moving what's around it. */
+.hero__link {
+  display: inline-block;
+  padding-block: var(--klods-space-2);
+  margin-block-end: calc(var(--klods-space-2) * -1);
+  font-weight: 800;
+  color: inherit;
+}
+
+.hero__link:focus-visible {
+  outline-color: currentColor;
+}
+
 .hero .hero__hills {
   position: absolute;
   inset: auto 0 0;
