@@ -138,21 +138,28 @@ a.chart-list__row:hover .money-row__what {
   width: 6rem;
   height: 2rem;
   overflow: visible;
+  color: var(--klods-color-accent);
 }
 
 .sparkline--big {
   width: 100%;
-  height: 8rem;
+  height: var(--chart-height);
+}
+
+.sparkline__above {
+  stop-color: var(--klods-color-accent);
+}
+
+.sparkline__below {
+  stop-color: var(--klods-color-danger);
 }
 
 .sparkline path {
   fill: none;
-  stroke: var(--klods-color-accent);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
-  pointer-events: none;
 }
 
 .sparkline .sparkline__end {
@@ -165,12 +172,31 @@ a.chart-list__row:hover .money-row__what {
   stroke-dasharray: 3 4;
 }
 
-.sparkline__part {
-  fill: transparent;
+/* The big one, which says what was there on the day under the pointer. Up and down still scrolls the page by touch. */
+.sparkline-days {
+  position: relative;
+  touch-action: pan-y;
 }
 
-.sparkline__part:hover {
-  fill: var(--klods-color-surface-2);
+.sparkline-days__mark {
+  position: absolute;
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--klods-color-fg);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.sparkline-days__note {
+  position: absolute;
+  bottom: 100%;
+  padding: var(--klods-space-1) var(--klods-space-2);
+  font-size: var(--klods-font-size-sm);
+  background: var(--klods-color-surface-2);
+  border-radius: var(--klods-radius-sm);
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
 .account-row__balance {
@@ -190,6 +216,7 @@ a.chart-list__row:hover .money-row__what {
 }
 
 .balance-history__ends {
+  margin-block-start: var(--klods-space-2);
   display: flex;
   justify-content: space-between;
   color: var(--klods-color-muted);
@@ -230,7 +257,7 @@ a.chart-list__row:hover .money-row__what {
 .columns__month svg {
   display: block;
   width: 100%;
-  height: 9rem;
+  height: var(--chart-height);
   margin-block-end: var(--klods-space-1);
   overflow: visible;
 }
@@ -261,4 +288,68 @@ a.chart-list__row:hover .money-row__what {
 
 .category-history p {
   margin-block: var(--klods-space-3);
+}
+
+/* A chart with amounts up its side, level with faint lines across it. */
+.chart-with-axis {
+  --chart-height: 9rem;
+
+  display: flex;
+  gap: var(--klods-space-2);
+}
+
+/* Room for the note above the line. */
+.balance-history .chart-with-axis {
+  margin-block-start: var(--klods-space-6);
+}
+
+.chart-with-axis__chart {
+  flex: 1;
+  min-width: 0;
+}
+
+.axis {
+  position: relative;
+  flex: none;
+  height: var(--chart-height);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.axis__width {
+  display: block;
+  height: 0;
+  visibility: hidden;
+}
+
+.axis svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.axis text {
+  fill: var(--klods-color-muted);
+  text-anchor: end;
+}
+
+.sparkline .chart-line,
+.columns__month .chart-line {
+  stroke: var(--klods-color-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Twelve names have to fit beside the amounts on a phone. */
+@media (max-width: 40rem) {
+  .columns__month {
+    font-size: 0.7rem;
+  }
+
+  .columns__month small {
+    font-size: 0.6rem;
+  }
 }

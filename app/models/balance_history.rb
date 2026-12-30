@@ -41,5 +41,7 @@ class BalanceHistory
 
   def changed? = highest.money != lowest.money
 
-  def sparkline = Sparkline.new(days.map { |day| day.money.minor_units })
+  def currency = days.first.money.currency
+
+  def sparkline(**) = Sparkline.new(days.map { |day| day.money.minor_units }, **)
 end

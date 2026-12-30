@@ -25,6 +25,21 @@ class SparklineTest < ActiveSupport::TestCase
     assert_nil Sparkline.new([-10, -5]).zero
   end
 
+  test "it can always have nothing on it" do
+    line = Sparkline.new([50, 100], from_zero: true)
+    assert_equal 27.0, line.zero
+    assert_equal [[0.0, 50.0], [100.0, 10.0]], line.points
+    assert_equal 3.0, Sparkline.new([-50, -100], from_zero: true).zero
+    assert_equal 15.0, Sparkline.new([0, 0], from_zero: true).zero
+  end
+
+  test "it's red below nothing" do
+    assert_nil Sparkline.new([0, 10]).red_from
+    assert_in_delta 0.5, Sparkline.new([-10, 10]).red_from, 0.02
+    assert_equal 0, Sparkline.new([-10, -5]).red_from
+    assert_equal 0, Sparkline.new([-10, -10]).red_from
+  end
+
   test "it ends where the line does" do
     assert_equal "M 100.0 3.0 h 0", Sparkline.new([1, 2]).ending
   end

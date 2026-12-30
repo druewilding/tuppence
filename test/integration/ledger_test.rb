@@ -47,8 +47,17 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     get accounts_path
     assert_select ".sparkline", 1
     get account_path(account)
-    assert_select ".sparkline--big title", text: "#{Date.current.to_fs(:day)}: 70.00kr", count: 1
+    points = JSON.parse(css_select(".sparkline-days").sole["data-sparkline-points-value"])
+    assert_equal "#{Date.current.to_fs(:day)}: 70.00kr", points.last.last
+    assert_select ".sparkline__zero", 1
+    assert_select "linearGradient", 0
+    assert_select ".sparkline g[stroke=currentColor]", 1
+    assert_equal %w[0kr 20kr 40kr 60kr 80kr 100kr], css_select(".axis text").map(&:text)
     assert_select ".balance-history p", /Highest:\s+100.00kr\s+on #{8.days.ago.to_date.to_fs(:day)}\s+Lowest:\s+70.00kr/
+    add_movement("spending", "80", account:)
+    get account_path(account)
+    assert_select ".sparkline g[stroke='url(#line)']", 1
+    assert_select "linearGradient#line", 1
     get account_path(new_one)
     assert_select ".sparkline", 0
     new_one.close

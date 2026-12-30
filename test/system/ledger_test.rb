@@ -20,6 +20,22 @@ class LedgerSystemTest < ApplicationSystemTestCase
     assert_no_browser_problems
   end
 
+  test "pointing at an account's line says what was there that day" do
+    account = add_account(starting_balance: "100")
+    add_movement("spending", "130", account:, date: 20.days.ago.to_date)
+    visit account_url(account)
+    assert_no_selector ".sparkline-days__note"
+    line = find(".sparkline-days")
+    half = line.native.size.width / 2
+    page.driver.browser.action.move_to(line.native, 1 - half, 0).perform
+    assert_selector ".sparkline-days__note", text: "#{Date.current.months_ago(3).to_fs(:day)}: 100.00kr"
+    page.driver.browser.action.move_to(line.native, half - 1, 0).perform
+    assert_selector ".sparkline-days__note", text: "#{Date.current.to_fs(:day)}: -30.00kr"
+    find("h1").hover
+    assert_no_selector ".sparkline-days__note"
+    assert_no_browser_problems
+  end
+
   test "from a first account to moving money abroad" do
     visit root_url
     click_on "Add an account"

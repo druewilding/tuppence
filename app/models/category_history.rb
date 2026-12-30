@@ -55,11 +55,5 @@ class CategoryHistory
     sum.with(minor_units: sum.minor_units.fdiv(whole_months.size).round)
   end
 
-  def columns = chart.columns
-
-  def zero = chart.zero
-
-  private
-
   def chart = @chart ||= ColumnChart.new(months.map { |month| month.money.minor_units })
 end

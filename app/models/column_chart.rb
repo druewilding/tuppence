@@ -13,7 +13,12 @@ class ColumnChart
   end
 
   # How far down nothing is.
-  def zero = (@highest == @lowest) ? HEIGHT : (HEIGHT * @highest.fdiv(@highest - @lowest)).round(2)
+  def zero = HEIGHT * down(0) / 100
+
+  def ticks = AxisTicks.between(@lowest, @highest)
+
+  # How far down a number is, as a percentage.
+  def down(number) = (@highest == @lowest) ? 100 : (100 * (@highest - number).fdiv(@highest - @lowest)).round(2)
 
   def columns
     @numbers.map do |number|

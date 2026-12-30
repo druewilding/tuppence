@@ -1,4 +1,15 @@
 module ChartsHelper
+  # A mark on the axis up the side: how far down it is, as a percentage, and what to call it.
+  Tick = Data.define(:down, :words, :zero)
+
+  # For a Sparkline or a ColumnChart. Amounts leave out ".00" to save room.
+  def chart_ticks(chart, currency)
+    chart.ticks.map do |number|
+      words = Money.new(minor_units: number, currency:).to_s.sub(/\.00(?!\d)/, "")
+      Tick.new(down: chart.down(number), words:, zero: number.zero?)
+    end
+  end
+
   # Its colour is in charts.css. Without one, it's grey.
   def chart_colour(number) = number ? "chart-colour-#{number}" : "chart-colour-rest"
 
