@@ -45,7 +45,7 @@
     = render "shared/mascot"
     %h1 Hello! I'm Tuppence.
     %p.welcome-hero__lead I look after your pennies, on a server of your own.
-    %p I keep count of every account, help you plan until payday, and answer questions through Claude when you're out and about.
+    %p I keep count of every account, help you plan until payday, and answer questions through your AI app when you're out and about.
     = cluster({ gap: 3, class: "welcome-actions" }) do
       = link_to "Get your own Tuppence", "#get-yours", class: "klods-button welcome-button"
       = link_to "See the code", WelcomeHelper::CODE, class: "klods-button welcome-button welcome-button--quiet"
@@ -95,7 +95,7 @@
 %section.welcome-part.welcome-part--beside
   .welcome-part__words
     %h2 Ask me from anywhere
-    %p Connect me to Claude, on your phone or your computer, and ask what's safe to spend, or anything else about your money. If you let it, it can make a plan until payday and suggest rules for sorting your payments too.
+    %p Connect me to an AI app, such as Claude, on your phone or your computer. Then ask what's safe to spend, or anything else about your money. If you let it, it can make a plan until payday and suggest rules for sorting your payments too.
     %p You choose which apps get in. They can never move money, and I always hide account numbers. Just so you know, what I tell an app becomes part of your chat, so the company behind it sees that too.
   -# The amounts match the picture of the plan, so check them after running bin/screenshots.
   %figure.chat
