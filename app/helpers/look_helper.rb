@@ -21,6 +21,13 @@ module LookHelper
 
   def category_bubble(category) = bubble(category.category_emoji, tint: category.id)
 
+  # For an amount in a plan. One that's put aside doesn't have a category, nor does one whose category has been removed.
+  def pot_bubble(line)
+    return category_bubble(line.category) if line.category
+
+    (line.kind == "category") ? bubble("🗓️", tint: 1) : bubble("☂️", tint: 3)
+  end
+
   def movement_bubble(movement)
     case movement.kind
     when "transfer" then bubble(Account::UNSEEN_EMOJI)

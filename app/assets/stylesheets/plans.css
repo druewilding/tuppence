@@ -161,26 +161,50 @@
 }
 
 .plan-pot {
-  padding-block: var(--klods-space-2);
-}
-
-.plan-pot__top {
+  position: relative;
   display: flex;
-  gap: var(--klods-space-2);
-  justify-content: space-between;
+  gap: var(--klods-space-3);
+  align-items: flex-start;
+  padding-block: var(--klods-space-3);
 }
 
-/* Bold rather than looking like links, as there are a lot of them. */
-.plan-pot__top .money-row__what {
-  font-weight: 600;
+.plan-pot + .plan-pot {
+  border-block-start: 1px solid var(--klods-color-border);
 }
 
-.plan-pot__top a {
+.plan-pot .bar-row {
+  min-width: 0;
+}
+
+.plan-pot__link {
   color: inherit;
+  text-decoration: none;
 }
 
-.plan-pot__top a:not(:hover, :focus-visible) {
-  text-decoration: none;
+/* Stretches the link over the whole row, a little past the words on either side. */
+.plan-pot__link::after {
+  position: absolute;
+  inset: 0 calc(var(--klods-space-2) * -1);
+  content: "";
+  border-radius: var(--klods-radius-sm);
+}
+
+.plan-pot__link:hover::after {
+  background: color-mix(in srgb, var(--klods-color-accent) 8%, transparent);
+}
+
+.plan-pot__link:focus-visible {
+  outline: none;
+}
+
+.plan-pot__link:focus-visible::after {
+  outline: 2px solid var(--klods-color-accent);
+}
+
+/* Above the link, so that they still unfold. */
+.plan-pot .plan-payments {
+  position: relative;
+  z-index: 1;
 }
 
 /* Accounts beside each other share their rows, so that their charts line up, and so does what's under them. */

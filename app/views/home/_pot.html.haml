@@ -1,7 +1,7 @@
 -# An amount that's used a bit at a time. The whole row leads to its category, or to the plan if that's been removed.
 - done = row.done
 - category = row.line.category
-= list_item({ href: category ? category_path(category) : plan_path(plan), lead: category ? category_bubble(category) : bubble("🗓️", tint: 1) }) do
+= list_item({ href: category ? category_path(category) : plan_path(plan), lead: pot_bubble(row.line) }) do
   .bar-row.klods-fill
     = spread do
       %strong.money-row__what= category ? category.name : row.name
