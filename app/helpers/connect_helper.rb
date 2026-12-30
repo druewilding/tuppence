@@ -4,9 +4,9 @@ module ConnectHelper
     ["What's safe to spend?", nil],
     ["Can I afford to eat out tonight?", nil],
     ["I just spent about €30 on dinner", :expects_payments?],
-    ["I've spent too much on fun. Can you move things around in my plan?", :changes_plans?],
+    ["I've overspent on fun. Can you rearrange my plan?", :changes_plans?],
     ["Which shops do I pay most often?", nil],
-    ["Suggest some rules for my payments, and show me what they'd do", :manages_rules?]
+    ["Suggest some rules for sorting my payments", :manages_rules?]
   ].freeze
 
   # The AI apps that are connected now.

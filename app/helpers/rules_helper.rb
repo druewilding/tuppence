@@ -4,7 +4,7 @@ module RulesHelper
 
   # Things to say to an AI app about them.
   ASKS = [
-    "Look at my payments in Tuppence that aren't sorted yet. Suggest some rules for them, and show me what they'd do",
+    "Suggest some rules for payments that aren't sorted yet",
     "Which shops do I pay most often that don't have a category?",
     "Always put Example Shop in Groceries"
   ].freeze
