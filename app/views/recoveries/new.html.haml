@@ -1,21 +1,16 @@
 - content_for :title, "Get back in · Tuppence"
 
-= section do
-  = stack({ gap: 4 }) do
-    = prose do
-      = h1("Let's get you back in")
-      = p("Enter one of the recovery codes you saved. Each works once.")
-    = form_with url: recover_path do |f|
-      = stack({ gap: 4 }) do
-        = f.klods_field :code, label: "Recovery code", required: true, autocomplete: "off", autocapitalize: "characters", spellcheck: false
-        %div
-          = f.klods_submit "Get back in"
-    = prose do
-      = h2("No codes left?")
-      = p("Make one on the computer I'm running on:")
+= render "shared/door" do
+  = render "shared/mascot"
+  %h1 Let's get you back in
+  %p Enter one of the recovery codes you saved. Each works once.
+  = form_with url: recover_path do |f|
+    = f.klods_field :code, label: "Recovery code", required: true, autocomplete: "off", autocapitalize: "characters", spellcheck: false
+    = f.klods_submit "Get back in", class: "klods-button--lg"
+  %details.fold
+    %summary No codes left?
+    %p Make one on the computer I'm running on:
     = code_block("bin/rails tuppence:recovery_code")
-    = prose do
-      = p("If you deployed me with Kamal, run this on your own computer instead:")
+    %p If you deployed me with Kamal, run this on your own computer instead:
     = code_block("bin/kamal recovery-code")
-    = prose do
-      = p(link({ href: sign_in_path }, "Back to signing in"))
+  = link_to "Back to signing in", sign_in_path

@@ -1,16 +1,13 @@
 - content_for :title, "Sign in · Tuppence"
-- content_for :body_class, "sign-in-page"
 
 - if turbo_frame_request_id == "sign-in"
   = turbo_frame_tag "sign-in" do
-    = modal_panel({ class: "sign-in-panel" }) do
+    = modal_panel({ class: "door-panel" }) do
       %button.klods-modal__close{ type: "button", "aria-label": "Close", data: { action: "modal#close" } }
-      = render "card" do
-        %h2#modal-title Do I know you?
+      .door
+        = render "card" do
+          %h2#modal-title Do I know you?
 - else
-  .paper.sign-in-card
+  = render "shared/door" do
     = render "card" do
       %h1 Do I know you?
-  %svg.sign-in-hills{ viewBox: "0 0 360 56", preserveAspectRatio: "none", "aria-hidden": "true" }
-    %path{ d: "M0 26Q80-6 180 20T360 10V56H0z" }
-    %path{ d: "M0 40Q120 14 220 34T360 28V56H0z" }

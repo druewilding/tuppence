@@ -1,0 +1,7 @@
+-# A page for whoever isn't signed in: a card on the same hills as the front page. The block is what's in it.
+- content_for :body_class, "door-page"
+.paper.door-card
+  .door= yield
+%svg.door-hills{ viewBox: "0 0 360 56", preserveAspectRatio: "none", "aria-hidden": "true" }
+  %path{ d: "M0 26Q80-6 180 20T360 10V56H0z" }
+  %path{ d: "M0 40Q120 14 220 34T360 28V56H0z" }

@@ -57,6 +57,8 @@ class WelcomeScreenshots < ApplicationSystemTestCase
     page.driver.browser.manage.delete_all_cookies
     look(1200, 630, "light", scale: 1)
     visit root_url
+    # Only a sliver of the first picture would fit, and it can't be loaded when it was replaced a moment ago.
+    page.execute_script("document.querySelector('.welcome-shots').style.visibility = 'hidden'")
     capture "social.jpg", format: "jpeg"
   end
 
