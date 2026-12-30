@@ -15,6 +15,6 @@
           = "and leave the box about #{box} ticked. Then ask it something like:"
     %ul.asks
       - asks.each do |words|
-        %li.chat__line.chat__line--you= "“#{words}”"
+        %li.chat__line.chat__line--you= words
     = prose do
       = yield

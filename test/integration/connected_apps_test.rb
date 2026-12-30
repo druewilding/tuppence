@@ -28,7 +28,7 @@ class ConnectedAppsTest < ActionDispatch::IntegrationTest
 
     make_token(scopes: "tuppence:read tuppence:rules")
     get connect_url
-    assert_select ".asks li", /Suggest some rules/
+    assert_select ".asks li", "Suggest some rules for my payments, and show me what they'd do"
     assert_select ".asks li", text: /in my plan|just spent/, count: 0
     assert_equal ["Connected", "What to ask", "Connect another app"], css_select("main h2").map(&:text)
     assert_select "details.more:not([open]) pre", /mcp/
