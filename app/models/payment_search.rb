@@ -3,9 +3,7 @@
 class PaymentSearch
   # `amounts` are in minor units, without a sign. Anything left out fits every payment.
   def initialize(user, show_names:, days: nil.., words: nil, amounts: nil.., currency: nil, direction: nil, categories: nil, accounts: nil, uncategorised_only: false)
-    # Not only those days, as a refund may only be known as a shop's by an earlier payment there.
-    @summary = PayeeSummary.new(user, uncategorised_only:, show_names:)
-    @days = days
+    @summary = PayeeSummary.new(user, days:, uncategorised_only:, show_names:)
     @patterns = Spelling.patterns(words)
     @words = words.present?
     @amounts = amounts
@@ -21,7 +19,6 @@ class PaymentSearch
   private
 
   def fits?(payment)
-    return false unless @days.cover?(payment.date)
     return false if @currency && payment.money.currency != @currency
     return false if @direction && payment.direction != @direction
     return false if @categories&.exclude?(payment.category)

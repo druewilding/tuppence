@@ -20,6 +20,16 @@ class PayeeSummaryTest < ActiveSupport::TestCase
     assert_includes payees.map(&:name), "7-Example"
   end
 
+  test "a refund is known by its shop, even if the owner paid there before these days" do
+    add_payment "-10", "Example Shop", merchant_category_code: "5411", on: 40.days.ago.to_date
+    add_payment "5", "Example Shop"
+    add_payment "5", "Alex Example"
+
+    lately = summary(days: 5.days.ago.to_date..)
+    assert_equal [["Example Shop", 1], [nil, 1]], lately.payees.map { [it.name, it.count] }.sort_by { |name, _| name ? 0 : 1 }
+    assert_equal ["Example Shop"], lately.names.values
+  end
+
   test "accounts that only have a number stay apart" do
     add_payment "-10", "12340001234567"
     add_payment "-10", "12340007654321"
@@ -97,7 +107,7 @@ class PayeeSummaryTest < ActiveSupport::TestCase
   # As if it had been fetched from the bank.
   def add_payment(amount, name, **details)
     payment = BankPayment.new(bank_payment(amount, name, **details), "DKK")
-    movement = add_movement(payment.money.positive? ? "income" : "spending", payment.money.abs.to_plain_s, account: @account, description: payment.description)
+    movement = add_movement(payment.money.positive? ? "income" : "spending", payment.money.abs.to_plain_s, account: @account, description: payment.description, date: payment.date)
     @account.bank_transactions.create!(movement:, date: payment.date, minor_units: payment.money.minor_units, details: payment.details)
     movement
   end
