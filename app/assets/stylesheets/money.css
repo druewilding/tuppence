@@ -139,6 +139,11 @@
   margin-block: 0 var(--klods-space-3);
 }
 
+/* Between the first few and the button for the others. */
+.shops > .more:not(.more--finding) {
+  margin-block-start: var(--klods-space-3);
+}
+
 /* What's found is shown in full, so there's nothing to unfold. */
 .shops [hidden],
 .shops[hidden],
