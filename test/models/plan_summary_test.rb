@@ -40,6 +40,32 @@ class PlanSummaryTest < ActiveSupport::TestCase
     assert_equal [1.0, 0.25], summary.pots.map(&:share)
   end
 
+  test "an amount to spend from that's ticked off is let go, so it isn't counted twice" do
+    @plan.lines.where(name: ["Eating out", "Unexpected"]).update_all(paid: true)
+    assert_equal({"Just in case" => 400_00, "Left" => 6700_00}, slices.slice("Everyday spending", "Just in case", "Left"))
+    assert_equal 10_300_00, slices.values.sum
+
+    travel_to Date.new(2027, 2, 3).noon
+    assert_empty slices
+  end
+
+  test "a transfer with a minus leaves the account it's to" do
+    @plan.lines.find_by!(name: "To Pocket").destroy!
+    back = line("transfer", "Back from Pocket", "-50", to_account: @pocket)
+    assert_equal [["To Here", 50_00]], summary(@pocket).to_pay.map { |row| [row.name, row.still.minor_units] }
+    assert_empty summary(@pocket).to_arrive
+    assert_equal({"Moving money" => 50_00, "Left" => 50_00}, slices(@pocket))
+    assert_equal ["Money back", "Back from Pocket"], summary.to_arrive.map(&:name)
+
+    # The same once it's done, whether or not Tuppence has seen it.
+    back.update!(arrived: true)
+    assert_equal 50_00, slices(@pocket)["Moving money"]
+    back.update!(arrived: false)
+    move(@pocket, @here, "50", Date.current)
+    assert_equal ["To Here"], summary(@pocket).finished.map(&:name)
+    assert_equal({"Moving money" => 50_00, "Left" => 50_00}, slices(@pocket))
+  end
+
   test "what's still to come is in order, and what's done isn't in it" do
     assert_equal ["Example Phone", "Example Union", "To Pocket"], summary.to_pay.map(&:name)
     assert_equal [["Money back", 300_00]], summary.to_arrive.map { |row| [row.name, row.still.minor_units] }
@@ -75,5 +101,5 @@ class PlanSummaryTest < ActiveSupport::TestCase
 
   def summary(account = @here) = PlanSummary.new(Plan.find(@plan.id), account)
 
-  def slices = summary.doughnut.parts.to_h { |part| [part.name, part.money.minor_units] }
+  def slices(account = @here) = summary(account).doughnut.parts.to_h { |part| [part.name, part.money.minor_units] }
 end

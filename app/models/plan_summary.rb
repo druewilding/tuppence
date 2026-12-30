@@ -12,12 +12,32 @@ class PlanSummary
     "buffer" => "Just in case"
   }.freeze
 
-  # A line and how far it has come. `arriving` is whether it's money on its way here from another account.
+  # A line and how far it has come. `arriving` is whether it's this account's half of a line in another one.
   Row = Data.define(:line, :done, :arriving) do
-    def name = arriving ? "From #{line.account.name}" : line.name
+    def name
+      return line.name unless arriving
+
+      "#{coming_in? ? "From" : "To"} #{line.account.name}"
+    end
+
+    # A minus in a plan turns it around: money that's expected here, or a transfer that goes the other way.
+    def coming_in? = arriving ? !done.planned.negative? : done.planned.negative?
 
     # What's still to be paid, or to arrive.
-    def still = arriving ? done.still : done.still.abs
+    def still = done.still.abs
+
+    # What it takes out of this account by payday, or has taken so far if the plan's over. It leaves out everyday spending
+    # that went over, as that's already in its own category.
+    def cost(over:)
+      money = if done.ticked && done.payments.empty? && line.way != "pot"
+        # The owner said it's done, but Tuppence hasn't seen how much it was.
+        done.planned.with(minor_units: done.planned.minor_units * done.times)
+      else
+        spent = done.used - done.extra
+        over ? spent : spent + done.still
+      end
+      arriving ? -money : money
+    end
 
     # How much of what was planned has been used, from 0 to 1, for drawing.
     def share
@@ -45,7 +65,7 @@ class PlanSummary
   # makes the whole bigger, so it isn't a slice.
   def doughnut
     names = GROUPS.values.uniq
-    costs = rows.map { |row| [GROUPS.fetch(row.line.kind), cost(row)] }.select { |_, money| money.positive? }.group_by(&:first)
+    costs = all.map { |row| [GROUPS.fetch(row.line.kind), row.cost(over: @plan.over?)] }.select { |_, money| money.positive? }.group_by(&:first)
     parts = names.each.with_index(1).filter_map do |name, colour|
       Doughnut::Part.new(name:, money: costs[name].map(&:last).reduce(:+), colour:) if costs[name]
     end
@@ -54,17 +74,15 @@ class PlanSummary
   end
 
   # Amounts to spend from, a bit at a time.
-  def pots = rows.select { |row| row.line.way == "pot" && row.line.kind != "buffer" && !row.done.finished? && !coming_in?(row) && (row.done.planned.positive? || row.done.payments.any?) }
+  def pots = rows.select { |row| row.line.way == "pot" && row.line.kind != "buffer" && !row.done.finished? && !row.coming_in? && (row.done.planned.positive? || row.done.payments.any?) }
 
   # What hasn't been paid yet, soonest first.
-  def to_pay = by_date(payments.reject { |row| row.done.finished? || row.done.still.zero? })
+  def to_pay = unfinished.reject { |row| row.coming_in? || (!row.arriving && row.line.way == "pot") }
 
   # What hasn't arrived yet, from other accounts in the plan or anywhere else.
-  def to_arrive
-    by_date([*rows.select { |row| coming_in?(row) }, *arriving].reject { |row| row.done.finished? || row.done.still.zero? })
-  end
+  def to_arrive = unfinished.select(&:coming_in?)
 
-  def finished = by_date([*rows, *arriving].select { |row| row.done.finished? })
+  def finished = by_date(all.select { |row| row.done.finished? })
 
   private
 
@@ -72,20 +90,9 @@ class PlanSummary
 
   def arriving = @arriving ||= @plan.arriving_in(account).map { |line| Row.new(line:, done: @plan.progress.arriving(line), arriving: true) }
 
-  def payments = rows.select { |row| row.line.way != "pot" && !coming_in?(row) }
+  def all = [*rows, *arriving]
 
-  # A minus in a plan is money that's expected.
-  def coming_in?(row) = row.done.planned.negative?
-
-  # Without everyday spending that went over, as that's already in its own category.
-  def cost(row)
-    done = row.done
-    # The owner said it's done, but Tuppence hasn't seen how much it was.
-    return done.planned.with(minor_units: done.planned.minor_units * done.times) if done.ticked && done.payments.empty?
-
-    spent = done.used - done.extra
-    @plan.over? ? spent : spent + done.still
-  end
+  def unfinished = by_date(all.reject { |row| row.done.finished? || row.done.still.zero? })
 
   def by_date(some) = some.sort_by { |row| [row.line.due_on || Date.new(9999), row.line.id] }
 end
