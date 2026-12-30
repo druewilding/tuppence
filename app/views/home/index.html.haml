@@ -83,9 +83,9 @@
             = spread do
               %h2 Until payday
               = link_to "Your plan", plan_path(@overview.plan)
-            = card do
+            = list do
               - @overview.pots.each do |row|
-                = render "plans/pot", row: row
+                = render "pot", row: row, plan: @overview.plan
 
       - if @overview.latest.any?
         = section do
