@@ -14,8 +14,8 @@ class TransferFinder
   EXCHANGE_EARLIEST = -7
   # How many it takes before a different amount in another currency is worth asking about.
   ENOUGH_EXCHANGES = 3
-  # How many of the latest ones say what the usual price is.
-  LATEST_PRICES = 5
+  # How many of the latest ones say what's usual.
+  LATEST_JOINED = 5
 
   # `sorted` is whether one of the owner's rules has put it in a category.
   Payment = Data.define(:id, :movement_id, :account_id, :date, :money, :words, :name, :kept_apart_from, :sorted)
@@ -29,9 +29,9 @@ class TransferFinder
 
     def price = ExchangePrice.new(leaving.money, arriving.money)
 
-    # The surest first: the closest days, with money that arrived before it left at the end. That's normal when it changes
-    # currency, though.
-    def order = [(days.negative? && !exchange?) ? 1 : 0, days.abs, leaving.date, leaving.movement_id, arriving.movement_id]
+    # The surest first: the closest days, with money that arrived before it left at the end. If it changes currency, an
+    # ExchangePattern knows better.
+    def order = [days.negative? ? 1 : 0, days.abs, leaving.date, leaving.movement_id, arriving.movement_id]
   end
 
   # Pairs with the same accounts and words, which the owner can answer for all at once.
@@ -50,6 +50,15 @@ class TransferFinder
     private
 
     def amounts = pairs.map { |pair| pair.leaving.money.abs }
+  end
+
+  # Picks pairs so that no payment is in two of them, from ones that have the surest first.
+  def self.without_sharing(pairs, used = Set.new)
+    used = used.dup
+    pairs.select do |pair|
+      ids = [pair.leaving.movement_id, pair.arriving.movement_id]
+      used.merge(ids) if ids.none? { |id| used.include?(id) }
+    end
   end
 
   def initialize(user)
@@ -93,19 +102,31 @@ class TransferFinder
 
   # The pairs of each kind, with no payment in two of them. The most frequent kinds choose first, counting the ones that
   # are already joined, so that something that happens to cost the same one week can't take the place of a regular one.
-  # Kinds the owner hasn't answered for choose too, so that accepting one joins exactly what it was shown with. The same
-  # amount is a better sign than a similar price, so those choose before any that change currency.
+  # Kinds the owner hasn't answered for choose too, so that accepting one joins exactly what it was shown with.
   def chosen
     @chosen ||= begin
       used = Set.new
-      possible.except(*rules.reject(&:accepted).map(&:key)).merge(possible_exchanges)
-        .sort_by { |key, pairs| [pairs.first.exchange? ? 1 : 0, -(closest(pairs, Set.new).size + joined_already.fetch(key, 0)), pairs.map(&:order).min, key] }
-        .to_h { |key, pairs| [key, closest(pairs, used)] }
-        .reject { |key, pairs| pairs.empty? || (pairs.first.exchange? && pairs.size < ENOUGH_EXCHANGES && !accepted?(key)) }
+      possible.merge(possible_exchanges).except(*rules.reject(&:accepted).map(&:key))
+        .sort_by { |key, pairs| [-(without_sharing(pairs).size + joined_already.fetch(key, 0)), pairs.first.exchange? ? 1 : 0, pairs.map(&:order).min, key] }
+        .each_with_object({}) do |(key, pairs), found|
+          some = without_sharing(pairs, used)
+          next unless worth_choosing?(key, some)
+
+          used.merge(some.flat_map { |pair| [pair.leaving.movement_id, pair.arriving.movement_id] })
+          found[key] = some
+        end
     end
   end
 
-  def accepted?(key) = accepted_rules.key?(key)
+  # A similar price isn't as good a sign as the same amount. So it takes a few, not counting any that the owner's rules have
+  # found a category for, such as pay and a regular bill.
+  def worth_choosing?(key, pairs)
+    return pairs.any? if pairs.none?(&:exchange?) || accepted_rules.key?(key)
+
+    pairs.count { |pair| !pair.leaving.sorted && !pair.arriving.sorted } >= ENOUGH_EXCHANGES
+  end
+
+  def without_sharing(...) = self.class.without_sharing(...)
 
   def accepted_rules = @accepted_rules ||= rules.select(&:accepted).index_by(&:key)
 
@@ -124,41 +145,30 @@ class TransferFinder
           .select { |arriving| arriving.account_id != leaving.account_id && (EARLIEST..LATEST).cover?((arriving.date - leaving.date).to_i) }
           .reject { |arriving| leaving.kept_apart_from.include?(arriving.id) }
           .map { |arriving| Pair.new(leaving:, arriving:) }
-      }.group_by(&:key)
+      }.sort_by(&:order).group_by(&:key)
     end
   end
 
-  # The same for money that changed currency, leaving out any whose price isn't like the others of its kind. The owner has
-  # to have accepted the kind if a rule has already found a category for either end.
+  # The same for money that changed currency, leaving out any that don't fit with the others of their kind.
   def possible_exchanges
     out, into = payments.partition { |payment| payment.money.negative? }
     into = into.group_by(&:date)
-    refused = rules.reject(&:accepted).map(&:key).to_set
     pairs = out.flat_map do |leaving|
       ((leaving.date + EXCHANGE_EARLIEST)..(leaving.date + LATEST)).flat_map { |date| into.fetch(date, []) }
         .select { |arriving| arriving.money.currency != leaving.money.currency && !leaving.kept_apart_from.include?(arriving.id) }
-        .map { |arriving| Pair.new(leaving:, arriving:) }
-        .select { |pair| !refused.include?(pair.key) && (accepted?(pair.key) || (!leaving.sorted && !pair.arriving.sorted)) && pair.price.possible? }
+        .map { |arriving| Pair.new(leaving:, arriving:) }.select { |pair| pair.price.possible? }
     end
-    pairs.group_by(&:key).to_h { |key, some|
-      usual = usual_price(key, some)
-      [key, some.select { |pair| pair.price.similar?(usual) }]
-    }.compact_blank
+    known_until = BankTransaction.where(account: @user.accounts.money).group(:account_id).maximum(:date)
+    pairs.group_by(&:key).to_h { |key, some| [key, ExchangePattern.new(some, joined: latest_joined(key), known_until:).fitting] }.compact_blank
   end
 
-  # What it cost the last few times, or if none have been joined yet, what it costs in most of these.
-  def usual_price(key, pairs)
+  def latest_joined(key)
     rule = accepted_rules[key]
-    joined = rule ? rule.movements.where(kind: "transfer").newest_first.limit(LATEST_PRICES).includes(entries: :account) : []
-    prices = joined.map { |movement| ExchangePrice.new(movement.leaving.money, movement.arriving.money) }
-    ExchangePrice.usual(prices.presence || closest(pairs, Set.new).map(&:price))
-  end
+    return [] unless rule
 
-  # Picks pairs so that no payment is in two of them.
-  def closest(pairs, used)
-    pairs.sort_by(&:order).select do |pair|
-      ids = [pair.leaving.movement_id, pair.arriving.movement_id]
-      used.merge(ids) if ids.none? { |id| used.include?(id) }
+    rule.movements.where(kind: "transfer").newest_first.limit(LATEST_JOINED).includes(:bank_transactions, entries: :account).filter_map do |movement|
+      left, arrived = [movement.leaving, movement.arriving].map { |entry| movement.bank_transactions.find { |row| row.account_id == entry.account_id }&.date }
+      ExchangePattern::Joined.new(price: ExchangePrice.new(movement.leaving.money, movement.arriving.money), days: (arrived - left).to_i) if left && arrived
     end
   end
 

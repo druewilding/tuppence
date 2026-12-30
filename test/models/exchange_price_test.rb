@@ -12,6 +12,12 @@ class ExchangePriceTest < ActiveSupport::TestCase
     assert_equal "9.00 DKK for each GBP", ExchangePrice.range([prices.first] * 2)
   end
 
+  test "currencies worth about the same are always the same way round" do
+    prices = [price([-98_00, "EUR"], [100_00, "CHF"]), price([-102_00, "EUR"], [100_00, "CHF"])]
+    assert_equal ["0.98 EUR for each CHF", "1.02 EUR for each CHF"], prices.map(&:to_s)
+    assert_equal "0.98 to 1.02 EUR for each CHF", ExchangePrice.range(prices)
+  end
+
   test "currencies without pence count in whole ones" do
     assert_equal "22.00 JPY for each DKK", price([-100_00, "DKK"], [2200, "JPY"]).to_s
   end

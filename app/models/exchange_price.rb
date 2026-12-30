@@ -15,7 +15,7 @@ class ExchangePrice
   # The middle one.
   def self.usual(prices) = prices.sort_by(&:value)[prices.size / 2]
 
-  # Such as "8.50 to 9.00 DKK for each GBP". They need to be between the same currencies, and the same way.
+  # Such as "8.50 to 9.00 DKK for each GBP". They need to be between the same currencies.
   def self.range(prices)
     amounts = prices.sort_by { |price| price.amount.to_d }.map(&:amount).values_at(0, -1).uniq
     prices.first.to_s.sub(prices.first.amount, amounts.join(" to "))
@@ -37,14 +37,17 @@ class ExchangePrice
   # For two between the same currencies.
   def similar?(other) = within?(value, other.value, SIMILAR)
 
-  # Such as "8.75 DKK for each GBP", whichever way the money went.
+  # How far apart two prices are, where 0.01 is about one per cent.
+  def apart(other) = Math.log(value / other.value).abs
+
+  # Such as "8.75 DKK for each GBP". The currency that's worth less always comes first, so that prices can be compared.
   def to_s
-    paid, bought = (value >= 1) ? [leaving, arriving] : [arriving, leaving]
-    "#{amount} #{paid.currency} for each #{bought.currency}"
+    less, more = [leaving.currency, arriving.currency].sort_by { |currency| ROUGH_WORTH.fetch(currency) }
+    "#{amount} #{less} for each #{more}"
   end
 
   # Only the number, such as "8.75".
-  def amount = format("%.2f", (value >= 1) ? value : 1 / value)
+  def amount = format("%.2f", (ROUGH_WORTH.fetch(leaving.currency) < ROUGH_WORTH.fetch(arriving.currency)) ? value : 1 / value)
 
   private
 

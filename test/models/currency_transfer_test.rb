@@ -111,6 +111,79 @@ class CurrencyTransferTest < ActiveSupport::TestCase
     assert_equal 6, owner.movements.by_hand.count
   end
 
+  test "one with too few pairs leaves its payments for other kinds" do
+    7.times { |month| add(@abroad, "1000.00", "Sam Example", Date.new(2026, month + 1, 10)) }
+    {"Money Changer" => 1..4, "Another Changer" => 3..5, "Careful Changer" => 5..7}.each do |name, months|
+      months.each { |month| add(@here, "-9000.00", name, Date.new(2026, month, 12)) }
+    end
+
+    # The most frequent one leaves Another Changer with only May's, which Careful Changer needs.
+    assert_equal({"money changer" => 4, "careful changer" => 3}, finder.suggestions.to_h { |suggestion| [suggestion.key[2], suggestion.pairs.size] })
+  end
+
+  test "it shows the ones a rule has sorted too, so that saying yes joins what was shown" do
+    3.times { |month| send_money(month + 1, "-9000.00", "1000.00") }
+    2.times { |month| send_money(month + 4, "-18000.00", "2000.00") }
+    owner.category_rules.create!(words: "money changer", category: owner.accounts.categories.find_by!(name: "Travel"), at_least_minor_units: 10_000_00, currency: "DKK")
+    CategorySorter.new(owner).call
+    assert_equal 2, owner.movements.where.not(category_rule_id: nil).count
+
+    shown = finder.suggestions.sole
+    assert_equal 5, shown.pairs.size
+    assert_equal 5, accept(shown)
+  end
+
+  test "two close together each keep their own amount" do
+    3.times { |month| send_money(month + 1, "-9000.00", "1000.00") }
+    add(@abroad, "1000.00", "Sam Example", Date.new(2026, 5, 10))
+    add(@abroad, "1050.00", "Sam Example", Date.new(2026, 5, 11))
+    add(@here, "-9000.00", "Money Changer", Date.new(2026, 5, 12))
+    add(@here, "-9450.00", "Money Changer", Date.new(2026, 5, 13))
+
+    assert_equal ["9.00"], finder.suggestions.sole.pairs.map { |pair| pair.price.amount }.uniq
+  end
+
+  test "something that happens to cost the same doesn't take an accepted one's place" do
+    3.times { |month| send_money(month + 1, "-9000.00", "1000.00") }
+    accept(finder.suggestions.sole)
+    savings = add_account("Rainy day", currency: "GBP", opened_on: Date.new(2026, 1, 1))
+    add(savings, "-1000.00", "Roof repair", Date.new(2026, 4, 10))
+    send_money(4, "-9000.00", "1000.00")
+
+    assert_equal 1, finder.join
+    assert_empty finder.suggestions
+  end
+
+  test "one that's missing doesn't make the later ones go with the wrong week" do
+    start = Date.new(2026, 3, 1)
+    arrive = ->(week) { add(@abroad, "1000.00", "Sam Example", start + 7 * week) }
+    leave = ->(week) { add(@here, "-9000.00", "Money Changer", start + 7 * week + 2) }
+    3.times { |week| [arrive, leave].each { |end_of| end_of.call(week) } }
+    accept(finder.suggestions.sole)
+
+    leave.call(3)
+    [4, 5, 6].each do |week|
+      [arrive, leave].each do |end_of|
+        end_of.call(week)
+        finder.join
+      end
+    end
+    days = owner.movements.where(kind: "transfer").order(:date).map { |movement| movement.bank_transactions.sort_by(&:minor_units).map(&:date).then { |left, arrived| (arrived - left).to_i } }
+    assert_equal [-2] * 6, days
+    assert_equal [start + 23], finder.one_sided.map(&:date)
+  end
+
+  test "an unusually slow one is joined once nothing better can turn up" do
+    3.times { |month| send_money(month + 1, "-9000.00", "1000.00") }
+    accept(finder.suggestions.sole)
+    add(@here, "-9000.00", "Money Changer", Date.new(2026, 5, 12))
+    add(@abroad, "1000.00", "Sam Example", Date.new(2026, 5, 17))
+    assert_equal 0, finder.join
+
+    add(@here, "-20.00", "Example Shop", Date.new(2026, 5, 22))
+    assert_equal 1, finder.join
+  end
+
   private
 
   # It arrives on the 10th, and leaves on the 12th.
