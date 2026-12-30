@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_180000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -250,6 +250,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_170000) do
   create_table "plan_accounts", force: :cascade do |t|
     t.integer "plan_id", null: false
     t.integer "account_id", null: false
+    t.date "account_opened_on"
     t.index ["account_id"], name: "index_plan_accounts_on_account_id"
     t.index ["plan_id", "account_id"], name: "index_plan_accounts_on_plan_id_and_account_id", unique: true
     t.index ["plan_id"], name: "index_plan_accounts_on_plan_id"

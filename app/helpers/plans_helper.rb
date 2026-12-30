@@ -15,7 +15,7 @@ module PlansHelper
   end
 
   # `extra` depends on what's typed, so the script works that out itself.
-  def plan_done_data(done) = {way: done.way, seen: done.payments.size, used: (done.used - done.extra).minor_units}
+  def plan_done_data(done) = {way: done.way, enough: done.enough, seen: done.payments.size, used: (done.used - done.extra).minor_units}
 
   # What has come in for it so far.
   def plan_done_words(done)

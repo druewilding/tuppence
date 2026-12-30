@@ -118,6 +118,11 @@ class PlansSystemTest < ApplicationSystemTestCase
 
   test "what isn't saved is never lost without asking" do
     visit plan_url(Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29)))
+    # Money that's expected back isn't spending that went over.
+    left = owner.plans.sole.left(@here)
+    fill_in "Amount in DKK: Unexpected", with: "500"
+    fill_in "Amount in DKK: Eating out", with: "-100"
+    assert_css ".plan-left__amount", text: (left - dkk(500_00) + dkk(730_00)).to_s
     fill_in "Amount in DKK: Buffer", with: "100"
     dismiss_confirm("Leave without saving your plan?") { click_on "Sign out" }
     assert_text "Not saved yet"

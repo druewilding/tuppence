@@ -9,15 +9,21 @@ class PlanProgress
   EARLIEST = 7
   # What a payment can be compared to what was planned, and still be the same thing.
   FITS = 0.5..1.5
+  # The same for one that would otherwise come off something else, so that it needs to be more certain.
+  ALMOST = 0.95..1.05
 
   # How much of a transfer is as good as all of it, as the price can change a little before money is sent abroad.
   ENOUGH = 0.9
 
-  # `money` is what left the account, so it's negative if it arrived. `other` is the owner's account at the other end.
-  Payment = Data.define(:account_id, :date, :money, :name, :key, :movement, :other)
+  # `money` is what left the account, so it's negative if it arrived. `other` is the owner's account at the other end. `keys`
+  # are what a line for it could have. `sent_before` is whether it left the other account before the plan was made.
+  Payment = Data.define(:account_id, :date, :money, :name, :keys, :movement, :other, :sent_before) do
+    def for?(key) = keys.any?(key)
+  end
 
   # How far one line has come. `planned` is for each time, and `extra` is what came off it without being its own payment.
-  Done = Data.define(:way, :planned, :times, :payments, :ticked, :extra) do
+  # `enough` is how much of a transfer finishes it.
+  Done = Data.define(:way, :planned, :times, :payments, :ticked, :extra, :enough) do
     # How much of it has been used.
     def used = payments.sum(extra, &:money)
 
@@ -45,7 +51,7 @@ class PlanProgress
 
     private
 
-    def enough? = !planned.zero? && used.minor_units.fdiv(planned.minor_units) >= ENOUGH
+    def enough? = !planned.zero? && used.minor_units.fdiv(planned.minor_units) >= enough
 
     def rest
       left = planned.minor_units - used.minor_units
@@ -65,59 +71,78 @@ class PlanProgress
   # What left the line's own account.
   def leaving(line)
     extra = (line.kind == "unexpected") ? overspent(line.account_id, line.money) : nothing(line.money)
-    Done.new(way: line.way, planned: line.money, times: line.times, payments: @claimed[line], ticked: line.paid, extra:)
+    Done.new(way: line.way, planned: line.money, times: line.times, payments: @claimed[line], ticked: line.paid, extra:, enough: enough(line))
   end
 
   # What reached the other account.
   def arriving(line)
     planned = line.arriving_money
-    Done.new(way: line.way, planned:, times: line.times, payments: @arrived[line].map { |payment| payment.with(money: -payment.money) }, ticked: line.arrived, extra: nothing(planned))
+    Done.new(way: line.way, planned:, times: line.times, payments: @arrived[line].map { |payment| payment.with(money: -payment.money) }, ticked: line.arrived, extra: nothing(planned), enough: enough(line))
   end
 
-  # Whether something like this has been paid since the plan was made.
-  def paid?(account_id, key) = payments.any? { |payment| payment.account_id == account_id && payment.key == key }
+  # Whether something like this, for about as much, has been paid since the plan was made.
+  def paid?(account_id, key, money) = payments.any? { |payment| payment.account_id == account_id && payment.for?(key) && FITS.cover?(payment.money.minor_units.fdiv(money.minor_units)) }
 
   private
+
+  def enough(line) = line.exchange? ? ENOUGH : 1
 
   def nothing(money) = money.with(minor_units: 0)
 
   def match
     own = @lines.select { |line| %w[each whole].include?(line.way) }
     keyed, named = own.partition(&:key)
-    claim_closest(keyed) { |line, payment| line.key == payment.key }
+    claim_closest(keyed) { |line, payment| payment.for?(line.key) }
     # Someone may send it a bit at a time.
-    keyed.select { |line| line.way == "whole" }.each { |line| claim(line) { |payment| payment.key == line.key } }
+    keyed.select { |line| line.way == "whole" }.each { |line| claim(line) { |payment| payment.for?(line.key) && same_way?(payment.money, line.money) } }
     claim_arrivals
     claim_closest(named) { |line, payment| named_in?(line.name, payment.name) }
     # Its payment may have come in under any name, and mustn't come off something else as well.
-    claim_closest(own.select { |line| line.paid && @claimed[line].empty? }) { true }
+    ticked = own.select(&:paid)
+    claim_closest(ticked.select { |line| @claimed[line].empty? }, sizes: ALMOST) { |_, payment| !expected?(payment, keyed) }
+    claim_closest(ticked.select { |line| @claimed[line].empty? }) { |_, payment| !expected?(payment, keyed) && !in_a_pot?(payment) }
 
-    of_kind("category").each { |line| claim(line) { |payment| line.category_id && payment.movement.category&.id == line.category_id } }
-    of_kind("savings").each { |line| claim(line) { |payment| payment.other&.kind == "savings" } }
+    [*of_kind("category"), *of_kind("savings")].each { |line| claim(line) { |payment| for_pot?(line, payment) } }
     of_kind("unexpected").each { |line| claim(line) { |payment| payment.money.positive? || payment.movement.refund? } }
   end
 
   def of_kind(kind) = @lines.select { |line| line.kind == kind }
 
+  # Whether it belongs to one of these lines, even if that has had all of its payments.
+  def expected?(payment, lines) = lines.any? { |line| line.account_id == payment.account_id && payment.for?(line.key) }
+
+  def in_a_pot?(payment) = [*of_kind("category"), *of_kind("savings")].any? { |line| line.account_id == payment.account_id && for_pot?(line, payment) }
+
+  def for_pot?(line, payment)
+    return payment.other&.kind == "savings" if line.kind == "savings"
+
+    !line.category_id.nil? && payment.movement.category&.id == line.category_id
+  end
+
+  def same_way?(money, other) = (money.minor_units * other.minor_units).positive?
+
+  # Money that was already on its way isn't what the plan is for, unless the owner says that it had left.
+  def new_enough?(line, payment) = !payment.sent_before || line.paid
+
   def claim(line)
-    taken, @waiting = @waiting.partition { |payment| payment.account_id == line.account_id && yield(payment) }
+    taken, @waiting = @waiting.partition { |payment| payment.account_id == line.account_id && new_enough?(line, payment) && yield(payment) }
     @claimed[line].concat(taken)
   end
 
   # Gives each line as many payments as it's for, with the amounts that are closest first.
-  def claim_closest(lines, &)
-    @waiting -= closest(lines, ->(line) { [line.account_id, line.money] }, @claimed, &)
+  def claim_closest(lines, sizes: FITS, &)
+    @waiting -= closest(lines, ->(line) { [line.account_id, line.money] }, @claimed, sizes:, &)
   end
 
   # `about` gives the account and amount to look for.
-  def closest(lines, about, claimed)
+  def closest(lines, about, claimed, sizes: FITS)
     pairs = lines.flat_map do |line|
       account_id, planned = about.call(line)
       next [] if planned.zero?
 
-      @waiting.select { |payment| payment.account_id == account_id && yield(line, payment) }
+      @waiting.select { |payment| payment.account_id == account_id && new_enough?(line, payment) && yield(line, payment) }
         .map { |payment| [line, payment, payment.money.minor_units.fdiv(planned.minor_units)] }
-        .select { |_, _, size| FITS.cover?(size) }
+        .select { |_, _, size| sizes.cover?(size) }
     end
     taken = Set.new
     pairs.sort_by.with_index { |(_, payment, size), index| [(size - 1).abs, payment.date, index] }.each do |line, payment, _|
@@ -133,10 +158,10 @@ class PlanProgress
   # Money that arrived from another account in the plan, for each line that sends it.
   def claim_arrivals
     lines = @lines.select(&:to_account)
-    from = ->(line, payment) { payment.key == "to:#{line.account_id}" }
+    from = ->(line, payment) { payment.for?("to:#{line.account_id}") && same_way?(payment.money, -line.arriving_money) }
     @waiting -= closest(lines, ->(line) { [line.to_account_id, -line.arriving_money] }, @arrived, &from)
     lines.select { |line| line.way == "whole" }.each do |line|
-      rest, @waiting = @waiting.partition { |payment| payment.account_id == line.to_account_id && from.call(line, payment) }
+      rest, @waiting = @waiting.partition { |payment| payment.account_id == line.to_account_id && new_enough?(line, payment) && from.call(line, payment) }
       @arrived[line].concat(rest)
     end
   end
@@ -164,13 +189,24 @@ class PlanProgress
     row = movement.bank_transactions.find { |some| some.account_id == entry.account_id }
     # A transfer that was joined up is as old as its first half, but this may be the other one.
     came_at = movement.joined? ? (row || movement).created_at : [movement, row].compact.map(&:created_at).min
-    return unless came_at > @plan.created_at
+    date = row&.date || movement.date
+    return unless came_at > @plan.created_at && date >= started_on(entry.account_id)
 
     other = movement.money_entries.find { |some| some.account_id != entry.account_id }&.account || expected_other(entry, row)
     name = movement.description
     name = "#{entry.money.negative? ? "To" : "From"} #{other.name}" if movement.kind == "transfer"
-    Payment.new(account_id: entry.account_id, date: row&.date || movement.date, money: -entry.money, name:,
-      key: other ? "to:#{other.id}" : RegularPayments.words(movement, row), movement:, other:)
+    Payment.new(account_id: entry.account_id, date:, money: -entry.money, name:, movement:, other:,
+      keys: [("to:#{other.id}" if other), RegularPayments.words(movement, row)].compact, sent_before: sent_before?(movement, entry))
+  end
+
+  # A file with older payments moves the start of its account back and leaves its balance alone, so those aren't new.
+  def started_on(account_id) = (@started_on ||= @plan.plan_accounts.to_h { |some| [some.account_id, some.account_opened_on] })[account_id] || Account::EARLIEST
+
+  def sent_before?(movement, entry)
+    return false unless movement.joined? && entry.money.positive?
+
+    left = movement.bank_transactions.find { |row| row.account_id == movement.leaving.account_id }
+    (left || movement).created_at <= @plan.created_at
   end
 
   # Where money went or came from when only one side of a transfer has arrived, if it's like others the owner has accepted. If

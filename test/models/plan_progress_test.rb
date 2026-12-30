@@ -5,6 +5,7 @@ class PlanProgressTest < ActiveSupport::TestCase
   include LedgerHelpers
   include PlanHelpers
   include BankHelpers
+  include NatwestHelpers
 
   setup do
     travel_to PAYDAY.noon
@@ -136,6 +137,68 @@ class PlanProgressTest < ActiveSupport::TestCase
     assert_equal [0, before + 50_00], [done(unexpected).used.minor_units, left]
   end
 
+  test "ticking something off leaves what belongs elsewhere alone, unless it's almost the same amount" do
+    line("other", "New shoes", 600_00, paid: true)
+    groceries = line("category", "Groceries", 1000_00, category: category("Groceries"))
+    savings = line("savings", "Savings", 1000_00)
+    bill = line("bill", "Example Power", 550_00, regular_key: "example power")
+    pay(@here, "550", "Example Shop", today, category: "Groceries")
+    move(@here, @saving, "550", today)
+    pay(@here, "550", "Example Power", [today - 1, today])
+    assert_equal [550_00, 550_00, 550_00], [groceries, savings, bill].map { |some| done(some).used.minor_units }
+    pay(@here, "599", "Example Feet", today, category: "Groceries")
+    assert_equal 550_00, done(groceries).used.minor_units
+  end
+
+  test "money can go both ways between two accounts" do
+    @plan.accounts << @pocket
+    there = line("other", "Over", 5000_00, to_account: @pocket)
+    back = line("other", "Back", 1000_00, account: @pocket, to_account: @here)
+    before = [left, left(@pocket)]
+    move(@here, @pocket, "5000", today)
+    assert_equal [[true, true], [false, false]], [sides(there), sides(back)]
+    move(@pocket, @here, "1000", today)
+    assert_equal [[true, true], [true, true]], [sides(there), sides(back)]
+    assert_equal before, [left, left(@pocket)]
+  end
+
+  test "all of a transfer in one currency has to be sent" do
+    sent = line("transfer", "To Pocket", 10000_00, regular_key: "to:#{@pocket.id}")
+    move(@here, @pocket, "9000", today)
+    assert_equal [false, 1000_00], done(sent).then { |some| [some.seen?, some.still.minor_units] }
+  end
+
+  test "older payments from a file that moves the account's start aren't new" do
+    travel_to PAYDAY.noon
+    monzo = add_account("Files", currency: "GBP", opened_on: PAYDAY - 2, starting_balance: "40")
+    plan = owner.plans.create!(starts_on: PAYDAY, ends_on: Date.new(2027, 1, 29), accounts: [monzo])
+    plan.lines.create!(kind: "unexpected", name: "Unexpected", minor_units: 100_00, account: monzo)
+    left = plan.left(monzo)
+    travel_to Date.new(2027, 1, 2).noon
+    file = start_import([PAYDAY - 6, "POS", "EXAMPLE SHOP", "-60.00"], opening: "100.00")
+    file.update!(account: monzo, import_token: "token", importing_since: Time.current)
+    FileAdder.new(file, monzo).call
+    assert_equal PAYDAY - 6, monzo.reload.opened_on
+    assert_equal left, Plan.find(plan.id).left(monzo)
+  end
+
+  test "a bill that looks like one end of a transfer is still ticked off" do
+    paid = from_bank(@here, "-500", "Example Exchange")
+    owner.transfer_rules.create!(from_account: @here, to_account: @abroad, leaving_words: paid.payment.kind_of_words, arriving_words: "example", accepted: true)
+    assert_predicate done(line("bill", "Example Exchange", 500_00, regular_key: paid.payment.kind_of_words)), :seen?
+  end
+
+  test "money that was already on its way isn't the transfer in the plan, unless the owner says it had left" do
+    out = travel_to(PAYDAY.noon - 1.hour) { from_bank(@here, "-12000", "Example Exchange") }
+    sent = line("transfer", "Send to Abroad", 12000_00, to_account: @abroad, arriving_minor_units: 1370_00)
+    into = from_bank(@abroad, "1370", "Example Exchange Ltd")
+    rule = owner.transfer_rules.create!(from_account: @here, to_account: @abroad, leaving_words: out.payment.kind_of_words, arriving_words: into.payment.kind_of_words, accepted: true)
+    assert out.movement.join(into.movement, rule:)
+    assert_equal [false, false], sides(sent)
+    sent.update!(paid: true)
+    assert_equal [false, true], sides(sent)
+  end
+
   test "what was already in the balance, or is long ago, doesn't count" do
     travel_to(PAYDAY.noon - 1.hour) { pay(@here, "100", "Example Shop", PAYDAY, category: "Groceries") }
     groceries = line("category", "Groceries", 1000_00, category: category("Groceries"))
@@ -149,6 +212,8 @@ class PlanProgressTest < ActiveSupport::TestCase
   test "it doesn't ask about something that's been paid" do
     [2025, 2026].each { |year| pay(@here, "350", "Example Car Tax", Date.new(year, 2, 3), category: "Transport") }
     assert_equal ["Example Car Tax"], PlanSuggestions.new(Plan.find(@plan.id)).forgotten.map(&:name)
+    pay(@here, "20", "Example Car Tax", today, category: "Transport")
+    assert_equal 1, PlanSuggestions.new(Plan.find(@plan.id)).forgotten.size
     pay(@here, "350", "Example Car Tax", today, category: "Transport")
     assert_empty PlanSuggestions.new(Plan.find(@plan.id)).forgotten
   end

@@ -99,7 +99,7 @@ export default class extends Controller {
 
       // Everyday spending that goes over comes off what was kept for the unexpected.
       const used = Number(line.dataset.used)
-      if (line.dataset.kind === "category") from.over = (from.over || 0) + Math.max(used - planned, 0)
+      if (line.dataset.kind === "category" && used > 0) from.over = (from.over || 0) + Math.max(used - planned, 0)
       if (line.dataset.kind === "unexpected") unexpected.push({ line, from, planned, used })
       else from.left -= this.stillNeeded(line, { planned, times, used })
     }
@@ -127,7 +127,7 @@ export default class extends Controller {
 
     let still = rest
     if (way === "each") still = planned * Math.max(times - Number(seen), 0)
-    if (way === "whole" && used / planned >= 0.9) still = 0
+    if (way === "whole" && used / planned >= Number(line.dataset.enough)) still = 0
     const words = line.querySelector('[data-plan-target="rest"]')
     if (words) words.textContent = used > planned && used > 0 ? `${show(used - planned, words.dataset)} over` : `${show(still, words.dataset)} left`
     line.classList.toggle("plan-line--paid", ticked || (way !== "pot" && Number(seen) > 0 && still === 0))

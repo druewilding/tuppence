@@ -33,7 +33,7 @@ class PlanSuggestions
   end
 
   # What isn't in the plan and hasn't been paid since, with regular payments due soon after it first, and then what was paid this time last year.
-  def forgotten = @forgotten ||= [*due_soon, *last_year].reject { |suggestion| planned.include?([suggestion.account.id, suggestion.regular_key]) || @plan.progress.paid?(suggestion.account.id, suggestion.regular_key) }
+  def forgotten = @forgotten ||= [*due_soon, *last_year].reject { |suggestion| planned.include?([suggestion.account.id, suggestion.regular_key]) || @plan.progress.paid?(suggestion.account.id, suggestion.regular_key, suggestion.money) }
 
   # Adds one of the forgotten ones by its key. Gives nil if it's not there any more.
   def accept(key)
