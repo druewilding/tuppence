@@ -61,14 +61,15 @@ module MoneyHelper
   # Money in is either income or a refund, so its categories come in groups. So do accounts that Tuppence can't see.
   # `none` is what to call the choice of no category.
   def category_choices(form, none: "Uncategorised")
-    choices = [[none, ""], *form.categories.map { |category| [category_choice(category), category.id] }]
+    choices = form.categories.map { |category| [category_choice(category), category.id] }
     refunds = form.refund_categories.map { |category| [category.uncategorised? ? "Uncategorised refund" : category_choice(category), category.id] }
     unseen = form.unseen_accounts.map { |account| [category_choice(account), account.id] }
-    return choices if refunds.empty? && unseen.empty?
+    return [[none, ""], *choices] if refunds.empty? && unseen.empty?
 
-    # klods doesn't make groups, but it takes options that are already made.
+    # klods doesn't make groups, but it takes options that are already made. `none` stays out of them, or a browser would take
+    # it for an answer in a menu that needs one.
     groups = [[MOVEMENT_WORDS.dig(form.kind, :title), choices], ["Refunds", refunds], [UNSEEN, unseen]].reject { |_, some| some.empty? }
-    grouped_options_for_select(groups, form.category_id)
+    grouped_options_for_select(groups, form.category_id, prompt: none)
   end
 
   def account_choices(accounts) = accounts.map { |account| ["#{account.name} (#{account.currency})", account.id] }

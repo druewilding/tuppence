@@ -24,6 +24,7 @@ class ToSortTest < ActionDispatch::IntegrationTest
     assert_select "#to-sort-count", "2"
     assert_select "#to-sort-#{old.id} optgroup", 0
     assert_select "#to-sort-#{new.id} optgroup[label=Refunds]"
+    assert_select "#to-sort-list select[required] > option[value='']:first-child", text: "Choose a category", count: 2
   end
 
   test "sorting one makes no rule, and rules leave it alone" do

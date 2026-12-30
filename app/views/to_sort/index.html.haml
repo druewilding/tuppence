@@ -10,7 +10,7 @@
       = render "rules/ask_an_app", sorting: true
     #to-sort
       - if @movements.any?
-        = list({ id: "to-sort-list" }) do
+        = list({ id: "to-sort-list", class: "to-sort" }) do
           - @movements.each do |movement|
             = render "payment", movement:
         - if @last_page > 1

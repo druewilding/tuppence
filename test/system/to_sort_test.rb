@@ -12,7 +12,10 @@ class ToSortSystemTest < ApplicationSystemTestCase
     visit root_url
     within("aside") { click_on "To sort 2" }
 
+    # The browser asks for a category first, whether or not the menu has groups.
+    assert_selector ".sort-form:invalid", count: 2
     find_field("Category for Imaginary Zoo").find("optgroup[label=Refunds] option", text: "Fun").select_option
+    assert_selector ".sort-form:invalid", count: 1
     click_on "Save Imaginary Zoo"
     assert_text "Put Imaginary Zoo in Fun as a refund."
     assert_no_field "Category for Imaginary Zoo"
