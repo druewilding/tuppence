@@ -211,6 +211,23 @@ a.chart-list__row:hover .money-row__what {
   min-width: 7.5rem;
 }
 
+/* On a phone the line goes under the amount, or there'd be no room for the account's name. */
+@media (max-width: 40rem) {
+  .account-row__balance {
+    flex-direction: column-reverse;
+    gap: var(--klods-space-1);
+    align-items: flex-end;
+  }
+
+  .account-row__balance .money-row__amount {
+    min-width: 0;
+  }
+
+  .account-row__balance .sparkline {
+    height: 1.5rem;
+  }
+}
+
 .balance-history p {
   margin-block: var(--klods-space-2) 0;
 }
@@ -402,5 +419,15 @@ a.chart-list__row:hover .money-row__what {
 
   .columns__month small {
     font-size: 0.6rem;
+  }
+}
+
+@media (max-width: 25rem) {
+  .columns__month {
+    font-size: 0.6rem;
+  }
+
+  .columns__month small {
+    font-size: 0.55rem;
   }
 }
