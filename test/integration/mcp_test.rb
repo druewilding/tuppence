@@ -228,6 +228,29 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_nil answer["expected_payments"]
   end
 
+  test "uses the account that the owner usually pays from" do
+    allow_expecting
+    bills, spending = add_account("Bills"), add_account("Spending")
+    eating = owner.accounts.categories.find_by!(name: "Eating out")
+    3.times { add_movement("spending", "50", account: spending, category_id: eating.id) }
+    5.times { add_movement("spending", "90", account: bills) }
+    dinner = {name: "Example Bistro", minor_units: 100_00, currency: "DKK", category: "Eating out"}
+    use "add_expected_payments", payments: [dinner]
+    assert_equal ["Spending"], answer["waiting"].pluck("account")
+    # They've said something else, or it varies.
+    use "add_expected_payments", payments: [dinner.merge(account: "Bills")]
+    assert_equal ["Bills"], answer["waiting"].pluck("account")
+    use "add_expected_payments", payments: [dinner.except(:category)]
+    assert_match(/could be Bills or Spending/, result.dig("content", 0, "text"))
+    2.times { add_movement("spending", "50", account: bills, category_id: eating.id) }
+    use "add_expected_payments", payments: [dinner]
+    assert_match(/could be Bills or Spending/, result.dig("content", 0, "text"))
+    # Long ago doesn't count.
+    owner.movements.where(id: Entry.where(account: bills).select(:movement_id)).update_all(date: 100.days.ago.to_date)
+    use "add_expected_payments", payments: [dinner.except(:category)]
+    assert_equal ["Spending"], answer["waiting"].pluck("account")
+  end
+
   test "asks when it isn't clear where a payment comes from" do
     allow_expecting
     add_account("One")

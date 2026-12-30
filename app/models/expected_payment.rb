@@ -7,6 +7,12 @@ class ExpectedPayment < ApplicationRecord
   # When a payment has taken so long that something may be wrong, in days.
   LONG = 14
 
+  # Where the owner usually pays from: how far back to look, in days, how many payments it takes to say, and how much of them
+  # have to be from the same account.
+  USUAL_DAYS = 90
+  USUAL_LEAST = 3
+  USUAL_SHARE = 0.75
+
   belongs_to :user
   belongs_to :account
   belongs_to :category, class_name: "Account", optional: true
@@ -30,6 +36,18 @@ class ExpectedPayment < ApplicationRecord
   # What's kept back in each account, by its id.
   def self.totals(expected_payments)
     expected_payments.group_by(&:account_id).transform_values { |some| some.map(&:money).reduce(:+) }
+  end
+
+  # Which of these accounts the owner nearly always pays for this category from, or for anything if there isn't one. Nil if it
+  # varies, or there's too little to go by.
+  def self.usual_account(accounts, category: nil)
+    return if accounts.empty?
+
+    movements = Movement.where(kind: "spending", date: USUAL_DAYS.days.ago.to_date..)
+    movements = movements.where(id: Entry.where(account: category).select(:movement_id)) if category
+    counts = Entry.where(account: accounts, movement: movements).group(:account_id).count
+    id, most = counts.max_by(&:last)
+    accounts.find { |account| account.id == id } if id && counts.values.sum >= USUAL_LEAST && most >= counts.values.sum * USUAL_SHARE
   end
 
   def money = Money.new(minor_units:, currency: account.currency)

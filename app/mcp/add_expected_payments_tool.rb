@@ -32,7 +32,7 @@ class AddExpectedPaymentsTool < MCP::Tool
             minor_units: {type: "integer", minimum: 1, maximum: 10**15, description: "About how much, in the currency's smallest unit, such as øre or pence"},
             currency: {type: "string", enum: Money::DECIMAL_PLACES.keys},
             category: {type: "string", description: "The name of one of the owner's spending categories"},
-            account: {type: "string", description: "The name of the account it's paid from, from safe_to_spend. Leave it out unless the owner said, and Tuppence uses the obvious one or asks"},
+            account: {type: "string", description: "The name of the account it's paid from, from safe_to_spend. Leave it out unless the owner said, and Tuppence uses the one they usually pay for that category from, or says if it can't tell"},
             paid_on: {type: "string", format: "date", description: "The day it was paid, or will be. Leave it out for today"}
           },
           required: %w[name minor_units currency],
@@ -88,7 +88,8 @@ class AddExpectedPaymentsTool < MCP::Tool
         refuse("There's no spending category called “#{name}”. See list_categories, or leave it out")
     end
 
-    # The one they said, or the only one it could be: with this currency, in the plan, or with this category in the plan.
+    # The one they said, or the only one with this currency. Otherwise it's where they usually pay for this category, or the only one in
+    # the plan, or the only one with this category in the plan.
     def find_account(payment, category, user)
       currency = payment[:currency]
       if payment[:account]
@@ -100,6 +101,9 @@ class AddExpectedPaymentsTool < MCP::Tool
 
       open = user.accounts.money.active.where(currency:).order(:name).to_a
       refuse("None of the owner's accounts are in #{currency}. Ask which account they paid from, and about how much it was in its currency") if open.empty?
+      usual = ExpectedPayment.usual_account(open, category:) if open.many?
+      return usual if usual
+
       lines = user.current_plan&.saved_lines.to_a
       planned = open & user.current_plan&.ordered_accounts.to_a
       budgeted = planned.select { |account| category && lines.any? { |line| line.account_id == account.id && line.category_id == category.id } }
