@@ -1,0 +1,18 @@
+- content_for :title, "To sort · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("To sort")
+      - if @movements.any?
+        = p("Payments without a category, from every month and account. Sort them here one at a time. It doesn't make a rule, and my rules won't change what you choose.")
+      - if @count > @movements.size
+        = p("Here are the newest #{@movements.size}. As you sort them, I'll add older ones.")
+    #to-sort
+      - if @movements.any?
+        = list({ id: "to-sort-list" }) do
+          - @movements.each do |movement|
+            = render "payment", movement:
+      - else
+        = render "nothing"
+    #to-sort-said.sorted-note{ role: "status" }

@@ -50,8 +50,9 @@ module MoneyHelper
   def category_choice(category) = "#{category.category_emoji} #{category.name}"
 
   # Money in is either income or a refund, so its categories come in groups. So do accounts that Tuppence can't see.
-  def category_choices(form)
-    choices = [["Uncategorised", ""], *form.categories.map { |category| [category_choice(category), category.id] }]
+  # `none` is what to call the choice of no category.
+  def category_choices(form, none: "Uncategorised")
+    choices = [[none, ""], *form.categories.map { |category| [category_choice(category), category.id] }]
     refunds = form.refund_categories.map { |category| [category.uncategorised? ? "Uncategorised refund" : category_choice(category), category.id] }
     unseen = form.unseen_accounts.map { |account| [category_choice(account), account.id] }
     return choices if refunds.empty? && unseen.empty?
