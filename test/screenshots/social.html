@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!-- What shows when someone shares Tuppence's front page. bin/screenshots takes a picture of it, 1200 by 630. Open it in a browser to see it while you change it. -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>The picture for sharing Tuppence</title>
+  <link rel="stylesheet" href="../../app/assets/stylesheets/look.css">
+  <style>
+    @font-face {
+      font-family: "Nunito";
+      font-weight: 200 1000;
+      src: url("../../app/assets/fonts/nunito.woff2") format("woff2");
+    }
+
+    * { box-sizing: border-box; margin: 0; }
+
+    body {
+      position: relative;
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+      font-family: "Nunito", sans-serif;
+      color: var(--hero-fg);
+      background: var(--hero);
+    }
+
+    .hills {
+      position: absolute;
+      inset: auto 0 0;
+      width: 100%;
+      height: 300px;
+      fill: var(--hero-hill);
+    }
+
+    .hills path + path { fill: var(--hero-hill-near); }
+
+    .words {
+      position: absolute;
+      inset: 0 auto 0 64px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      width: 480px;
+    }
+
+    .words svg { width: 150px; margin-left: -10px; }
+
+    h1 {
+      margin-top: 14px;
+      font-size: 88px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .lead {
+      margin-top: 18px;
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .more {
+      margin-top: 18px;
+      font-size: 27px;
+      font-weight: 600;
+      line-height: 1.35;
+      text-wrap: balance;
+    }
+
+    /* The computer goes off the edge, as its left side has the best of it. */
+    .shot {
+      position: absolute;
+      display: block;
+      background: var(--klods-color-surface);
+      box-shadow: 0 30px 60px -12px rgb(0 0 0 / 50%);
+    }
+
+    .computer {
+      top: 66px;
+      left: 590px;
+      width: 860px;
+      border-radius: 18px;
+    }
+
+    .phone {
+      top: 96px;
+      left: 924px;
+      width: 232px;
+      border: 7px solid var(--phone-frame);
+      border-radius: 28px;
+    }
+  </style>
+</head>
+<body>
+  <svg class="hills" viewBox="0 0 360 56" preserveAspectRatio="none">
+    <path d="M0 26Q80-6 180 20T360 10V56H0z"/>
+    <path d="M0 40Q120 14 220 34T360 28V56H0z"/>
+  </svg>
+  <div class="words">
+    <!-- The same drawing as shared/_mascot. -->
+    <svg viewBox="0 0 120 124">
+      <path d="M60 46V26" stroke="#6fbf73" stroke-linecap="round" stroke-width="5"></path>
+      <path d="M60 30C58 12 40 6 26 10c2 16 18 24 34 20z" fill="#8ed68a"></path>
+      <path d="M60 28c0-16 14-24 32-22 0 16-14 26-32 22z" fill="#6fbf73"></path>
+      <circle cx="60" cy="82" fill="#d98a4e" r="38"></circle>
+      <circle cx="60" cy="80" fill="#f0ac6c" r="38"></circle>
+      <circle cx="60" cy="80" fill="none" r="30" stroke="#d98a4e" stroke-dasharray="1 7" stroke-linecap="round" stroke-width="2.5"></circle>
+      <g fill="none" stroke="#4a2912" stroke-linecap="round" stroke-width="3.6">
+      <path d="M44 79q4.5-6.5 9 0"></path>
+      <path d="M67 79q4.5-6.5 9 0"></path>
+      </g>
+      <path d="M51 85h18q-1 12-9 12t-9-12z" fill="#4a2912" stroke="#4a2912" stroke-linejoin="round" stroke-width="2.4"></path>
+      <path d="M54.5 94q5.5-4.5 11 0-2 3-5.5 3t-5.5-3z" fill="#f28b74"></path>
+      <g fill="#f2c14e">
+      <path d="M13 42q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8z"></path>
+      <path d="M107 34q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8z"></path>
+      <path d="M110 62q.6 4 4.6 4.6-4 .6-4.6 4.6-.6-4-4.6-4.6 4-.6 4.6-4.6z"></path>
+      </g>
+      <g fill="#f28b74" opacity="0.6">
+      <circle cx="40.5" cy="86" r="4.6"></circle>
+      <circle cx="79.5" cy="86" r="4.6"></circle>
+      </g>
+    </svg>
+    <h1>Tuppence</h1>
+    <p class="lead">I look after your pennies</p>
+    <p class="more">A free, friendly money tracker, on a server of your own</p>
+  </div>
+  <img class="shot computer" src="../../app/assets/images/welcome/home-wide-light.webp" alt="">
+  <img class="shot phone" src="../../app/assets/images/welcome/plan-phone-light.webp" alt="">
+</body>
+</html>

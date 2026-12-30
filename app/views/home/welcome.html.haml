@@ -1,17 +1,19 @@
 -# The front page, for everyone but the owner. Its pictures come from bin/screenshots.
-- content_for :title, "Tuppence · Looks after your pennies"
+- content_for :title, WelcomeHelper::TITLE
 - content_for :body_class, "welcome"
 - content_for :head do
   %meta{ name: "description", content: WelcomeHelper::DESCRIPTION }
   %meta{ property: "og:type", content: "website" }
   %meta{ property: "og:site_name", content: "Tuppence" }
-  %meta{ property: "og:title", content: "Tuppence looks after your pennies" }
+  %meta{ property: "og:title", content: WelcomeHelper::TITLE }
   %meta{ property: "og:description", content: WelcomeHelper::DESCRIPTION }
   %meta{ property: "og:url", content: root_url }
   %meta{ property: "og:image", content: image_url("welcome/social.jpg") }
+  %meta{ property: "og:locale", content: "en_GB" }
+  %meta{ property: "og:image:type", content: "image/jpeg" }
   %meta{ property: "og:image:width", content: 1200 }
   %meta{ property: "og:image:height", content: 630 }
-  %meta{ property: "og:image:alt", content: "Tuppence, a smiling copper coin with two green leaves, beside the words: Hello! I'm Tuppence." }
+  %meta{ property: "og:image:alt", content: "Tuppence, a happy copper coin with two green leaves, who says: I look after your pennies. Beside them are pictures of their home page, with accounts and what's left until payday, and of a plan on a phone." }
   %meta{ name: "twitter:card", content: "summary_large_image" }
 - content_for :header do
   %nav.welcome-nav{ "aria-label": "On this page" }

@@ -184,7 +184,7 @@ The layout's sidebar lists every page, so add new ones to `SidebarHelper`. `:sid
 - **Good news pops up near the bottom of the screen** (`layouts/_toast`), so set `notice:`. Problems stay at the top of the page, so set `alert:` for those.
 - Keep pages short: one line at the top, and any longer explanation in `%details.fold.paper`.
 - Tuppence is a copper coin with a sprout: `shared/_mascot`, and `public/icon.svg`. `mood:` can be `:happy`, `:sad` or `:asleep`, for a big one in `.feeling`. Keep those rare, and never make them sad about the owner's money, only about their own problems. The PNGs are made from the icon, with square corners and more room in `icon-square.png`, as phones cut it to their own shape.
-- **The front page is for everyone but the owner** (`home/welcome`, `WelcomeHelper`, `welcome.css`), so it must never say anything about them or their money. Its commands have to match the README and docs/SELF_HOSTING.md, which a test checks. Its pictures are from `bin/screenshots`, with made-up money: run it after changing how the pages in them look.
+- **The front page is for everyone but the owner** (`home/welcome`, `WelcomeHelper`, `welcome.css`), so it must never say anything about them or their money. Its commands have to match the README and docs/SELF_HOSTING.md, which a test checks. Its pictures are from `bin/screenshots`, with made-up money: run it after changing how the pages in them look. It also makes the picture for sharing the page, from `test/screenshots/social.html`, whose words and mascot are its own copy.
 - The font is Nunito, in `app/assets/fonts` with its licence. `public/nunito.woff2` is a link to it, so that the error pages, which are plain files, can find it at an address that never changes.
 
 ## Commands

@@ -2,7 +2,9 @@
 module WelcomeHelper
   CODE = "https://github.com/druewilding/tuppence"
   GUIDE = "#{CODE}/blob/main/docs/SELF_HOSTING.md"
-  DESCRIPTION = "Tuppence is a free, friendly money tracker that lives on your own server. It keeps count of every account, helps you plan until payday, and works with Claude."
+  # What search engines and apps show when someone finds or shares the page.
+  TITLE = "Tuppence, a friendly money tracker of your own"
+  DESCRIPTION = "See where your money goes, know what's left until payday, and ask about it through Claude. Tuppence is free and open source, and lives on a server of your own."
 
   # What Tuppence promises about privacy: an emoji, a title and a sentence or two.
   PROMISES = [

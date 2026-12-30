@@ -53,13 +53,6 @@ class WelcomeScreenshots < ApplicationSystemTestCase
     shoot "category", category_url(groceries), sizes: ["phone"]
     shoot "to-sort", to_sort_index_url, sizes: ["phone"]
     shoot "rules", rules_url, sizes: ["phone"]
-    # What shows when someone shares the page.
-    page.driver.browser.manage.delete_all_cookies
-    look(1200, 630, "light", scale: 1)
-    visit root_url
-    # Only a sliver of the first picture would fit, and it can't be loaded when it was replaced a moment ago.
-    page.execute_script("document.querySelector('.welcome-shots').style.visibility = 'hidden'")
-    capture "social.jpg", format: "jpeg"
   end
 
   private
@@ -73,14 +66,14 @@ class WelcomeScreenshots < ApplicationSystemTestCase
     end
   end
 
-  def look(width, height, mode, scale: 2, mobile: false)
+  def look(width, height, mode, mobile:)
     cdp("Emulation.setEmulatedMedia", features: [{name: "prefers-color-scheme", value: mode}])
-    cdp("Emulation.setDeviceMetricsOverride", width:, height:, deviceScaleFactor: scale, mobile:)
+    cdp("Emulation.setDeviceMetricsOverride", width:, height:, deviceScaleFactor: 2, mobile:)
   end
 
-  def capture(file, format: "webp")
+  def capture(file)
     page.evaluate_async_script("document.fonts.ready.then(() => requestAnimationFrame(() => arguments[0]()))")
-    File.binwrite(FOLDER.join(file), Base64.decode64(cdp("Page.captureScreenshot", format:, quality: 82)["data"]))
+    File.binwrite(FOLDER.join(file), Base64.decode64(cdp("Page.captureScreenshot", format: "webp", quality: 82)["data"]))
   end
 
   def cdp(...) = page.driver.browser.execute_cdp(...)
