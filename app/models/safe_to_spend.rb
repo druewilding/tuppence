@@ -3,7 +3,7 @@
 # That makes it less than Plan#left while something is. Without a plan there are only balances, as anything else is a guess.
 class SafeToSpend
   # `pay`, `everyday`, `aside`, `arriving` and `pots` are nil for an account that isn't in the plan. `checked_on` is when
-  # Tuppence last asked its bank, or was given a file, and `latest_payment_on` is the latest payment it has from them. A quiet account can be
+  # Tuppence last asked its bank, or was given its newest file, and `latest_payment_on` is the latest payment it has from them. A quiet account can be
   # up to date even if that was a while ago.
   Line = Data.define(:account, :balance, :checked_on, :latest_payment_on, :pay, :everyday, :aside, :arriving, :pots) do
     def planned? = !pay.nil?
@@ -75,7 +75,7 @@ class SafeToSpend
   private
 
   def line(account, balance, planned:)
-    checked_on = account.bank_account&.last_fetched_at&.to_date || account.file_imports.filter_map(&:imported_at).max&.to_date
+    checked_on = account.bank_account&.last_fetched_at&.to_date || FileImport.newest(account.file_imports.select(&:imported?))&.imported_at&.to_date
     known = {account:, balance:, checked_on:, latest_payment_on: latest_payments[account.id]}
     return Line.new(**known, pay: nil, everyday: nil, aside: nil, arriving: nil, pots: nil) unless planned
 

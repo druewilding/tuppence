@@ -60,7 +60,8 @@ class Plan < ApplicationRecord
   def add_account(id)
     with_lock do
       other_accounts.find_by(id:)&.tap do |account|
-        plan_accounts.create!(account:)
+        # What was planned there starts with the plan, and its balance has everything from before that, whenever it came in.
+        plan_accounts.create!(account:, account_opened_on: [account.opened_on, starts_on].max)
         PlanSuggestions.new(reload).fill_in(account)
         reload
       end

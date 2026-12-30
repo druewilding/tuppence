@@ -24,6 +24,9 @@ class FileImport < ApplicationRecord
     end
   end
 
+  # The one that goes up to the latest day, out of some that are done. Older files can be brought in after it.
+  def self.newest(imports) = imports.max_by { |import| [import.last_on, import.imported_at] }
+
   # Account numbers are short enough to guess, so this needs a key that isn't in the database.
   def self.fingerprint(number)
     OpenSSL::HMAC.hexdigest("SHA256", Rails.application.key_generator.generate_key("account numbers in files", 32), number)

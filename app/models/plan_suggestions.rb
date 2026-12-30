@@ -31,6 +31,8 @@ class PlanSuggestions
   # sending there now arrives in it. If the owner said that it had been sent, it may be there already, so it isn't expected.
   def fill_in(account)
     @plan.lines.where(regular_key: "to:#{account.id}", to_account_id: nil).each { |line| line.update!(to_account: account, arrived: line.paid) }
+    # What has been paid since the plan was made needs a line to come off, so it isn't history yet.
+    @except = @plan.progress.movement_ids(account)
     fill_from([account])
   end
 
@@ -57,7 +59,7 @@ class PlanSuggestions
 
   def accounts = @plan.ordered_accounts
 
-  def history = @history ||= RegularPayments.new(@user, accounts, today: @plan.starts_on)
+  def history = @history ||= RegularPayments.new(@user, accounts, today: @plan.starts_on, except: @except || [])
 
   def regulars = history.all
 

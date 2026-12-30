@@ -179,6 +179,48 @@ class PlanTest < ActiveSupport::TestCase
     assert_equal plan.reload.balance(late).minor_units - 80_00, plan.left(late).minor_units
   end
 
+  test "what happened before the plan isn't for it when an account joins, even if it only came in afterwards" do
+    pay(@pocket, "100", "Example Shop", days { |date| date.day % 10 == 0 }, category: "Groceries")
+    plan = start(@here)
+    travel_to PAYDAY.noon + 3.days
+    pay(@pocket, "70", "Example Shop", PAYDAY - 2, category: "Groceries")
+    plan.add_account(@pocket.id)
+    assert_equal plan.balance(@pocket).minor_units - 300_00, plan.left(@pocket).minor_units
+  end
+
+  test "money that counts as sent to an account that joins counts as arrived there too" do
+    move(@here, @pocket, "1500", days(&:friday?))
+    plan = start(@here)
+    travel_to PAYDAY.noon + 1.day
+    # The bank was late with this one.
+    move(@here, @pocket, "1500", PAYDAY - 2)
+    plan.reload.add_account(@pocket.id)
+    assert_equal [4 * 1500_00] * 2, plan.lines.find_by!(name: "To Pocket").then { |line| [plan.progress.leaving(line), plan.progress.arriving(line)].map { |done| done.still.minor_units } }
+    assert_equal plan.balance(@pocket).minor_units + 4 * 1500_00, plan.left(@pocket).minor_units
+  end
+
+  test "a bill paid on the day the plan starts doesn't come off the unexpected when its account joins" do
+    pay(@pocket, "900", "Example Rent", days(until_day: PAYDAY - 1) { |date| date.day == 30 })
+    # The next one is due after it ends.
+    plan = Plan.start(owner, account_ids: [@here.id], ends_on: JANUARY - 1)
+    travel_to PAYDAY.noon + 1.day
+    pay(@pocket, "900", "Example Rent", PAYDAY)
+    plan.add_account(@pocket.id)
+    plan.lines.find_by!(account: @pocket, kind: "unexpected").update!(amount: "500")
+    assert_equal plan.reload.balance(@pocket).minor_units - 500_00, plan.left(@pocket).minor_units
+    assert_predicate plan.progress.leaving(plan.lines.find_by!(name: "Example Rent")), :seen?
+  end
+
+  test "a bill that was already paid when the plan was made isn't expected when its account joins" do
+    pay(@pocket, "900", "Example Rent", days { |date| date.day == 30 })
+    # The next one is due after it ends.
+    plan = Plan.start(owner, account_ids: [@here.id], ends_on: JANUARY - 1)
+    travel_to PAYDAY.noon + 1.day
+    plan.add_account(@pocket.id)
+    assert_not plan.lines.exists?(name: "Example Rent")
+    assert_equal plan.balance(@pocket), plan.left(@pocket)
+  end
+
   test "someone else's account, or a closed one, can't join" do
     plan = start(@here)
     add_account("Old").tap(&:close).then { |old| assert_nil plan.add_account(old.id) }

@@ -76,7 +76,7 @@ module SafeToSpendAnswer
             name: {type: "string"},
             kind: {type: "string", enum: Account::MONEY_KINDS.keys},
             balance: ToolAnswers::AMOUNT,
-            checked_on: {type: "string", format: "date", description: "When Tuppence last asked its bank, or was given a file from it. Left out if the owner adds its payments by hand"},
+            checked_on: {type: "string", format: "date", description: "When Tuppence last asked its bank, or was given the newest file from it. Left out if the owner adds its payments by hand"},
             latest_payment_on: {type: "string", format: "date", description: "The latest payment from its bank. It can be long ago in a quiet account that's up to date"},
             safe_to_spend: ToolAnswers::AMOUNT.merge(description: "What's spare now, before still_to_arrive is here. Never less than zero"),
             plan_status: {type: "string", enum: %w[fits waiting short], description: "'waiting' isn't a problem: the plan fits, but nothing's spare until still_to_arrive is here. 'short' is when the plan needs more than there'll be"},

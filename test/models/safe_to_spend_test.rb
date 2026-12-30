@@ -127,6 +127,18 @@ class SafeToSpendTest < ActiveSupport::TestCase
     assert_not_includes SafeToSpend.new(owner).lines.map { |some| some.account.name }, "Old"
   end
 
+  test "bringing in an older file doesn't make an account look checked today" do
+    import = ->(first_on, last_on) do
+      owner.file_imports.create!(account: @abroad, fingerprint: "example", payments: [], first_on:, last_on:, opening_minor_units: 0, closing_minor_units: 0, gaps: [], imported_at: Time.current)
+    end
+    travel_to(Date.new(2026, 12, 1).noon) { import.call(Date.new(2026, 11, 1), Date.new(2026, 11, 30)) }
+    import.call(Date.new(2026, 1, 1), Date.new(2026, 6, 30))
+    assert_equal Date.new(2026, 12, 1), safe(@abroad).checked_on
+    # One that ends on the same day has been asked for again since, without anything new in it.
+    import.call(Date.new(2026, 11, 20), Date.new(2026, 11, 30))
+    assert_equal Date.current, safe(@abroad).checked_on
+  end
+
   private
 
   def line(kind, name, amount, account: @here, **) = @plan.lines.create!(kind:, name:, amount:, account:, **)

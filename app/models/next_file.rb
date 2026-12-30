@@ -15,7 +15,7 @@ class NextFile
 
   def initialize(account, imports)
     @account = account
-    @latest = imports.max_by { |import| [import.last_on, import.imported_at] }
+    @latest = FileImport.newest(imports)
   end
 
   # The first day it should have.
