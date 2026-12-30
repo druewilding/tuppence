@@ -1,13 +1,12 @@
 - field = "plan[lines][#{line.id}]"
-.plan-line{ id: "line_#{line.id}", class: ("plan-line--paid" if line.paid), data: plan_line_data(line) }
+- done = @plan.progress.leaving(line)
+.plan-line{ id: "line_#{line.id}", class: ("plan-line--paid" if done.finished?), data: plan_line_data(line, done) }
   .plan-line__what
-    %label.plan-check
-      = hidden_field_tag "#{field}[paid]", "0", id: nil
-      = check_box_tag "#{field}[paid]", "1", line.paid, id: nil, "aria-label": "Done: #{line.name}", data: { plan_target: "paid" }
-      %span= line.name
+    = render "tick", name: "#{field}[paid]", label: "Done: #{line.name}", text: line.name, done: done
     - details = plan_line_details(line)
     - if details.present?
       %small= details
+    = render "payments", done: done
     - if line.errors.any?
       %small.plan-problem= line.errors.map(&:message).to_sentence
   .plan-line__amounts

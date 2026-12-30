@@ -40,6 +40,8 @@ class PlanTest < ActiveSupport::TestCase
     revise(plan, line, amount: "9.000,00", arriving: "1.000")
     assert_equal [-9000_00, 1000_00], [plan.left(@here) - plan.balance(@here), plan.left(@abroad) - plan.balance(@abroad)].map(&:minor_units)
     revise(plan, line, paid: "1")
+    assert_equal [plan.balance(@here).minor_units, plan.balance(@abroad).minor_units + 1000_00], [plan.left(@here), plan.left(@abroad)].map(&:minor_units)
+    revise(plan, line, arrived: "1")
     assert_equal [plan.balance(@here), plan.balance(@abroad)], [plan.left(@here), plan.left(@abroad)]
   end
 

@@ -24,6 +24,11 @@ class Plan < ApplicationRecord
     plan
   end
 
+  def reload(...)
+    @progress = @balances = nil
+    super
+  end
+
   # Saves changes to its lines, which are given by id, and adds a new one if anything was typed for it. Everything's saved, or
   # nothing is. Anything that has gone since the page was loaded is left out.
   def revise(ends_on:, lines: {}, added: {})
@@ -33,7 +38,7 @@ class Plan < ApplicationRecord
     return false unless [self, *self.lines].map(&:valid?).all?
 
     transaction { [self, *self.lines].each(&:save!) }
-    @added = nil
+    @added = @progress = nil
     true
   end
 
@@ -52,10 +57,13 @@ class Plan < ApplicationRecord
 
   # What nobody has a claim on, which is less than zero if the plan doesn't fit.
   def left(account)
-    going = saved_lines.reject(&:paid).select { |line| line.account_id == account.id }.map(&:total)
-    coming = arriving_in(account).reject(&:paid).map(&:arriving_total)
+    going = lines_for(account).map { |line| progress.leaving(line).still }
+    coming = arriving_in(account).map { |line| progress.arriving(line).still }
     coming.reduce(going.reduce(balance(account), :-), :+)
   end
+
+  # What has happened since it was made.
+  def progress = @progress ||= PlanProgress.new(self)
 
   # Lines that move money to this account from another one in the plan.
   def arriving_in(account) = saved_lines.select { |line| line.to_account_id == account.id }

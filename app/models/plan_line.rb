@@ -36,8 +36,21 @@ class PlanLine < ApplicationRecord
   # All the times it's paid.
   def total = Money.new(minor_units: minor_units * times, currency: account.currency)
 
-  # What reaches the other account, all the times together.
-  def arriving_total = Money.new(minor_units: (exchange? ? arriving_minor_units.to_i : minor_units) * times, currency: to_account.currency)
+  # What reaches the other account each time, and all the times together.
+  def arriving_money = Money.new(minor_units: exchange? ? arriving_minor_units.to_i : minor_units, currency: to_account.currency)
+
+  def arriving_total = arriving_money.with(minor_units: arriving_money.minor_units * times)
+
+  # How payments count towards it. "each" is done once it's been paid as many times as it's for, whatever that cost. "whole"
+  # is a transfer that can be sent a bit at a time. "pot" is an amount to spend from.
+  def way
+    return "pot" if %w[category savings unexpected buffer].include?(kind)
+
+    (key.to_s.start_with?("to:") && !repeats) ? "whole" : "each"
+  end
+
+  # What RegularPayments calls the payments it's for, if Tuppence knows.
+  def key = to_account_id ? "to:#{to_account_id}" : regular_key
 
   def exchange? = !!(account && to_account && account.currency != to_account.currency)
 

@@ -88,6 +88,9 @@ class RegularPayments
     pay&.due(from + 62, today:)&.find { |date| date >= from } || [today, today >> 1].map { |date| last_working_day(date) }.find { |date| date >= from }
   end
 
+  # What payments of the same kind have in common, from what the bank said if it said anything.
+  def self.words(movement, row) = row&.payment&.kind_of_words || movement.description.downcase
+
   def initialize(user, accounts, coming_in: false, today: Date.current)
     @user, @accounts, @coming_in, @today = user, accounts, coming_in, today
   end
@@ -111,7 +114,7 @@ class RegularPayments
     # Its price differs each time, so the owner decides how much to send.
     return if to && to.currency != entry.currency
 
-    words = movement.bank_transactions.find { |row| row.account_id == entry.account_id }&.payment&.kind_of_words || movement.description.downcase
+    words = RegularPayments.words(movement, movement.bank_transactions.find { |row| row.account_id == entry.account_id })
     Payment.new(key: to ? "to:#{to.id}" : words, date: movement.date, money: entry.money.abs, name: to ? "To #{to.name}" : movement.description,
       account: entry.account, to_account: to, category: movement.category, movement_ids: [movement.id])
   end

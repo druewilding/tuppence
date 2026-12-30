@@ -136,3 +136,17 @@
 .plan-problem {
   color: var(--klods-color-danger);
 }
+
+.plan-payments {
+  font-size: var(--klods-font-size-sm);
+  color: var(--klods-color-muted);
+}
+
+.plan-payments summary {
+  cursor: pointer;
+}
+
+.plan-payments ul {
+  padding-inline-start: var(--klods-space-4);
+  margin: var(--klods-space-1) 0 0;
+}

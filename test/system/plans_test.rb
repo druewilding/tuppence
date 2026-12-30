@@ -81,8 +81,48 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_empty page.driver.browser.logs.get(:browser).map(&:message).reject { |message| message.include?("422") }
   end
 
+  test "a plan keeps up with payments, and what's left keeps up with typing" do
+    plan = Plan.start(owner, account_ids: [@here.id, @abroad.id], ends_on: Date.new(2027, 1, 29))
+    plan.lines.find_by!(account: @here, kind: "unexpected").update!(minor_units: 500_00)
+    travel_to Date.new(2027, 1, 5).noon
+    pay(@here, "985", "Example Union", Date.new(2027, 1, 1))
+    move(@here, @pocket, "1500", Date.new(2027, 1, 1))
+    pay(@here, "700", "Example Café", Date.new(2027, 1, 4), category: "Eating out")
+    move(@here, @abroad, "12000", Date.new(2027, 1, 4), arriving: "1360")
+    sign_in_browser
+    visit plan_url(plan)
+    plan.reload
+    assert_left plan.left(@here), plan.left(@abroad)
+    assert_field "Done: Example Union", checked: true, disabled: true
+    assert_field "Arrived: Send to Abroad", checked: true, disabled: true
+    assert_text "1 of 5 done, the last on 1 January"
+
+    find("summary", text: "Done on 1 January, 985.00 DKK").click
+    assert_link "Example Union"
+    assert_text "700.00 DKK so far, 70.00 DKK over"
+    # The 70 that went over for eating out came off the unexpected. Planning for it gives that back.
+    left = plan.left(@here)
+    fill_in "Amount in DKK: Eating out", with: "700"
+    assert_left left - dkk(70_00), plan.left(@abroad)
+    fill_in "Amount in DKK: Eating out", with: "800"
+    assert_left left - dkk(170_00), plan.left(@abroad)
+    assert_text "700.00 DKK so far, 100.00 DKK left"
+    fill_in "How many times: To Pocket", with: "3"
+    assert_left left - dkk(170_00) + dkk(3000_00), plan.left(@abroad)
+    click_on "Save"
+    assert_text "Saved."
+    plan.reload
+    assert_equal left - dkk(170_00) + dkk(3000_00), plan.left(@here)
+    assert_left plan.left(@here), plan.left(@abroad)
+  end
+
   test "what isn't saved is never lost without asking" do
     visit plan_url(Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29)))
+    # Money that's expected back isn't spending that went over.
+    left = owner.plans.sole.left(@here)
+    fill_in "Amount in DKK: Unexpected", with: "500"
+    fill_in "Amount in DKK: Eating out", with: "-100"
+    assert_css ".plan-left__amount", text: (left - dkk(500_00) + dkk(730_00)).to_s
     fill_in "Amount in DKK: Buffer", with: "100"
     dismiss_confirm("Leave without saving your plan?") { click_on "Sign out" }
     assert_text "Not saved yet"
