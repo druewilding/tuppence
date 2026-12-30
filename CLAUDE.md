@@ -167,7 +167,7 @@ All klods builders are available in every view — no include needed.
 - content_for :title, "My Page"
 - content_for :sidebar, toc({ sub: true }, [toc_item(toc_link({ href: "#section" }, "Section"))])
 ```
-The layout's sidebar lists every page, so add new ones there. `:sidebar` is optional: it's the sections of the current page, shown under its name. Under Accounts, the layout lists the owner's accounts there instead (`SidebarHelper`).
+The layout's sidebar lists every page, so add new ones there. `:sidebar` is optional: it's the sections of the current page, shown under its name. If some sections aren't always there, write their headings with `sidebar_heading` instead, which adds each one as it's shown. Under Accounts, the layout lists the owner's accounts there instead (`SidebarHelper`).
 
 ## Layout
 

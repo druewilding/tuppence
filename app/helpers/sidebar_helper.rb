@@ -10,6 +10,15 @@ module SidebarHelper
   # The one whose page this is, even while it's being changed.
   def sidebar_account = (sidebar_accounts.find { |account| account.id.to_s == params[:id] } if controller_name == "accounts")
 
+  # A heading that the sidebar links to, under the page's name. Headings that aren't on the page today aren't listed.
+  # `label` is for a shorter name there.
+  def sidebar_heading(title, id:, label: title)
+    sidebar_headings[id] = label
+    h2({id:}, title)
+  end
+
+  def sidebar_headings = @sidebar_headings ||= {}
+
   def here_in_sidebar?(path)
     case path
     when plans_path then controller_name == "plans"

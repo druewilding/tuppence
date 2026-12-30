@@ -5,6 +5,19 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
 
   setup { sign_in_as_owner }
 
+  test "the sidebar links to the headings that are on the page" do
+    get rules_url
+    assert_select "aside .klods-toc--sub", 0
+    add_movement("spending", "30", account: add_account, description: "Example Shop")
+
+    {rules_url => ["Still to sort"], transfers_url => [MoneyHelper::UNSEEN], categories_url(month: "2026-01") => ["Where it went", "Money out", "Money in"]}.each do |url, labels|
+      get url
+      links = css_select("aside .klods-toc--sub a")
+      assert_equal labels, links.map { |link| link.text.strip }
+      links.each { |link| assert_select "main h2#{link["href"]}, .klods-content h2#{link["href"]}", 1 }
+    end
+  end
+
   test "the sidebar lists the accounts under Accounts, and says which one this is" do
     account = add_account("Everyday")
     add_account("Bills")

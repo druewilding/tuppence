@@ -13,7 +13,7 @@
   = section do
     = stack({ gap: 4 }) do
       = prose do
-        = h2("Are these transfers?")
+        = sidebar_heading("Are these transfers?", id: "suggestions")
         = p("If you say yes, I'll join up new ones like them too. You can undo it.")
       - @suggestions.each do |suggestion|
         - from, to = @accounts.values_at(*suggestion.key.first(2))
@@ -47,7 +47,7 @@
 = section do
   = stack({ gap: 4 }) do
     = prose do
-      = h2(MoneyHelper::UNSEEN)
+      = sidebar_heading(MoneyHelper::UNSEEN, id: "unseen")
       = p("Sometimes only one end is here, such as savings at a bank I can't connect to, or someone paying their share into a joint account. Tell me about the other account, and I'll stop counting that money as spending or income.")
     - if @unseen.any?
       = list do
@@ -65,7 +65,7 @@
   = section do
     = stack({ gap: 4 }) do
       = prose do
-        = h2("Only one side")
+        = sidebar_heading("Only one side", id: "one-side")
         = p("These look like transfers you've told me about, but I can't find the other side. It may still be on its way, or from before I had that account's payments. Until it turns up, they count as money out or in.")
       = list do
         - @one_sided.first(TransfersController::ONE_SIDED).each do |payment|
@@ -84,7 +84,7 @@
   = section do
     = stack({ gap: 4 }) do
       = prose do
-        = h2("What you've told me")
+        = sidebar_heading("What you've told me", id: "answers")
       = list do
         - @rules.each do |rule|
           - count = @counts.fetch(rule.id, 0)

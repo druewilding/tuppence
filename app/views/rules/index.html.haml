@@ -13,14 +13,14 @@
   = section do
     = stack({ gap: 4 }) do
       = prose do
-        = h2("Your rules")
+        = sidebar_heading("Your rules", id: "yours")
       = render "list", rules: @rules, counts: @counts
 
 - if @changes.any?
   = section do
     = stack({ gap: 4 }) do
       = prose do
-        = h2("What AI apps have changed")
+        = sidebar_heading("What AI apps have changed", id: "changes")
         = p("If you undo something, I sort your payments again without it.")
       = list do
         - @changes.each do |change|
@@ -45,7 +45,7 @@
   = section do
     = stack({ gap: 4 }) do
       = prose do
-        = h2("Types of shop without a category")
+        = sidebar_heading("Types of shop without a category", id: "types")
         = p("One rule can sort every shop of the same type, which is handy for places you rarely go back to.")
       = list do
         - @unsorted_types.each do |type, count|
@@ -61,7 +61,7 @@
   = section do
     = stack({ gap: 4 }) do
       = prose do
-        = h2("Still to sort")
+        = sidebar_heading("Still to sort", id: "unsorted")
         %p
           The names I see most often without a category. If any are you moving money between your own accounts,
           = succeed "." do
