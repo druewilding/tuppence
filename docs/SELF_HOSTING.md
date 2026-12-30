@@ -60,6 +60,16 @@ It should print your server's address and nothing else.
 
 ## 4. Fill in your settings
 
+Start from the newest release rather than whatever was changed last. The [releases page](https://github.com/druewilding/tuppence/releases) says which one that is:
+
+```sh
+git fetch --tags
+git checkout v1.0.0
+bundle install
+```
+
+Git says you're in a "detached HEAD" state, which is fine if you don't plan to change the code. Then make a file for your settings:
+
 ```sh
 cp .env.example .env
 ```
@@ -102,11 +112,26 @@ Until you do, deleting the server deletes everything Tuppence knows. [Backups](B
 
 Tuppence can fetch your payments, so you don't have to type them in. [Connecting your bank](BANKS.md) goes through it.
 
+## Updating
+
+Your menu says which version you have, under the pages, and links to the [releases page](https://github.com/druewilding/tuppence/releases). To move to a newer one:
+
+1. Read the notes of every release since yours. If there's anything for you to do, it's under **BREAKING CHANGES**.
+2. Back up, with `bin/kamal backup`, as going back to an older version doesn't undo changes to the database.
+3. Get the new version and deploy it, with its number in place of `v1.0.0`:
+
+```sh
+git fetch --tags
+git checkout v1.0.0
+bundle install
+bin/kamal deploy
+```
+
 ## Afterwards
 
 | To                         | Run                             |
 | -------------------------- | ------------------------------- |
-| Deploy a new version       | `git pull`, then `bin/kamal deploy` |
+| Deploy again, such as after changing `.env` | `bin/kamal deploy` |
 | Read the log               | `bin/kamal logs`                |
 | Get back in without a passkey | `bin/kamal recovery-code`   |
 | Back up now                | `bin/kamal backup`              |
@@ -114,7 +139,7 @@ Tuppence can fetch your payments, so you don't have to type them in. [Connecting
 | See which versions you have | `bin/kamal app containers`     |
 | Go back to one of them     | `bin/kamal rollback <version>`  |
 
-Kamal deploys your last commit, so changes you haven't committed are left out. Going back to an older version doesn't undo changes to the database.
+Kamal deploys your last commit, so changes you haven't committed are left out.
 
 The database is in a Docker volume called `tuppence_storage` on the server.
 

@@ -37,6 +37,9 @@ module Tuppence
     config.x.tuppence = config_for(:tuppence)
     config.time_zone = config.x.tuppence.time_zone
 
+    # Release please changes it for each release.
+    config.x.version = File.read(File.expand_path("../version.txt", __dir__)).strip
+
     # Where Tuppence is, for AI apps. What they're given only works here, so it comes from the settings rather
     # than from whatever address a request used.
     host = config.x.tuppence.host.downcase

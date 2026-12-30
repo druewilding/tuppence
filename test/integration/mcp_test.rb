@@ -15,7 +15,7 @@ class McpTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal HANDSHAKE_VERSION, result["protocolVersion"]
-    assert_equal "Tuppence", result.dig("serverInfo", "title")
+    assert_equal ["Tuppence", Rails.configuration.x.version], result["serverInfo"].values_at("title", "version")
     assert_includes result["instructions"], "real money"
     assert_nil response.headers["Mcp-Session-Id"]
 

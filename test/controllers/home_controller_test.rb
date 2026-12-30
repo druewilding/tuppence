@@ -18,6 +18,16 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select ".hero a", 0
   end
 
+  test "the menu says which version it is, but the front page doesn't" do
+    get root_url
+    assert_match(/\A\d+\.\d+\.\d+\z/, Rails.configuration.x.version)
+    assert_select ".menu a[href=?]", SidebarHelper::RELEASES, text: "Version #{Rails.configuration.x.version}"
+
+    delete sign_out_path
+    get root_url
+    assert_select ".menu__version", 0
+  end
+
   test "each amount until payday is one link, to its category or to the plan if that's been removed" do
     travel_to PAYDAY.noon
     account = add_account("Here", starting_balance: "1000")
@@ -59,9 +69,10 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "loads nothing from other sites" do
+    # Links only load something once the owner follows them.
     get root_url
 
-    assert_no_match %r{(src|href)="(https?:)?//}, response.body
+    assert_no_match %r{(src|href)="(https?:)?//}, response.body.gsub(/<a [^>]*>/, "")
     assert_no_match(/https?:/, css_select("script[type=importmap]").text)
   end
 
