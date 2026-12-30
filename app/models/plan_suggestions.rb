@@ -93,7 +93,7 @@ class PlanSuggestions
 
   # What usually goes to each category in a month, apart from regular payments, and what goes on everything else.
   def usual_spending(account)
-    regular = regulars.flat_map { |some| some.payments.flat_map(&:movement_ids) }.to_set
+    regular = regulars.flat_map { |some| some.movement_ids }.to_set
     spent = history.payments.select { |payment| payment.account == account && payment.category&.category? && !regular.intersect?(payment.movement_ids) }
     first = history.payments.find { |payment| payment.account == account }&.date
     months = (1..MONTHS).map { |back| (@plan.starts_on - MONTH * back)...(@plan.starts_on - MONTH * (back - 1)) }.select { |days| first && first <= days.first }
@@ -105,9 +105,10 @@ class PlanSuggestions
     [often.to_h { |category, some| [category, middle(in_each.call(some))] }.select { |_, money| money.positive? }, middle(in_each.call(seldom.flat_map(&:last)))]
   end
 
-  # The middle amount, rounded up to something that's easier to plan with.
+  # The middle amount, or halfway between the middle two, rounded up to something that's easier to plan with.
   def middle(amounts)
-    money = amounts.sort_by(&:minor_units)[amounts.size / 2]
+    sorted = amounts.sort_by(&:minor_units)
+    money = times(sorted[(sorted.size - 1) / 2] + sorted[sorted.size / 2], 0.5r)
     one = 10**Money::DECIMAL_PLACES.fetch(money.currency)
     step = (money.minor_units >= 100 * one) ? 10 * one : one
     money.with(minor_units: (money.minor_units + step - 1) / step * step)
