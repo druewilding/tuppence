@@ -22,7 +22,7 @@ class PlanProgress
   end
 
   # How far one line has come. `planned` is for each time, and `extra` is what came off it without being its own payment.
-  # `enough` is how much of a transfer finishes it.
+  # `enough` is how much of a transfer or savings finishes it.
   Done = Data.define(:way, :planned, :times, :payments, :ticked, :extra, :enough) do
     # How much of it has been used.
     def used = payments.sum(extra, &:money)
@@ -90,7 +90,7 @@ class PlanProgress
   def nothing(money) = money.with(minor_units: 0)
 
   def match
-    own = @lines.select { |line| %w[each whole].include?(line.way) }
+    own = @lines.select { |line| line.way != "pot" && line.kind != "savings" }
     keyed, named = own.partition(&:key)
     claim_closest(keyed) { |line, payment| payment.for?(line.key) }
     # Someone may send it a bit at a time.

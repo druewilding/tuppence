@@ -95,6 +95,7 @@ Change anything until it fits. What's left in each account changes as you type, 
 As your payments come in, the plan keeps up:
 
 - Regular payments and transfers are ticked off. Each side of a transfer has its own tick, since it can take days to arrive.
+- Savings are ticked off once you've moved the whole amount to a savings account, all at once or a bit at a time.
 - Everyday spending comes off what you planned for its category, once it's sorted.
 - Anything you didn't plan comes off what you kept for the unexpected, and so does everyday spending that goes over.
 

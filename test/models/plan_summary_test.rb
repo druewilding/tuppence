@@ -49,6 +49,19 @@ class PlanSummaryTest < ActiveSupport::TestCase
     assert_empty slices
   end
 
+  test "savings are put aside until it has all been moved, and then they're done" do
+    saving = add_account("Rainy day", kind: "savings", opened_on: Date.new(2024, 12, 1))
+    line("savings", "Savings", "900")
+    before = slices
+    move(@here, saving, "400", Date.current)
+    assert_equal ["Savings", "Unexpected"], summary.pots.fetch("Putting aside").map(&:name)
+    assert_not_includes summary.to_pay.map(&:name), "Savings"
+    move(@here, saving, "500", Date.current)
+    assert_equal ["Savings"], summary.finished.map(&:name)
+    assert_equal ["Unexpected"], summary.pots.fetch("Putting aside").map(&:name)
+    assert_equal before, slices
+  end
+
   test "a transfer with a minus leaves the account it's to" do
     @plan.lines.find_by!(name: "To Pocket").destroy!
     back = line("transfer", "Back from Pocket", "-50", to_account: @pocket)

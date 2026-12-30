@@ -86,7 +86,9 @@ class PlansSystemTest < ApplicationSystemTestCase
   test "a plan keeps up with payments, and what's left keeps up with typing" do
     plan = Plan.start(owner, account_ids: [@here.id, @abroad.id], ends_on: Date.new(2027, 1, 29))
     plan.lines.find_by!(account: @here, kind: "unexpected").update!(minor_units: 500_00)
+    plan.lines.find_by!(account: @here, kind: "savings").update!(minor_units: 600_00)
     travel_to Date.new(2027, 1, 5).noon
+    move(@here, add_account("Rainy day", kind: "savings", opened_on: Date.new(2024, 12, 1)), "600", Date.new(2027, 1, 4))
     pay(@here, "985", "Example Union", Date.new(2027, 1, 1))
     move(@here, @pocket, "1500", Date.new(2027, 1, 1))
     pay(@here, "700", "Example Café", Date.new(2027, 1, 4), category: "Eating out")
@@ -102,6 +104,14 @@ class PlansSystemTest < ApplicationSystemTestCase
     find("summary", text: "Done on Fri 1 Jan 2027, 985.00kr").click
     assert_link "Example Union"
     assert_text "700.00kr so far, 70.00kr over"
+    assert_field "Done: Savings", checked: true, disabled: true
+    # Planning to save more means it isn't done yet.
+    before = plan.left(@here)
+    fill_in "Amount in DKK: Savings", with: "1000"
+    assert_left before - dkk(400_00), plan.left(@abroad)
+    assert_no_css ".plan-line--paid", text: "Savings"
+    fill_in "Amount in DKK: Savings", with: "600"
+    assert_left before, plan.left(@abroad)
     # The 70 that went over for eating out came off the unexpected. Planning for it gives that back.
     left = plan.left(@here)
     fill_in "Amount in DKK: Eating out", with: "700"

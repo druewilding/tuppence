@@ -16,6 +16,9 @@ class PlanSummary
     # A minus in a plan turns it around: money that's expected here, or a transfer that goes the other way.
     def coming_in? = arriving ? !done.planned.negative? : done.planned.negative?
 
+    # Whether it's under everyday spending or putting aside, with how much of it has been used.
+    def used_bit_by_bit? = !arriving && %w[category savings unexpected buffer].include?(line.kind)
+
     # What's still to be paid, or to arrive.
     def still = done.still.abs
 
@@ -61,14 +64,14 @@ class PlanSummary
     Doughnut.new(parts)
   end
 
-  # Amounts to spend from, a bit at a time, under the plan's own headings.
+  # Amounts that are used or put aside a bit at a time, until they're done, under the plan's own headings.
   def pots
-    rows.select { |row| row.line.way == "pot" && row.line.kind != "buffer" && !row.done.finished? && !row.coming_in? && (row.done.planned.positive? || row.done.payments.any?) }
+    rows.select { |row| row.used_bit_by_bit? && row.line.kind != "buffer" && !row.done.finished? && !row.coming_in? && (row.done.planned.positive? || row.done.payments.any?) }
       .sort_by { |row| [PlanLine::KINDS.keys.index(row.line.kind), row.line.id] }.group_by { |row| PlanLine::KINDS.fetch(row.line.kind) }
   end
 
   # What hasn't been paid yet, soonest first.
-  def to_pay = unfinished.reject { |row| row.coming_in? || (!row.arriving && row.line.way == "pot") }
+  def to_pay = unfinished.reject { |row| row.coming_in? || row.used_bit_by_bit? }
 
   # What hasn't arrived yet, from other accounts in the plan or anywhere else.
   def to_arrive = unfinished.select(&:coming_in?)
