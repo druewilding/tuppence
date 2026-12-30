@@ -59,8 +59,7 @@ class PlansSystemTest < ApplicationSystemTestCase
     fill_in "How much?", with: "600"
     click_on "Add to the plan"
     assert_field "Amount in DKK: New shoes", with: "600.00"
-    page.current_window.resize_to(420, 900)
-    page.current_window.resize_to(1400, 1400)
+    on_a_phone { assert_no_sideways_scrolling }
 
     fill_in "Amount in DKK: New shoes", with: "lots"
     click_on "Save"

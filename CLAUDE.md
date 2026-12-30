@@ -185,4 +185,6 @@ bin/brakeman --no-pager       # security
 bin/update-klods              # latest klods CSS and JavaScript
 ```
 
+Check new pages at the width of a small phone, 360 pixels. Chrome's window stops at 500, so resizing it isn't enough: use `on_a_phone` in system tests.
+
 Before calling anything done, run the tests, system tests, StandardRB and Brakeman. GitHub Actions runs them all on pull requests, but it doesn't build the Docker image, so do that too after changing the `Dockerfile` or a gem.

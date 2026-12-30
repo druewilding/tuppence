@@ -15,13 +15,12 @@ class HomeTest < ApplicationSystemTestCase
   end
 
   test "the menu button opens the sidebar on a phone" do
-    page.current_window.resize_to(400, 800)
-    visit root_url
+    on_a_phone do
+      visit root_url
 
-    assert_no_selector "aside.klods-sidebar"
-    find("button.klods-sidebar-toggle").click
-    assert_selector "aside.klods-sidebar", text: "What's coming"
-  ensure
-    page.current_window.resize_to(1400, 1400)
+      assert_no_selector "aside.klods-sidebar"
+      find("button.klods-sidebar-toggle").click
+      assert_selector "aside.klods-sidebar", text: "What's coming"
+    end
   end
 end
