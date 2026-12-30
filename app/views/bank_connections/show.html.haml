@@ -31,5 +31,5 @@
       .klods-alert.klods-alert--warning{ role: "note" } The bank let me in, but didn't give me any accounts. Link them to your application at Enable Banking first, then approve it again.
     = cluster({ gap: 2 }) do
       = link_to "Approve it again", again, class: "klods-button klods-button--sm #{"klods-button--primary" if @connection.needs_approval?}"
-      = button_to "Disconnect", bank_connection_path(@connection), method: :delete, class: "klods-button klods-button--sm", form: { data: { turbo_confirm: "Disconnect #{@connection.bank_name}? Everything that's already here stays." } }
+      = button_to "Disconnect…", bank_connection_path(@connection), method: :delete, class: "klods-button klods-button--sm", form: { data: { turbo_confirm: "Disconnect #{@connection.bank_name}? Everything that's already here stays." } }
       = link({ href: accounts_path }, "All accounts")

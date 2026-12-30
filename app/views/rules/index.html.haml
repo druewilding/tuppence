@@ -77,4 +77,4 @@
                     - amounts = rule_amounts(CategoryRule.new(rule))
                     %div= safe_join(["#{CategoryRule.new(rule).title.upcase_first} in ", category ? category_label(category) : "a category you've removed", (", #{amounts}" if amounts)].compact)
             - if change.undoable?
-              = button_to "Undo", rule_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{change.app_name} #{change.kind} #{count}", form: { data: { turbo_confirm: change.added? ? "Take away the rules #{change.app_name} added? Any you've changed since will stay." : "Put back what #{change.app_name} removed?" } }
+              = button_to "Undo…", rule_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{change.app_name} #{change.kind} #{count}…", form: { data: { turbo_confirm: change.added? ? "Take away the rules #{change.app_name} added? Any you've changed since will stay." : "Put back what #{change.app_name} removed?" } }

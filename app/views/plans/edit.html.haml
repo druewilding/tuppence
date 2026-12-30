@@ -111,4 +111,4 @@
 = section do
   = cluster({ gap: 2 }) do
     = link_to "Back to the summary", plan_path(@plan), class: "klods-button klods-button--sm"
-    = button_to "Delete this plan", plan_path(@plan), method: :delete, class: "klods-button klods-button--sm", form: { data: { turbo_confirm: "Delete this plan? Your payments stay as they are.", deletes_plan: true } }
+    = button_to "Delete this plan…", plan_path(@plan), method: :delete, class: "klods-button klods-button--sm", form: { data: { turbo_confirm: "Delete this plan? Your payments stay as they are.", deletes_plan: true } }

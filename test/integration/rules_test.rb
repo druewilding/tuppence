@@ -169,7 +169,7 @@ class RulesTest < ActionDispatch::IntegrationTest
     delete rule_change_url(removal)
     assert_match(/already a rule for “shop”/, flash[:alert])
     follow_redirect!
-    assert_select "button", "Undo"
+    assert_select "button", "Undo…"
 
     blocker.remove
     delete rule_change_url(removal)
