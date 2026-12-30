@@ -34,6 +34,9 @@ class User < ApplicationRecord
     accounts.find_or_create_by!(kind:, name: Account::LEDGER_KINDS.fetch(kind))
   end
 
+  # The plan they're using now, if there is one.
+  def current_plan = plans.current.newest_first.first
+
   # What's in all their open accounts, with one amount for each currency.
   def balances
     Account.balances(accounts.money.active.to_a).values.group_by(&:currency).sort.map { |_, amounts| amounts.sum(Money.new(minor_units: 0, currency: amounts.first.currency)) }

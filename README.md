@@ -4,7 +4,7 @@
 
 Tuppence is a Rails web app that will keep track of your spending, bills and savings. It has its own remote [MCP](https://modelcontextprotocol.io) server, so you can ask Claude, or another AI app that supports MCP, "what's safe to spend?" from your phone and get an answer from your own server.
 
-**Tuppence is just getting started.** You can connect your bank, or add your accounts and keep a list of money in and out by hand. Your AI app can ask it what's safe to spend, but that answer is still made up. Only you can open its website, and only AI apps you've let in can ask it anything. [The roadmap](docs/ROADMAP.md) says what's coming.
+**Tuppence is just getting started.** You can connect your bank, or add your accounts and keep a list of money in and out by hand. Make a plan until payday, and your AI app can ask what's safe to spend. Only you can open its website, and only AI apps you've let in can ask it anything. [The roadmap](docs/ROADMAP.md) says what's coming.
 
 ## Try it on your own computer
 
@@ -105,7 +105,7 @@ As your payments come in, the plan keeps up:
 - Everyday spending comes off what you planned for its category, once it's sorted.
 - Anything you didn't plan comes off what you kept for the unexpected, and so does everyday spending that goes over.
 
-Opening a plan shows how it's going in each account: a chart of what the money is for, what's left, how much of your everyday spending you've used, and what's still to pay or arrive. Choose **Change the plan** to move things around.
+Opening a plan shows how it's going in each account: a chart of what the money is for, what's left, how much of your everyday spending you've used, and what's still to pay or arrive. Choose **Change the plan** to move things around, or to add another account. Tuppence fills in what it expects in that one and leaves the rest of your plan as it is.
 
 Open any line to see which payments it counted. You can also tick things off yourself.
 
@@ -137,13 +137,18 @@ It's at `/mcp`, and has these tools:
 | -------------------- | -------------------------------------------------------------------------------------------------------- |
 | `list_categories`    | Lists your categories, with how many payments are in each and what they add up to                        |
 | `summarise_payments` | Gathers your payments by shop, with the most frequent first, so you can work out how to sort them        |
-| `safe_to_spend`      | Says what you can spend in each currency, after bills and money set aside. For now, the money is made up |
+| `safe_to_spend`      | Says what your plan leaves you to spend until payday, from each account and altogether in each currency |
+| `start_plan`         | Makes a plan until payday, when you don't have one that's still going                                    |
 | `list_rules`         | Lists your rules for sorting payments                                                                    |
 | `preview_rules`      | Shows which payments some new rules would sort, without changing anything                                |
 | `add_rules`          | Adds rules, and sorts your payments with them                                                            |
 | `remove_rules`       | Removes rules                                                                                            |
 
-The first three only read. The ones for **rules** only work if you tick the box about them when you connect the app, and that's all an app can ever change: it can't touch payments you've sorted yourself, or move money. It can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
+The first three only read. **What's safe to spend** comes from your plan until payday: what's in each account, without what still has to be paid, is for everyday spending or is put aside. Money that's still on its way doesn't count until it arrives, but you also get what's left once it has. It's never less than zero: if nothing is spare yet, you hear whether the plan is only waiting for money, or really short. You also get what's left for each kind of everyday spending, such as eating out, and what that is per week until payday. You can ask about only one currency or some of your accounts, such as while you're abroad. Without a plan, you only get your balances.
+
+The others each need a permission. They're all ticked when you connect an app, so untick any you don't want it to have. **`start_plan`** makes a plan when you don't have one that's still going, filled in from what you usually pay. Your app should check the accounts and the payday with you first. It can't change a plan or delete one: you do that on the Plan page, which says which app made it.
+
+The ones for **rules** have a permission of their own. Plans and rules are all an app can ever change: it can't touch payments you've sorted yourself, or move money. It can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
 
 What the tools answer becomes part of your chat, so the company behind your AI app sees it too. Tuppence **always hides account numbers**, along with anything that could be one. It also **hides who you've paid or been paid by, unless it looks like a business**, going by what your bank says. That can miss someone who takes cards under their own name. Some banks don't say enough to tell, so every name is hidden: if that hides too many shops, choose Show names for that app on the AI apps page. The names of your own categories and accounts are always shared.
 
@@ -151,7 +156,7 @@ What the tools answer becomes part of your chat, so the company behind your AI a
 
 [Put Tuppence online](docs/SELF_HOSTING.md), then add `https://tuppence.example.com/mcp`, with your own address, to your AI app. In Claude, that's a custom connector on [claude.ai](https://claude.ai/customize/connectors). Your copy's "AI apps" page, at `/connect`, has your address ready to copy and goes through each step.
 
-The first time, your app sends you to Tuppence. Sign in with your passkey, check which app is asking and where you'll be sent back to, and choose Allow. From then on it can ask by itself, but it can't change anything unless you tick the box about rules. To change your mind about that, disconnect it and connect it again. The AI apps page shows what's connected and when each app was last used, and disconnects any of them at once.
+The first time, your app sends you to Tuppence. Sign in with your passkey, check which app is asking and where you'll be sent back to, and choose Allow. From then on it can ask by itself, but it can only change what you left ticked. To change your mind about that, disconnect it and connect it again. The AI apps page shows what's connected and when each app was last used, and disconnects any of them at once.
 
 ### On your own computer
 

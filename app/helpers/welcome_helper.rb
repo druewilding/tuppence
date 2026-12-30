@@ -4,7 +4,7 @@ module WelcomeHelper
   GUIDE = "#{CODE}/blob/main/docs/SELF_HOSTING.md"
   # What search engines and apps show when someone finds or shares the page.
   TITLE = "Tuppence, a friendly money tracker of your own"
-  DESCRIPTION = "See where your money goes, know what's left until payday, and ask about it through Claude. Tuppence is free and open source, and lives on a server of your own."
+  DESCRIPTION = "See where your money goes, know what's left until payday, and ask your AI app about it. Tuppence is free and open source, and lives on a server of your own."
 
   # What Tuppence promises about privacy: an emoji, a title and a sentence or two.
   PROMISES = [

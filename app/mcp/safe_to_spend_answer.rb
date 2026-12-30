@@ -1,0 +1,164 @@
+# What's safe to spend, as AI apps are told it. The sums are in SafeToSpend. What the owner has called the things in their plan
+# is left out, as that can be someone's name.
+module SafeToSpendAnswer
+  include ToolAnswers
+
+  NO_PLAN = "The owner has no plan until payday at the moment, so Tuppence can't say what's safe to spend. These are only balances: " \
+    "don't call them safe to spend."
+  LAST_DAY = "The plan ends today, so it's time for a new one."
+  MAY_PLAN = "Offer to make one with start_plan, after checking the accounts and the payday in suggested_plan with them."
+  MAY_NOT_PLAN = "They can make one on Tuppence's Plan page."
+
+  ONCE_IT_ARRIVES = ToolAnswers::AMOUNT.merge(description: "What's safe to spend once still_to_arrive is here, which is what the Plan page says is left. Less than zero if the plan is short").freeze
+
+  OVER = ToolAnswers::AMOUNT.merge(description: "How much more than planned has been spent").freeze
+
+  SCHEMA = {
+    type: "object",
+    properties: {
+      today: {type: "string", format: "date"},
+      plan: {
+        type: "object",
+        description: "Left out if there's no plan at the moment",
+        properties: {
+          until: {type: "string", format: "date", description: "The next payday"},
+          days_left: {type: "integer", description: "Counting today and payday itself"},
+          page: {type: "string", description: "Where the owner can see and change it"}
+        },
+        required: %w[until days_left page],
+        additionalProperties: false
+      },
+      suggested_plan: {
+        type: "object",
+        description: "What to suggest for a new plan, if it's time for one. No accounts means that the owner has to choose",
+        properties: {
+          accounts: {type: "array", items: {type: "string"}},
+          until: {type: "string", format: "date", description: "When Tuppence thinks the next payday is"}
+        },
+        required: %w[accounts until],
+        additionalProperties: false
+      },
+      note: {type: "string"},
+      totals: {
+        type: "array",
+        description: "The accounts in the plan together, one for each currency",
+        items: {
+          type: "object",
+          properties: {
+            safe_to_spend: ToolAnswers::AMOUNT,
+            still_to_arrive: ToolAnswers::AMOUNT,
+            once_it_arrives: ONCE_IT_ARRIVES,
+            everyday_categories: {
+              type: "array",
+              description: "Each category for everyday spending, with every account in this currency added together",
+              items: {
+                type: "object",
+                properties: {
+                  name: {type: "string"},
+                  left: ToolAnswers::AMOUNT.merge(description: "What's left until payday"),
+                  over: OVER,
+                  per_week: ToolAnswers::AMOUNT.merge(description: "What's left, spread evenly over the days until payday. All of it if payday is less than a week away")
+                },
+                required: %w[name left over per_week],
+                additionalProperties: false
+              }
+            }
+          },
+          required: %w[safe_to_spend still_to_arrive once_it_arrives everyday_categories],
+          additionalProperties: false
+        }
+      },
+      accounts: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            name: {type: "string"},
+            kind: {type: "string", enum: Account::MONEY_KINDS.keys},
+            balance: ToolAnswers::AMOUNT,
+            checked_on: {type: "string", format: "date", description: "When Tuppence last asked its bank, or was given the newest file from it. Left out if the owner adds its payments by hand"},
+            latest_payment_on: {type: "string", format: "date", description: "The latest payment from its bank. It can be long ago in a quiet account that's up to date"},
+            safe_to_spend: ToolAnswers::AMOUNT.merge(description: "What's spare now, before still_to_arrive is here. Never less than zero"),
+            plan_status: {type: "string", enum: %w[fits waiting short], description: "'waiting' isn't a problem: the plan fits, but nothing's spare until still_to_arrive is here. 'short' is when the plan needs more than there'll be"},
+            short_by: ToolAnswers::AMOUNT.merge(description: "How much more the plan needs. Only there if it's short"),
+            still_to_pay: ToolAnswers::AMOUNT.merge(description: "Regular payments, transfers and other things in the plan"),
+            for_everyday_spending: ToolAnswers::AMOUNT,
+            put_aside: ToolAnswers::AMOUNT.merge(description: "Savings, the unexpected and a buffer"),
+            still_to_arrive: ToolAnswers::AMOUNT,
+            once_it_arrives: ONCE_IT_ARRIVES,
+            everyday_categories: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: {type: "string"},
+                  left: ToolAnswers::AMOUNT,
+                  over: OVER
+                },
+                required: %w[name left over],
+                additionalProperties: false
+              }
+            }
+          },
+          required: %w[name kind balance],
+          additionalProperties: false
+        }
+      }
+    },
+    required: %w[today totals accounts],
+    additionalProperties: false
+  }.freeze
+
+  class UnknownAccount < StandardError; end
+
+  private
+
+  # `may_plan` is whether the owner lets the app make plans, and `only` the accounts to answer for, if not all of them.
+  def safe_to_spend_answer(user, may_plan:, only: nil)
+    safe = SafeToSpend.new(user, only:)
+    plan = safe.plan
+    answer = {today: Date.current.iso8601}
+    answer[:plan] = {until: plan.ends_on.iso8601, days_left: plan.days_left, page: "#{Rails.configuration.x.root_url}/plans/#{plan.id}"} if plan
+    if plan.nil? || plan.last_day?
+      start = Plan.suggested_start(user)
+      answer[:suggested_plan] = {accounts: start.accounts.map { |account| HiddenNumbers.hide(account.name) }, until: start.ends_on.iso8601}
+      answer[:note] = [plan ? LAST_DAY : NO_PLAN, may_plan ? MAY_PLAN : MAY_NOT_PLAN].join(" ")
+    end
+    answer_with(
+      **answer,
+      totals: safe.totals.map { |total| describe_total(total) },
+      accounts: safe.lines.map { |line| describe(line) }
+    )
+  end
+
+  # The open accounts with these names. Compares what apps are shown.
+  def find_accounts(user, names)
+    accounts = user.accounts.money.active.to_a
+    names.map do |name|
+      fitting = accounts.select { |account| HiddenNumbers.hide(account.name).casecmp?(name.squish) }
+      raise UnknownAccount, "Nothing was done, because there's no open account called “#{name}”." if fitting.empty?
+      raise UnknownAccount, "Nothing was done, because more than one account looks like “#{name}”. The owner can see them on Tuppence's Plan page." if fitting.many?
+
+      fitting.first
+    end
+  end
+
+  def describe_total(total)
+    {
+      safe_to_spend: amount(total.amount), still_to_arrive: amount(total.arriving), once_it_arrives: amount(total.once_arrived),
+      everyday_categories: total.pots.map { |pot| {name: HiddenNumbers.hide(pot.name), left: amount(pot.left), over: amount(pot.over), per_week: amount(pot.per_week)} }
+    }
+  end
+
+  def describe(line)
+    about = {name: HiddenNumbers.hide(line.account.name), kind: line.account.kind, balance: amount(line.balance), checked_on: line.checked_on&.iso8601, latest_payment_on: line.latest_payment_on&.iso8601}.compact
+    return about unless line.planned?
+
+    about.merge(
+      safe_to_spend: amount(line.amount), plan_status: line.status, **(line.short_by ? {short_by: amount(line.short_by)} : {}),
+      still_to_pay: amount(line.pay), for_everyday_spending: amount(line.everyday), put_aside: amount(line.aside),
+      still_to_arrive: amount(line.arriving), once_it_arrives: amount(line.once_arrived),
+      everyday_categories: line.pots.map { |pot| {name: HiddenNumbers.hide(pot.name), left: amount(pot.left), over: amount(pot.over)} }
+    )
+  end
+end

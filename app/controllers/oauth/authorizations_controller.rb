@@ -21,7 +21,7 @@ class Oauth::AuthorizationsController < Doorkeeper::AuthorizationsController
   # refuses anything else.
   def optional_scopes
     scopes = params[:scope].to_s.split
-    scopes.include?(McpEndpoint::SCOPE) ? scopes & [McpEndpoint::RULES_SCOPE] : []
+    scopes.include?(McpEndpoint::SCOPE) ? scopes & McpEndpoint::OPTIONAL_SCOPES : []
   end
 
   def leave_out_what_was_not_ticked

@@ -9,6 +9,8 @@
         = p("This plan is finished. It went from #{@plan.starts_on.to_fs(:day)} to #{@plan.ends_on.to_fs(:day)}, and this is how it turned out.")
       - else
         = p("Day #{@plan.days - @plan.days_left + 1} of #{@plan.days}. #{plan_days_left(@plan)}")
+      - if @plan.made_by
+        = p("#{@plan.made_by} made this plan for you on #{@plan.starts_on.to_fs(:day)}. Change anything that isn't right.")
     - if @all_paid
       .feeling.feeling--small.paper
         = render "shared/mascot", mood: :happy

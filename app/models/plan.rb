@@ -15,9 +15,20 @@ class Plan < ApplicationRecord
   validates :ends_on, comparison: {greater_than: :starts_on, less_than_or_equal_to: ->(plan) { plan.starts_on + LONGEST }, message: "needs to be in the next few months"}, if: -> { starts_on && ends_on }
   validate :accounts_are_the_owners
 
-  # Makes a plan with what Tuppence expects already in it. Returns it unsaved, with errors, if something's wrong.
-  def self.start(user, account_ids:, ends_on:)
-    plan = user.plans.new(starts_on: Date.current, ends_on:, accounts: user.accounts.money.active.where(id: account_ids).order(:name))
+  # What to suggest for a new plan: the accounts in the last one, if they're still open, and the next payday. With only one
+  # account, there's nothing to choose.
+  Start = Data.define(:accounts, :ends_on)
+
+  def self.suggested_start(user)
+    accounts = user.accounts.money.active.order(:name).to_a
+    before = user.plans.newest_first.first&.account_ids.to_a
+    chosen = accounts.select { |account| before.include?(account.id) }
+    Start.new(accounts: chosen.presence || (accounts.one? ? accounts : []), ends_on: RegularPayments.next_payday(user))
+  end
+
+  # Makes a plan with what Tuppence expects already in it. `made_by` is the name of the AI app, if one is making it. Returns it unsaved, with errors, if something's wrong.
+  def self.start(user, account_ids:, ends_on:, made_by: nil)
+    plan = user.plans.new(starts_on: Date.current, ends_on:, made_by:, accounts: user.accounts.money.active.where(id: account_ids).order(:name))
     transaction do
       PlanSuggestions.new(plan).fill if plan.save
     end
@@ -25,7 +36,7 @@ class Plan < ApplicationRecord
   end
 
   def reload(...)
-    @progress = @balances = nil
+    @progress = @balances = @ordered_accounts = @latest_payments = nil
     super
   end
 
@@ -42,12 +53,30 @@ class Plan < ApplicationRecord
     true
   end
 
+  # The owner's other open accounts, which could be in it too.
+  def other_accounts = user.accounts.money.active.where.not(id: plan_accounts.select(:account_id)).order(:name)
+
+  # Adds one of those, with what Tuppence expects there. Everything else in the plan stays as it is. Gives nil if it can't be added.
+  def add_account(id)
+    with_lock do
+      other_accounts.find_by(id:)&.tap do |account|
+        # What was planned there starts with the plan, and its balance has everything from before that, whenever it came in.
+        plan_accounts.create!(account:, account_opened_on: [account.opened_on, starts_on].max)
+        PlanSuggestions.new(reload).fill_in(account)
+        reload
+      end
+    end
+  end
+
   # A new line that couldn't be saved, so that it can be put right.
   attr_reader :added
 
   def saved_lines = lines.select(&:persisted?)
 
   def over? = ends_on_in_database < Date.current
+
+  # Payday, when it's time for the next plan.
+  def last_day? = ends_on_in_database == Date.current
 
   # Counting today and payday itself, as pay can be late.
   def days_left = [(ends_on_in_database - Date.current).to_i + 1, 0].max

@@ -60,7 +60,7 @@ class PlanSummary
   # makes the whole bigger, so it isn't a slice. Once the plan's over, spending that nothing in it was for is a slice too.
   def doughnut
     names = GROUPS.values.uniq
-    costs = all.map { |row| [GROUPS.fetch(row.line.kind), row.cost(over: @plan.over?)] }.select { |_, money| money.positive? }.group_by(&:first)
+    costs = rows.map { |row| [GROUPS.fetch(row.line.kind), row.cost(over: @plan.over?)] }.select { |_, money| money.positive? }.group_by(&:first)
     parts = names.each.with_index(1).filter_map do |name, colour|
       Doughnut::Part.new(name:, money: costs[name].map(&:last).reduce(:+), colour:) if costs[name]
     end
@@ -82,19 +82,20 @@ class PlanSummary
 
   def paid_any? = finished.any? { |row| to_be_paid?(row) }
 
-  def finished = by_date(all.select { |row| row.done.finished? })
+  def finished = by_date(rows.select { |row| row.done.finished? })
+
+  # Everything in the plan that this account pays, or that arrives in it.
+  def rows = [*leaving, *arriving]
 
   private
 
   def to_be_paid?(row) = !row.coming_in? && !row.used_bit_by_bit?
 
-  def rows = @rows ||= @plan.lines_for(account).map { |line| Row.new(line:, done: @plan.progress.leaving(line), arriving: false) }
+  def leaving = @leaving ||= @plan.lines_for(account).map { |line| Row.new(line:, done: @plan.progress.leaving(line), arriving: false) }
 
   def arriving = @arriving ||= @plan.arriving_in(account).map { |line| Row.new(line:, done: @plan.progress.arriving(line), arriving: true) }
 
-  def all = [*rows, *arriving]
-
-  def unfinished = by_date(all.reject { |row| row.done.finished? || row.done.still.zero? })
+  def unfinished = by_date(rows.reject { |row| row.done.finished? || row.done.still.zero? })
 
   def by_date(some) = some.sort_by { |row| [row.line.due_on || Date.new(9999), row.line.id] }
 end

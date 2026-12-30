@@ -91,8 +91,9 @@ class RegularPayments
   # What payments of the same kind have in common, from what the bank said if it said anything.
   def self.words(movement, row) = row&.payment&.kind_of_words || movement.description.downcase
 
-  def initialize(user, accounts, coming_in: false, today: Date.current)
-    @user, @accounts, @coming_in, @today = user, accounts, coming_in, today
+  # `except` is the ids of movements to leave out.
+  def initialize(user, accounts, coming_in: false, today: Date.current, except: [])
+    @user, @accounts, @coming_in, @today, @except = user, accounts, coming_in, today, except
   end
 
   def all = @all ||= payments.group_by { |payment| [payment.account.id, payment.key] }.values.flat_map { |some| find_in(some) }
@@ -100,7 +101,7 @@ class RegularPayments
   # Everything that was paid, whether or not it's regular, with the earliest first.
   def payments
     @payments ||= Entry.joins(:movement).where(account: @accounts, movements: {user_id: @user.id, kind: kinds, date: (@today - HISTORY)..@today})
-      .where(minor_units: @coming_in ? 1.. : ...0).includes(:account, movement: [{bank_transactions: :account}, {entries: :account}])
+      .where(minor_units: @coming_in ? 1.. : ...0).where.not(movement_id: @except).includes(:account, movement: [{bank_transactions: :account}, {entries: :account}])
       .filter_map { |entry| describe(entry) }.sort_by { |payment| [payment.date, payment.movement_ids] }
   end
 

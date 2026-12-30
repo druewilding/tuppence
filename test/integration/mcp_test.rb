@@ -16,7 +16,7 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal HANDSHAKE_VERSION, result["protocolVersion"]
     assert_equal "Tuppence", result.dig("serverInfo", "title")
-    assert_includes result["instructions"], "demo data"
+    assert_includes result["instructions"], "real money"
     assert_nil response.headers["Mcp-Session-Id"]
 
     post_message({jsonrpc: "2.0", method: "notifications/initialized"})
@@ -28,7 +28,7 @@ class McpTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes result["supportedVersions"], CURRENT_VERSION
-    assert_includes result["instructions"], "demo data"
+    assert_includes result["instructions"], "real money"
   end
 
   test "has tools, which say whether they change anything" do
@@ -36,37 +36,142 @@ class McpTest < ActionDispatch::IntegrationTest
       list_tools.call
 
       assert_response :success
-      assert_equal %w[list_categories summarise_payments safe_to_spend list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
+      assert_equal %w[list_categories summarise_payments safe_to_spend start_plan list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
 
       result["tools"].each do |tool|
-        assert_equal %w[add_rules remove_rules].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
+        assert_equal %w[start_plan add_rules remove_rules].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
         assert_equal tool["name"] == "remove_rules", tool.dig("annotations", "destructiveHint")
         assert_match(/Use it (when|to)/, tool["description"])
       end
     end
   end
 
-  test "says what's safe to spend, and that it's made up" do
-    call = {name: "safe_to_spend", arguments: {}}
+  test "says what's safe to spend, going by the plan" do
+    account = add_account("Everyday 1234567", starting_balance: "1000")
+    add_account("Rainy day", kind: "savings", starting_balance: "50")
+    plan = Plan.start(owner, account_ids: [account.id], ends_on: 10.days.from_now.to_date)
+    plan.lines.destroy_all
+    plan.lines.create!(kind: "bill", name: "Alex Example", amount: "200", account:)
+    plan.lines.create!(kind: "category", name: "Eating out", amount: "100", account:, category: owner.accounts.categories.find_by!(name: "Eating out"))
 
-    [-> { ask "tools/call", call }, -> { ask_current "tools/call", call, "Mcp-Name" => "safe_to_spend" }].each do |call_tool|
-      call_tool.call
-
-      assert_response :success
-      assert_equal false, result["isError"]
-
-      answer = result["structuredContent"]
-      assert_equal true, answer["demo"]
-      assert_includes answer["note"], "made-up"
-      assert_equal(
-        [
-          {"minor_units" => 5_249_50, "currency" => "DKK", "formatted" => "5,249.50kr"},
-          {"minor_units" => 247_31, "currency" => "GBP", "formatted" => "£247.31"}
-        ],
-        answer["currencies"].pluck("safe_to_spend")
-      )
+    [method(:use), method(:use_current)].each do |use|
+      use.call "safe_to_spend"
+      assert_equal({"until" => 10.days.from_now.to_date.iso8601, "days_left" => 11, "page" => "http://localhost:3000/plans/#{plan.id}"}, answer["plan"])
+      assert_equal [["700.00kr", "0.00kr", "700.00kr"]], answer["totals"].map { |total| total.values_at("safe_to_spend", "still_to_arrive", "once_it_arrives").pluck("formatted") }
+      assert_equal [["Eating out", "100.00kr", "0.00kr", "63.63kr"]],
+        answer["totals"].sole["everyday_categories"].map { |category| [category["name"], *category.values_at("left", "over", "per_week").pluck("formatted")] }
+      everyday, rainy = answer["accounts"]
+      assert_equal "Everyday [number hidden]", everyday["name"]
+      assert_equal %w[1,000.00kr 700.00kr 200.00kr 100.00kr 0.00kr],
+        everyday.values_at("balance", "safe_to_spend", "still_to_pay", "for_everyday_spending", "put_aside").pluck("formatted")
+      assert_equal [["Eating out", "100.00kr"]], everyday["everyday_categories"].map { |category| [category["name"], category["left"]["formatted"]] }
+      assert_equal %w[name kind balance], rainy.keys
+      # A line in the plan could have someone's name.
+      assert_no_match(/Alex|1234567/, response.body)
       assert_equal answer, JSON.parse(result.dig("content", 0, "text"))
     end
+  end
+
+  test "says what's safe to spend for only one currency, or some accounts" do
+    here, abroad = add_account("Here", starting_balance: "1000"), add_account("Abroad", currency: "GBP", starting_balance: "500")
+    add_account("Rainy day", kind: "savings")
+    plan = Plan.start(owner, account_ids: [here.id, abroad.id], ends_on: 10.days.from_now.to_date)
+    plan.lines.destroy_all
+    # What's sent to the other one still counts.
+    plan.lines.create!(kind: "transfer", name: "Send to Abroad", amount: "200", arriving: "20", account: here, to_account: abroad)
+
+    use "safe_to_spend", currency: "DKK"
+    assert_equal ["Here", "Rainy day"], answer["accounts"].pluck("name")
+    assert_equal ["800.00kr"], answer["totals"].map { |total| total["safe_to_spend"]["formatted"] }
+    assert_no_match(/GBP|Abroad/, response.body)
+
+    plan.lines.create!(kind: "bill", name: "Example Storage", amount: "510", account: abroad)
+    use "safe_to_spend", currency: "GBP"
+    assert_equal ["waiting", "£0.00", "£10.00", nil], answer["accounts"].sole.then { |some| [some["plan_status"], some["safe_to_spend"]["formatted"], some["once_it_arrives"]["formatted"], some["short_by"]] }
+    plan.lines.last.update!(amount: "600")
+    use "safe_to_spend", currency: "GBP"
+    assert_equal ["short", "£0.00", "-£80.00", "£80.00"], answer["accounts"].sole.then { |some| [some["plan_status"], *some.values_at("safe_to_spend", "once_it_arrives", "short_by").pluck("formatted")] }
+    plan.lines.last.destroy!
+
+    use_current "safe_to_spend", accounts: ["abroad"]
+    assert_equal ["Abroad"], answer["accounts"].pluck("name")
+    assert_equal [["£500.00", "£520.00"]], answer["totals"].map { |total| total.values_at("safe_to_spend", "once_it_arrives").pluck("formatted") }
+
+    [[{accounts: ["Nowhere"]}, /no open account/], [{currency: "EUR"}, /in EUR/], [{accounts: ["Here"], currency: "GBP"}, /in GBP/]].each do |arguments, words|
+      use "safe_to_spend", **arguments
+      assert_equal true, result["isError"]
+      assert_match words, result.dig("content", 0, "text")
+    end
+  end
+
+  test "doesn't guess what's safe to spend without a plan" do
+    add_account(starting_balance: "1000")
+    use "safe_to_spend"
+    assert_nil answer["plan"]
+    assert_empty answer["totals"]
+    assert_includes answer["note"], "no plan"
+    assert_includes answer["note"], "on Tuppence's Plan page"
+    assert_equal ["Everyday"], answer.dig("suggested_plan", "accounts")
+    allow_plans
+    use "safe_to_spend"
+    assert_includes answer["note"], "start_plan"
+    assert_equal %w[name kind balance], answer["accounts"].sole.keys
+  end
+
+  test "making a plan needs the owner's permission" do
+    add_account
+    [nil, "tuppence:read tuppence:rules"].each do |scopes|
+      @token = make_token(scopes:).plaintext_token if scopes
+      use "start_plan", accounts: ["Everyday"], until: 20.days.from_now.to_date.iso8601
+      assert_equal true, result["isError"]
+      assert_match(/box about plans/, result.dig("content", 0, "text"))
+    end
+    assert_equal 0, Plan.count
+  end
+
+  test "makes a plan until payday, but only when there isn't one" do
+    allow_plans
+    account = add_account("Everyday 1234567", starting_balance: "1000")
+    add_account("Rainy day", kind: "savings")
+    until_day = 20.days.from_now.to_date
+    use_current "start_plan", accounts: ["everyday [number hidden]"], until: until_day.iso8601
+    plan = owner.plans.sole
+    assert_equal [until_day, [account.id], "Claude"], [plan.ends_on, plan.account_ids, plan.made_by]
+    assert_equal [until_day.iso8601, "1,000.00kr", nil], [answer.dig("plan", "until"), answer["totals"].sole.dig("safe_to_spend", "formatted"), answer["note"]]
+    assert_no_match "1234567", response.body
+    get answer.dig("plan", "page")
+    assert_redirected_to sign_in_url
+
+    use "start_plan", accounts: ["Rainy day"], until: until_day.iso8601
+    assert_equal true, result["isError"]
+    assert_match(/already a plan/, result.dig("content", 0, "text"))
+    assert_equal [plan], owner.plans.to_a
+
+    # On payday it's time for the next one.
+    travel_to until_day.noon
+    allow_plans
+    use "safe_to_spend"
+    assert_includes answer["note"], "ends today"
+    assert_equal ["Everyday [number hidden]"], answer.dig("suggested_plan", "accounts")
+    use "start_plan", accounts: ["Rainy day"], until: 30.days.from_now.to_date.iso8601
+    assert_equal ["Rainy day"], answer["accounts"].select { |some| some["safe_to_spend"] }.pluck("name")
+    assert_equal 2, owner.plans.count
+  end
+
+  test "says what's wrong with a plan it can't make" do
+    allow_plans
+    add_account
+    add_account("Card 1234567")
+    add_account("Card 7654321")
+    add_account("Old").close
+    day = 20.days.from_now.to_date.iso8601
+    {["Nowhere", day] => /no open account called “Nowhere”/, ["Old", day] => /no open account/, ["Card [number hidden]", day] => /more than one/,
+     ["Everyday", Date.current.iso8601] => /payday needs to be in the next few months/, ["Everyday", "2030-01-01"] => /payday needs/, ["Everyday", "2027-02-31"] => /real ones/}.each do |(name, until_day), words|
+      use "start_plan", accounts: [name], until: until_day
+      assert_equal true, result["isError"], name
+      assert_match words, result.dig("content", 0, "text")
+    end
+    assert_equal 0, Plan.count
   end
 
   test "lists categories, with what's in them" do
@@ -130,7 +235,7 @@ class McpTest < ActionDispatch::IntegrationTest
      "remove_rules" => {ids: [rule.id]}}.each do |tool, arguments|
       use tool, **arguments
       assert_equal true, result["isError"], tool
-      assert_match(/tick the box about rules/, result.dig("content", 0, "text"))
+      assert_match(/box about rules/, result.dig("content", 0, "text"))
     end
     assert_equal [rule], owner.category_rules.to_a
     assert_equal 0, RuleChange.count
@@ -321,7 +426,7 @@ class McpTest < ActionDispatch::IntegrationTest
   end
 
   test "refuses arguments the tool doesn't take" do
-    ask "tools/call", {name: "safe_to_spend", arguments: {account: "savings"}}
+    ask "tools/call", {name: "safe_to_spend", arguments: {colour: "green"}}
 
     assert_equal true, result["isError"]
   end
@@ -392,8 +497,7 @@ class McpTest < ActionDispatch::IntegrationTest
   test "logs what went wrong, but not to the person asking" do
     log = StringIO.new
     Rails.logger.broadcast_to(logger = Logger.new(log))
-    demo = SafeToSpend.method(:demo)
-    SafeToSpend.define_singleton_method(:demo) { raise "secret details" }
+    SafeToSpend.define_singleton_method(:new) { |*| raise "secret details" }
 
     ask "tools/call", {name: "safe_to_spend", arguments: {}}
 
@@ -401,7 +505,7 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_match "MCP error: RuntimeError", log.string
     assert_no_match "secret details", log.string
   ensure
-    SafeToSpend.define_singleton_method(:demo, demo)
+    SafeToSpend.singleton_class.remove_method(:new)
     Rails.logger.stop_broadcasting_to(logger)
   end
 
@@ -410,6 +514,8 @@ class McpTest < ActionDispatch::IntegrationTest
   def use(tool, **arguments) = ask("tools/call", {name: tool, arguments:})
 
   def use_current(tool, **arguments) = ask_current("tools/call", {name: tool, arguments:}, "Mcp-Name" => tool)
+
+  def allow_plans = @token = make_token(scopes: "tuppence:read tuppence:plans").plaintext_token
 
   def allow_rules = @token = make_token(scopes: "tuppence:read tuppence:rules").plaintext_token
 

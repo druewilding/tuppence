@@ -83,6 +83,9 @@ class PlanProgress
   # Whether something like this, for about as much, has been paid since the plan was made.
   def paid?(account_id, key, money) = payments.any? { |payment| payment.account_id == account_id && payment.for?(key) && FITS.cover?(payment.money.minor_units.fdiv(money.minor_units)) }
 
+  # The payments that count as new in this account, whether or not a line wanted them.
+  def movement_ids(account) = payments.select { |payment| payment.account_id == account.id }.map { |payment| payment.movement.id }
+
   # Spending from this account that no line wanted, which is only possible if nothing's kept for the unexpected.
   def unplanned(account)
     @waiting.select { |payment| payment.account_id == account.id && spending?(payment) }.sum(Money.new(minor_units: 0, currency: account.currency), &:money)
@@ -197,7 +200,8 @@ class PlanProgress
     # A transfer that was joined up is as old as its first half, but this may be the other one.
     came_at = movement.joined? ? (row || movement).created_at : [movement, row].compact.map(&:created_at).min
     date = row&.date || movement.date
-    return unless came_at > @plan.created_at && date >= started_on(entry.account_id)
+    return if came_at <= @plan.created_at
+    return if date < started_on(entry.account_id) && !from_the_plan?(movement, entry)
 
     other = movement.money_entries.find { |some| some.account_id != entry.account_id }&.account || expected_other(entry, row)
     name = movement.description
@@ -208,6 +212,9 @@ class PlanProgress
 
   # A file with older payments moves the start of its account back and leaves its balance alone, so those aren't new.
   def started_on(account_id) = (@started_on ||= @plan.plan_accounts.to_h { |some| [some.account_id, some.account_opened_on] })[account_id] || Account::EARLIEST
+
+  # Money from another account in the plan. If it counts as sent there, it has to count as arrived here.
+  def from_the_plan?(movement, entry) = movement.kind == "transfer" && entry.money.positive? && @plan.account_ids.include?(movement.leaving.account_id)
 
   def sent_before?(movement, entry)
     return false unless movement.joined? && entry.money.positive?
