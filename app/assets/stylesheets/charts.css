@@ -65,35 +65,55 @@
   padding-block: var(--klods-space-1);
 }
 
-/* With percentages and bars, so it needs more room before it can go beside the chart. */
-.chart-list--wide {
-  flex-basis: 22rem;
+/* A list with bars, already on the same paper as its chart. It needs more room before it can go beside the chart. */
+.chart-pair > .chart-rows {
+  flex: 1 1 22rem;
+  min-width: 0;
+  background: none;
+  box-shadow: none;
 }
 
-.chart-list--wide li {
-  padding-block: var(--klods-space-2);
+/* What's in a row that has a bar under its words. */
+.bar-row {
+  display: grid;
+  gap: var(--klods-space-1);
+}
+
+.bar-row__words {
+  display: flex;
+  gap: var(--klods-space-2);
+  align-items: baseline;
+}
+
+.bar-row__words .money-row__what {
+  flex: 1;
+}
+
+.klods-list__content .bar-row__share {
+  min-width: 3.5rem;
+  text-align: end;
+}
+
+/* Out to the edges of the paper on a phone, or there'd be no room for the names. */
+@media (max-width: 40rem) {
+  .chart-pair > .chart-rows {
+    flex-basis: 100%;
+    margin: 0 calc(var(--klods-space-4) * -1) calc(var(--klods-space-4) * -1);
+  }
+
+  .klods-list__content .bar-row__share {
+    min-width: 2.25rem;
+  }
 }
 
 .chart-list__row {
   display: flex;
   gap: var(--klods-space-2);
   align-items: baseline;
-  color: inherit;
-  text-decoration: none;
-}
-
-a.chart-list__row:hover .money-row__what {
-  text-decoration: underline;
 }
 
 .chart-list__row .money-row__what {
   flex: 1;
-}
-
-.chart-list__share {
-  min-width: 3.5rem;
-  color: var(--klods-color-muted);
-  text-align: end;
 }
 
 .chart-key {

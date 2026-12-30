@@ -27,7 +27,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
     get root_url
 
-    assert_select ".klods-list__link:has(.home-pot)" do |(row, *others)|
+    assert_select ".klods-list__link:has(.bar-row)" do |(row, *others)|
       assert_empty others
       assert_equal category_path(category), row["href"]
       assert_equal category.name, row.at_css("strong").text
@@ -38,7 +38,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     category.remove_category
     get root_url
 
-    assert_select ".klods-list__link:has(.home-pot)" do |(row)|
+    assert_select ".klods-list__link:has(.bar-row)" do |(row)|
       assert_equal plan_path(plan), row["href"]
       assert_equal name, row.at_css("strong").text
     end

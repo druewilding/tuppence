@@ -371,11 +371,6 @@ strong, b { font-weight: 700; }
   color: var(--klods-color-muted);
 }
 
-.home-pot {
-  display: grid;
-  gap: var(--klods-space-1);
-}
-
 .klods-table th {
   background: none;
 }

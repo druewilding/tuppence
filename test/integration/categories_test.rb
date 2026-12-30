@@ -94,6 +94,7 @@ class CategoriesTest < ActionDispatch::IntegrationTest
       assert_select ".doughnut__slice", 2
       assert_select ".doughnut__amount", "380.00kr"
       assert_select ".doughnut title", "Groceries: 300.00kr, 75%"
+      assert_select ".chart-rows .klods-list__link[href=?]", category_path(groceries, month: "2026-12"), text: /Groceries.*300\.00kr.*75%/m
       assert_select "li", /Fun\s*-20\.00kr\s*Refunded/
     end
     assert_select "[data-currency=GBP] .doughnut a[href='#{category_path(groceries, month: "2026-12")}']"

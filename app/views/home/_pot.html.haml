@@ -2,7 +2,7 @@
 - done = row.done
 - category = row.line.category
 = list_item({ href: category ? category_path(category) : plan_path(plan), lead: category ? category_bubble(category) : bubble("🗓️", tint: 1) }) do
-  .home-pot.klods-fill
+  .bar-row.klods-fill
     = spread do
       %strong.money-row__what= category ? category.name : row.name
       %span.money= "of #{done.planned}"
