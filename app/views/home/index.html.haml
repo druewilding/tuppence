@@ -82,6 +82,19 @@
             %h2 Altogether
             = render "accounts/totals", totals: @overview.totals
 
+      = section do
+        = stack({ gap: 3 }) do
+          = spread do
+            %h2 Expected payments
+            - if @overview.expected_payments.any?
+              = link_to "See them all", expected_payments_path
+          - if @overview.expected_payments.any?
+            = list do
+              = render partial: "expected_payments/row", collection: @overview.expected_payments, as: :expected
+          - else
+            %small.muted-note Spent something? Tell me now, as your bank may take a few days.
+          %div= link_to "Expect a payment", new_expected_payment_path, class: "klods-button", data: { modal: true }
+
     .overview__column
       - if @overview.pots.any?
         = section do
@@ -92,20 +105,6 @@
             = list do
               - @overview.pots.each do |row|
                 = render "pot", row: row, plan: @overview.plan
-
-      - if @overview.lines.any?
-        = section do
-          = stack({ gap: 3 }) do
-            = spread do
-              %h2 Expected payments
-              - if @overview.expected_payments.any?
-                = link_to "See them all", expected_payments_path
-            - if @overview.expected_payments.any?
-              = list do
-                = render partial: "expected_payments/row", collection: @overview.expected_payments, as: :expected
-            - else
-              %small.muted-note Spent something? Tell me now, as your bank may take a few days.
-            %div= link_to "Expect a payment", new_expected_payment_path, class: "klods-button", data: { modal: true }
 
       - if @overview.latest.any?
         = section do

@@ -1,4 +1,7 @@
 module ExpectedPaymentsHelper
+  # How many the owner is waiting for, for the menu.
+  def expected_count = @expected_count ||= Current.user.expected_payments.waiting.count
+
   def expected_bubble(expected) = expected.category ? category_bubble(expected.category) : bubble("⏳", tint: 1)
 
   def expected_details(expected)

@@ -6,6 +6,8 @@
     = name
     - if path == to_sort_index_path
       %span#to-sort-count.menu-count= to_sort_count unless to_sort_count.zero?
+    - if path == expected_payments_path && expected_count.positive?
+      %span#expected-count.menu-count= expected_count
   - if path == accounts_path && under_accounts? && sidebar_accounts.any?
     = render "layouts/sidebar_accounts"
   - if here && sidebar_headings.any?

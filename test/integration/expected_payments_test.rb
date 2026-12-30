@@ -25,6 +25,7 @@ class ExpectedPaymentsTest < ActionDispatch::IntegrationTest
     get edit_expected_payment_url(expected)
     patch expected_payment_url(expected), params: {expected_payment: {name: "Cecilie's", amount: "2400", account_id: account.id, category_id: "", paid_on: Date.current}}
     get root_url
+    assert_select "aside #expected-count", "1"
     assert_select "main li", /Cecilie's.*2,400\.00kr/m
 
     delete expected_payment_url(expected)
@@ -32,6 +33,7 @@ class ExpectedPaymentsTest < ActionDispatch::IntegrationTest
     get edit_expected_payment_url(expected)
     assert_redirected_to expected_payments_url
     follow_redirect!
+    assert_select "#expected-count", 0
     assert_select "#removed"
     post restore_expected_payment_url(expected)
     assert_predicate expected.reload, :waiting?
