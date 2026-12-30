@@ -86,11 +86,13 @@ module SafeToSpendAnswer
     additionalProperties: false
   }.freeze
 
+  class UnknownAccount < StandardError; end
+
   private
 
-  # `may_plan` is whether the owner lets the app make plans.
-  def safe_to_spend_answer(user, may_plan:)
-    safe = SafeToSpend.new(user)
+  # `may_plan` is whether the owner lets the app make plans, and `only` the accounts to answer for, if not all of them.
+  def safe_to_spend_answer(user, may_plan:, only: nil)
+    safe = SafeToSpend.new(user, only:)
     plan = safe.plan
     answer = {today: Date.current.iso8601}
     answer[:plan] = {until: plan.ends_on.iso8601, days_left: plan.days_left, page: "#{Rails.configuration.x.root_url}/plans/#{plan.id}"} if plan
@@ -104,6 +106,18 @@ module SafeToSpendAnswer
       totals: safe.totals.map { |total| {safe_to_spend: amount(total.amount), still_to_arrive: amount(total.arriving), once_it_arrives: amount(total.once_arrived)} },
       accounts: safe.lines.map { |line| describe(line) }
     )
+  end
+
+  # The open accounts with these names. Compares what apps are shown.
+  def find_accounts(user, names)
+    accounts = user.accounts.money.active.to_a
+    names.map do |name|
+      fitting = accounts.select { |account| HiddenNumbers.hide(account.name).casecmp?(name.squish) }
+      raise UnknownAccount, "Nothing was done, because there's no open account called “#{name}”." if fitting.empty?
+      raise UnknownAccount, "Nothing was done, because more than one account looks like “#{name}”. The owner can see them on Tuppence's Plan page." if fitting.many?
+
+      fitting.first
+    end
   end
 
   def describe(line)

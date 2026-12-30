@@ -70,6 +70,30 @@ class McpTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "says what's safe to spend for only one currency, or some accounts" do
+    here, abroad = add_account("Here", starting_balance: "1000"), add_account("Abroad", currency: "GBP", starting_balance: "500")
+    add_account("Rainy day", kind: "savings")
+    plan = Plan.start(owner, account_ids: [here.id, abroad.id], ends_on: 10.days.from_now.to_date)
+    plan.lines.destroy_all
+    # What's sent to the other one still counts.
+    plan.lines.create!(kind: "transfer", name: "Send to Abroad", amount: "200", arriving: "20", account: here, to_account: abroad)
+
+    use "safe_to_spend", currency: "DKK"
+    assert_equal ["Here", "Rainy day"], answer["accounts"].pluck("name")
+    assert_equal ["800.00kr"], answer["totals"].map { |total| total["safe_to_spend"]["formatted"] }
+    assert_no_match(/GBP|Abroad/, response.body)
+
+    use_current "safe_to_spend", accounts: ["abroad"]
+    assert_equal ["Abroad"], answer["accounts"].pluck("name")
+    assert_equal [["£500.00", "£520.00"]], answer["totals"].map { |total| total.values_at("safe_to_spend", "once_it_arrives").pluck("formatted") }
+
+    [[{accounts: ["Nowhere"]}, /no open account/], [{currency: "EUR"}, /in EUR/], [{accounts: ["Here"], currency: "GBP"}, /in GBP/]].each do |arguments, words|
+      use "safe_to_spend", **arguments
+      assert_equal true, result["isError"]
+      assert_match words, result.dig("content", 0, "text")
+    end
+  end
+
   test "doesn't guess what's safe to spend without a plan" do
     add_account(starting_balance: "1000")
     use "safe_to_spend"
@@ -392,7 +416,7 @@ class McpTest < ActionDispatch::IntegrationTest
   end
 
   test "refuses arguments the tool doesn't take" do
-    ask "tools/call", {name: "safe_to_spend", arguments: {account: "savings"}}
+    ask "tools/call", {name: "safe_to_spend", arguments: {colour: "green"}}
 
     assert_equal true, result["isError"]
   end

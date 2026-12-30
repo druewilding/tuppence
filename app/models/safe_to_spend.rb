@@ -21,16 +21,19 @@ class SafeToSpend
     def once_arrived = amount + arriving
   end
 
-  def initialize(user)
+  # `only` is the accounts to say it for, or every open one if it's left out.
+  def initialize(user, only: nil)
     @user = user
+    @only = only
   end
 
   def plan = @plan ||= @user.current_plan
 
-  # Every open account, with the ones in the plan first.
+  # Each account, with the ones in the plan first.
   def lines
     @lines ||= begin
       accounts = @user.accounts.money.active.includes(:bank_account, :file_imports).starred_first.to_a
+      accounts &= @only if @only
       planned = plan ? plan.account_ids : []
       balances = Account.balances(accounts)
       accounts.partition { |account| planned.include?(account.id) }.flatten

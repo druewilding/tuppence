@@ -12,19 +12,34 @@ class SafeToSpendTool < MCP::Tool
     still_to_arrive isn't in safe_to_spend, so mention it separately. If safe_to_spend is less than zero but once_it_arrives isn't, the plan fits and is only waiting for that money, so say that rather than worrying them. If once_it_arrives is less than zero too, the plan doesn't fit.
     Payments after checked_on may be missing, so say so if that's more than a few days ago.
     An account without safe_to_spend isn't in the plan: say what's in it, but not that it's safe to spend.
+    If they only want one currency or some accounts, or have said which country they're in, ask for only those and leave the rest out of your answer.
     Never add currencies together or convert between them.
   TEXT
 
   # It only reads, and only from Tuppence.
   annotations read_only_hint: true, destructive_hint: false, idempotent_hint: true, open_world_hint: false
 
-  input_schema type: "object", properties: {}, additionalProperties: false
+  input_schema(
+    type: "object",
+    properties: {
+      currency: {type: "string", enum: Money::DECIMAL_PLACES.keys, description: "Only answers for accounts in this currency, such as DKK while they're in Denmark. Leave it out for all of them"},
+      accounts: {type: "array", minItems: 1, maxItems: 100, items: {type: "string"}, description: "Only answers for the accounts with these names. Leave it out for all of them"}
+    },
+    additionalProperties: false
+  )
 
   output_schema(**SafeToSpendAnswer::SCHEMA)
 
   class << self
-    def call(server_context:)
-      safe_to_spend_answer(connected_app(server_context).user, may_plan: server_context.auth_info.scope?(McpEndpoint::PLANS_SCOPE))
+    def call(server_context:, currency: nil, accounts: nil)
+      user = connected_app(server_context).user
+      only = accounts ? find_accounts(user, accounts) : user.accounts.money.active.to_a
+      only = only.select { |account| account.currency == currency } if currency
+      return problem("None of those accounts are open and in #{currency}.") if currency && only.empty?
+
+      safe_to_spend_answer(user, only:, may_plan: server_context.auth_info.scope?(McpEndpoint::PLANS_SCOPE))
+    rescue SafeToSpendAnswer::UnknownAccount => error
+      problem(error.message)
     end
   end
 end

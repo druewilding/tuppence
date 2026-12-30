@@ -43,7 +43,7 @@ class StartPlanTool < MCP::Tool
       # Two at once would make two plans.
       app.user.with_lock { start(app, accounts, day) }
       safe_to_spend_answer(app.user, may_plan: true)
-    rescue CannotStart, ToolAnswers::BadDate => error
+    rescue CannotStart, SafeToSpendAnswer::UnknownAccount, ToolAnswers::BadDate => error
       problem(error.message)
     end
 
@@ -56,18 +56,6 @@ class StartPlanTool < MCP::Tool
       plan = Plan.start(app.user, account_ids: find_accounts(app.user, names).map(&:id), ends_on: day, made_by: app.name)
       raise CannotStart, "Nothing was made. The payday #{plan.errors[:ends_on].to_sentence}." if plan.errors[:ends_on].any?
       raise CannotStart, "Nothing was made. #{plan.errors.full_messages.to_sentence}." unless plan.persisted?
-    end
-
-    # Compares what apps are shown.
-    def find_accounts(user, names)
-      accounts = user.accounts.money.active.to_a
-      names.map do |name|
-        fitting = accounts.select { |account| HiddenNumbers.hide(account.name).casecmp?(name.squish) }
-        raise CannotStart, "Nothing was made, because there's no open account called “#{name}”." if fitting.empty?
-        raise CannotStart, "Nothing was made, because more than one account looks like “#{name}”. The owner can make the plan on Tuppence's Plan page." if fitting.many?
-
-        fitting.first
-      end
     end
   end
 end
