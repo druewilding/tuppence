@@ -1,4 +1,4 @@
-# Makes sense of a transaction as Enable Banking describes it. Which details a bank fills in varies a lot.
+# Makes sense of a transaction as Enable Banking describes it, which NatwestFile does too. Which details a bank fills in varies a lot.
 class BankPayment
   # How many digits before it's worth hiding most of them.
   LONG_NUMBER = 8
@@ -11,6 +11,9 @@ class BankPayment
 
   # Card readers and payment apps put themselves in front of whoever was paid, which is often one person.
   PAID_THROUGH = /\A(i?zettle|sum\s?up|sq|square|mobile\s?pay|vipps|swish|paypal|revolut|wise|venmo|cash app|monzo)\b/i
+
+  # Kinds of payment in files from NatWest that nearly always go to a business: by card, and by direct debit.
+  NATWEST_TO_BUSINESSES = %w[POS D/D].freeze
 
   MONTHS = /(?<![[:alpha:]])(januar[iy]?|februar[iy]?|mars|marts|march|märz|april|maj|mai|may|jun[ei]|jul[iy]|augusti?|september|o[ck]tober|november|de[cs]ember|dezember)(?![[:alpha:]])/i
   # Some of these are names too, so they're only months beside a number.
@@ -89,7 +92,8 @@ class BankPayment
     name = party.to_s.squish
     return false if name.empty?
 
-    name.match?(COMPANY) || (shop? && !name.match?(PAID_THROUGH))
+    paid_business = shop? || NATWEST_TO_BUSINESSES.include?(details.dig("natwest", "type"))
+    name.match?(COMPANY) || (paid_business && !name.match?(PAID_THROUGH))
   end
 
   # Whether the description doesn't name a person: it's a business, the end of a number, or Tuppence's own words.

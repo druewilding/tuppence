@@ -7,6 +7,7 @@ require_relative "connected_app_helpers"
 require_relative "backup_helpers"
 require_relative "ledger_helpers"
 require_relative "bank_helpers"
+require_relative "natwest_helpers"
 
 module ActiveSupport
   class TestCase

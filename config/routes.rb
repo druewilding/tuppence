@@ -51,6 +51,8 @@ Rails.application.routes.draw do
   resources :bank_accounts, only: [:edit, :update, :destroy], path: "bank-accounts" do
     post :fetch, on: :member
   end
+  # Files of payments, for banks that can't be connected.
+  resources :file_imports, only: [:new, :create, :show, :update, :destroy], path: "file-imports"
   resources :categories
   resources :rules, except: [:show]
   resources :rule_changes, only: [:destroy], path: "rule-changes"

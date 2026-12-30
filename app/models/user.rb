@@ -10,6 +10,7 @@ class User < ApplicationRecord
   has_many :rule_changes, dependent: :destroy
   has_many :accounts, dependent: :destroy
   has_many :bank_connections, dependent: :destroy
+  has_many :file_imports, dependent: :destroy
 
   after_create :add_basic_categories
 

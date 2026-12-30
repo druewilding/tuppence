@@ -1,0 +1,16 @@
+- content_for :title, "Bring in a NatWest file · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Bring in a NatWest file")
+      = p("Download your payments from NatWest's online banking as a CSV file, one account at a time, and give it to me here. I'll show you what's in it before I add anything.")
+      = p("If your history is in several files, bring them in one after another, in any order. It's fine if they overlap: I won't add a payment twice.")
+    = form_with url: file_imports_path, multipart: true do |f|
+      = stack({ gap: 4 }) do
+        .klods-field
+          = f.label :statement, "CSV file", class: "klods-label"
+          = f.file_field :statement, accept: ".csv,text/csv", required: true, class: "klods-input"
+        = cluster({ gap: 2 }) do
+          = f.klods_submit "Show me what's in it"
+          = link({ href: accounts_path }, "Cancel")

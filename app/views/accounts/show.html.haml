@@ -21,4 +21,7 @@
 - if @account.bank_account && !@account.closed?
   = render "bank_accounts/status", bank_account: @account.bank_account
 
+- if @account.file_imports.any? && !@account.closed?
+  = render "file_imports/status", account: @account
+
 = render "movements/month", month: @month, address: ->(month) { account_path(@account, month:) }

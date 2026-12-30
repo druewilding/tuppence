@@ -58,6 +58,8 @@ class Account < ApplicationRecord
   # Where its payments come from, if the owner connected their bank, and what the bank said about each.
   has_one :bank_account
   has_many :bank_transactions
+  # Files of its payments, if its bank can't be connected.
+  has_many :file_imports
 
   scope :money, -> { where(kind: MONEY_KINDS.keys) }
   # Where all spending goes and income comes from, whether or not the owner has chosen a category.
@@ -118,6 +120,17 @@ class Account < ApplicationRecord
   def closed? = closed_on.present?
 
   def balance = self.class.balances([self]).fetch(id)
+
+  # What was in it at the end of a day, as its bank would say. What was in it to begin with was there the day before too.
+  def balance_on(day)
+    # A transfer has the day it left, but this bank only counts it from the day it arrived.
+    sum = entries.joins(:movement).where(<<~SQL, account_id: id, day:).sum(:minor_units)
+      movements.kind = 'opening' OR :day >= COALESCE(
+        (SELECT MIN(date) FROM bank_transactions WHERE movement_id = movements.id AND account_id = :account_id AND movements.kind = 'transfer'),
+        movements.date)
+    SQL
+    Money.new(minor_units: sum, currency:)
+  end
 
   # What was in it at the start of opened_on, as text for a form.
   def starting_balance

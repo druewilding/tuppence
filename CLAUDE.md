@@ -51,13 +51,14 @@ Double entry: every `Movement` has `Entry` rows that add up to zero in each curr
 
 - **It only reads.** Never add anything that could move money.
 - A `BankConnection` is one approval at one bank, and approving again makes a new one that takes over the old one's `BankAccount`s. They're recognised by `identification_hash`, since `uid` changes each time.
-- `BankFetch` does the fetching, in `BankFetchJob`. Banks' references can be missing, repeated or changed, so **don't rely on them alone** to spot duplicates: `BankFetch#new_ones` explains how it's done.
+- `BankFetch` does the fetching, in `BankFetchJob`. Banks' references can be missing, repeated or changed, so **don't rely on them alone** to spot duplicates: `AddsPayments#new_ones` explains how it's done.
 - `NightlyFetchJob` runs every hour, and `BankAccount#due?` says whether it's time. Banks only allow a few fetches a day without the owner there, so never fetch more often by yourself. An account's first fetch is left to the owner, as it decides how much history there is.
 - `BankTransaction` keeps what the bank said, exactly. A transfer that's been joined up has one for each end. It stays when its movement is deleted, so that the payment doesn't come back.
 - Some payments only come with an account number. `BankPayment#description` never uses a full one as a name.
+- **Files from NatWest** are for accounts that can't be connected. `NatwestFile` reads one and describes its payments as Enable Banking would, so `BankPayment` understands both. A `FileImport` waits until the owner has seen what's in it, and then `FileAdder` adds it, all or nothing. `BankFetch` and `FileAdder` share `AddsPayments`, which is where duplicates are spotted. Never keep an account's own number: `FileImport.fingerprint` recognises it.
 - Never log what a bank says, or show its own error messages. `BankSource::Error` only keeps the code.
 - To see which details a bank fills in, use `tuppence:bank_report`. Never ask anyone for real payments.
-- In tests, `BankHelpers` has an example bank. Nothing is sent over the internet.
+- In tests, `BankHelpers` has an example bank, and `NatwestHelpers` makes files. Nothing is sent over the internet.
 
 ## Remote MCP server
 

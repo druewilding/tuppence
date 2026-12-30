@@ -33,7 +33,8 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [ ] **Expected payments:** regular bills and one-offs, ticked off when they arrive. You can tell your AI app "I just spent about this much here, and it's a present"
 - [ ] **A real "safe to spend":** your balance, without what's still expected or set aside, for each account and altogether
 - [ ] **Guessing categories:** from how you've sorted earlier payments
-- [ ] **UK banks:** Enable Banking doesn't cover them. Monzo has its own way in, and files downloaded from the bank are the backup plan for others, such as NatWest
+- [x] **Files from NatWest:** Enable Banking doesn't cover the UK, so you download your payments and bring in the file. Overlapping files don't make duplicates, and the balances show if anything is missing
+- [ ] **More UK banks:** Monzo has its own way in, and files are the backup plan for others
 
 The rest isn't built yet. It's here so that early decisions don't get in its way.
 

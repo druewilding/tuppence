@@ -62,5 +62,7 @@ module MoneyHelper
     grouped_options_for_select(groups, form.category_id)
   end
 
+  def long_date(date) = date.strftime("%-d %B %Y")
+
   def account_choices(accounts) = accounts.map { |account| ["#{account.name} (#{account.currency})", account.id] }
 end

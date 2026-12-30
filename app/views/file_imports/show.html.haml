@@ -1,0 +1,75 @@
+- content_for :title, "What's in your file · Tuppence"
+- known = @import.known_account
+- others = known ? [] : @import.possible_accounts.to_a
+- payments = @import.bank_payments
+- fresh = @import.count_new
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("What's in your file")
+      = p("#{pluralize(payments.size, "payment")}, from #{long_date(@import.first_on)} to #{long_date(@import.last_on)}. I haven't added anything yet.")
+      %ul
+        %li= "There was #{@import.opening} in the account before the first one."
+        %li= "There was #{@import.closing} in it after the last one."
+        - if known && fresh < payments.size
+          %li= fresh.zero? ? "I already have all of them." : "I already have #{payments.size - fresh} of them, so #{fresh} #{(fresh == 1) ? "is" : "are"} new."
+    - if @import.gaps_found.empty?
+      .klods-alert.klods-alert--success{ role: "note" } Every balance follows on from the one before, so nothing is missing in between.
+    - else
+      .klods-alert.klods-alert--warning{ role: "note" }
+        The balances don't all follow on from each other, so some payments may be missing from the file:
+        %ul
+          - @import.gaps_found.first(10).each do |gap|
+            %li= "#{gap.money.abs} #{gap.money.positive? ? "more" : "less"} than I'd expect, between #{long_date(gap.after)} and #{long_date(gap.before)}"
+
+= section do
+  = stack({ gap: 4 }) do
+    - if known
+      = prose do
+        = h2("It's for #{known.name}")
+        - if known.closed?
+          = p("I recognise the account, but it's closed. Reopen it first.")
+        - elsif known.bank_account
+          = p("I recognise the account, but I fetch its payments from #{known.bank_account.bank_name} now.")
+        - else
+          = p("I recognise the account from an earlier file.")
+      = cluster({ gap: 2 }) do
+        - if known.closed? || known.bank_account
+          = link_to "Go to #{known.name}", account_path(known), class: "klods-button"
+        - else
+          = button_to "Add to #{known.name}", file_import_path(@import), method: :patch, class: "klods-button klods-button--primary", data: { turbo_submits_with: "Adding…" }
+        = button_to "Forget this file", file_import_path(@import), method: :delete, class: "klods-button"
+    - else
+      = prose do
+        = h2(others.any? ? "Put it in a new account" : "Which account is it?")
+        = p("I'll recognise it next time.")
+      = form_with model: @account, url: file_import_path(@import), method: :patch do |f|
+        = stack({ gap: 4 }) do
+          = f.klods_field :name, label: "Name", help: "What you call it. Leave out account numbers.", required: true, maxlength: 60, autocomplete: "off"
+          = f.klods_select :kind, Account::MONEY_KINDS.slice("current", "savings").invert.to_a, label: "What is it?"
+          %div= f.klods_submit "Add it to Tuppence", data: { turbo_submits_with: "Adding…" }
+      - if others.any?
+        = prose do
+          = h2("Or into one that's already here")
+          = p("If you've already added some of these payments by hand, I'll match them up rather than add them twice. If the file goes back further than the account does, I'll move the account's start back too.")
+        = form_with url: file_import_path(@import), method: :patch do |f|
+          = stack({ gap: 4 }) do
+            = f.klods_select :account_id, [["Choose an account", ""], *account_choices(others)], label: "Which account?", required: true
+            %div= f.submit "Use this account", class: "klods-button", data: { turbo_submits_with: "Adding…" }
+      = button_to "Forget this file", file_import_path(@import), method: :delete, class: "klods-button"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h2("The newest ones")
+      = p("Here's how I read them. If the names look odd, forget the file, and nothing will have changed.")
+    = list do
+      - payments.last(15).reverse_each do |payment|
+        = list_item do
+          = spread({ class: "klods-fill" }) do
+            .money-row__what
+              %strong= payment.description
+              %br
+              %small= safe_join([payment.date.strftime("%-d %B"), payment.details.dig("bank_transaction_code", "description")].compact_blank, " · ")
+            .money-row__amount= money_tag(payment.money, change: true)

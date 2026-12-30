@@ -36,6 +36,9 @@ gem "aws-sdk-s3", "~> 1.250", require: false
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 
+# Reads files of payments downloaded from a bank [https://github.com/ruby/csv]
+gem "csv", require: false
+
 # Use Kredis to get higher-level data types in Redis [https://github.com/rails/kredis]
 # gem "kredis"
 

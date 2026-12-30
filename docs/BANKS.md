@@ -66,6 +66,22 @@ The home page tells you a week before, and again if your bank stops letting Tupp
 - **Tuppence keeps what the bank said about each payment** in its database, including any account numbers at the other end. That's in your encrypted backups too. AI apps you've connected see shops, amounts and dates, but never account numbers. Who you paid is hidden unless it looks like a business, or you choose to show them on the Connected apps page.
 - When you press Fetch now, your bank is told your IP address and which browser you use. That's how it knows you're there, and banks limit how often apps can ask without you.
 
+## Files from NatWest
+
+Enable Banking doesn't cover the UK, so for a NatWest account you download your payments and give Tuppence the file.
+
+1. In NatWest's online banking, download the payments for **one account** as a CSV file. If it won't give you your whole history at once, make several files.
+2. In Tuppence, choose **Accounts → Add an account → Choose a file**. For later files, use **Bring in another file** on the account's page.
+3. Check what's in it, and say which account it's for. Nothing is added until you do. Tuppence recognises the account next time.
+
+- **Files can overlap, and come in any order.** Payments that are already there aren't added twice. A few days of overlap is a good idea.
+- **Each payment comes with the balance after it,** so Tuppence can tell if any are missing, within a file or between two.
+- **An older file moves the account's start back.** What's in the account now stays the same.
+- **It reads current accounts and savings, but not credit cards.**
+- **Your rules sort these payments too.** NatWest doesn't say what type of shop a card payment was to, so rules for a type of shop don't fit, apart from cash machines.
+- **Money you send between countries,** such as through Wise, leaves in one currency and arrives in another, so the Transfers page can't match it up. Add an account called Wise under "Accounts I can't see", with rules for both sides. Then it doesn't count as spending or income.
+- **Tuppence doesn't keep the file,** or your account number. It keeps what the file said about each payment, and a scrambled fingerprint that recognises the account. The fingerprint depends on `SECRET_KEY_BASE`, so if you change that, Tuppence won't recognise accounts from earlier files.
+
 ## If something isn't right
 
 - **No accounts after approving:** link them at Enable Banking first (step 2), then approve again.

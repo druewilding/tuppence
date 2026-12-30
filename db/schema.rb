@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_130000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -127,6 +127,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
     t.index ["account_id"], name: "index_entries_on_account_id"
     t.index ["movement_id"], name: "index_entries_on_movement_id"
     t.check_constraint "minor_units <> 0", name: "entries_minor_units"
+  end
+
+  create_table "file_imports", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "account_id"
+    t.string "fingerprint", null: false
+    t.json "payments", default: [], null: false
+    t.date "first_on", null: false
+    t.date "last_on", null: false
+    t.bigint "opening_minor_units", null: false
+    t.bigint "closing_minor_units", null: false
+    t.json "gaps", default: [], null: false
+    t.integer "added"
+    t.datetime "imported_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_file_imports_on_account_id"
+    t.index ["user_id", "fingerprint"], name: "index_file_imports_on_user_id_and_fingerprint"
+    t.index ["user_id"], name: "index_file_imports_on_user_id"
   end
 
   create_table "movements", force: :cascade do |t|
@@ -283,6 +302,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
   add_foreign_key "connected_apps", "users"
   add_foreign_key "entries", "accounts"
   add_foreign_key "entries", "movements", on_delete: :cascade
+  add_foreign_key "file_imports", "accounts", on_delete: :cascade
+  add_foreign_key "file_imports", "users"
   add_foreign_key "movements", "category_rules", on_delete: :nullify
   add_foreign_key "movements", "transfer_rules", on_delete: :nullify
   add_foreign_key "movements", "users"
