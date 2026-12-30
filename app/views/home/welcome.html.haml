@@ -35,6 +35,11 @@
         = succeed "." do
           = link_to "MIT licence", "#{WelcomeHelper::CODE}/blob/main/LICENSE"
         Every name and amount in the pictures is made up.
+      -# So that whoever hosts it can tell that a new version is there.
+      %p
+        This is
+        = succeed "." do
+          = link_to "version #{Rails.configuration.x.version}", SidebarHelper::RELEASES
     %nav{ "aria-label": "More about Tuppence" }
       = link_to "Code", WelcomeHelper::CODE
       = link_to "What's coming", "#{WelcomeHelper::CODE}/blob/main/docs/ROADMAP.md"

@@ -114,7 +114,7 @@ Tuppence can fetch your payments, so you don't have to type them in. [Connecting
 
 ## Updating
 
-Your menu says which version you have, under the pages, and links to the [releases page](https://github.com/druewilding/tuppence/releases). To move to a newer one:
+Your menu says which version you have, next to **Sign out**, and links to the [releases page](https://github.com/druewilding/tuppence/releases). To move to a newer one:
 
 1. Read the notes of every release since yours. If there's anything for you to do, it's under **BREAKING CHANGES**.
 2. Back up, with `bin/kamal backup`, as going back to an older version doesn't undo changes to the database.
@@ -126,6 +126,8 @@ git checkout v1.0.0
 bundle install
 bin/kamal deploy
 ```
+
+When it's done, the bottom of your front page says the new version, even if you're signed out.
 
 ## Afterwards
 
