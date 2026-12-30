@@ -52,6 +52,8 @@
   --shadow: 0 2px 10px rgb(75 91 58 / 8%);
   --hero: #28704a;
   --hero-fg: #ffffff;
+  /* See-through, but dark enough for white words when something pale goes behind it. */
+  --hero-frosted: rgb(20 66 42 / 71%);
   --hero-button: #fffef8;
   --hero-button-fg: #1f5a37;
   --hero-button-quiet: rgb(0 0 0 / 22%);
@@ -105,6 +107,7 @@
     --field-border: #647e6e;
     --shadow: none;
     --hero: #23543a;
+    --hero-frosted: rgb(14 40 27 / 65%);
     --phone-frame: #3a5445;
     --hero-hill: #2a6044;
     --hero-hill-near: #336e4f;

@@ -14,7 +14,8 @@
   gap: var(--klods-space-5);
   padding-inline: var(--welcome-edge);
   color: var(--hero-fg);
-  background: var(--hero);
+  background: var(--hero-frosted);
+  backdrop-filter: blur(14px) saturate(1.4);
 }
 
 /* Links on the page stop below the header. */
@@ -68,7 +69,9 @@ html:has(.welcome) {
 
 .welcome-hero {
   position: relative;
-  padding: var(--klods-space-6) var(--klods-gutter) 19rem;
+  padding: calc(var(--klods-header-height) + var(--klods-space-6)) var(--klods-gutter) 19rem;
+  /* It starts behind the header, which is see-through. */
+  margin-block-start: calc(var(--klods-header-height) * -1);
   color: var(--hero-fg);
   text-align: center;
   background: var(--hero);
@@ -153,7 +156,7 @@ html:has(.welcome) {
   width: 100%;
   max-width: 17rem;
   border: 0.4375rem solid var(--phone-frame);
-  border-radius: 2.25rem;
+  border-radius: 1.5rem;
 }
 
 .welcome-shots {
@@ -327,12 +330,6 @@ html:has(.welcome) {
   align-items: start;
 }
 
-@media (min-width: 56rem) {
-  .get-yours {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
 .get-yours > .klods-card {
   gap: var(--klods-space-4);
   min-width: 0;
@@ -440,7 +437,7 @@ html:has(.welcome) {
     max-width: 17rem;
     margin-inline: auto;
     border: 0.4375rem solid var(--phone-frame);
-    border-radius: 2.25rem;
+    border-radius: 1.5rem;
   }
 
   .get-yours > .klods-card {

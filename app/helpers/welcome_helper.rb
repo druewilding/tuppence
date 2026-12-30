@@ -16,14 +16,14 @@ module WelcomeHelper
 
   # What there isn't room for above it.
   ALSO = [
-    "Finds money moved between your own accounts, so it doesn't count as spending",
-    "Follows it when it changes currency too, and shows what that cost",
-    "Takes refunds off what you spent",
-    "Reminds you what you paid this time last year",
-    "Your own categories, each with its own emoji",
-    "Spots payments missing from a NatWest file",
-    "Light by day and dark by night, as your device does",
-    "Sits on your phone's home screen like an app"
+    "I find money moved between your own accounts, so it doesn't count as spending",
+    "I follow it when it changes currency too, and show you what that cost",
+    "I take refunds off what you spent",
+    "I show you what you paid this time last year",
+    "I learn your own categories, each with its own emoji",
+    "I spot payments missing from a NatWest file",
+    "I go light or dark when your device does",
+    "I sit on your phone's home screen like an app"
   ].freeze
 
   # The commands to get started, which are in the README and docs/SELF_HOSTING.md too.
