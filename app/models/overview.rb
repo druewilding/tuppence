@@ -27,6 +27,9 @@ class Overview
     end
   end
 
+  # Everything the owner has, in each currency. With only one account, that's its balance again.
+  def totals = @totals ||= @user.accounts.money.active.many? ? @user.balances : []
+
   # The same one that the Plan page opens.
   def plan = @plan ||= @user.plans.current.newest_first.first
 

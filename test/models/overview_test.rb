@@ -14,6 +14,14 @@ class OverviewTest < ActiveSupport::TestCase
     assert_equal %w[C], names
   end
 
+  test "it adds up every account in each currency, if there's more than one" do
+    add_account("Here", starting_balance: "100", starred: true)
+    assert_empty Overview.new(owner).totals
+    add_account("There", starting_balance: "20")
+    add_account("Pounds", currency: "GBP", starting_balance: "5")
+    assert_equal [["DKK", 120_00], ["GBP", 5_00]], Overview.new(owner).totals.map { |money| [money.currency.to_s, money.minor_units] }.sort
+  end
+
   test "it says what's left in the plan, what's short, and what's late" do
     travel_to PAYDAY.noon
     here = add_account("Here", starting_balance: "1000")

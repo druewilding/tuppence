@@ -1,3 +1,6 @@
-= cluster({ gap: 6 }) do
+= list do
   - totals.each do |total|
-    %span.money.money--big= total
+    = list_item do
+      .totals__row.klods-fill
+        %span.totals__currency= "#{total.currency}:"
+        %span.money.money--big= total

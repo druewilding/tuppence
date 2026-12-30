@@ -76,6 +76,12 @@
                     = render "file_imports/log_in", class: "klods-button--primary"
                     = link_to "Bring in a file", new_file_import_path, class: "klods-button"
 
+      - if @overview.totals.any?
+        = section do
+          = stack({ gap: 3 }) do
+            %h2 Altogether
+            = render "accounts/totals", totals: @overview.totals
+
     .overview__column
       - if @overview.pots.any?
         = section do
