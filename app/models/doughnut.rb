@@ -1,8 +1,8 @@
 # One whole shared out into parts, all in the same currency, as slices of a ring. It only works out where things go: the
 # page draws it, and says every amount in words beside it.
 class Doughnut
-  # There are this many colours that can be told apart when they touch. Anything after that is grey.
-  COLOURS = 6
+  # How many of the biggest parts get a colour when there are lots. Everything after them is grey.
+  BIGGEST = 6
 
   # The ring sits in a square of SIZE, and these are measured along the middle of its band.
   SIZE = 200
@@ -11,7 +11,7 @@ class Doughnut
   GAP = 0.004
   THINNEST = 0.002
 
-  # `colour` is from 1 to COLOURS, or nil for grey.
+  # `colour` is one of those in charts.css, or nil for grey.
   Part = Data.define(:name, :money, :colour, :href) do
     def initialize(name:, money:, colour: nil, href: nil) = super
   end
@@ -24,7 +24,7 @@ class Doughnut
   # the same every month.
   def self.ranked(parts, rest:)
     parts = parts.select { |part| part.money.positive? }
-    biggest, others = parts.first(COLOURS), parts.drop(COLOURS)
+    biggest, others = parts.first(BIGGEST), parts.drop(BIGGEST)
     coloured = biggest.map.with_index(1) { |part, colour| part.with(colour:) }
     return new([*coloured, *others]) unless others.many?
 

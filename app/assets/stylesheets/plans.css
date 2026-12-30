@@ -156,13 +156,8 @@
   color: var(--klods-color-muted);
 }
 
-.plan-a-day,
 .plan-column .plan-problem {
   margin: 0;
-}
-
-.plan-a-day strong {
-  font-size: var(--klods-font-size-xl);
 }
 
 .plan-pot {
@@ -173,4 +168,17 @@
   display: flex;
   gap: var(--klods-space-2);
   justify-content: space-between;
+}
+
+/* Bold rather than looking like links, as there are a lot of them. */
+.plan-pot__top .money-row__what {
+  font-weight: 600;
+}
+
+.plan-pot__top a {
+  color: inherit;
+}
+
+.plan-pot__top a:not(:hover, :focus-visible) {
+  text-decoration: none;
 }

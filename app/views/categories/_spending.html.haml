@@ -12,4 +12,4 @@
           %span.money-row__what= category_label(category)
           = money_tag(money)
           %small.chart-list__share= money.positive? ? share_words(doughnut.share(money)) : "Refunded"
-        = render "charts/bar", share: doughnut.any? ? doughnut.share(money) : 0, colour: chart_colour((place if place <= Doughnut::COLOURS))
+        = render "charts/bar", share: doughnut.any? ? doughnut.share(money) : 0, colour: chart_colour((place if place <= Doughnut::BIGGEST))

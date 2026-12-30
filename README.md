@@ -98,7 +98,7 @@ As your payments come in, the plan keeps up:
 - Everyday spending comes off what you planned for its category, once it's sorted.
 - Anything you didn't plan comes off what you kept for the unexpected, and so does everyday spending that goes over.
 
-Opening a plan shows how it's going in each account: a chart of what the money is for, what's left for each day, how much of your everyday spending you've used, and what's still to pay or arrive. Choose **Change the plan** to move things around.
+Opening a plan shows how it's going in each account: a chart of what the money is for, what's left, how much of your everyday spending you've used, and what's still to pay or arrive. Choose **Change the plan** to move things around.
 
 Open any line to see which payments it counted. You can also tick things off yourself.
 

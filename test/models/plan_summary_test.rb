@@ -22,7 +22,7 @@ class PlanSummaryTest < ActiveSupport::TestCase
   end
 
   test "the slices are everything the money goes to, whatever has been paid so far" do
-    before = {"Regular payments" => 1200_00, "Moving money" => 2000_00, "Everyday spending" => 800_00, "Just in case" => 1000_00, "Left" => 5300_00}
+    before = {"Regular payments" => 1200_00, "Moving money" => 2000_00, "Everyday spending" => 800_00, "Unexpected" => 600_00, "Buffer" => 400_00, "Left" => 5300_00}
     assert_equal before, slices
     # Everything there is, with what's expected.
     assert_equal 10_300_00, slices.values.sum
@@ -35,14 +35,14 @@ class PlanSummaryTest < ActiveSupport::TestCase
 
   test "going over isn't counted twice" do
     pay(@here, "950", "Example Café", Date.current, category: "Eating out")
-    assert_equal({"Everyday spending" => 950_00, "Just in case" => 850_00, "Left" => 5300_00}, slices.slice("Everyday spending", "Just in case", "Left"))
+    assert_equal({"Everyday spending" => 950_00, "Unexpected" => 450_00, "Buffer" => 400_00, "Left" => 5300_00}, slices.slice("Everyday spending", "Unexpected", "Buffer", "Left"))
     assert_equal 10_300_00, slices.values.sum
-    assert_equal [1.0, 0.25], summary.pots.map(&:share)
+    assert_equal [1.0, 0.25], summary.pots.values.flatten.map(&:share)
   end
 
   test "an amount to spend from that's ticked off is let go, so it isn't counted twice" do
     @plan.lines.where(name: ["Eating out", "Unexpected"]).update_all(paid: true)
-    assert_equal({"Just in case" => 400_00, "Left" => 6700_00}, slices.slice("Everyday spending", "Just in case", "Left"))
+    assert_equal({"Buffer" => 400_00, "Left" => 6700_00}, slices.slice("Everyday spending", "Unexpected", "Buffer", "Left"))
     assert_equal 10_300_00, slices.values.sum
 
     travel_to Date.new(2027, 2, 3).noon
@@ -69,7 +69,7 @@ class PlanSummaryTest < ActiveSupport::TestCase
   test "what's still to come is in order, and what's done isn't in it" do
     assert_equal ["Example Phone", "Example Union", "To Pocket"], summary.to_pay.map(&:name)
     assert_equal [["Money back", 300_00]], summary.to_arrive.map { |row| [row.name, row.still.minor_units] }
-    assert_equal ["Eating out", "Unexpected"], summary.pots.map(&:name)
+    assert_equal({"Everyday spending" => ["Eating out"], "Putting aside" => ["Unexpected"]}, summary.pots.transform_values { |rows| rows.map(&:name) })
     assert_equal [["From Here", 2000_00]], summary(@pocket).to_arrive.map { |row| [row.name, row.still.minor_units] }
 
     pay(@here, "210", "Example Phone", Date.current)
@@ -80,12 +80,9 @@ class PlanSummaryTest < ActiveSupport::TestCase
     assert_equal 1210_00, slices["Regular payments"]
   end
 
-  test "what's left lasts until payday, counting both days" do
-    assert_equal 5300_00 / 27, summary.a_day.minor_units
-    travel_to Date.new(2027, 1, 29).noon
-    assert_equal summary.left, summary.a_day
+  test "a plan that doesn't fit has no slice for what's left" do
     line("other", "Example Boat", "9000")
-    assert_nil summary.a_day
+    assert_predicate summary.left, :negative?
     assert_not_includes slices.keys, "Left"
   end
 

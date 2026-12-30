@@ -9,6 +9,7 @@
   --chart-4: #d28e05;
   --chart-5: #e24d8b;
   --chart-6: #0aac23;
+  --chart-7: #a8552f;
   --chart-rest: var(--klods-color-muted);
 }
 
@@ -18,6 +19,7 @@
 .chart-colour-4 { --chart-colour: var(--chart-4); }
 .chart-colour-5 { --chart-colour: var(--chart-5); }
 .chart-colour-6 { --chart-colour: var(--chart-6); }
+.chart-colour-7 { --chart-colour: var(--chart-7); }
 .chart-colour-rest { --chart-colour: var(--chart-rest); }
 .chart-colour-used { --chart-colour: var(--klods-color-accent); }
 .chart-colour-over { --chart-colour: var(--klods-color-danger); }

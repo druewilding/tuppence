@@ -1,16 +1,9 @@
 # How a plan is going for one of its accounts: what the money is for, what's still to come and what's done. It only reads
 # the plan, and gets every sum from PlanProgress.
 class PlanSummary
-  # What the slices of the doughnut are called, in the order they're shown. A slice always has the same colour.
-  GROUPS = {
-    "bill" => "Regular payments",
-    "transfer" => "Moving money",
-    "other" => "Other things",
-    "category" => "Everyday spending",
-    "savings" => "Savings",
-    "unexpected" => "Just in case",
-    "buffer" => "Just in case"
-  }.freeze
+  # What the slices of the doughnut are called, in the order they're shown. They're the names in the plan itself, and what's
+  # put aside is shown separately. A slice always has the same colour.
+  GROUPS = PlanLine::KINDS.merge("savings" => "Savings", "unexpected" => "Unexpected", "buffer" => "Buffer").freeze
 
   # A line and how far it has come. `arriving` is whether it's this account's half of a line in another one.
   Row = Data.define(:line, :done, :arriving) do
@@ -56,11 +49,6 @@ class PlanSummary
 
   def left = @plan.left(account)
 
-  # What's left for each day until payday, counting today and payday itself. Rounded down, so that it lasts.
-  def a_day
-    left.with(minor_units: left.minor_units.div(@plan.days_left)) if left.positive? && @plan.days_left.positive?
-  end
-
   # Everything the money goes to by payday: what's been paid, what's still to be paid, and what's left. Money that comes in
   # makes the whole bigger, so it isn't a slice.
   def doughnut
@@ -73,8 +61,11 @@ class PlanSummary
     Doughnut.new(parts)
   end
 
-  # Amounts to spend from, a bit at a time.
-  def pots = rows.select { |row| row.line.way == "pot" && row.line.kind != "buffer" && !row.done.finished? && !row.coming_in? && (row.done.planned.positive? || row.done.payments.any?) }
+  # Amounts to spend from, a bit at a time, under the plan's own headings.
+  def pots
+    rows.select { |row| row.line.way == "pot" && row.line.kind != "buffer" && !row.done.finished? && !row.coming_in? && (row.done.planned.positive? || row.done.payments.any?) }
+      .sort_by { |row| [PlanLine::KINDS.keys.index(row.line.kind), row.line.id] }.group_by { |row| PlanLine::KINDS.fetch(row.line.kind) }
+  end
 
   # What hasn't been paid yet, soonest first.
   def to_pay = unfinished.reject { |row| row.coming_in? || (!row.arriving && row.line.way == "pot") }

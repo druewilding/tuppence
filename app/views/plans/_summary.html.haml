@@ -10,10 +10,6 @@
       - else
         - if left.negative?
           %p.plan-problem= "#{left.abs} short. Something needs to change for this to fit."
-        - elsif summary.a_day
-          %p.plan-a-day
-            %strong= summary.a_day
-            a day until payday
         %small.plan-note= ["#{plan.balance(account)} in the account", ("latest payment on #{plan.latest_payment_on(account).strftime("%-d %B")}" if plan.latest_payment_on(account))].compact.join(", ")
 
     - if doughnut.any?
@@ -29,10 +25,10 @@
               %span.money-row__what= part.name
               = money_tag(part.money)
 
-    - if summary.pots.any?
+    - summary.pots.each do |title, rows|
       .plan-section
-        %h3 To spend from
-        - summary.pots.each do |row|
+        %h3= title
+        - rows.each do |row|
           - done = row.done
           .plan-pot{ data: { line: row.line.id } }
             .plan-pot__top

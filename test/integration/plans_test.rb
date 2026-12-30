@@ -79,7 +79,6 @@ class PlansTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "form.plan", false
     assert_select "p", /Day 1 of 31\. 30 days to go/
-    assert_select ".plan-a-day", /80\.00 DKK\s*a day/
     assert_select ".doughnut__slice", 2
     assert_select ".plan-line", /Shoes/
   end
@@ -92,7 +91,7 @@ class PlansTest < ActionDispatch::IntegrationTest
     get plan_url(plan)
     assert_select "p", /This plan is finished/
     assert_select "h3", "I never saw these paid"
-    assert_select ".plan-a-day, .doughnut", false
+    assert_select ".doughnut", false
   end
 
   test "names and amounts stay out of the logs" do
