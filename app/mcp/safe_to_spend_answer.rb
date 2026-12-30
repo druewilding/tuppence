@@ -9,6 +9,8 @@ module SafeToSpendAnswer
   MAY_PLAN = "Offer to make one with start_plan, after checking the accounts and the payday in suggested_plan with them."
   MAY_NOT_PLAN = "They can make one on Tuppence's Plan page."
 
+  ONCE_IT_ARRIVES = ToolAnswers::AMOUNT.merge(description: "What's safe to spend once still_to_arrive is here, which is what the Plan page says is left").freeze
+
   SCHEMA = {
     type: "object",
     properties: {
@@ -40,8 +42,8 @@ module SafeToSpendAnswer
         description: "The accounts in the plan together, one for each currency",
         items: {
           type: "object",
-          properties: {safe_to_spend: ToolAnswers::AMOUNT, still_to_arrive: ToolAnswers::AMOUNT},
-          required: %w[safe_to_spend still_to_arrive],
+          properties: {safe_to_spend: ToolAnswers::AMOUNT, still_to_arrive: ToolAnswers::AMOUNT, once_it_arrives: ONCE_IT_ARRIVES},
+          required: %w[safe_to_spend still_to_arrive once_it_arrives],
           additionalProperties: false
         }
       },
@@ -53,12 +55,14 @@ module SafeToSpendAnswer
             name: {type: "string"},
             kind: {type: "string", enum: Account::MONEY_KINDS.keys},
             balance: ToolAnswers::AMOUNT,
-            known_until: {type: "string", format: "date", description: "The last day its bank or a file has told Tuppence about. Left out if the owner adds its payments by hand"},
-            safe_to_spend: ToolAnswers::AMOUNT.merge(description: "Less than zero if the plan doesn't fit"),
+            checked_on: {type: "string", format: "date", description: "When Tuppence last asked its bank, or was given a file from it. Left out if the owner adds its payments by hand"},
+            latest_payment_on: {type: "string", format: "date", description: "The latest payment from its bank. It can be long ago in a quiet account that's up to date"},
+            safe_to_spend: ToolAnswers::AMOUNT.merge(description: "Before still_to_arrive is here. Less than zero if the plan needs more than there is so far"),
             still_to_pay: ToolAnswers::AMOUNT.merge(description: "Regular payments, transfers and other things in the plan"),
             for_everyday_spending: ToolAnswers::AMOUNT,
             put_aside: ToolAnswers::AMOUNT.merge(description: "Savings, the unexpected and a buffer"),
             still_to_arrive: ToolAnswers::AMOUNT,
+            once_it_arrives: ONCE_IT_ARRIVES,
             everyday_categories: {
               type: "array",
               items: {
@@ -97,18 +101,18 @@ module SafeToSpendAnswer
     end
     answer_with(
       **answer,
-      totals: safe.totals.map { |total| {safe_to_spend: amount(total.amount), still_to_arrive: amount(total.arriving)} },
+      totals: safe.totals.map { |total| {safe_to_spend: amount(total.amount), still_to_arrive: amount(total.arriving), once_it_arrives: amount(total.once_arrived)} },
       accounts: safe.lines.map { |line| describe(line) }
     )
   end
 
   def describe(line)
-    about = {name: HiddenNumbers.hide(line.account.name), kind: line.account.kind, balance: amount(line.balance), known_until: line.known_until&.iso8601}.compact
+    about = {name: HiddenNumbers.hide(line.account.name), kind: line.account.kind, balance: amount(line.balance), checked_on: line.checked_on&.iso8601, latest_payment_on: line.latest_payment_on&.iso8601}.compact
     return about unless line.planned?
 
     about.merge(
       safe_to_spend: amount(line.amount), still_to_pay: amount(line.pay), for_everyday_spending: amount(line.everyday), put_aside: amount(line.aside),
-      still_to_arrive: amount(line.arriving),
+      still_to_arrive: amount(line.arriving), once_it_arrives: amount(line.once_arrived),
       everyday_categories: line.pots.map { |pot| {name: HiddenNumbers.hide(pot.name), left: amount(pot.left), over: amount(pot.over)} }
     )
   end

@@ -57,7 +57,7 @@ class McpTest < ActionDispatch::IntegrationTest
     [method(:use), method(:use_current)].each do |use|
       use.call "safe_to_spend"
       assert_equal({"until" => 10.days.from_now.to_date.iso8601, "days_left" => 11, "page" => "http://localhost:3000/plans/#{plan.id}"}, answer["plan"])
-      assert_equal [["700.00kr", "0.00kr"]], answer["totals"].map { |total| total.values_at("safe_to_spend", "still_to_arrive").pluck("formatted") }
+      assert_equal [["700.00kr", "0.00kr", "700.00kr"]], answer["totals"].map { |total| total.values_at("safe_to_spend", "still_to_arrive", "once_it_arrives").pluck("formatted") }
       everyday, rainy = answer["accounts"]
       assert_equal "Everyday [number hidden]", everyday["name"]
       assert_equal %w[1,000.00kr 700.00kr 200.00kr 100.00kr 0.00kr],

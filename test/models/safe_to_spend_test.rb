@@ -47,7 +47,7 @@ class SafeToSpendTest < ActiveSupport::TestCase
 
   test "goes below zero when the plan doesn't fit" do
     line("other", "Example Boat", "9000")
-    assert_equal(-3000_00, safe(@here).amount.minor_units)
+    assert_equal [-3000_00, -2700_00], [safe(@here).amount, safe(@here).once_arrived].map(&:minor_units)
   end
 
   test "a transfer with a minus leaves the account it's to" do
@@ -59,8 +59,8 @@ class SafeToSpendTest < ActiveSupport::TestCase
   end
 
   test "adds up the accounts in the plan, with each currency apart" do
-    assert_equal [["DKK", 6100_00, 800_00], ["GBP", 500_00, 0]],
-      SafeToSpend.new(owner).totals.map { |total| [total.amount.currency, total.amount.minor_units, total.arriving.minor_units] }
+    assert_equal [["DKK", 6100_00, 800_00, 6900_00], ["GBP", 500_00, 0, 500_00]],
+      SafeToSpend.new(owner).totals.map { |total| [total.amount.currency, total.amount.minor_units, total.arriving.minor_units, total.once_arrived.minor_units] }
   end
 
   test "an account outside the plan only has a balance" do
@@ -80,11 +80,12 @@ class SafeToSpendTest < ActiveSupport::TestCase
     assert after.lines.none?(&:planned?)
   end
 
-  test "says how much it knows, and leaves out closed accounts" do
-    assert_nil safe(@abroad).known_until
+  test "says when an account was last checked, even if nothing had happened in it, and leaves out closed accounts" do
+    assert_nil safe(@abroad).checked_on
     owner.file_imports.create!(account: @abroad, fingerprint: "example", payments: [], first_on: Date.new(2026, 12, 1), last_on: Date.new(2026, 12, 31),
       opening_minor_units: 0, closing_minor_units: 0, gaps: [], imported_at: Time.current)
-    assert_equal Date.new(2026, 12, 31), safe(@abroad).known_until
+    @abroad.bank_transactions.create!(minor_units: -1_00, date: Date.new(2026, 12, 1), details: {})
+    assert_equal [Date.current, Date.new(2026, 12, 1)], [safe(@abroad).checked_on, safe(@abroad).latest_payment_on]
 
     add_account("Old").close
     assert_not_includes SafeToSpend.new(owner).lines.map { |some| some.account.name }, "Old"
@@ -100,6 +101,6 @@ class SafeToSpendTest < ActiveSupport::TestCase
 
   # The Plan page counts what's still to arrive as well.
   def assert_matches_the_plan
-    [@here, @pocket, @abroad].each { |account| assert_equal @plan.reload.left(account), safe(account).amount + safe(account).arriving }
+    [@here, @pocket, @abroad].each { |account| assert_equal @plan.reload.left(account), safe(account).once_arrived }
   end
 end
