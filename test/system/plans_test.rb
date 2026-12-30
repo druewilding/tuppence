@@ -1,0 +1,119 @@
+require "application_system_test_case"
+
+class PlansSystemTest < ApplicationSystemTestCase
+  include LedgerHelpers
+  include PlanHelpers
+
+  setup do
+    travel_to PAYDAY.noon
+    add_example_accounts
+    @here.change(starting_balance: "360000")
+    @abroad.change(starting_balance: "900")
+    pay(@here, "979", "Example Union", days { |date| date.day == 1 })
+    move(@here, @pocket, "1500", days(&:friday?))
+    pay(@here, "210", "Example Café", days { |date| date.day % 10 == 0 }, category: "Eating out")
+    pay(@abroad, "511.89", "Example Storage", days { |date| date.day == 2 })
+    move(@here, @abroad, "12000", days { |date| date.day == 3 && date.month.odd? }, arriving: "1370")
+    [2025, 2026].each { |year| pay(@abroad, "350", "Example Car Tax", Date.new(year, 2, 3), category: "Transport") }
+    pay(@abroad, "218", "Example Campsite", [Date.new(2026, 1, 8), Date.new(2026, 2, 5)], category: "Travel")
+    sign_in_browser
+  end
+
+  test "making a plan and juggling it until it fits" do
+    visit root_url
+    within("aside") { click_on "Plan" }
+    check "Here (DKK)"
+    check "Abroad (GBP)"
+    assert_field "When's your next payday?", with: "2027-01-29"
+    click_on "Make a plan"
+    assert_text "Here's what I expect."
+    plan = owner.plans.sole
+
+    # What's left changes as soon as something's typed, in both accounts, but isn't saved.
+    assert_left plan.left(@here), plan.left(@abroad)
+    fill_in "Amount in DKK: Send to Abroad", with: "9.000,50"
+    fill_in "Arriving in GBP: Send to Abroad", with: "1,000"
+    fill_in "How many times: To Pocket", with: "4"
+    fill_in "Amount in GBP: Savings", with: "-260"
+    here, abroad = plan.left(@here) + dkk(2999_50) + dkk(1500_00), plan.left(@abroad) - gbp(370_00) + gbp(260_00)
+    assert_left here, abroad
+    assert_text "Not saved yet"
+    check "Done: Example Union"
+    assert_left here + dkk(979_00), abroad
+    fill_in "Amount in DKK: Buffer", with: "lots"
+    assert_css ".plan-left__amount", text: "?"
+    fill_in "Amount in DKK: Buffer", with: "100"
+
+    # Every button saves everything, and what the page says then is what the server worked out.
+    click_on "Add Example Campsite"
+    assert_text "Added Example Campsite."
+    assert_no_text "Not saved yet"
+    assert_no_button "Add Example Campsite"
+    assert_left here + dkk(979_00) - dkk(100_00), abroad - gbp(436_00)
+    plan.reload
+    assert_left plan.left(@here), plan.left(@abroad)
+
+    click_on "Take out Example Campsite"
+    assert_text "Took out Example Campsite."
+    fill_in "What is it?", with: "New shoes"
+    fill_in "How much?", with: "600"
+    click_on "Add to the plan"
+    assert_field "Amount in DKK: New shoes", with: "600.00"
+    page.current_window.resize_to(420, 900)
+    page.current_window.resize_to(1400, 1400)
+
+    fill_in "Amount in DKK: New shoes", with: "lots"
+    click_on "Save"
+    assert_text "I haven't saved anything yet"
+    assert_field "Amount in DKK: New shoes", with: "lots"
+    assert_text "Not saved yet"
+    dismiss_confirm { within("aside") { click_on "Rules" } }
+    fill_in "Amount in DKK: New shoes", with: "550"
+    click_on "Save"
+    assert_text "Saved."
+    within("aside") { click_on "Rules" }
+    within("aside") { click_on "Plan" }
+    assert_field "Amount in DKK: New shoes", with: "550.00"
+
+    accept_confirm { click_on "Delete this plan" }
+    assert_text "Deleted that plan."
+    assert_ledger_balances
+    assert_empty page.driver.browser.logs.get(:browser).map(&:message).reject { |message| message.include?("422") }
+  end
+
+  test "what isn't saved is never lost without asking" do
+    visit plan_url(Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29)))
+    fill_in "Amount in DKK: Buffer", with: "100"
+    dismiss_confirm("Leave without saving your plan?") { click_on "Sign out" }
+    assert_text "Not saved yet"
+
+    offline { click_on "Save" and assert_text("Not saved yet") }
+    dismiss_confirm("Leave without saving your plan?") { within("aside") { click_on "Rules" } }
+    click_on "Save"
+    assert_text "Saved."
+
+    # Once they've said yes to deleting it, there's nothing more to ask.
+    fill_in "Amount in DKK: Buffer", with: "200"
+    accept_confirm("Delete this plan? Your payments stay as they are.") { click_on "Delete this plan" }
+    assert_text "Deleted that plan."
+  end
+
+  private
+
+  def offline
+    page.driver.browser.network_conditions = {offline: true, latency: 0, throughput: 0}
+    yield
+    sleep 0.5
+  ensure
+    page.driver.browser.delete_network_conditions
+  end
+
+  def dkk(minor_units) = Money.new(minor_units:, currency: "DKK")
+
+  def gbp(minor_units) = Money.new(minor_units:, currency: "GBP")
+
+  # Kroner come second, as the accounts are in the order of their currencies.
+  def assert_left(here, abroad)
+    {"Here" => here, "Abroad" => abroad}.each { |name, money| assert_css ".plan-left__account", text: /Left in #{name}\s*#{Regexp.escape(money.to_s)}\z/ }
+  end
+end

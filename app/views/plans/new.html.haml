@@ -1,0 +1,30 @@
+- content_for :title, "Plan until payday · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Plan until payday")
+      = p("Tell me which accounts to plan with, and I'll start you off with what I expect you to pay from them. Then you can move things around until it all fits.")
+    = form_with model: @plan do |f|
+      = stack({ gap: 4 }) do
+        - @plan.errors[:base].each do |problem|
+          .klods-alert.klods-alert--danger{ role: "alert" }= problem
+        %fieldset.plan-accounts
+          %legend.klods-label Which accounts?
+          = hidden_field_tag "plan[account_ids][]", "", id: nil
+          - @accounts.each do |account|
+            %label.plan-check
+              = check_box_tag "plan[account_ids][]", account.id, @chosen.include?(account.id), id: nil
+              = "#{account.name} (#{account.currency})"
+        = f.klods_field :ends_on, type: :date, label: "When's your next payday?", required: true, min: Date.tomorrow, help: "I count anything due on that day too, in case your pay is late."
+        = cluster({ gap: 2 }) do
+          = f.klods_submit "Make a plan"
+
+- if @earlier.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2("Earlier plans")
+      = list do
+        - @earlier.each do |plan|
+          = list_item({ href: plan_path(plan) }, plan_days(plan))

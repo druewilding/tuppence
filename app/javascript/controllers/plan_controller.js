@@ -1,0 +1,113 @@
+import { Controller } from "@hotwired/stimulus"
+
+// The same as Money::TYPED in app/models/money.rb: "1,234.50", "1.234,50", "1 234,5" or "1234".
+const typed = /^([-−])?(\d+|[1-9]\d{0,2}([.,'’ ])\d{3}(?:\3\d{3})*)(?:(?!\3)[.,](\d{1,2}))?$/
+
+// Gives whole øre or pence. Empty is nothing, and anything that isn't an amount is NaN.
+const parse = (text, places) => {
+  const clean = text.replace(/\s+/g, " ").trim()
+  if (!clean) return 0
+
+  const [, minus, whole, , part = ""] = clean.match(typed) || typedWithoutSeparator(clean)
+  if (!whole || part.length > places) return NaN
+
+  const amount = Number(whole.replace(/\D/g, "") + part.padEnd(places, "0"))
+  return minus ? -amount : amount
+}
+
+// When there's no separator between the thousands, \3 is empty in JavaScript and the pattern above never lets a decimal
+// point through.
+const typedWithoutSeparator = (text) => {
+  const [, minus, whole, part] = text.match(/^([-−])?(\d+)[.,](\d{1,2})$/) || []
+  return [text, minus, whole, undefined, part]
+}
+
+const show = (minorUnits, { places, currency }) => {
+  if (Number.isNaN(minorUnits)) return "?"
+
+  const digits = String(Math.abs(minorUnits)).padStart(Number(places) + 1, "0")
+  const split = digits.length - Number(places)
+  const whole = digits.slice(0, split).replace(/\B(?=(\d{3})+$)/g, ",")
+  return `${minorUnits < 0 ? "-" : ""}${whole}${Number(places) ? `.${digits.slice(split)}` : ""} ${currency}`
+}
+
+// Works out what's left in each account as the owner types, before anything is saved. Plan#left does the same sum.
+export default class extends Controller {
+  static targets = ["account", "line", "coming", "unsaved"]
+  static values = { unsaved: Boolean }
+
+  connect() {
+    this.warn = (event) => {
+      if (this.unsavedValue) event.preventDefault()
+    }
+    this.ask = (event) => {
+      if (this.unsavedValue && !confirm("Leave without saving your plan?")) event.preventDefault()
+    }
+    addEventListener("beforeunload", this.warn)
+    document.addEventListener("turbo:before-visit", this.ask)
+    this.count()
+  }
+
+  disconnect() {
+    removeEventListener("beforeunload", this.warn)
+    document.removeEventListener("turbo:before-visit", this.ask)
+  }
+
+  change() {
+    this.unsavedValue = true
+    this.count()
+  }
+
+  // Every button in the plan saves everything. Another form, such as signing out, would lose what isn't saved, and by the
+  // time the page changes it's too late to ask.
+  send(event) {
+    const form = event.target
+    const safe = form === this.element || form.dataset.deletesPlan || !this.unsavedValue
+    if (!safe && !confirm("Leave without saving your plan?")) return event.detail.formSubmission.stop()
+
+    this.unsavedBefore = this.unsavedValue
+    this.unsavedValue = false
+  }
+
+  // Such as when there's no connection.
+  sent(event) {
+    if (!event.detail.success) this.unsavedValue ||= Boolean(this.unsavedBefore)
+  }
+
+  unsavedValueChanged(unsaved) {
+    if (this.hasUnsavedTarget) this.unsavedTarget.hidden = !unsaved
+  }
+
+  // Turbo puts the page back as the server drew it, which is before the script had its say.
+  redraw() {
+    this.unsavedValueChanged(this.unsavedValue)
+    this.count()
+  }
+
+  count() {
+    const accounts = new Map(this.accountTargets.map((element) => [element.dataset.account, { element, left: Number(element.dataset.balance) }]))
+    const arriving = new Map()
+
+    for (const line of this.lineTargets) {
+      const field = (name) => line.querySelector(`[data-plan-target="${name}"]`)
+      const from = accounts.get(line.dataset.account)
+      const to = accounts.get(line.dataset.to)
+      const times = Number(field("times")?.value || 1)
+      const paid = field("paid").checked
+      const amount = parse(field("amount").value, from.element.dataset.places) * times
+      const arrives = to && (line.dataset.exchange === "true" ? parse(field("arriving").value, to.element.dataset.places) * times : amount)
+
+      line.classList.toggle("plan-line--paid", paid)
+      if (to) arriving.set(line.id.replace("line_", ""), arrives)
+      if (paid) continue
+      from.left -= amount
+      if (to) to.left += arrives
+    }
+
+    for (const { element, left } of accounts.values()) {
+      element.querySelector('[data-plan-target="left"]').textContent = show(left, element.dataset)
+      element.classList.toggle("plan-left__account--short", left < 0)
+    }
+    for (const element of this.comingTargets) element.textContent = show(arriving.get(element.dataset.line), element.dataset)
+  }
+}

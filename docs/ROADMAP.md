@@ -30,7 +30,9 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [ ] **A page for each shop:** choose a shop anywhere you see its name, and see every payment to it, from all your accounts, with refunds
 - [ ] **Charts for each shop:** what you've spent there over time, month by month, with each currency kept apart
 - [ ] **Charts and trends:** what goes to each category compared with what's usual, what's gone up, and bills that have become more expensive
-- [ ] **Expected payments:** regular bills and one-offs, ticked off when they arrive. You can tell your AI app "I just spent about this much here, and it's a present"
+- [x] **A plan until payday:** what you expect to pay from each account, filled in from what you usually pay, with room for savings and surprises. You see what's left as you change things, with each currency side by side, and get a reminder of what you paid this time last year
+- [ ] **Plans that tick themselves off:** regular payments are ticked off when they arrive, everyday spending comes off its category, and anything unplanned comes off what you kept for the unexpected
+- [ ] **Expected payments:** one-offs, ticked off when they arrive. You can tell your AI app "I just spent about this much here, and it's a present"
 - [ ] **A real "safe to spend":** your balance, without what's still expected or set aside, for each account and altogether
 - [ ] **Guessing categories:** from how you've sorted earlier payments
 - [x] **Files from NatWest:** Enable Banking doesn't cover the UK, so you download your payments and bring in the file. Overlapping files don't make duplicates, and the balances show if anything is missing

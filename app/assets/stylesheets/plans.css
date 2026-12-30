@@ -1,0 +1,138 @@
+/* What's left stays in sight while the owner moves things around. */
+.plan-left {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--klods-space-2) var(--klods-space-6);
+  align-items: center;
+  padding: var(--klods-space-3) var(--klods-space-4);
+  background: var(--klods-color-surface);
+  border: 1px solid var(--klods-color-border);
+  border-radius: var(--klods-radius-md);
+}
+
+.plan-left small:not([hidden]),
+.plan-line__what small {
+  display: block;
+  color: var(--klods-color-muted);
+}
+
+.plan-left__amount {
+  font-size: var(--klods-font-size-xl);
+  color: var(--klods-color-success);
+}
+
+.plan-left__account--short .plan-left__amount {
+  color: var(--klods-color-danger);
+}
+
+.plan-left__save {
+  margin-inline-start: auto;
+  text-align: center;
+}
+
+.plan-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr));
+  gap: var(--klods-space-4);
+  align-items: start;
+}
+
+.plan-column__name,
+.plan-section h3 {
+  margin: 0;
+}
+
+.plan-column__name {
+  font-size: var(--klods-font-size-lg);
+}
+
+.plan-section h3,
+.plan-section summary {
+  font-size: var(--klods-font-size-sm);
+  font-weight: 600;
+  color: var(--klods-color-muted);
+}
+
+.plan-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--klods-space-1) var(--klods-space-2);
+  align-items: center;
+  padding-block: var(--klods-space-2);
+  border-block-end: 1px solid var(--klods-color-border);
+}
+
+.plan-line__what {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plan-line--paid .plan-check span {
+  text-decoration: line-through;
+  color: var(--klods-color-muted);
+}
+
+.plan-line__amounts {
+  display: flex;
+  margin-inline-start: auto;
+  gap: var(--klods-space-1);
+  align-items: center;
+}
+
+.plan-line .plan-line__amount {
+  width: 6.5rem;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-line .plan-line__times {
+  width: 4rem;
+}
+
+.plan-line [aria-invalid] {
+  border-color: var(--klods-color-danger);
+}
+
+.plan-line__remove {
+  padding: var(--klods-space-1) var(--klods-space-2);
+  font: inherit;
+  color: var(--klods-color-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.plan-check {
+  display: flex;
+  gap: var(--klods-space-2);
+  align-items: baseline;
+}
+
+.plan-accounts {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.plan-accounts .plan-check {
+  padding-block: var(--klods-space-1);
+}
+
+.plan-add {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--klods-space-4);
+}
+
+.plan-until {
+  max-width: 16rem;
+}
+
+.plan-line__what .plan-problem,
+.plan-problem {
+  color: var(--klods-color-danger);
+}

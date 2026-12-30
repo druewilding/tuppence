@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_160000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -247,6 +247,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_140000) do
     t.index ["user_id"], name: "index_passkeys_on_user_id"
   end
 
+  create_table "plan_accounts", force: :cascade do |t|
+    t.integer "plan_id", null: false
+    t.integer "account_id", null: false
+    t.index ["account_id"], name: "index_plan_accounts_on_account_id"
+    t.index ["plan_id", "account_id"], name: "index_plan_accounts_on_plan_id_and_account_id", unique: true
+    t.index ["plan_id"], name: "index_plan_accounts_on_plan_id"
+  end
+
+  create_table "plan_lines", force: :cascade do |t|
+    t.integer "plan_id", null: false
+    t.integer "account_id", null: false
+    t.integer "to_account_id"
+    t.integer "category_id"
+    t.string "kind", null: false
+    t.string "name", null: false
+    t.bigint "minor_units", default: 0, null: false
+    t.bigint "arriving_minor_units"
+    t.integer "times", default: 1, null: false
+    t.boolean "paid", default: false, null: false
+    t.date "due_on"
+    t.string "regular_key"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.boolean "repeats", default: false, null: false
+    t.index ["account_id"], name: "index_plan_lines_on_account_id"
+    t.index ["category_id"], name: "index_plan_lines_on_category_id"
+    t.index ["plan_id"], name: "index_plan_lines_on_plan_id"
+    t.index ["to_account_id"], name: "index_plan_lines_on_to_account_id"
+  end
+
+  create_table "plans", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.date "starts_on", null: false
+    t.date "ends_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_plans_on_user_id"
+  end
+
   create_table "rule_changes", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "app_name", null: false
@@ -317,6 +356,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_140000) do
   add_foreign_key "oauth_access_tokens", "oauth_applications", column: "application_id"
   add_foreign_key "oauth_access_tokens", "users", column: "resource_owner_id"
   add_foreign_key "passkeys", "users"
+  add_foreign_key "plan_accounts", "accounts", on_delete: :cascade
+  add_foreign_key "plan_accounts", "plans", on_delete: :cascade
+  add_foreign_key "plan_lines", "accounts", column: "category_id", on_delete: :nullify
+  add_foreign_key "plan_lines", "accounts", column: "to_account_id", on_delete: :nullify
+  add_foreign_key "plan_lines", "accounts", on_delete: :cascade
+  add_foreign_key "plan_lines", "plans", on_delete: :cascade
+  add_foreign_key "plans", "users"
   add_foreign_key "rule_changes", "users"
   add_foreign_key "sessions", "passkeys", on_delete: :nullify
   add_foreign_key "sessions", "users"

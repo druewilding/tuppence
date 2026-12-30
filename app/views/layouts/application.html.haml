@@ -23,8 +23,8 @@
       - if signed_in?
         = sidebar do
           = toc do
-            - { "Home" => root_path, "Money in and out" => movements_path, "To sort" => to_sort_index_path, "Transfers" => transfers_path, "Accounts" => accounts_path, "Categories" => categories_path, "Rules" => rules_path, "Security" => security_path, "Backups" => backups_path, "Connect an AI app" => connect_path, "Connected apps" => connected_apps_path }.each do |name, path|
-              - here = current_page?(path)
+            - { "Home" => root_path, "Plan" => plans_path, "Money in and out" => movements_path, "To sort" => to_sort_index_path, "Transfers" => transfers_path, "Accounts" => accounts_path, "Categories" => categories_path, "Rules" => rules_path, "Security" => security_path, "Backups" => backups_path, "Connect an AI app" => connect_path, "Connected apps" => connected_apps_path }.each do |name, path|
+              - here = current_page?(path) || (path == plans_path && controller_name == "plans")
               = toc_item do
                 = toc_link({ href: path, active: here, "aria-current": (here ? "page" : nil) }) do
                   = name

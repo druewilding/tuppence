@@ -1,0 +1,71 @@
+# The owner's plan for their money until the next payday: what they expect to pay from some of their accounts, and what they
+# want to put aside. What's left is safe to spend. Planning never changes the ledger.
+class Plan < ApplicationRecord
+  LONGEST = 100
+
+  belongs_to :user
+  has_many :plan_accounts, dependent: :destroy
+  has_many :accounts, through: :plan_accounts
+  has_many :lines, -> { order(:id) }, class_name: "PlanLine", dependent: :destroy, inverse_of: :plan
+
+  scope :newest_first, -> { order(starts_on: :desc, id: :desc) }
+  scope :current, -> { where(ends_on: Date.current..) }
+
+  validates :starts_on, :ends_on, presence: true
+  validates :ends_on, comparison: {greater_than: :starts_on, less_than_or_equal_to: ->(plan) { plan.starts_on + LONGEST }, message: "needs to be in the next few months"}, if: -> { starts_on && ends_on }
+  validate :accounts_are_the_owners
+
+  # Makes a plan with what Tuppence expects already in it. Returns it unsaved, with errors, if something's wrong.
+  def self.start(user, account_ids:, ends_on:)
+    plan = user.plans.new(starts_on: Date.current, ends_on:, accounts: user.accounts.money.active.where(id: account_ids).order(:name))
+    transaction do
+      PlanSuggestions.new(plan).fill if plan.save
+    end
+    plan
+  end
+
+  # Saves changes to its lines, which are given by id, and adds a new one if anything was typed for it. Everything's saved, or
+  # nothing is. Anything that has gone since the page was loaded is left out.
+  def revise(ends_on:, lines: {}, added: {})
+    self.ends_on = ends_on
+    self.lines.each { |line| line.assign_attributes(lines[line.id.to_s]) if lines[line.id.to_s] }
+    @added = self.lines.build(kind: "other", **added) if added.values_at(:name, :amount).any?(&:present?)
+    return false unless [self, *self.lines].map(&:valid?).all?
+
+    transaction { [self, *self.lines].each(&:save!) }
+    @added = nil
+    true
+  end
+
+  # A new line that couldn't be saved, so that it can be put right.
+  attr_reader :added
+
+  def saved_lines = lines.select(&:persisted?)
+
+  # In the order they're shown.
+  def ordered_accounts = @ordered_accounts ||= accounts.sort_by { |account| [account.currency, account.name] }
+
+  def balance(account) = (@balances ||= Account.balances(ordered_accounts)).fetch(account.id)
+
+  # The day of the latest payment its bank has told Tuppence about, if it has one.
+  def latest_payment_on(account) = (@latest_payments ||= BankTransaction.where(account: ordered_accounts).group(:account_id).maximum(:date))[account.id]
+
+  # What nobody has a claim on, which is less than zero if the plan doesn't fit.
+  def left(account)
+    going = saved_lines.reject(&:paid).select { |line| line.account_id == account.id }.map(&:total)
+    coming = arriving_in(account).reject(&:paid).map(&:arriving_total)
+    coming.reduce(going.reduce(balance(account), :-), :+)
+  end
+
+  # Lines that move money to this account from another one in the plan.
+  def arriving_in(account) = saved_lines.select { |line| line.to_account_id == account.id }
+
+  def lines_for(account) = saved_lines.select { |line| line.account_id == account.id }
+
+  private
+
+  def accounts_are_the_owners
+    errors.add(:base, "Choose at least one account") if accounts.empty?
+    errors.add(:base, "Those accounts belong to someone else") if accounts.any? { |account| account.user_id != user_id || !account.money? }
+  end
+end

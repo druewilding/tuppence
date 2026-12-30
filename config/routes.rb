@@ -61,6 +61,8 @@ Rails.application.routes.draw do
   end
   resources :to_sort, only: [:index, :update], path: "to-sort"
   resources :transfers, only: [:index, :create, :destroy]
+  # From one payday to the next.
+  resources :plans, except: [:edit]
   resources :unseen_accounts, except: [:index], path: "unseen-accounts"
 
   root "home#index"

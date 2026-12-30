@@ -2,7 +2,7 @@
 # It's only ever worked out from two amounts that are known, never the other way round.
 class ExchangePrice
   # Very roughly what one of each is worth in DKK. It's only for telling that two amounts can't be the same money, such as
-  # a salary and a small bill, so it hardly matters when it's out of date. Never show it, or convert anything with it.
+  # a salary and a small bill, or which of two incomes is the bigger, so it hardly matters when it's out of date. Never show it, or convert anything with it.
   ROUGH_WORTH = {
     "AUD" => 4.5, "CAD" => 4.8, "CHF" => 7.9, "CZK" => 0.3, "DKK" => 1.0, "EUR" => 7.46, "GBP" => 8.7, "HUF" => 0.019, "INR" => 0.078,
     "ISK" => 0.053, "JPY" => 0.045, "NOK" => 0.64, "NZD" => 4.0, "PLN" => 1.75, "RON" => 1.5, "SEK" => 0.66, "USD" => 6.6, "ZAR" => 0.37
@@ -11,6 +11,9 @@ class ExchangePrice
   ROUGHLY = 1.4
   # How far apart prices can be, as fees and exchange rates change.
   SIMILAR = 1.1
+
+  # Only for telling which of two amounts is likely to be bigger.
+  def self.rough_worth(money) = money.minor_units * ROUGH_WORTH.fetch(money.currency) / 10**Money::DECIMAL_PLACES.fetch(money.currency)
 
   # The middle one.
   def self.usual(prices) = prices.sort_by(&:value)[prices.size / 2]

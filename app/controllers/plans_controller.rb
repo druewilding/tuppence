@@ -1,0 +1,85 @@
+# The owner's plans for their money, from one payday to the next.
+class PlansController < ApplicationController
+  before_action :find_plan, only: [:show, :update, :destroy]
+
+  # Straight to the current one, as that's nearly always what they're here for.
+  def index
+    current = Current.user.plans.current.newest_first.first
+    redirect_to current ? plan_path(current) : new_plan_path
+  end
+
+  def show
+    @plan.reload
+    show_plan
+  end
+
+  def new
+    @accounts = Current.user.accounts.money.active.order(:name).to_a
+    return redirect_to(new_account_path, alert: "First, tell me about an account to plan with.") if @accounts.empty?
+
+    @plan = Current.user.plans.new(starts_on: Date.current, ends_on: RegularPayments.next_payday(Current.user))
+    before = Current.user.plans.newest_first.first&.account_ids.to_a & @accounts.map(&:id)
+    @chosen = before.presence || (@accounts.one? ? @accounts.map(&:id) : [])
+    @earlier = Current.user.plans.newest_first.to_a
+  end
+
+  def create
+    details = params.expect(plan: [:ends_on, account_ids: []])
+    @plan = Plan.start(Current.user, account_ids: details[:account_ids], ends_on: details[:ends_on])
+    return redirect_to(plan_path(@plan), notice: "Here's what I expect. Change anything you like.") if @plan.persisted?
+
+    @accounts = Current.user.accounts.money.active.order(:name).to_a
+    @chosen = @plan.accounts.map(&:id)
+    @earlier = Current.user.plans.newest_first.to_a
+    render :new, status: :unprocessable_content
+  end
+
+  # Every button on the page saves everything on it, so that nothing that was typed is lost.
+  def update
+    unless @plan.revise(**changes)
+      show_plan
+      return render(:show, status: :unprocessable_content)
+    end
+
+    redirect_to plan_path(@plan), status: :see_other, notice: finish(params[:do].to_s)
+  end
+
+  def destroy
+    @plan.destroy!
+    redirect_to plans_path, status: :see_other, notice: "Deleted that plan. Your payments are just as they were."
+  end
+
+  private
+
+  def find_plan
+    @plan = Current.user.plans.find(params[:id])
+  end
+
+  def show_plan
+    # From the plan as it was saved, as what was typed may not make sense.
+    @forgotten = PlanSuggestions.new(Plan.find(@plan.id)).forgotten.group_by(&:account)
+  end
+
+  def finish(what)
+    way, key = what.split("-", 2)
+    case way
+    when "remove"
+      line = @plan.lines.find_by(id: key)
+      line&.destroy!
+      line ? "Took out #{line.name}." : "Saved."
+    when "remember"
+      line = PlanSuggestions.new(@plan.reload).accept(key)
+      line ? "Added #{line.name}." : "Saved."
+    else
+      "Saved."
+    end
+  end
+
+  def changes
+    details = params.expect(plan: [:ends_on, lines: {}, added: [:name, :amount, :account_id, :to_account_id]])
+    # One that's being taken out doesn't need to make sense.
+    removed = params[:do].to_s.delete_prefix("remove-")
+    lines = details[:lines].to_h.except(removed).transform_values { |line| line.is_a?(Hash) ? line.slice("name", "amount", "times", "arriving", "paid") : {} }
+    {ends_on: details[:ends_on], lines:, added: details[:added].to_h.symbolize_keys}
+  end
+end
