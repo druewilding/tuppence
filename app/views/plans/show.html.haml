@@ -17,6 +17,6 @@
         = "Have you thought of #{plan_forgotten_words(@forgotten)}?"
         = link_to "See why", edit_plan_path(@plan)
 
-    .plan-columns
+    .plan-columns.plan-columns--summary
       - @summaries.each do |summary|
         = render "summary", summary: summary, plan: @plan

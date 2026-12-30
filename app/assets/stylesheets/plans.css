@@ -183,7 +183,16 @@
   text-decoration: none;
 }
 
-/* From the top, so that charts beside each other line up even if one has a longer list. */
+/* Accounts beside each other share their rows, so that their charts line up, and so does what's under them. */
+.plan-columns--summary .plan-column {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-row: span 3;
+  row-gap: var(--klods-space-5);
+  align-items: start;
+}
+
 .plan-column .chart-pair {
   align-items: flex-start;
 }

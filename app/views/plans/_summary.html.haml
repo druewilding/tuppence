@@ -2,14 +2,15 @@
 - left = summary.left
 - doughnut = summary.doughnut
 = card({ class: "plan-column", data: { summary: account.id } }) do
-  = stack({ gap: 5 }) do
-    %div
-      %h2.plan-column__name= account.name
-      - if plan.over?
-        %small.plan-note What it went on
-      - else
-        %small.plan-note= ["#{plan.balance(account)} in the account", ("latest payment on #{plan.latest_payment_on(account).to_fs(:day)}" if plan.latest_payment_on(account))].compact.join(", ")
+  -# Three parts, which are rows shared with the account beside it (plans.css), so each needs to be here even if empty.
+  %div
+    %h2.plan-column__name= account.name
+    - if plan.over?
+      %small.plan-note What it went on
+    - else
+      %small.plan-note= ["#{plan.balance(account)} in the account", ("latest payment on #{plan.latest_payment_on(account).to_fs(:day)}" if plan.latest_payment_on(account))].compact.join(", ")
 
+  = stack({ gap: 4 }) do
     - if doughnut.any?
       .chart-pair
         - if plan.over?
@@ -23,10 +24,10 @@
               %span.money-row__what= part.name
               = money_tag(part.money)
 
-    -# Under the chart, so that the charts of accounts side by side line up.
     - if left.negative? && !plan.over?
       %p.plan-problem= "#{left.abs} short. Something needs to change for this to fit."
 
+  = stack({ gap: 5 }) do
     - summary.pots.each do |title, rows|
       .plan-section
         %h3= title
