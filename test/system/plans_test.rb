@@ -147,6 +147,30 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_left plan.left(@here), plan.left(@abroad)
   end
 
+  test "a payment changed from the plan leaves the plan ready to use" do
+    plan = Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29))
+    travel_to Date.new(2027, 1, 5).noon
+    pay(@here, "700", "Example Café", Date.new(2027, 1, 4), category: "Eating out")
+    sign_in_browser
+    visit edit_plan_url(plan)
+    find("summary", text: "700.00kr so far").click
+    click_on "Example Café"
+    within("dialog") do
+      fill_in "How much?", with: "650"
+      click_on "Save"
+    end
+    assert_text "Saved Example Café."
+    assert_text "650.00kr so far"
+    assert_no_selector "dialog"
+    # A dialog can be out of sight and still keep the rest of the page from being used.
+    assert_not page.evaluate_script("document.querySelector('dialog').matches(':modal')")
+    fill_in "Amount in DKK: Buffer", with: "100"
+    assert_text "Not saved yet"
+    click_on "Save"
+    assert_text "Saved."
+    assert_no_browser_problems
+  end
+
   test "what isn't saved is never lost without asking" do
     visit edit_plan_url(Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29)))
     # Money that's expected back isn't spending that went over.

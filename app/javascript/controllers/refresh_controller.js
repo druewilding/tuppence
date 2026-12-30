@@ -1,12 +1,23 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Shows the page again in a moment, while something is happening in the background.
+// Shows the page again in a moment, while something is happening in the background. An open dialog would be lost, along with
+// whatever was typed in it, so that comes first.
 export default class extends Controller {
   connect() {
-    this.timer = setTimeout(() => window.Turbo.visit(location.href, { action: "replace" }), 2000)
+    this.wait()
   }
 
   disconnect() {
     clearTimeout(this.timer)
+  }
+
+  wait() {
+    this.timer = setTimeout(() => this.show(), 2000)
+  }
+
+  show() {
+    if (document.querySelector("dialog[open]")) return this.wait()
+
+    window.Turbo.visit(location.href, { action: "replace" })
   }
 }

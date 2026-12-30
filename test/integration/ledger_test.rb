@@ -278,6 +278,20 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "a month is always named, even if money only moved between accounts" do
+    from, to = add_account, add_account("Rainy day", kind: "savings")
+    date = Date.current.prev_month
+    add_movement("transfer", "5", account: from, to_account_id: to.id, date:)
+    get movements_url(month: date.strftime("%Y-%m"))
+    assert_select "h2", date.strftime("%B %Y"), 1
+    assert_select "h2", text: "Payments", count: 0
+
+    add_movement("spending", "5", account: from, date:)
+    get movements_url(month: date.strftime("%Y-%m"))
+    assert_select "h2", date.strftime("%B %Y"), 1
+    assert_select "h2", "Payments"
+  end
+
   test "Tuppence sleeps through a month with nothing in it, but only on the page for all accounts" do
     account = add_account
     add_movement("spending", "5", account:)

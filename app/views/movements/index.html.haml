@@ -18,4 +18,5 @@
 - if @any_accounts
   - if @month.movements.any?
     = render "summary", month: @month
-  = render "month", month: @month, address: ->(month) { movements_path(month:) }, title: ("Payments" if @month.movements.any?), asleep: true
+  -# The summary names the month, but there isn't one if money only moved between accounts.
+  = render "month", month: @month, address: ->(month) { movements_path(month:) }, title: ("Payments" if @month.totals.any?), asleep: true

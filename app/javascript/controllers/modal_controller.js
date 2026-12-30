@@ -29,9 +29,10 @@ export default class extends Controller {
     window.Turbo.visit(event.detail.response.url)
   }
 
-  // Once it's saved, the page underneath shows itself again. If there's a problem, it's shown in here.
+  // Once it's saved, the page underneath shows itself again. If there's a problem, it's shown in here. Turbo's own `isHTML`
+  // is true for both.
   sent({ detail: { success, fetchResponse } }) {
-    if (success && !fetchResponse.isHTML) this.close()
+    if (success && fetchResponse.contentType?.startsWith("text/vnd.turbo-stream.html")) this.close()
   }
 
   change() {

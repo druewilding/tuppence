@@ -7,19 +7,7 @@ class BanksSystemTest < ApplicationSystemTestCase
   setup { sign_in_browser }
 
   test "bringing in an account from the pretend bank" do
-    visit root_url
-    click_on "Add an account"
-    click_on "Connect a bank"
-    select "Denmark", from: "Where's your bank?"
-    click_on "Show banks"
-    select "Pretend Bank", from: "Which one?"
-    click_on "Go to my bank"
-    assert_text "Connected to Pretend Bank."
-
-    click_on "Bring in Everyday account, ending 1234"
-    fill_in "Name", with: "Lunchtime"
-    click_on "Bring it in"
-    assert_text "Fetching payments."
+    bring_in_account
 
     # The page shows the result by itself.
     perform_enqueued_jobs
@@ -30,6 +18,22 @@ class BanksSystemTest < ApplicationSystemTestCase
     assert_text "Fetching payments."
     perform_enqueued_jobs
     assert_text "Nothing new that time."
+    assert_no_browser_problems
+  end
+
+  test "a payment that's being typed isn't lost while the bank is fetched" do
+    bring_in_account
+    click_on "Add money out"
+    fill_in "What was it?", with: "Example Café"
+    perform_enqueued_jobs
+    # Longer than the page waits before it shows itself again.
+    sleep 2.5
+    assert_field "What was it?", with: "Example Café"
+
+    # It carries on once the dialog is closed.
+    within("dialog") { click_on "Cancel" }
+    assert_no_text "Fetching payments."
+    assert_text "The balance matches the bank's."
     assert_no_browser_problems
   end
 
@@ -46,5 +50,23 @@ class BanksSystemTest < ApplicationSystemTestCase
       # Chrome mentions that it didn't work, and nothing else.
       assert_match(/422/, page.driver.browser.logs.get(:browser).map(&:message).sole)
     end
+  end
+
+  private
+
+  def bring_in_account
+    visit root_url
+    click_on "Add an account"
+    click_on "Connect a bank"
+    select "Denmark", from: "Where's your bank?"
+    click_on "Show banks"
+    select "Pretend Bank", from: "Which one?"
+    click_on "Go to my bank"
+    assert_text "Connected to Pretend Bank."
+
+    click_on "Bring in Everyday account, ending 1234"
+    fill_in "Name", with: "Lunchtime"
+    click_on "Bring it in"
+    assert_text "Fetching payments."
   end
 end
