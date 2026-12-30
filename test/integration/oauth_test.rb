@@ -89,13 +89,13 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_equal "tuppence:read", connect_app(scope: both)["scope"]
     assert_equal "tuppence:read", connect_app(scope: both, also: ["tuppence:write"])["scope"]
     get connect_path
-    assert_select "main .klods-list li", text: /Can add and remove your rules/, count: 0
+    assert_select "main .connected-app", text: /Can add and remove your rules/, count: 0
 
     tokens = connect_app(scope: both, also: ["tuppence:rules"])
     assert_equal both, tokens["scope"]
     assert_equal both, refresh(tokens["refresh_token"])["scope"]
     get connect_path
-    assert_select "main .klods-list li", text: /Can add and remove your rules/, count: 1
+    assert_select "main .connected-app", text: /Can add and remove your rules/, count: 1
   end
 
   test "each box is separate" do
@@ -105,8 +105,8 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_select "input[type=checkbox][name='also[]'][checked]", 2
     assert_equal "tuppence:read tuppence:plans", connect_app(scope: all, also: ["tuppence:plans"])["scope"]
     get connect_path
-    assert_select "main .klods-list li", text: /Can make plans until payday/, count: 1
-    assert_select "main .klods-list li", text: /Can add and remove your rules/, count: 0
+    assert_select "main .connected-app", text: /Can make plans until payday/, count: 1
+    assert_select "main .connected-app", text: /Can add and remove your rules/, count: 0
   end
 
   test "ticking the box gives nothing the app didn't ask for" do

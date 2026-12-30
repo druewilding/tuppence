@@ -14,7 +14,7 @@ class ConnectedAppsTest < ActionDispatch::IntegrationTest
     assert_equal 200, try_mcp(make_fresh(ConnectedApp.last))
 
     get connect_url
-    apps = css_select("main .klods-list li").map { it.text.squish }
+    apps = css_select("main .connected-app").map { it.text.squish }
     assert_equal 2, apps.size
     assert_match(/Claude Code from claude\.ai Connected 3 days ago, last used less than a minute ago/, apps.first)
     assert_match(/Claude from claude\.ai Connected 3 days ago, last used 3 days ago/, apps.last)
@@ -36,12 +36,12 @@ class ConnectedAppsTest < ActionDispatch::IntegrationTest
     connect_app
     app = ConnectedApp.first
     get connect_url
-    assert_select "main .klods-list li", /Only sees the names of businesses/
+    assert_select "main .connected-app", /Only sees the names of businesses/
 
     patch connected_app_path(app), params: {connected_app: {sees_names: true}}
     assert app.reload.sees_names?
     follow_redirect!
-    assert_select "main .klods-list li", /Sees everyone's names/
+    assert_select "main .connected-app", /Sees everyone's names/
     patch connected_app_path(app), params: {connected_app: {sees_names: false}}
     assert_not app.reload.sees_names?
   end

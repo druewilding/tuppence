@@ -471,6 +471,53 @@ input[type="checkbox"]:focus-visible {
   margin: 0;
 }
 
+/* An app that's been let in: who it is, what it can do and what to do about it. The buttons are beside its name if there's room. */
+.connected-app {
+  display: grid;
+  flex: 1;
+  gap: var(--klods-space-3);
+  min-width: 0;
+}
+
+.connected-app small {
+  display: block;
+  color: var(--klods-color-muted);
+}
+
+.connected-app__can {
+  display: grid;
+  gap: var(--klods-space-1);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.connected-app__can li {
+  display: flex;
+  gap: var(--klods-space-2);
+}
+
+.connected-app__can li::before {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-block-start: calc((1lh - 0.75rem) / 2);
+  content: "";
+  background: var(--klods-color-accent);
+  clip-path: polygon(14% 47%, 3% 59%, 38% 92%, 98% 22%, 86% 11%, 37% 67%);
+}
+
+@media (min-width: 40.01rem) {
+  .connected-app {
+    grid-template-columns: 1fr auto;
+  }
+
+  .connected-app__can {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
 /* What an app may do, with each box beside the first line of what it's for. */
 .permissions {
   display: grid;
