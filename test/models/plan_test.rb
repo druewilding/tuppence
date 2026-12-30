@@ -89,6 +89,48 @@ class PlanTest < ActiveSupport::TestCase
     assert_equal({"category" => 400_00, "unexpected" => 0, "savings" => 2000_00, "buffer" => 0}, start(@here, ends_on: Date.new(2027, 2, 26)).lines.to_h { |line| [line.kind, line.minor_units] })
   end
 
+  test "money that was sent abroad once, or a while ago, isn't expected again" do
+    move(@abroad, @here, "2000", Date.new(2026, 12, 1), arriving: "17000")
+    move(@here, @abroad, "12000", days(until_day: Date.new(2026, 9, 30)) { |date| date.day == 2 }, arriving: "1370")
+    assert_empty start(@here, @abroad).lines.where(kind: "transfer")
+  end
+
+  test "a plan for three months has three months of spending, and the next goes back to one" do
+    pay(@here, "210", "Example Café", days { |date| date.day % 10 == 0 }, category: "Eating out")
+    long = start(@here, ends_on: PAYDAY + 90)
+    category = long.lines.find_by!(kind: "category")
+    assert_equal 1890_00, category.minor_units
+    category.update!(minor_units: 1500_00)
+    long.lines.find_by!(kind: "savings").update!(minor_units: 900_00)
+
+    travel_to 1.minute.from_now
+    assert_equal [500_00, 900_00], start(@here).lines.where(kind: %w[category savings]).order(:id).map(&:minor_units)
+    assert_equal 500_00, start(@here, ends_on: PAYDAY + 35).lines.find_by!(kind: "category").minor_units
+  end
+
+  test "it remembers each account's own last plan" do
+    start(@here).lines.find_by!(kind: "savings").update!(minor_units: 2000_00)
+    start(@abroad)
+    assert_equal 2000_00, start(@here).lines.find_by!(kind: "savings").minor_units
+  end
+
+  test "a plan goes when its only account does" do
+    start(@here)
+    both = start(@here, @abroad)
+    @here.remove(even_if_used: true)
+    assert_equal [both], owner.plans.to_a
+  end
+
+  test "nothing typed for how many times is once, and it can be more again" do
+    move(@here, @pocket, "1500", days(&:friday?))
+    plan = start(@here)
+    line = plan.lines.find_by!(kind: "transfer")
+    ["", "3"].each { |typed| revise(plan, line, times: typed) }
+    assert_equal [3, true], line.reload.then { |saved| [saved.times, saved.repeats] }
+    assert_not plan.revise(ends_on: JANUARY, lines: {line.id.to_s => {"times" => "0"}})
+    assert_kind_of Money, plan.left(@here)
+  end
+
   test "it needs one of the owner's accounts, and a sensible day" do
     assert_not_predicate start, :persisted?
     assert_not_predicate Plan.start(owner, account_ids: [owner.ledger_account("spending").id], ends_on: JANUARY), :persisted?

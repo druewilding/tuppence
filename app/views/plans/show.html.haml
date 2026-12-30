@@ -2,7 +2,7 @@
 - content_for :head do
   = turbo_refreshes_with method: :morph, scroll: :preserve
 
-= form_with model: @plan, class: "plan", data: { controller: "plan", plan_unsaved_value: @plan.errors.any? || @plan.lines.any? { |line| line.errors.any? }, action: "input->plan#change turbo:submit-start->plan#save turbo:morph@document->plan#count" } do |f|
+= form_with model: @plan, class: "plan", data: { controller: "plan", plan_unsaved_value: @plan.errors.any? || @plan.lines.any? { |line| line.errors.any? }, action: "input->plan#change turbo:submit-start@document->plan#send turbo:submit-end@document->plan#sent turbo:morph@document->plan#redraw" } do |f|
   = stack({ gap: 4 }) do
     = prose do
       = h1("Plan until #{@plan.ends_on_in_database.strftime("%-d %B")}")
@@ -88,4 +88,4 @@
 = section do
   = cluster({ gap: 2 }) do
     = link_to "Make another plan", new_plan_path, class: "klods-button klods-button--sm"
-    = button_to "Delete this plan", plan_path(@plan), method: :delete, class: "klods-button klods-button--sm", form: { data: { turbo_confirm: "Delete this plan? Your payments stay as they are." } }
+    = button_to "Delete this plan", plan_path(@plan), method: :delete, class: "klods-button klods-button--sm", form: { data: { turbo_confirm: "Delete this plan? Your payments stay as they are.", deletes_plan: true } }

@@ -5,8 +5,8 @@ class RegularPayments
   HISTORY = 800
   # How many days late one can be before it's no longer on its way.
   LATE = 7
-  # How many days before the end of a month still counts as the end. Paydays move for weekends.
-  MONTH_END = 3
+  # How many days from the last working day of a month still counts as the end of it, for bank holidays.
+  MONTH_END = 1
   # How many of the latest ones say what the next will cost.
   LATEST = 3
 
@@ -23,7 +23,7 @@ class RegularPayments
   # From this many on, it can cost something different each time, such as electricity.
   MANY = 6
 
-  Payment = Data.define(:key, :date, :money, :name, :account, :to_account, :category, :movement_id)
+  Payment = Data.define(:key, :date, :money, :name, :account, :to_account, :category, :movement_ids)
 
   # One regular payment. Its key tells it from the others in its account.
   Regular = Data.define(:payments, :rhythm) do
@@ -52,7 +52,11 @@ class RegularPayments
       return first_week + 7 * (count - 1) unless rhythm.months
 
       date = latest.date >> (rhythm.months * count)
-      at_month_end? ? RegularPayments.last_working_day(date) : date
+      return date unless at_month_end?
+
+      # If it's always the same day of the month, that may be all there is to it. The earlier one is safer.
+      last = RegularPayments.last_working_day(date)
+      payments.last(LATEST).map { |payment| payment.date.day }.uniq.one? ? [date, last].min : last
     end
 
     # On its usual day of the week, even if the last one was moved by a bank holiday.
@@ -61,7 +65,7 @@ class RegularPayments
       (latest.date + 4..).find { |date| date.wday == usual }
     end
 
-    def at_month_end? = payments.last(LATEST).all? { |payment| payment.date.end_of_month - payment.date <= MONTH_END }
+    def at_month_end? = payments.last(LATEST).count { |payment| (RegularPayments.last_working_day(payment.date) - payment.date).abs <= MONTH_END } >= 2
   end
 
   # Not counting bank holidays, which differ from country to country.
@@ -85,7 +89,7 @@ class RegularPayments
   def payments
     @payments ||= Entry.joins(:movement).where(account: @accounts, movements: {user_id: @user.id, kind: kinds, date: (@today - HISTORY)..@today})
       .where(minor_units: @coming_in ? 1.. : ...0).includes(:account, movement: [{bank_transactions: :account}, {entries: :account}])
-      .filter_map { |entry| describe(entry) }.sort_by { |payment| [payment.date, payment.movement_id] }
+      .filter_map { |entry| describe(entry) }.sort_by { |payment| [payment.date, payment.movement_ids] }
   end
 
   private
@@ -100,10 +104,11 @@ class RegularPayments
 
     words = movement.bank_transactions.find { |row| row.account_id == entry.account_id }&.payment&.kind_of_words || movement.description.downcase
     Payment.new(key: to ? "to:#{to.id}" : words, date: movement.date, money: entry.money.abs, name: to ? "To #{to.name}" : movement.description,
-      account: entry.account, to_account: to, category: movement.category, movement_id: movement.id)
+      account: entry.account, to_account: to, category: movement.category, movement_ids: [movement.id])
   end
 
   def regular(payments)
+    payments = payments.chunk_while { |before, after| before.date == after.date }.map { |some| together(some) }
     gaps = payments.map(&:date).each_cons(2).map { |before, after| (after - before).to_i }
     rhythm = RHYTHMS.find { |some| payments.size >= some.least && gaps.count { |gap| some.days.cover?(gap) } >= gaps.size * MOST }
     return unless rhythm
@@ -112,10 +117,15 @@ class RegularPayments
     Regular.new(payments:, rhythm:).then { |found| found if found.going?(@today) }
   end
 
-  # Whether at least half of them cost about the same.
+  # Several on one day count as one, such as two amounts moved to savings.
+  def together(payments)
+    payments.last.with(money: payments.map(&:money).reduce(:+), movement_ids: payments.flat_map(&:movement_ids))
+  end
+
+  # Whether at least half of them cost about the same, or both if there are only two.
   def steady?(payments)
     amounts = payments.map { |payment| payment.money.minor_units }.sort
     middle = amounts[amounts.size / 2]
-    amounts.count { |amount| (amount - middle).abs <= middle * 0.25 } * 2 >= amounts.size
+    amounts.count { |amount| (amount - middle).abs <= middle * 0.25 } >= [2, amounts.size / 2.0].max
   end
 end

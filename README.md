@@ -83,8 +83,8 @@ The **Plan** page helps you decide what to do with your money when you've just b
 
 - **Regular payments,** weekly, monthly, quarterly or yearly, that are due by payday. It finds them in what you've paid before, and leaves out any that have stopped.
 - **Moving money** to your other accounts, even in another currency. You type how much leaves and how much arrives, so you can compare what it costs.
-- **Everyday spending,** such as groceries, at about what you usually spend.
-- **Putting aside:** savings, something for the unexpected, and a buffer. Your next plan starts with the same amounts.
+- **Everyday spending,** such as groceries, at about what you usually spend. A plan for several months has several months of it.
+- **Putting aside:** savings, something for the unexpected, and a buffer. Your next plan for that account starts with the same amounts.
 
 Change anything until it fits. What's left in each account changes as you type, with each currency side by side. Put a minus in front of money that's coming in, such as from your savings, and tick things off as they're done.
 

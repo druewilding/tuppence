@@ -11,8 +11,8 @@
     - if line.errors.any?
       %small.plan-problem= line.errors.map(&:message).to_sentence
   .plan-line__amounts
-    - if line.times > 1
-      = number_field_tag "#{field}[times]", line.times, id: nil, min: 1, max: 31, class: "klods-input plan-line__times", "aria-label": "How many times: #{line.name}", data: { plan_target: "times" }
+    - if line.repeats
+      = number_field_tag "#{field}[times]", line.times, id: nil, min: 1, max: 31, required: true, class: "klods-input plan-line__times", "aria-label": "How many times: #{line.name}", data: { plan_target: "times" }
       %span{ "aria-hidden": "true" } ×
     = text_field_tag "#{field}[amount]", line.amount, id: nil, class: "klods-input plan-line__amount", autocomplete: "off", "aria-label": "Amount in #{line.account.currency}: #{line.name}", "aria-invalid": (true if line.errors.include?(:amount)), data: { plan_target: "amount" }
     - if line.exchange?

@@ -77,7 +77,9 @@ class PlansController < ApplicationController
 
   def changes
     details = params.expect(plan: [:ends_on, lines: {}, added: [:name, :amount, :account_id, :to_account_id]])
-    lines = details[:lines].to_h.transform_values { |line| line.is_a?(Hash) ? line.slice("name", "amount", "times", "arriving", "paid") : {} }
+    # One that's being taken out doesn't need to make sense.
+    removed = params[:do].to_s.delete_prefix("remove-")
+    lines = details[:lines].to_h.except(removed).transform_values { |line| line.is_a?(Hash) ? line.slice("name", "amount", "times", "arriving", "paid") : {} }
     {ends_on: details[:ends_on], lines:, added: details[:added].to_h.symbolize_keys}
   end
 end

@@ -23,6 +23,23 @@ class RegularPaymentsTest < ActiveSupport::TestCase
     assert_equal [JANUARY], found.due(JANUARY)
   end
 
+  test "one on the same day near the end of each month keeps its day" do
+    pay(@here, "100", "Example Club", [Date.new(2026, 10, 28), Date.new(2026, 11, 28), Date.new(2026, 12, 28)])
+    assert_equal [Date.new(2027, 1, 28)], found.due(Date.new(2027, 1, 28))
+  end
+
+  test "two on the same day count as one" do
+    move(@here, @pocket, "1000", days { |date| date.day == 1 })
+    move(@here, @pocket, "500", days { |date| date.day == 1 })
+    assert_equal ["month", "1,500.00 DKK", 2], [found.rhythm.name, found.money.to_s, found.latest.movement_ids.size]
+  end
+
+  test "going back to a shop after a year isn't a yearly bill" do
+    pay(@here, "900", "Example Shop", Date.new(2025, 1, 10))
+    pay(@here, "50", "Example Shop", Date.new(2026, 1, 12))
+    assert_nil found
+  end
+
   test "pocket money each Friday is due every Friday, payday too, even after a bank holiday" do
     move(@here, @pocket, "1500", days(until_day: PAYDAY - 7, &:friday?))
     move(@here, @pocket, "1500", Date.new(2026, 12, 28))

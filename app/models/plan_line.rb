@@ -26,6 +26,11 @@ class PlanLine < ApplicationRecord
   validates :minor_units, :arriving_minor_units, numericality: {in: -MOST..MOST}, allow_nil: true
   validate :amounts_make_sense, :accounts_are_in_the_plan
 
+  # Nothing typed is once.
+  def times=(number)
+    super(number.presence || 1)
+  end
+
   def money = Money.new(minor_units:, currency: account.currency)
 
   # All the times it's paid.

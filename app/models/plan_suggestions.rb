@@ -4,6 +4,11 @@ class PlanSuggestions
   MONTHS = 6
   ENOUGH_MONTHS = 3
   MONTH = 30
+  # How many days more than that a plan can have and still be for one month, as some paydays are five weeks apart.
+  LONG_MONTH = 5
+  # Money sent abroad has to have happened this many times in the last half a year, and lately, to be likely to happen again.
+  ENOUGH_EXCHANGES = 2
+  LATELY = 62
   # How long after payday something can be and still be worth knowing about now.
   SOON = 14
   # How many things from last year to mention for each account.
@@ -21,7 +26,7 @@ class PlanSuggestions
   def fill
     regulars.each do |regular|
       days = regular.due(@plan.ends_on, today: @plan.starts_on)
-      add(kind: regular.to_account ? "transfer" : "bill", account: regular.account, name: regular.name, money: regular.money, times: days.size, due_on: days.first, regular_key: regular.key, to_account: regular.to_account) if days.any?
+      add(kind: regular.to_account ? "transfer" : "bill", account: regular.account, name: regular.name, money: regular.money, times: days.size, repeats: days.many?, due_on: days.first, regular_key: regular.key, to_account: regular.to_account) if days.any?
     end
     exchanges.each { |movement| add_exchange(movement) }
     accounts.each { |account| fill_everyday(account) }
@@ -49,11 +54,12 @@ class PlanSuggestions
     @plan.lines.create!(account:, name: name.truncate(200), kind:, to_account:, minor_units: money&.minor_units || 0, **)
   end
 
-  # The latest time the owner sent money between two of these accounts that have different currencies.
+  # The latest time the owner sent money between two of these accounts that have different currencies, if they often do.
   def exchanges
-    @user.movements.where(kind: "transfer", date: (@plan.starts_on - RegularPayments::HISTORY)..).newest_first.includes(entries: :account)
+    @user.movements.where(kind: "transfer", date: (@plan.starts_on << MONTHS)..).newest_first.includes(entries: :account)
       .select { |movement| [movement.leaving, movement.arriving].map(&:account).then { |both| both.uniq(&:currency).size == 2 && both.all? { |account| accounts.include?(account) } } }
-      .uniq { |movement| [movement.leaving.account_id, movement.arriving.account_id] }
+      .group_by { |movement| [movement.leaving.account_id, movement.arriving.account_id] }.values
+      .select { |some| some.size >= ENOUGH_EXCHANGES && some.first.date >= @plan.starts_on - LATELY }.map(&:first)
   end
 
   def add_exchange(movement)
@@ -64,20 +70,31 @@ class PlanSuggestions
   def fill_everyday(account)
     usual, leftover = usual_spending(account)
     usual.sort_by { |category, money| [-money.minor_units, category.name] }
-      .each { |category, money| add(kind: "category", account:, name: category.name, category:, money: before(account, "category", category) || money) }
-    add(kind: "unexpected", account:, name: "Unexpected", money: before(account, "unexpected") || leftover)
+      .each { |category, money| add(kind: "category", account:, name: category.name, category:, money: for_this_long(account, before(account, "category", category)) || times(money, months)) }
+    add(kind: "unexpected", account:, name: "Unexpected", money: for_this_long(account, before(account, "unexpected")) || times(leftover, months))
     add(kind: "savings", account:, name: "Savings", money: before(account, "savings"))
     add(kind: "buffer", account:, name: "Buffer", money: before(account, "buffer"))
   end
 
-  def before(account, kind, category = nil) = previous.find { |line| line.account_id == account.id && line.kind == kind && line.category_id == category&.id }&.money
+  # How many months of spending a plan needs.
+  def months(plan = @plan) = [((plan.ends_on - plan.starts_on - LONG_MONTH) / MONTH).ceil, 1].max
 
-  def previous = @previous ||= @user.plans.where.not(id: @plan.id).newest_first.first&.lines.to_a
+  def times(money, number) = money.with(minor_units: (money.minor_units * number).round)
+
+  # What was enough for the last plan, if this one were as long.
+  def for_this_long(account, money) = money && times(money, Rational(months, months(previous(account))))
+
+  def before(account, kind, category = nil) = previous(account)&.lines&.find { |line| line.account_id == account.id && line.kind == kind && line.category_id == category&.id }&.money
+
+  # The last plan that had this account in it.
+  def previous(account)
+    (@previous ||= {}).fetch(account.id) { @previous[account.id] = @user.plans.where.not(id: @plan.id).where(id: PlanAccount.where(account:).select(:plan_id)).newest_first.first }
+  end
 
   # What usually goes to each category in a month, apart from regular payments, and what goes on everything else.
   def usual_spending(account)
-    regular = regulars.flat_map { |some| some.payments.map(&:movement_id) }.to_set
-    spent = history.payments.select { |payment| payment.account == account && payment.category&.category? && !regular.include?(payment.movement_id) }
+    regular = regulars.flat_map { |some| some.payments.flat_map(&:movement_ids) }.to_set
+    spent = history.payments.select { |payment| payment.account == account && payment.category&.category? && !regular.intersect?(payment.movement_ids) }
     first = history.payments.find { |payment| payment.account == account }&.date
     months = (1..MONTHS).map { |back| (@plan.starts_on - MONTH * back)...(@plan.starts_on - MONTH * (back - 1)) }.select { |days| first && first <= days.first }
     nothing = Money.new(minor_units: 0, currency: account.currency)

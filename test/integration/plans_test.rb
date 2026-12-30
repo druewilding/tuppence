@@ -52,6 +52,23 @@ class PlansTest < ActionDispatch::IntegrationTest
     assert_equal 0, other.lines.reload.first.minor_units
   end
 
+  test "a line can be taken out even if its amount makes no sense" do
+    plan = start
+    line = plan.lines.first
+    patch plan_url(plan), params: {do: "remove-#{line.id}", plan: {ends_on: plan.ends_on, lines: {line.id => {amount: "lots"}}}}
+    assert_redirected_to plan_url(plan)
+    assert_not PlanLine.exists?(line.id)
+  end
+
+  test "how many times stays on the page when something else needs another look" do
+    plan = start
+    line, other = plan.lines.first(2)
+    line.update!(times: 5, repeats: true)
+    patch plan_url(plan), params: {plan: {ends_on: plan.ends_on, lines: {line.id => {times: "", amount: "5"}, other.id => {amount: "lots"}}}}
+    assert_response :unprocessable_content
+    assert_select "input[name='plan[lines][#{line.id}][times]'][value='1']"
+  end
+
   test "names and amounts stay out of the logs" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
     params = {"plan" => {"ends_on" => "2027-01-29", "lines" => {"1" => {"amount" => "5", "times" => "2"}}, "added" => {"name" => "Sam's present"}}}

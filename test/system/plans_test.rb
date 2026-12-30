@@ -81,7 +81,32 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_empty page.driver.browser.logs.get(:browser).map(&:message).reject { |message| message.include?("422") }
   end
 
+  test "what isn't saved is never lost without asking" do
+    visit plan_url(Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29)))
+    fill_in "Amount in DKK: Buffer", with: "100"
+    dismiss_confirm("Leave without saving your plan?") { click_on "Sign out" }
+    assert_text "Not saved yet"
+
+    offline { click_on "Save" and assert_text("Not saved yet") }
+    dismiss_confirm("Leave without saving your plan?") { within("aside") { click_on "Rules" } }
+    click_on "Save"
+    assert_text "Saved."
+
+    # Once they've said yes to deleting it, there's nothing more to ask.
+    fill_in "Amount in DKK: Buffer", with: "200"
+    accept_confirm("Delete this plan? Your payments stay as they are.") { click_on "Delete this plan" }
+    assert_text "Deleted that plan."
+  end
+
   private
+
+  def offline
+    page.driver.browser.network_conditions = {offline: true, latency: 0, throughput: 0}
+    yield
+    sleep 0.5
+  ensure
+    page.driver.browser.delete_network_conditions
+  end
 
   def dkk(minor_units) = Money.new(minor_units:, currency: "DKK")
 
