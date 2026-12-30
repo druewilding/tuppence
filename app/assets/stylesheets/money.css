@@ -26,10 +26,33 @@
   text-align: end;
 }
 
-/* The whole width of the list, so that the amounts line up. */
+/* Each payment is a card of its own. */
+.to-sort {
+  gap: var(--klods-space-3);
+  overflow: visible;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.to-sort > .klods-list__item {
+  padding: var(--klods-space-4);
+  background: var(--klods-color-surface);
+  border: 0;
+  border-radius: var(--klods-card-radius);
+  box-shadow: var(--shadow);
+}
+
+/* The whole width of the card, so that the amounts line up. */
 .to-sort__payment {
   flex: 1;
   min-width: 0;
+}
+
+/* "See the rest" takes the place of the pages when there's nothing left in the list. */
+#to-sort-list:has(li) ~ .to-sort__more,
+#to-sort-list:not(:has(li)) ~ .pages {
+  display: none;
 }
 
 /* A category menu with its button, on one line even on a phone. */
@@ -47,6 +70,24 @@
 
 .sort-form .klods-select {
   width: 100%;
+}
+
+/* Only stands out once there's something to save. */
+.sort-form:has(:invalid) .klods-button--primary {
+  color: var(--klods-button-fg);
+  background: var(--klods-button-bg);
+}
+
+/* Its words line up with the amount above. */
+.to-sort__rule {
+  margin-inline: auto calc(-1 * var(--klods-space-3));
+}
+
+/* It's on a line of its own there, with enough room around its words already. */
+@media (max-width: 30rem) {
+  .to-sort__rule {
+    margin-block: calc(-1 * var(--klods-space-1)) calc(-1 * var(--klods-space-2));
+  }
 }
 
 /* Stays in sight at the bottom of the window, however far down the list the payment was. */

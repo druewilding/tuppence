@@ -15,11 +15,15 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "header.klods-header"
     assert_select "main.klods-content"
     assert_select "nav.bottom-menu a", 4
+    assert_select ".hero a", 0
   end
 
   test "each amount until payday is one link, to its category or to the plan if that's been removed" do
     travel_to PAYDAY.noon
     account = add_account("Here", starting_balance: "1000")
+    get root_url
+    assert_select ".hero a[href=?]", new_plan_path, text: "Make a plan"
+
     plan = Plan.start(owner, account_ids: [account.id], ends_on: Date.new(2027, 1, 29))
     plan.lines.destroy_all
     category = owner.accounts.categories.first
@@ -27,6 +31,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
     get root_url
 
+    assert_select ".hero a[href=?]", plan_path(plan), text: "See your plan"
     assert_select ".klods-list__link:has(.bar-row)" do |(row, *others)|
       assert_empty others
       assert_equal category_path(category), row["href"]
@@ -77,5 +82,15 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_not_equal(*nonces)
+  end
+
+  test "asks about one payment to sort, or several" do
+    account = add_account
+    add_movement("spending", "10", account:)
+    get root_url
+    assert_select "a[href=?]", to_sort_index_path, text: /1 payment to sort\s+Tell me what it was/
+    add_movement("spending", "10", account:)
+    get root_url
+    assert_select "a[href=?]", to_sort_index_path, text: /2 payments to sort\s+Tell me what they were/
   end
 end

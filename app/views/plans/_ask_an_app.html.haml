@@ -1,0 +1,7 @@
+-# An AI app can only make a plan when there isn't one that lasts beyond today. Until then, it can change the one there is.
+- if @current.nil? || @current.last_day?
+  = render layout: "shared/ask_an_app", locals: { can: "An AI app, such as Claude, can make a plan for you and then talk it through with you.", allowed: :makes_plans?, box: "making a plan", asks: PlansHelper::ASKS[:make] } do
+    = p("It only makes a first guess from what you usually pay, so check it on the Plan page afterwards.")
+- else
+  = render layout: "shared/ask_an_app", locals: { can: "An AI app, such as Claude, can change the plan you have, so you may not need another one.", allowed: :changes_plans?, box: "changing your plan", asks: PlansHelper::ASKS[:change] } do
+    = p("You can see what it changed on the plan's page, and undo it.")

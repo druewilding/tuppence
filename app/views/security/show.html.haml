@@ -12,20 +12,19 @@
       = h1("Security")
       = h2({ id: "passkeys" }, "Passkeys")
       = p("These are how you sign in. Have at least two, on different devices or in a password manager, so losing one doesn't lock you out.")
+    %div
+      = link_to "Add a passkey", new_passkey_path, class: "klods-button klods-button--primary"
     = list do
       - @passkeys.each do |passkey|
-        = list_item do
-          = spread({ class: "klods-fill" }) do
-            %div
+        = list_item({ lead: bubble("🔑", tint: passkey.id) }) do
+          .list-actions
+            .money-row__what
               %strong= passkey.name
-              %br
-              = passkey.last_used_at ? "Last used #{time_ago_in_words(passkey.last_used_at)} ago" : "Added #{time_ago_in_words(passkey.created_at)} ago"
+              %small= passkey.last_used_at ? "Last used #{time_ago_in_words(passkey.last_used_at)} ago" : "Added #{time_ago_in_words(passkey.created_at)} ago"
             = cluster({ gap: 2 }) do
               = link_to "Rename", edit_passkey_path(passkey), class: small, "aria-label": "Rename #{passkey.name}"
               - if @passkeys.many?
-                = button_to "Remove", passkey_path(passkey), method: :delete, class: small, "aria-label": "Remove #{passkey.name}", form: { data: { turbo_confirm: "Remove #{passkey.name}? You won't be able to sign in with it any more." } }
-    %div
-      = link_to "Add a passkey", new_passkey_path, class: "klods-button klods-button--primary"
+                = button_to "Remove…", passkey_path(passkey), method: :delete, class: small, "aria-label": "Remove #{passkey.name}…", form: { data: { turbo_confirm: "Remove #{passkey.name}? You won't be able to sign in with it any more." } }
 
 = section do
   = stack({ gap: 4 }) do
@@ -37,24 +36,26 @@
     - else
       = prose do
         = p("You have #{pluralize(@recovery_codes_left, "code")} left. Making new ones replaces them.")
-    -# Turbo expects a redirect after a form, but the codes are only ever in this one response.
-    = button_to @recovery_codes_left.zero? ? "Make recovery codes" : "Replace my recovery codes", recovery_codes_path, class: "klods-button", form: { data: { turbo: false } }
+    -# Turbo expects a redirect after a form, but the codes are only ever in this one response. So its confirmation doesn't work here either.
+    - if @recovery_codes_left.zero?
+      = button_to "Make recovery codes", recovery_codes_path, class: "klods-button", form: { data: { turbo: false } }
+    - else
+      = button_to "Replace my recovery codes…", recovery_codes_path, class: "klods-button", form: { data: { turbo: false, controller: "confirm", action: "confirm#ask", confirm_question_value: "Replace your recovery codes? The ones you have now stop working straight away." } }
 
 = section do
   = stack({ gap: 4 }) do
     = prose do
       = h2({ id: "sessions" }, "Where you're signed in")
       = p("A browser is signed out by itself after #{Session::IDLE_LIMIT.in_days.to_i} days without a visit.")
+    - if @sessions.many?
+      = button_to "Sign out everywhere else", others_sessions_path, method: :delete, class: "klods-button"
     = list do
       - @sessions.each do |session|
-        = list_item do
+        = list_item({ lead: bubble(device_emoji(session.device), tint: session.id) }) do
           = spread({ class: "klods-fill" }) do
-            %div
+            .money-row__what
               %strong= session.device
               - if session == Current.session
                 = badge("This one")
-              %br
-              = "Signed in #{time_ago_in_words(session.created_at)} ago, last seen #{time_ago_in_words(session.last_used_at)} ago"
+              %small= "Signed in #{time_ago_in_words(session.created_at)} ago, last seen #{time_ago_in_words(session.last_used_at)} ago"
             = button_to "Sign out", session_path(session), method: :delete, class: small, "aria-label": "Sign out #{session.device}"
-    - if @sessions.many?
-      = button_to "Sign out everywhere else", others_sessions_path, method: :delete, class: "klods-button"

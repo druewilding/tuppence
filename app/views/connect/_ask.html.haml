@@ -1,0 +1,12 @@
+-# Only what the connected apps can do, or everything until there is one.
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = sidebar_heading("What to ask", id: "ask")
+    %ul.asks.paper
+      - things_to_ask(@connected_apps).each do |words|
+        %li.chat__line.chat__line--you= words
+    = prose do
+      - if @connected_apps.none?
+        = p("Some of these need a box that you can leave ticked when you connect an app.")
+      = p("I work out what's safe to spend from your plan, so I need one that lasts until your next payday. #{"Your app can offer to make it. " if @connected_apps.none? || @connected_apps.any?(&:makes_plans?)}Money that's still on its way doesn't count until it's here.")

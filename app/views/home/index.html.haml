@@ -2,6 +2,10 @@
   .hero__words
     %h1#hello Hello!
     %p= overview_words(@overview)
+    - if @overview.plan
+      = link_to "See your plan", plan_path(@overview.plan), class: "hero__link"
+    - elsif @overview.lines.any?
+      = link_to "Make a plan", new_plan_path, class: "hero__link"
   %svg.hero__hills{ viewBox: "0 0 360 56", preserveAspectRatio: "none", "aria-hidden": "true" }
     %path{ d: "M0 30Q80-6 180 24T360 14V56H0z" }
     %path{ d: "M0 46Q120 18 220 40T360 34V56H0z" }
@@ -37,6 +41,12 @@
 - else
   .overview
     .overview__column
+      - if @overview.totals.any?
+        = section do
+          = stack({ gap: 3 }) do
+            %h2 Altogether
+            = render "accounts/totals", totals: @overview.totals
+
       = section do
         = stack({ gap: 3 }) do
           = spread do
@@ -57,7 +67,7 @@
                 - if to_sort_count.positive?
                   = list_item({ href: to_sort_index_path, lead: bubble("🧺", tint: 2) }) do
                     %strong= "#{pluralize(to_sort_count, "payment")} to sort"
-                    %small Tell me what they were
+                    %small= "Tell me what #{(to_sort_count == 1) ? "it was" : "they were"}"
                 - @overview.late.each do |row|
                   = list_item({ href: plan_path(@overview.plan), lead: bubble("🔎", tint: 3) }) do
                     %strong= "I haven't seen #{row.name} yet"
@@ -75,12 +85,6 @@
                   = cluster({ gap: 2 }) do
                     = render "file_imports/log_in", class: "klods-button--primary"
                     = link_to "Bring in a file", new_file_import_path, class: "klods-button"
-
-      - if @overview.totals.any?
-        = section do
-          = stack({ gap: 3 }) do
-            %h2 Altogether
-            = render "accounts/totals", totals: @overview.totals
 
       = section do
         = stack({ gap: 3 }) do

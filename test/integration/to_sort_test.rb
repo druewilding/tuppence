@@ -17,11 +17,14 @@ class ToSortTest < ActionDispatch::IntegrationTest
 
     assert_select "#to-sort-list strong", 2
     assert_select "details:not([open]) summary", "Your AI app can help"
+    assert_select "details .asks li", RulesHelper::ASKS.size
+    assert_select "details a[href=?]", rules_path
     assert_select ".mascot--happy", 0
     assert_select "#to-sort-list li:first-child", /Found it/
     assert_select "#to-sort-count", "2"
     assert_select "#to-sort-#{old.id} optgroup", 0
     assert_select "#to-sort-#{new.id} optgroup[label=Refunds]"
+    assert_select "#to-sort-list select[required] > option[value='']:first-child", text: "Choose a category", count: 2
   end
 
   test "sorting one makes no rule, and rules leave it alone" do
@@ -93,12 +96,43 @@ class ToSortTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[action=append]", 0
   end
 
+  test "a long list has pages, and each one fills up as it's sorted" do
+    most = ToSortController::MOST
+    movements = Array.new(most * 2 + 1) { |index| add_movement("spending", "1", account: @account, description: "Snack #{index}") }
+    get to_sort_index_url
+    assert_select ".pages__here", "Page 1 of 3"
+    assert_select ".pages a[rel=prev]", 0
+    assert_select ".pages a[rel=next][href=?]", to_sort_index_path(page: 2)
+
+    get to_sort_index_url(page: 2)
+    assert_select "#to-sort-list li:first-child", /Snack #{most}/
+    assert_select ".pages a[rel=prev][href=?]", to_sort_index_path
+    assert_select "#to-sort-list input[name=page][value='2']", most
+    sort movements[most], @fun, page: 2
+    assert_select "turbo-stream[action=append][target=to-sort-list]", /Snack 0/
+
+    # The last page has gone by now, so its address shows the one before.
+    get to_sort_index_url(page: 99)
+    assert_select ".pages__here", "Page 2 of 2"
+    assert_select "#to-sort-list ~ .to-sort__more a[href=?]", to_sort_index_path, text: "See the rest"
+    # Even when the others would fill the pages before exactly, what's still on this one stays.
+    movements.first(most - 1).each { |movement| assert movement.destroy }
+    sort movements[most - 1], @fun, page: 2
+    assert_select "turbo-stream[target=to-sort]", 0
+    patch to_sort_url(movements.last), params: {category_id: "", page: 2}
+    assert_redirected_to to_sort_index_url(page: 2)
+    ["-3", "x", "9" * 30].each do |page|
+      get to_sort_index_url(page:)
+      assert_response :success
+    end
+  end
+
   private
 
   def category(name) = owner.accounts.categories.find_by!(name:)
 
-  def sort(movement, category)
-    patch to_sort_url(movement), params: {category_id: category.id}, headers: {"Accept" => "text/vnd.turbo-stream.html"}
+  def sort(movement, category, page: nil)
+    patch to_sort_url(movement), params: {category_id: category.id, page:}.compact, headers: {"Accept" => "text/vnd.turbo-stream.html"}
     assert_response :success
   end
 end

@@ -18,13 +18,12 @@ class PlansController < ApplicationController
   end
 
   def new
-    @accounts = Current.user.accounts.money.active.order(:name).to_a
+    prepare_to_start
     return redirect_to(new_account_path, alert: "First, tell me about an account to plan with.") if @accounts.empty?
 
     start = Plan.suggested_start(Current.user)
     @plan = Current.user.plans.new(starts_on: Date.current, ends_on: start.ends_on)
     @chosen = start.accounts.map(&:id)
-    @earlier = Current.user.plans.newest_first.to_a
   end
 
   def create
@@ -32,9 +31,8 @@ class PlansController < ApplicationController
     @plan = Plan.start(Current.user, account_ids: details[:account_ids], ends_on: details[:ends_on])
     return redirect_to(edit_plan_path(@plan), notice: "Here's what I expect. Change anything you like.") if @plan.persisted?
 
-    @accounts = Current.user.accounts.money.active.order(:name).to_a
+    prepare_to_start
     @chosen = @plan.accounts.map(&:id)
-    @earlier = Current.user.plans.newest_first.to_a
     render :new, status: :unprocessable_content
   end
 
@@ -62,6 +60,14 @@ class PlansController < ApplicationController
   end
 
   private
+
+  # Everything around the form for a new one.
+  def prepare_to_start
+    @accounts = Current.user.accounts.money.active.order(:name).to_a
+    @balances = Account.balances(@accounts)
+    @current = Current.user.current_plan
+    @earlier = Current.user.plans.newest_first.includes(:accounts).to_a - [@current]
+  end
 
   def find_plan
     @plan = Current.user.plans.find(params[:id])

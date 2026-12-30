@@ -123,8 +123,25 @@
   border: 0;
 }
 
-.plan-accounts .plan-check {
-  padding-block: var(--klods-space-1);
+.plan-accounts legend {
+  padding: 0;
+}
+
+/* The whole row can be pressed. */
+.plan-account {
+  display: flex;
+  gap: var(--klods-space-3);
+  align-items: center;
+  padding-block: var(--klods-space-2);
+  cursor: pointer;
+}
+
+.plan-account + .plan-account {
+  border-block-start: 1px solid var(--klods-color-border);
+}
+
+.plan-account small {
+  display: block;
 }
 
 .plan-add {

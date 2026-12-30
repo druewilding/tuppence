@@ -12,4 +12,4 @@
     = prose do
       = h2("Don't need it?")
       = p("Remove it, and money to and from it counts as spending and income again, without a category unless one of your other rules fits. Its rules go too. Your balances don't change.")
-    = button_to "Remove this account", unseen_account_path(@account), method: :delete, class: "klods-button", form: { data: { turbo_confirm: "Remove #{name}?" } }
+    = button_to "Remove this account…", unseen_account_path(@account), method: :delete, class: "klods-button", form: { data: { turbo_confirm: "Remove #{name}?" } }

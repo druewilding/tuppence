@@ -34,7 +34,7 @@ class RulesSystemTest < ApplicationSystemTestCase
     details = {"credit_debit_indicator" => "DBIT", "creditor" => {"name" => "Example Café"}, "merchant_category_code" => "5814"}
     account.bank_transactions.create!(date: cafe.date, minor_units: -45_00, details:, movement: cafe)
     visit rules_url
-    click_on "Add a rule for a type of shop"
+    click_on "Add a rule by type of shop"
     select "Restaurants, cafés and bars", from: "Type of shop"
     select "Eating out", from: "Put it in"
     click_on "See what fits"

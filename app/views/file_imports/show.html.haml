@@ -65,7 +65,7 @@
         = form_with url: file_import_path(@import), method: :patch, data: { turbo_confirm: "Are you sure this file is for that account?" } do |f|
           = stack({ gap: 4 }) do
             = f.klods_select :account_id, [["Choose an account", ""], *account_choices(doubtful)], label: "Which one is it really?", required: true, id: "doubtful_account_id"
-            %div= f.submit "It's this one", class: "klods-button", data: { turbo_submits_with: "Adding…" }
+            %div= f.submit "It's this one…", class: "klods-button", data: { turbo_submits_with: "Adding…" }
       = button_to "Forget this file", file_import_path(@import), method: :delete, class: "klods-button"
 
 = section do

@@ -1,9 +1,11 @@
 = list_item do
   .connected-app
-    %div
-      %strong= app.name
-      = "from #{app.site}"
-      %small= "Connected #{time_ago_in_words(app.created_at)} ago, last used #{time_ago_in_words(app.last_used_at)} ago"
+    .connected-app__name
+      = bubble("💬", tint: app.id)
+      %div
+        %strong= app.name
+        = "from #{app.site}"
+        %small= "Connected #{time_ago_in_words(app.created_at)} ago, last used #{time_ago_in_words(app.last_used_at)} ago"
     %ul.connected-app__can
       %li Can see your payments, balances and what's safe to spend
       %li= app.sees_names? ? "Sees everyone's names" : "Only sees the names of businesses"
@@ -19,5 +21,5 @@
       - if app.sees_names?
         = button_to "Hide names", connected_app_path(app), method: :patch, params: { connected_app: { sees_names: false } }, class: "klods-button klods-button--sm", "aria-label": "Hide people's names from #{app.name}"
       - else
-        = button_to "Show names", connected_app_path(app), method: :patch, params: { connected_app: { sees_names: true } }, class: "klods-button klods-button--sm", "aria-label": "Show everyone's names to #{app.name}", form: { data: { turbo_confirm: "Show #{app.name} everyone's names? That includes people you've paid, or who've paid you." } }
-      = button_to "Disconnect", connected_app_path(app), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Disconnect #{app.name}", form: { data: { turbo_confirm: "Disconnect #{app.name}? It won't be able to ask me anything until you connect it again." } }
+        = button_to "Show names…", connected_app_path(app), method: :patch, params: { connected_app: { sees_names: true } }, class: "klods-button klods-button--sm", "aria-label": "Show everyone's names to #{app.name}…", form: { data: { turbo_confirm: "Show #{app.name} everyone's names? That includes people you've paid, or who've paid you." } }
+      = button_to "Disconnect…", connected_app_path(app), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Disconnect #{app.name}…", form: { data: { turbo_confirm: "Disconnect #{app.name}? It won't be able to ask me anything until you connect it again." } }

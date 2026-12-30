@@ -1,0 +1,15 @@
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = sidebar_heading(@connected_apps.any? ? "Connect another app" : "Connect an app", id: "connect")
+    - if @wrong_port
+      .klods-alert.klods-alert--warning{ role: "note" }= "Apps can't connect yet. You've opened me on port #{request.port}, but my settings say #{URI.parse(@address).port}. Start me again with PORT=#{request.port}. With Docker, that's -p #{request.port}:#{request.port} -e PORT=#{request.port}."
+    - if @only_on_this_computer
+      .klods-alert.klods-alert--info{ role: "note" } This address only works on the computer I'm running on, so your phone and apps on the web can't reach it. Use an app on that computer, such as Claude Code, or put me online first.
+    -# Nobody needs the steps every time once an app is connected.
+    - if @connected_apps.any?
+      %details.more
+        %summary Show me how
+        = render "steps"
+    - else
+      = render "steps"

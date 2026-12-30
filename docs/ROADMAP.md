@@ -17,7 +17,7 @@ It's done when Tuppence has replaced a spreadsheet for a whole month, and someon
 - [x] **Getting your data back:** a backup has been restored by following [the guide](BACKUPS.md)
 - [x] **AI apps can change a plan:** the last big thing missing from planning
 - [ ] **Hosting, from the beginning:** follow [the guide](SELF_HOSTING.md) on a new server, and fix whatever isn't clear
-- [ ] **The quieter pages:** such as Transfers and AI apps, as friendly as the rest, and easy to use on a small phone
+- [x] **The quieter pages:** such as Transfers and AI apps, as friendly as the rest, and easy to use on a small phone
 - [ ] **Releases:** version numbers, and notes that say what's new and what to do when updating
 - [ ] **A whole month, payday to payday:** ending with a new plan, and with expected payments that carry over into it
 
@@ -68,7 +68,7 @@ The rest isn't built yet. It's here so that early decisions don't get in its way
 
 ### Fairly soon
 
-- **More of its own look:** colours, menus, icon and the main pages are done, in light and dark. The quieter pages could still be friendlier.
+- **More of its own look:** colours, menus, icon and every page are done, in light and dark.
 
 ### Later on
 

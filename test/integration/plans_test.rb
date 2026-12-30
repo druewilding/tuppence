@@ -25,6 +25,25 @@ class PlansTest < ActionDispatch::IntegrationTest
     assert_select "input[type=checkbox][checked]", 1
   end
 
+  test "an AI app can help to make one, or change the one there is" do
+    add_account
+    get new_plan_url
+    assert_select "[role=note]", 0
+    assert_select "details", /can make a plan for you.*connect it to me.*box about making a plan ticked.*Make me a plan until payday/m
+    make_token(scopes: "tuppence:read")
+    get new_plan_url
+    assert_select "details a[href=?]", connect_path, text: "disconnect it and connect it again"
+    make_token(scopes: "tuppence:read tuppence:plans")
+    get new_plan_url
+    assert_select "details a", 0
+
+    plan = Plan.start(owner, account_ids: owner.accounts.money.ids, ends_on: 20.days.from_now.to_date)
+    get new_plan_url
+    assert_select "[role=note] a[href=?]", plan_path(plan)
+    assert_select "h2", text: "Earlier plans", count: 0
+    assert_select "details", /can change the plan you have.*connect it again.*box about changing your plan ticked/m
+  end
+
   test "Tuppence is happy when everything's paid, until the plan is over" do
     plan = start
     plan.lines.create!(kind: "bill", name: "Example Union", account: plan.accounts.first, amount: "10")

@@ -8,6 +8,11 @@ module LookHelper
     expected: "M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 8v4l3 2",
     accounts: "M6 6h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3zM3 10.5h18M15 15h2",
     categories: "M12 4H5a1 1 0 0 0-1 1v7l8 8 8-8zM8.5 8.5v.01",
+    rules: "M4 6l1.5 1.5L8 5M12 6.5h8M4 12l1.5 1.5L8 11M12 12.5h8M4 18l1.5 1.5L8 17M12 18.5h8",
+    transfers: "M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4",
+    ai_apps: "M6 5h12a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6l-5 4v-4H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM8.5 11v.01M12 11v.01M15.5 11v.01",
+    backups: "M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9M12 20v-8M9 14.5l3-3 3 3",
+    security: "M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6zM9 12l2 2 4-4",
     more: "M5 12v.01M12 12v.01M19 12v.01"
   }.freeze
   TINTS = 4
@@ -21,6 +26,9 @@ module LookHelper
   def account_bubble(account) = bubble(account.money_emoji, tint: account.id)
 
   def category_bubble(category) = bubble(category.category_emoji, tint: category.id)
+
+  # For a browser, from what Session calls it.
+  def device_emoji(device) = device.match?(/Android|iPhone|iPad/) ? "📱" : "💻"
 
   # For an amount in a plan. One that's put aside doesn't have a category, nor does one whose category has been removed.
   def pot_bubble(line)

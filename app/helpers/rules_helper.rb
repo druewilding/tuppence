@@ -1,4 +1,14 @@
 module RulesHelper
+  # How many rules the page can show without folding them away.
+  FEW = 8
+
+  # Things to say to an AI app about them.
+  ASKS = [
+    "Suggest some rules for payments that aren't sorted yet",
+    "Which shops do I pay most often that don't have a category?",
+    "Always put Example Shop in Groceries"
+  ].freeze
+
   # The currencies a rule's amounts can be in, starting with the one it has.
   def rule_currencies(rule) = [rule&.currency_in_database, *Current.user.accounts.money.distinct.order(:currency).pluck(:currency)].compact.uniq
 
@@ -12,6 +22,9 @@ module RulesHelper
       "#{rule.at_most} or less"
     end
   end
+
+  # Whether to show the amounts in its form: if it has any, or there's something wrong with what was typed.
+  def rule_about_amounts?(rule) = [rule.at_least_text, rule.at_most_text].any?(&:present?) || %i[at_least_text at_most_text currency].any? { |field| rule.errors.include?(field) }
 
   def shop_type_choices = [["Choose a type", ""], *ShopType::ALL.sort_by(&:name).map { |type| [type.name, type.key] }]
 

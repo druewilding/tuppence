@@ -11,16 +11,16 @@
         = p("Day #{@plan.days - @plan.days_left + 1} of #{@plan.days}. #{plan_days_left(@plan)}")
       - if @plan.made_by
         = p("#{@plan.made_by} made this plan for you on #{@plan.starts_on.to_fs(:day)}. Change anything that isn't right.")
-    - if @all_paid
-      .feeling.feeling--small.paper
-        = render "shared/mascot", mood: :happy
-        %p
-          %strong That's everything paid until payday!
     .button-row.button-row--pair
       = link_to "Change the plan", edit_plan_path(@plan), class: "klods-button klods-button--primary"
       - unless @plan.over?
         = link_to "Expect a payment", new_expected_payment_path, class: "klods-button", data: { modal: true }
       = link_to "Make another plan", new_plan_path, class: "klods-button"
+    - if @all_paid
+      .feeling.feeling--small.paper
+        = render "shared/mascot", mood: :happy
+        %p
+          %strong That's everything paid until payday!
     - if @forgotten.any?
       .klods-alert.klods-alert--info{ role: "note" }
         = "Have you thought of #{plan_forgotten_words(@forgotten)}?"
@@ -45,4 +45,4 @@
                   %div= words
                 %small= [change.app_name, change.created_at.to_fs(:day), plan_change_state(change)].compact.join(" · ")
               - if change.undoable?
-                = button_to "Undo", plan_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{what.to_sentence}", form: { data: { turbo_confirm: "Undo this? Anything you've changed since will stay." } }
+                = button_to "Undo…", plan_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{what.to_sentence}…", form: { data: { turbo_confirm: "Undo this? Anything you've changed since will stay." } }

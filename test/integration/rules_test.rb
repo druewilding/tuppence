@@ -106,6 +106,53 @@ class RulesTest < ActionDispatch::IntegrationTest
     assert_equal "Removed your rule for bakeries.", flash[:notice]
   end
 
+  test "rules are under their categories, and fold away once there are a lot" do
+    fun = owner.accounts.categories.find_by!(name: "Fun")
+    salary = owner.accounts.categories.find_by!(name: "Salary")
+    add_movement("spending", "12", account: @account, description: "Shop 1")
+    [@groceries, fun, salary].each_with_index { |category, index| owner.category_rules.new(words: "shop #{index}#{index}", category:).change({}) }
+    owner.category_rules.new(words: "shop 1", category: @groceries).change({})
+    get rules_url
+    assert_equal ["Fun 1 rule, 0 payments", "Groceries 2 rules, 1 payment", "Salary 1 rule, 0 payments"], css_select(".group > summary > .money-row__what").map { it.text.squish }
+    assert_select ".group[open]", 3
+
+    (RulesHelper::FEW - 3).times { |index| owner.category_rules.new(words: "place #{index}", category: fun).change({}) }
+    get rules_url
+    assert_select ".group", 3
+    assert_select ".group[open]", 0
+  end
+
+  test "an AI app can help, once it's connected and allowed to" do
+    get rules_url
+    assert_select "details:not([open])", /connect it to me.*box about rules ticked.*Always put Example Shop in Groceries.*undo them\s+on this page/m
+    make_token(scopes: "tuppence:read tuppence:rules")
+    get rules_url
+    assert_select "details .asks li", RulesHelper::ASKS.size
+    assert_select "details a[href=?]", connect_path, 0
+  end
+
+  test "only the first few names are shown, with the rest folded away" do
+    6.times { |index| add_movement("spending", "12", account: @account, description: "Shop #{index}") }
+    get rules_url
+    assert_select "details.more", 0
+    assert_select "button", text: "Make a rule", count: 6
+    add_movement("spending", "12", account: @account, description: "Shop 6")
+    get rules_url
+    assert_select "details.more:not([open]) summary", "Show the other 2"
+    assert_select "details.more li", 2
+    assert_select "button", text: "Make a rule", count: 7
+  end
+
+  test "the amounts are folded away until they matter" do
+    get new_rule_url
+    assert_select "details:not([open]) #rule_at_least_text"
+    post rules_url, params: {rule: {words: "shop", category_id: @groceries.id, at_least_text: "lots"}}
+    assert_select "details[open] #rule_at_least_text-error"
+    owner.category_rules.new(words: "shop", category: @groceries, currency: "DKK", at_most_text: "20").change({})
+    get edit_rule_url(owner.category_rules.sole)
+    assert_select "details[open] #rule_at_most_text"
+  end
+
   test "problems are shown next to what was typed" do
     post rules_url, params: {rule: {words: "x", category_id: @account.id, at_least_text: "lots"}}
     assert_response :unprocessable_content
@@ -131,7 +178,7 @@ class RulesTest < ActionDispatch::IntegrationTest
     delete rule_change_url(removal)
     assert_match(/already a rule for “shop”/, flash[:alert])
     follow_redirect!
-    assert_select "button", "Undo"
+    assert_select "button", "Undo…"
 
     blocker.remove
     delete rule_change_url(removal)

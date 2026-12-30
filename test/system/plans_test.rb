@@ -22,8 +22,8 @@ class PlansSystemTest < ApplicationSystemTestCase
   test "making a plan and juggling it until it fits" do
     visit root_url
     within("aside") { click_on "Plan" }
-    check "Here (DKK)"
-    check "Abroad (GBP)"
+    check "Here"
+    check "Abroad"
     assert_field "When's your next payday?", with: "2027-01-29"
     click_on "Make a plan"
     assert_text "Here's what I expect."

@@ -1,0 +1,32 @@
+%details.fold.paper
+  %summary What they can see and do
+  = prose do
+    %h3 Always
+    %ul
+      %li See your categories and payments, how much is in each account and what your plan leaves you to spend
+      %li See what you've called your categories and accounts
+    %h3 Only if you left its box ticked
+    %ul
+      %li
+        %strong Make plans:
+        one that lasts until payday, when you don't have one that's still going
+      %li
+        %strong Change your plan:
+        see everything in the one you're using, and add, change or take things out. The plan's page shows what it did, and lets you undo it
+      %li
+        %strong Expect payments:
+        add them when you tell it what you've spent, and tick them off when they arrive
+      %li
+        %strong Look after your rules:
+        add and remove them. The
+        = link_to "Rules page", rules_path
+        shows what it did, and lets you undo it
+    %h3 Never
+    %ul
+      %li Move money
+      %li See account numbers
+      %li Change anything else
+    %h3 Good to know
+    = p("I hide who you've paid or been paid by, unless it looks like a business. I can get that wrong if someone takes cards under their own name. You can let an app see everyone's names, which helps if I'm hiding shops too.")
+    = p("What I tell an app becomes part of your chat, so the company behind it sees that too.")
+    = p("An app is disconnected by itself after #{ConnectedApp::IDLE_LIMIT.in_days.to_i} days without asking me anything.")

@@ -1,4 +1,10 @@
 module PlansHelper
+  # Things to say to an AI app about making a plan, or changing the one there is.
+  ASKS = {
+    make: ["Make me a plan until payday", "I've just been paid. What do I need to keep for bills?"],
+    change: ["Can you move things around in my plan so that it all fits?", "Put €50 aside for presents until payday"]
+  }.freeze
+
   def plan_days(plan) = "#{plan.starts_on.to_fs(:day)} to #{plan.ends_on.to_fs(:day)}"
 
   def plan_days_left(plan)

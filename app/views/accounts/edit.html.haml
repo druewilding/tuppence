@@ -28,4 +28,4 @@
     - if @account.used?
       %div= link_to "Delete this account…", delete_account_path(@account), class: "klods-button"
     - else
-      = button_to "Delete this account", account_path(@account), method: :delete, class: "klods-button", form: { data: { turbo_confirm: "Delete #{@account.name_in_database}?" } }
+      = button_to "Delete this account…", account_path(@account), method: :delete, class: "klods-button", form: { data: { turbo_confirm: "Delete #{@account.name_in_database}?" } }

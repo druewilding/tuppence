@@ -38,5 +38,5 @@
         = link_to "Approve it again", new_bank_connection_path(country: bank.country, bank: bank.bank_name), class: "klods-button klods-button--primary"
       - if ready && bank_account.can_fetch? && !bank_account.fetching?
         = button_to "Fetch now", fetch_bank_account_path(bank_account), class: "klods-button #{"klods-button--primary" unless history_at_risk}"
-      = button_to "Stop fetching", bank_account_path(bank_account), method: :delete, class: "klods-button", form: { data: { turbo_confirm: "Stop fetching payments for this account? Everything that's already here stays." } }
+      = button_to "Stop fetching…", bank_account_path(bank_account), method: :delete, class: "klods-button", form: { data: { turbo_confirm: "Stop fetching payments for this account? Everything that's already here stays." } }
       = link({ href: bank_connection_path(bank) }, "Your accounts at #{bank.bank_name}")

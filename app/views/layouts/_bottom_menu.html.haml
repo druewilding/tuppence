@@ -5,6 +5,6 @@
     = link_to path, class: "bottom-menu__item", "aria-current": ("page" if here) do
       %span.bottom-menu__icon= icon(picture)
       = name
-  %button.bottom-menu__item.klods-sidebar-toggle{ type: "button", "aria-label": "More pages" }
+  %button.bottom-menu__item.klods-sidebar-toggle{ type: "button", "aria-label": "More pages", "aria-current": ("true" if here_in_more?) }
     %span.bottom-menu__icon= icon(:more)
     More

@@ -52,7 +52,7 @@ class WelcomeScreenshots < ApplicationSystemTestCase
     shoot "account", account_url(@everyday)
     shoot "category", category_url(groceries), sizes: ["phone"]
     shoot "to-sort", to_sort_index_url, sizes: ["phone"]
-    shoot "rules", rules_url, sizes: ["phone"]
+    shoot "rules", rules_url(anchor: "yours"), sizes: ["phone"]
   end
 
   private

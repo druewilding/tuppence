@@ -27,6 +27,16 @@ class PasskeysTest < ApplicationSystemTestCase
     assert_text "You have 8 codes left"
     assert_no_text code
 
+    visit security_url
+    dismiss_confirm(/stop working straight away/) { click_on "Replace my recovery codes…" }
+    assert_selector "h1", text: "Security"
+    saved = OneTimeCode.saved.pluck(:id)
+    assert_equal 8, saved.size
+    accept_confirm { click_on "Replace my recovery codes…" }
+    assert_text "I can't show them again"
+    old_code, code = code, find("pre").text.split.first
+    assert_empty OneTimeCode.saved.pluck(:id) & saved
+
     click_on "Sign out", match: :first
     assert_text "You're signed out."
     visit setup_url
@@ -40,6 +50,11 @@ class PasskeysTest < ApplicationSystemTestCase
     assert_text "You're signed out."
     within("header") { click_on "Sign in" }
     within("dialog") { click_on "Help me get back in" }
+    fill_in "Recovery code", with: old_code
+    click_on "Get back in"
+    assert_text "it has been used or replaced"
+    # Chrome reports the refusal, which is expected.
+    page.driver.browser.logs.get(:browser)
     fill_in "Recovery code", with: code
     click_on "Get back in"
     assert_text "You're back!"

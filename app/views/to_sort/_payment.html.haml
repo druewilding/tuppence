@@ -10,9 +10,10 @@
         .money-row__amount= money_tag(entry.money, change: true)
       = cluster({ gap: 2 }) do
         = form_with url: to_sort_path(movement), method: :patch, class: "sort-form" do
+          = hidden_field_tag :page, @page, id: nil
           .klods-select-wrapper
             = select_tag :category_id, sorting_choices(movement), id: nil, class: "klods-select", required: true, "aria-label": "Category for #{movement.description}"
           = button_tag "Save", class: "klods-button klods-button--primary", "aria-label": "Save #{movement.description}"
         - words = rule_words_for(movement)
         - if words.present?
-          = button_to "Make a rule", rules_path, params: { start: true, rule: { words: } }, class: "klods-button klods-button--sm", "aria-label": "Make a rule for #{movement.description}", form: { data: { turbo: false } }
+          = button_to "Make a rule", rules_path, params: { start: true, rule: { words: } }, class: "klods-button klods-button--ghost klods-button--sm", "aria-label": "Make a rule for #{movement.description}", form: { class: "to-sort__rule", data: { turbo: false } }

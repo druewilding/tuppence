@@ -6,10 +6,13 @@ class RulesController < ApplicationController
   # How many of the latest things that AI apps have done to show, along with any older ones that can be undone.
   CHANGES = 10
 
+  # Money out first, then money in, then accounts that Tuppence can't see.
+  GROUPS = %w[spending income unseen].freeze
+
   before_action :find_rule, only: [:edit, :update, :destroy]
 
   def index
-    @rules = Current.user.category_rules.includes(:category, :rule_change).sort_by { |rule| [rule.category.kind, rule.category.name.downcase, rule.title.downcase] }
+    @rules = Current.user.category_rules.includes(:category, :rule_change).sort_by { |rule| [GROUPS.index(rule.category.kind), rule.category.name.downcase, rule.title.downcase] }
     @counts = Current.user.movements.where(category_rule: @rules).group(:category_rule_id).count
     unsorted = PayeeSummary.unsorted(Current.user)
     @unsorted = unsorted.first(NEXT)

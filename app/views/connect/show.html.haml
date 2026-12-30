@@ -5,102 +5,17 @@
     = prose do
       = h1("AI apps")
       = p("Connect Claude, or another AI app, and you can ask it about your money from anywhere.")
-    - if @connected_apps.any?
-      = prose do
+    = render "what_they_can_do"
+    = prose do
+      - if @connected_apps.any?
         = sidebar_heading("Connected", id: "connected")
+      - else
+        = p("Nothing's connected yet.")
+    - if @connected_apps.any?
       = list do
         - @connected_apps.each do |app|
           = render "app", app: app
-    - else
-      = prose do
-        = p("Nothing's connected yet.")
-    %details.fold.paper
-      %summary What they can see and do
-      = prose do
-        %p
-          They can ask me about your categories and payments, how much is in each account and what your plan leaves you to spend. They always see what you've called your categories and accounts. They can't change anything, apart from what you left ticked when you connected one. With the box about plans, it can make a plan until payday when you don't have one that's still going. With the box about changing your plan, it can see everything in the one you're using, and add, change or take things out. The plan's page shows what it did and lets you undo it. With the box about payments you're expecting, it can add them when you tell it what you've spent, and tick them off when they arrive. With the box about rules, it can add and remove your rules, and the
-          = link_to "Rules page", rules_path
-          shows what it did and lets you undo it.
-        = p("I never tell them account numbers. I also hide who you've paid or been paid by, unless it looks like a business. I can get that wrong if someone takes cards under their own name. You can let an app see everyone's names, which helps if I'm hiding shops too.")
-        = p("What I tell an app becomes part of your chat, so the company behind it sees that too.")
-        = p("An app is disconnected by itself after #{ConnectedApp::IDLE_LIMIT.in_days.to_i} days without asking me anything.")
 
-= section do
-  = stack({ gap: 4 }) do
-    = prose do
-      = sidebar_heading("Connect an app", id: "connect")
-      = p("This is my address, which every app needs:")
-    = render "copyable", text: @address, label: "Copy address"
-    - if @wrong_port
-      .klods-alert.klods-alert--warning{ role: "note" }= "Apps can't connect yet. You've opened me on port #{request.port}, but my settings say #{URI.parse(@address).port}. Start me again with PORT=#{request.port}. With Docker, that's -p #{request.port}:#{request.port} -e PORT=#{request.port}."
-    - if @only_on_this_computer
-      .klods-alert.klods-alert--info{ role: "note" } This address only works on the computer I'm running on, so your phone and apps on the web can't reach it. Use an app on that computer, such as Claude Code, or put me online first.
-
-    %details.fold.paper{ open: @connected_apps.none? }
-      %summary Claude
-      = prose do
-        = p("Do this part in a browser. Once I'm connected, I'm in the Claude apps on your phone and computer too.")
-        %ol
-          %li
-            Open
-            = succeed "." do
-              = link({ href: "https://claude.ai/customize/connectors", target: "_blank", rel: "noopener" }, "Claude's connectors page")
-          %li
-            Choose
-            %strong Add
-            and then
-            = succeed "." do
-              %strong Add custom connector
-          %li
-            Paste my address, including the
-            = inline_code("/mcp")
-            at the end, and choose
-            = succeed "." do
-              %strong Continue
-          %li
-            Name me Tuppence and choose
-            = succeed "." do
-              %strong Add
-          %li
-            Choose
-            = succeed "," do
-              %strong Connect
-            and I'll open. Sign in with your passkey, check that it's Claude asking, untick anything it may not do for you, and choose
-            = succeed "." do
-              %strong Allow
-        = p("If Claude doesn't seem to know me in a chat, press the + button, choose Connectors and check I'm turned on.")
-
-    %details.fold.paper
-      %summary Claude Code
-      = stack({ gap: 4 }) do
-        = prose do
-          = p("Run these in a terminal:")
-        = render "copyable", text: "claude mcp add --transport http tuppence #{@address}\nclaude mcp login tuppence", label: "Copy commands"
-        = prose do
-          = p("The second one opens me in your browser. Sign in with your passkey, check that it's Claude Code asking, untick anything it may not do for you, and choose Allow.")
-
-    %details.fold.paper
-      %summary Another app
-      = stack({ gap: 4 }) do
-        = prose do
-          = p("I only let in the apps in my settings, which are Claude and Claude Code unless you've changed them. Another app can join them if it can use a remote MCP server and publishes who it is, with something called a Client ID Metadata Document.")
-          %p
-            Put the address of that document in
-            = succeed "," do
-              = inline_code("TUPPENCE_ALLOWED_APPS")
-            after the apps I already let in. Any you leave out are cut off, so to keep them all, only change the last address:
-        = render "copyable", text: %(TUPPENCE_ALLOWED_APPS="#{[*@allowed_apps, "https://app.example.com/client.json"].join(" ")}"), label: "Copy setting"
-        = prose do
-          = p("Restart me, then add my address in the app's settings, under MCP servers or connectors. If it asks, my transport is Streamable HTTP and I sign people in with OAuth.")
-
-= section do
-  = prose do
-    = sidebar_heading("What to ask", id: "ask")
-    %ul
-      %li “What's safe to spend?”
-      %li “Can I afford to eat out tonight?”
-      %li “I just spent about 300 kr on dinner”, if you left the box about payments you're expecting ticked.
-      %li “Which shops do I pay most often?”
-      %li “Help me choose some categories for my payments.”
-      %li “Suggest some rules for my payments, and show me what they'd do”, if you left the box about rules ticked.
-    = p("I work out what's safe to spend from your plan, so I need one that lasts until your next payday. If you left the box about plans ticked, your app can offer to make it. Money that's still on its way doesn't count until it's here.")
+-# What's useful now comes first.
+- (@connected_apps.any? ? %w[ask connect] : %w[connect ask]).each do |part|
+  = render part

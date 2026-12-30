@@ -6,6 +6,8 @@ class CategoriesController < ApplicationController
     @categories = Current.user.accounts.categories.order(:name).group_by(&:kind)
     @month = MoneyMonth.new(Current.user, start: MoneyMonth.parse_start(params[:month]))
     @spending = @month.by_category("spending").group_by { |_, money| money.currency }
+    # What each category came to, which can be in several currencies.
+    @amounts = Account::CATEGORY_KINDS.flat_map { |kind| @month.by_category(kind) }.group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
   end
 
   # Money without a category has a page too, so that the owner can sort through it.

@@ -6,11 +6,14 @@ module SidebarHelper
   }.freeze
   # What keeps it all going.
   OTHER_PAGES = {
-    "Rules" => :rules_path, "Transfers" => :transfers_path, "AI apps" => :connect_path,
-    "Backups" => :backups_path, "Security" => :security_path
+    "Rules" => [:rules_path, :rules], "Transfers" => [:transfers_path, :transfers], "AI apps" => [:connect_path, :ai_apps],
+    "Backups" => [:backups_path, :backups], "Security" => [:security_path, :security]
   }.freeze
 
   def bottom_pages = MAIN_PAGES.first(4).map { |name, (path, icon)| [name, public_send(path), icon] }
+
+  # Whether this page is one of the others, which a phone only shows in the sidebar.
+  def here_in_more? = [*MAIN_PAGES.drop(4), *OTHER_PAGES].any? { |_, (path, _)| here_in_sidebar?(public_send(path)) }
 
   # Everything that's reached from the Accounts page, where the sidebar lists the accounts too. It also does for a payment
   # that's in one of them.
@@ -51,6 +54,7 @@ module SidebarHelper
     when rules_path then controller_name == "rules"
     when movements_path then controller_name == "movements" && !sidebar_account
     when transfers_path then %w[transfers unseen_accounts].include?(controller_name)
+    when security_path then %w[security passkeys recovery_codes].include?(controller_name)
     else current_page?(path)
     end
   end
