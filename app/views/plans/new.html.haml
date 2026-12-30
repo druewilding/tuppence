@@ -1,11 +1,16 @@
-- content_for :title, "Plan until payday · Tuppence"
+- content_for :title, "Make a plan · Tuppence"
 
 = section do
   = stack({ gap: 4 }) do
     = prose do
-      = h1("Plan until payday")
-      = p("Tell me which accounts to plan with, and I'll start you off with what I expect you to pay from them. Then you can move things around until it all fits.")
-    = form_with model: @plan do |f|
+      = h1("Make a plan")
+      = p("Choose your accounts and your next payday, and I'll fill in what you usually pay. Then you can move things around until it all fits.")
+    - if @current
+      .klods-alert.klods-alert--info{ role: "note" }
+        = "You already have a plan until #{@current.ends_on.to_fs(:day)}. If you make another, I'll use that one instead."
+        = link_to "See the one you have", plan_path(@current)
+    = render "ask_an_app"
+    = form_with model: @plan, class: "paper" do |f|
       = stack({ gap: 4 }) do
         - @plan.errors[:base].each do |problem|
           .klods-alert.klods-alert--danger{ role: "alert" }= problem
@@ -13,18 +18,23 @@
           %legend.klods-label Which accounts?
           = hidden_field_tag "plan[account_ids][]", "", id: nil
           - @accounts.each do |account|
-            %label.plan-check
+            %label.plan-account
               = check_box_tag "plan[account_ids][]", account.id, @chosen.include?(account.id), id: nil
-              = "#{account.name} (#{account.currency})"
-        = f.klods_field :ends_on, type: :date, label: "When's your next payday?", required: true, min: Date.tomorrow, help: "I count anything due on that day too, in case your pay is late."
-        = cluster({ gap: 2 }) do
-          = f.klods_submit "Make a plan"
+              = account_bubble(account)
+              %span.money-row__what
+                %strong= account.name
+                %small= money_tag(@balances.fetch(account.id))
+        .plan-until
+          = f.klods_field :ends_on, type: :date, label: "When's your next payday?", required: true, min: Date.tomorrow, help: "I count anything due on that day too, in case your pay is late."
+        %div= f.klods_submit "Make a plan"
 
 - if @earlier.any?
   = section do
     = stack({ gap: 4 }) do
       = prose do
-        = h2("Earlier plans")
-      = list do
-        - @earlier.each do |plan|
-          = list_item({ href: plan_path(plan) }, plan_days(plan))
+        = sidebar_heading("Earlier plans", id: "earlier")
+      = render layout: "shared/first_few", locals: { items: @earlier, few: 3 } do |plan|
+        = list_item({ href: plan_path(plan), lead: bubble("🗓️", tint: plan.id) }) do
+          .money-row__what
+            %strong= plan_days(plan)
+            %small= plan.accounts.map(&:name).sort.to_sentence

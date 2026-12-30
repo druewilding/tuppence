@@ -860,6 +860,7 @@ form + .klods-section {
 
 .klods-card .klods-input,
 .klods-card .klods-select,
+form.paper .klods-input,
 .fold .klods-input,
 .fold .klods-select,
 .klods-list .klods-select {
