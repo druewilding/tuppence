@@ -6,7 +6,7 @@
   = stack({ gap: 4 }) do
     = prose do
       = h1("Plan until #{@plan.ends_on_in_database.strftime("%-d %B")}")
-      = p("Change anything until what's left is more than zero. None of this touches your real money, and I only save it when you press a button.")
+      = p("Change anything until what's left is more than zero. I tick things off as your payments come in. None of this touches your real money, and I only save it when you press a button.")
     - if @plan.errors.any? || @plan.lines.any? { |line| line.errors.any? }
       .klods-alert.klods-alert--danger{ role: "alert" }
         I haven't saved anything yet, because something needs another look.
@@ -25,7 +25,7 @@
 
     .plan-columns
       - @plan.ordered_accounts.each do |account|
-        = card({ class: "plan-column" }) do
+        = card({ class: "plan-column", data: { column: account.id } }) do
           = stack({ gap: 4 }) do
             = spread do
               .plan-line__what
@@ -38,11 +38,13 @@
               .plan-section
                 %h3 On its way here
                 - coming.each do |line|
-                  .plan-line
+                  - done = @plan.progress.arriving(line)
+                  .plan-line{ class: ("plan-line--paid" if done.finished?), data: { plan_target: "coming", line: line.id, places: Money::DECIMAL_PLACES.fetch(account.currency), currency: account.currency, **plan_done_data(done) } }
                     .plan-line__what
-                      = line.name
+                      = render "tick", name: "plan[lines][#{line.id}][arrived]", label: "Arrived: #{line.name}", text: line.name, done: done
                       %small= "From #{line.account.name}"
-                    %span.money{ data: { plan_target: "coming", line: line.id, places: Money::DECIMAL_PLACES.fetch(account.currency), currency: account.currency } }= line.arriving_total
+                      = render "payments", done: done
+                    %span.money{ data: { plan_target: "arrives" } }= line.arriving_total
             - plan_sections(@plan, account).each do |title, lines|
               .plan-section
                 %h3= title

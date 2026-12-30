@@ -86,7 +86,15 @@ The **Plan** page helps you decide what to do with your money when you've just b
 - **Everyday spending,** such as groceries, at about what you usually spend. A plan for several months has several months of it.
 - **Putting aside:** savings, something for the unexpected, and a buffer. Your next plan for that account starts with the same amounts.
 
-Change anything until it fits. What's left in each account changes as you type, with each currency side by side. Put a minus in front of money that's coming in, such as from your savings, and tick things off as they're done.
+Change anything until it fits. What's left in each account changes as you type, with each currency side by side. Put a minus in front of money that's coming in, such as from your savings.
+
+As your payments come in, the plan keeps up:
+
+- Regular payments and transfers are ticked off. Each side of a transfer has its own tick, since it can take days to arrive.
+- Everyday spending comes off what you planned for its category, once it's sorted.
+- Anything you didn't plan comes off what you kept for the unexpected, and so does everyday spending that goes over.
+
+Open any line to see which payments it counted. You can also tick things off yourself.
 
 It also asks **"Have you thought of these?"**, with quarterly and yearly payments due soon after payday, and the biggest things you paid around this time last year.
 

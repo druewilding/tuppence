@@ -1,0 +1,6 @@
+-# One that its payments ticked can't be changed, and leaves what the owner said as "no".
+- seen = done.seen? && !done.ticked
+%label.plan-check
+  = hidden_field_tag name, "0", id: nil
+  = check_box_tag name, "1", done.finished?, id: nil, disabled: seen, "aria-label": label, data: { plan_target: "paid" }
+  %span= text

@@ -87,27 +87,50 @@ export default class extends Controller {
   count() {
     const accounts = new Map(this.accountTargets.map((element) => [element.dataset.account, { element, left: Number(element.dataset.balance) }]))
     const arriving = new Map()
+    const unexpected = []
 
     for (const line of this.lineTargets) {
       const field = (name) => line.querySelector(`[data-plan-target="${name}"]`)
       const from = accounts.get(line.dataset.account)
       const to = accounts.get(line.dataset.to)
       const times = Number(field("times")?.value || 1)
-      const paid = field("paid").checked
-      const amount = parse(field("amount").value, from.element.dataset.places) * times
-      const arrives = to && (line.dataset.exchange === "true" ? parse(field("arriving").value, to.element.dataset.places) * times : amount)
+      const planned = parse(field("amount").value, from.element.dataset.places)
+      if (to) arriving.set(line.id.replace("line_", ""), { times, planned: line.dataset.exchange === "true" ? parse(field("arriving").value, to.element.dataset.places) : planned })
 
-      line.classList.toggle("plan-line--paid", paid)
-      if (to) arriving.set(line.id.replace("line_", ""), arrives)
-      if (paid) continue
-      from.left -= amount
-      if (to) to.left += arrives
+      // Everyday spending that goes over comes off what was kept for the unexpected.
+      const used = Number(line.dataset.used)
+      if (line.dataset.kind === "category") from.over = (from.over || 0) + Math.max(used - planned, 0)
+      if (line.dataset.kind === "unexpected") unexpected.push({ line, from, planned, used })
+      else from.left -= this.stillNeeded(line, { planned, times, used })
+    }
+    for (const { line, from, planned, used } of unexpected) from.left -= this.stillNeeded(line, { planned, times: 1, used: used + (from.over || 0) })
+
+    for (const line of this.comingTargets) {
+      const { planned, times } = arriving.get(line.dataset.line)
+      accounts.get(line.closest("[data-column]").dataset.column).left += this.stillNeeded(line, { planned, times, used: Number(line.dataset.used) })
+      line.querySelector('[data-plan-target="arrives"]').textContent = show(planned * times, line.dataset)
     }
 
     for (const { element, left } of accounts.values()) {
       element.querySelector('[data-plan-target="left"]').textContent = show(left, element.dataset)
       element.classList.toggle("plan-left__account--short", left < 0)
     }
-    for (const element of this.comingTargets) element.textContent = show(arriving.get(element.dataset.line), element.dataset)
+  }
+
+  // What the plan still needs to keep for a line, or expects to arrive. PlanProgress::Done#still does the same.
+  stillNeeded(line, { planned, times, used }) {
+    const box = line.querySelector('[data-plan-target="paid"]')
+    // One that can't be changed was ticked because of its payments, so they decide.
+    const ticked = box.checked && !box.disabled
+    const { way, seen } = line.dataset
+    const rest = planned < 0 ? Math.min(Math.max(planned - used, planned), 0) : Math.max(Math.min(planned - used, planned), 0)
+
+    let still = rest
+    if (way === "each") still = planned * Math.max(times - Number(seen), 0)
+    if (way === "whole" && used / planned >= 0.9) still = 0
+    const words = line.querySelector('[data-plan-target="rest"]')
+    if (words) words.textContent = used > planned && used > 0 ? `${show(used - planned, words.dataset)} over` : `${show(still, words.dataset)} left`
+    line.classList.toggle("plan-line--paid", ticked || (way !== "pot" && Number(seen) > 0 && still === 0))
+    return ticked ? 0 : still
   }
 }

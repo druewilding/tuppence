@@ -1,0 +1,191 @@
+# Works out how much of a plan has happened, from the payments that have come in since it was made. Nothing's saved, so
+# sorting, joining or deleting a payment puts it right.
+#
+# Each payment counts once, for the first of these that wants it: a regular payment or transfer it belongs to, something
+# the owner added with its name in it, something they ticked off themselves, its category, and savings. Any other spending
+# comes off what was kept for the unexpected.
+class PlanProgress
+  # A payment can be from this many days before the plan and still be new, as banks take a while.
+  EARLIEST = 7
+  # What a payment can be compared to what was planned, and still be the same thing.
+  FITS = 0.5..1.5
+
+  # How much of a transfer is as good as all of it, as the price can change a little before money is sent abroad.
+  ENOUGH = 0.9
+
+  # `money` is what left the account, so it's negative if it arrived. `other` is the owner's account at the other end.
+  Payment = Data.define(:account_id, :date, :money, :name, :key, :movement, :other)
+
+  # How far one line has come. `planned` is for each time, and `extra` is what came off it without being its own payment.
+  Done = Data.define(:way, :planned, :times, :payments, :ticked, :extra) do
+    # How much of it has been used.
+    def used = payments.sum(extra, &:money)
+
+    # What the plan still needs to keep for it.
+    def still
+      nothing = planned.with(minor_units: 0)
+      return nothing if ticked
+
+      case way
+      when "each" then planned.with(minor_units: planned.minor_units * [times - payments.size, 0].max)
+      when "whole" then enough? ? nothing : rest
+      else rest
+      end
+    end
+
+    # Whether payments have finished it, without the owner saying so. There can always be more everyday spending.
+    def seen? = way != "pot" && payments.any? && with(ticked: false).still.zero?
+
+    def finished? = ticked || seen?
+
+    # What's left of an amount to spend from, whether or not the owner has ticked it off.
+    def unspent = with(ticked: false).still
+
+    def over = planned.with(minor_units: used.positive? ? [used.minor_units - planned.minor_units, 0].max : 0)
+
+    private
+
+    def enough? = !planned.zero? && used.minor_units.fdiv(planned.minor_units) >= ENOUGH
+
+    def rest
+      left = planned.minor_units - used.minor_units
+      planned.with(minor_units: planned.negative? ? left.clamp(planned.minor_units, 0) : left.clamp(0, planned.minor_units))
+    end
+  end
+
+  def initialize(plan)
+    @plan = plan
+    @lines = plan.saved_lines
+    @claimed = Hash.new { |claimed, line| claimed[line] = [] }
+    @arrived = Hash.new { |arrived, line| arrived[line] = [] }
+    @waiting = payments
+    match
+  end
+
+  # What left the line's own account.
+  def leaving(line)
+    extra = (line.kind == "unexpected") ? overspent(line.account_id, line.money) : nothing(line.money)
+    Done.new(way: line.way, planned: line.money, times: line.times, payments: @claimed[line], ticked: line.paid, extra:)
+  end
+
+  # What reached the other account.
+  def arriving(line)
+    planned = line.arriving_money
+    Done.new(way: line.way, planned:, times: line.times, payments: @arrived[line].map { |payment| payment.with(money: -payment.money) }, ticked: line.arrived, extra: nothing(planned))
+  end
+
+  # Whether something like this has been paid since the plan was made.
+  def paid?(account_id, key) = payments.any? { |payment| payment.account_id == account_id && payment.key == key }
+
+  private
+
+  def nothing(money) = money.with(minor_units: 0)
+
+  def match
+    own = @lines.select { |line| %w[each whole].include?(line.way) }
+    keyed, named = own.partition(&:key)
+    claim_closest(keyed) { |line, payment| line.key == payment.key }
+    # Someone may send it a bit at a time.
+    keyed.select { |line| line.way == "whole" }.each { |line| claim(line) { |payment| payment.key == line.key } }
+    claim_arrivals
+    claim_closest(named) { |line, payment| named_in?(line.name, payment.name) }
+    # Its payment may have come in under any name, and mustn't come off something else as well.
+    claim_closest(own.select { |line| line.paid && @claimed[line].empty? }) { true }
+
+    of_kind("category").each { |line| claim(line) { |payment| line.category_id && payment.movement.category&.id == line.category_id } }
+    of_kind("savings").each { |line| claim(line) { |payment| payment.other&.kind == "savings" } }
+    of_kind("unexpected").each { |line| claim(line) { |payment| payment.money.positive? || payment.movement.refund? } }
+  end
+
+  def of_kind(kind) = @lines.select { |line| line.kind == kind }
+
+  def claim(line)
+    taken, @waiting = @waiting.partition { |payment| payment.account_id == line.account_id && yield(payment) }
+    @claimed[line].concat(taken)
+  end
+
+  # Gives each line as many payments as it's for, with the amounts that are closest first.
+  def claim_closest(lines, &)
+    @waiting -= closest(lines, ->(line) { [line.account_id, line.money] }, @claimed, &)
+  end
+
+  # `about` gives the account and amount to look for.
+  def closest(lines, about, claimed)
+    pairs = lines.flat_map do |line|
+      account_id, planned = about.call(line)
+      next [] if planned.zero?
+
+      @waiting.select { |payment| payment.account_id == account_id && yield(line, payment) }
+        .map { |payment| [line, payment, payment.money.minor_units.fdiv(planned.minor_units)] }
+        .select { |_, _, size| FITS.cover?(size) }
+    end
+    taken = Set.new
+    pairs.sort_by.with_index { |(_, payment, size), index| [(size - 1).abs, payment.date, index] }.each do |line, payment, _|
+      next if taken.include?(payment) || claimed[line].size >= line.times
+
+      claimed[line] << payment
+      taken << payment
+    end
+    claimed.each_value { |some| some.sort_by!(&:date) }
+    taken.to_a
+  end
+
+  # Money that arrived from another account in the plan, for each line that sends it.
+  def claim_arrivals
+    lines = @lines.select(&:to_account)
+    from = ->(line, payment) { payment.key == "to:#{line.account_id}" }
+    @waiting -= closest(lines, ->(line) { [line.to_account_id, -line.arriving_money] }, @arrived, &from)
+    lines.select { |line| line.way == "whole" }.each do |line|
+      rest, @waiting = @waiting.partition { |payment| payment.account_id == line.to_account_id && from.call(line, payment) }
+      @arrived[line].concat(rest)
+    end
+  end
+
+  # Everyday spending that went over what was planned for it.
+  def overspent(account_id, money)
+    of_kind("category").select { |line| line.account_id == account_id }.map { |line| leaving(line).over }.sum(nothing(money), &:itself)
+  end
+
+  def named_in?(name, payment_name)
+    words, others = [name, payment_name].map { |text| text.downcase.scan(/[[:alnum:]]+/) }
+    words.any? { |word| word.size > 2 } && (words - others).empty?
+  end
+
+  # Everything that changed a balance after the plan was made.
+  def payments
+    @payments ||= Entry.joins(:movement)
+      .where(account: @plan.accounts, movements: {user_id: @plan.user_id, kind: %w[spending income transfer], date: (@plan.starts_on - EARLIEST)..@plan.ends_on_in_database})
+      .includes(:account, movement: [{bank_transactions: :account}, {entries: :account}])
+      .filter_map { |entry| describe(entry) }.sort_by { |payment| [payment.date, payment.movement.id] }
+  end
+
+  def describe(entry)
+    movement = entry.movement
+    row = movement.bank_transactions.find { |some| some.account_id == entry.account_id }
+    # A transfer that was joined up is as old as its first half, but this may be the other one.
+    came_at = movement.joined? ? (row || movement).created_at : [movement, row].compact.map(&:created_at).min
+    return unless came_at > @plan.created_at
+
+    other = movement.money_entries.find { |some| some.account_id != entry.account_id }&.account || expected_other(entry, row)
+    name = movement.description
+    name = "#{entry.money.negative? ? "To" : "From"} #{other.name}" if movement.kind == "transfer"
+    Payment.new(account_id: entry.account_id, date: row&.date || movement.date, money: -entry.money, name:,
+      key: other ? "to:#{other.id}" : RegularPayments.words(movement, row), movement:, other:)
+  end
+
+  # Where money went or came from when only one side of a transfer has arrived, if it's like others the owner has accepted. If
+  # that could be several accounts, it's anyone's guess.
+  def expected_other(entry, row)
+    return if row.nil? || row.minor_units != entry.minor_units
+
+    words = row.payment.kind_of_words
+    accounts = if entry.money.negative?
+      transfer_rules.select { |rule| rule.from_account_id == entry.account_id && rule.leaving_words == words }.map(&:to_account)
+    else
+      transfer_rules.select { |rule| rule.to_account_id == entry.account_id && rule.arriving_words == words }.map(&:from_account)
+    end
+    accounts.uniq.then { |some| some.first if some.one? && Movement.not_sorted_by_owner(@plan.user).exists?(entry.movement_id) }
+  end
+
+  def transfer_rules = @transfer_rules ||= @plan.user.transfer_rules.accepted.includes(:from_account, :to_account).to_a
+end
