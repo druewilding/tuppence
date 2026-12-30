@@ -1,5 +1,7 @@
 - account = local_assigns[:account]
+-# Without enough accounts, these lead to the page for adding one, which can't open on top of this one.
+- open = Current.user.accounts.money.active.count
 .button-row.button-row--pair
-  = link_to "Add money in", new_movement_path(kind: "income", account:), class: "klods-button klods-button--primary"
-  = link_to "Add money out", new_movement_path(kind: "spending", account:), class: "klods-button klods-button--primary"
-  = link_to "Move money", new_movement_path(kind: "transfer", account:), class: "klods-button"
+  = link_to "Add money in", new_movement_path(kind: "income", account:), class: "klods-button klods-button--primary", data: { modal: open.positive? || nil }
+  = link_to "Add money out", new_movement_path(kind: "spending", account:), class: "klods-button klods-button--primary", data: { modal: open.positive? || nil }
+  = link_to "Move money", new_movement_path(kind: "transfer", account:), class: "klods-button", data: { modal: open > 1 || nil }

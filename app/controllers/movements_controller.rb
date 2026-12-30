@@ -14,9 +14,10 @@ class MovementsController < ApplicationController
   end
 
   def create
-    @form = MovementForm.new(movement: new_movement, **form_params)
+    @movement = new_movement
+    @form = MovementForm.new(movement: @movement, **form_params)
     if @form.save
-      redirect_to month_path(@form.movement), notice: "Added #{@form.movement.description}."
+      finish "Added #{@movement.description}."
     else
       render :new, status: :unprocessable_content
     end
@@ -56,7 +57,7 @@ class MovementsController < ApplicationController
 
   private
 
-  # If the payment was open on top of another page, that one is shown again, in the same place. It wouldn't be without
+  # If the form was open on top of another page, that one is shown again, in the same place. It wouldn't be without
   # `request_id`, as Turbo takes no notice of a page's own changes.
   def finish(notice)
     return redirect_to(month_path(@movement), status: :see_other, notice:) unless turbo_frame_request?

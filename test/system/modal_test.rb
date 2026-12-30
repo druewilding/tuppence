@@ -34,6 +34,32 @@ class ModalTest < ApplicationSystemTestCase
     assert_ledger_balances
   end
 
+  test "adding money goes back to the account it was added from" do
+    visit account_url(@account)
+    click_on "Add money in"
+    within("dialog") do
+      assert_selector "h2", text: "Money in"
+      assert_select "Into which account?", selected: "Everyday (DKK)"
+      fill_in "How much?", with: "lots"
+      fill_in "What was it?", with: "Found in a coat"
+      click_on "Add"
+      assert_selector ".klods-error"
+      fill_in "How much?", with: "20"
+      click_on "Add"
+    end
+    assert_text "Added Found in a coat."
+    assert_no_selector "dialog"
+    assert_current_path account_path(@account)
+    assert_selector ".klods-list", text: "+20.00kr"
+
+    # It takes two accounts, so this leads to adding another.
+    click_on "Move money"
+    assert_text "You need two accounts to move money between them."
+    assert_current_path new_account_path
+    assert_no_browser_problems(except: /422/)
+    assert_ledger_balances
+  end
+
   test "it closes without changing anything, and opens again" do
     visit movements_url
     open_payment "Harbour Café"
