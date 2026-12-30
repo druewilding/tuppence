@@ -34,4 +34,38 @@ class ToSortSystemTest < ApplicationSystemTestCase
     assert_field "When the bank says", with: "Imaginary Trains"
     assert_no_browser_problems
   end
+
+  test "sorting the last page while payments come and go" do
+    account = add_account
+    most = ToSortController::MOST
+    snacks = Array.new(most + 3) { |index| add_movement("spending", "1", account:, description: "Snack #{index}.") }
+    visit to_sort_index_url(page: 2)
+    assert_text "Page 2 of 2"
+    assert_no_link "See the rest"
+
+    # Something else sorts two from the first page, so sorting one here leaves exactly a page.
+    snacks.last(2).each { |snack| assert snack.destroy }
+    sort_snack 0
+    assert_field "Category for Snack 1."
+    assert_field "Category for Snack 2."
+    assert_no_link "See the rest"
+
+    # A new one arrives, so there's more than a page when this one is finished.
+    add_movement("spending", "1", account:, description: "Late snack")
+    sort_snack 1
+    sort_snack 2
+    assert_no_text "Page 2 of 2"
+    click_on "See the rest"
+    assert_text "Late snack"
+    assert_no_link "See the rest"
+    assert_no_browser_problems
+  end
+
+  private
+
+  def sort_snack(number)
+    select "🍽️ Eating out", from: "Category for Snack #{number}."
+    click_on "Save Snack #{number}."
+    assert_no_field "Category for Snack #{number}."
+  end
 end

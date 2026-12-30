@@ -1,2 +1,4 @@
--# When the last page has been sorted, but the ones before it haven't.
-= link_to "See the rest", to_sort_index_path, class: "klods-button klods-button--primary"
+-# Shown by the stylesheet when everything on this page has been sorted, but there's more on others. Only the page knows that,
+-# as payments can come and go while it's open.
+.to-sort__more
+  = link_to "See the rest", to_sort_index_path, class: "klods-button klods-button--primary"

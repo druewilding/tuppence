@@ -48,8 +48,6 @@ class ToSortController < ApplicationController
       # If it's on the page already, Turbo doesn't add it twice.
       (turbo_stream.append("to-sort-list", partial: "to_sort/payment", locals: {movement: following}) if following),
       (turbo_stream.update("to-sort", partial: "to_sort/nothing") if count.zero?),
-      # The last one on the last page, with others before it.
-      (turbo_stream.update("to-sort", partial: "to_sort/more") if count.positive? && count == (@page - 1) * MOST),
       turbo_stream.update("to-sort-count", count.zero? ? "" : count.to_s),
       turbo_stream.update("to-sort-said", partial: "to_sort/sorted", locals: {movement:})
     ].compact

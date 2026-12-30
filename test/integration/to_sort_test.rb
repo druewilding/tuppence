@@ -113,9 +113,11 @@ class ToSortTest < ActionDispatch::IntegrationTest
     # The last page has gone by now, so its address shows the one before.
     get to_sort_index_url(page: 99)
     assert_select ".pages__here", "Page 2 of 2"
+    assert_select "#to-sort-list ~ .to-sort__more a[href=?]", to_sort_index_path, text: "See the rest"
+    # Even when the others would fill the pages before exactly, what's still on this one stays.
     movements.first(most - 1).each { |movement| assert movement.destroy }
     sort movements[most - 1], @fun, page: 2
-    assert_select "turbo-stream[action=update][target=to-sort] a[href=?]", to_sort_index_path, text: "See the rest"
+    assert_select "turbo-stream[target=to-sort]", 0
     patch to_sort_url(movements.last), params: {category_id: "", page: 2}
     assert_redirected_to to_sort_index_url(page: 2)
     ["-3", "x", "9" * 30].each do |page|

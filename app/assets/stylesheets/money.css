@@ -33,6 +33,12 @@
 }
 
 /* A category menu with its button, on one line even on a phone. */
+/* "See the rest" takes the place of the pages when there's nothing left in the list. */
+#to-sort-list:has(li) ~ .to-sort__more,
+#to-sort-list:not(:has(li)) ~ .pages {
+  display: none;
+}
+
 .sort-form {
   display: flex;
   gap: var(--klods-space-2);
