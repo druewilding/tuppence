@@ -1,0 +1,128 @@
+# Fills in a new plan from what the owner usually pays, and points out what they may have forgotten.
+class PlanSuggestions
+  # How many stretches of a month to look back over, to see what's usual, and how many of those something has to be in.
+  MONTHS = 6
+  ENOUGH_MONTHS = 3
+  MONTH = 30
+  # How long after payday something can be and still be worth knowing about now.
+  SOON = 14
+  # How many things from last year to mention for each account.
+  LAST_YEAR = 5
+
+  # Something that isn't in the plan. `why` is when it's due, or when it last happened.
+  Suggestion = Data.define(:key, :account, :name, :money, :due_on, :why, :regular_key, :to_account)
+
+  def initialize(plan)
+    @plan = plan
+    @user = plan.user
+  end
+
+  # Everything Tuppence expects before payday. What the owner decided for themselves comes from their last plan.
+  def fill
+    regulars.each do |regular|
+      days = regular.due(@plan.ends_on, today: @plan.starts_on)
+      add(kind: regular.to_account ? "transfer" : "bill", account: regular.account, name: regular.name, money: regular.money, times: days.size, due_on: days.first, regular_key: regular.key, to_account: regular.to_account) if days.any?
+    end
+    exchanges.each { |movement| add_exchange(movement) }
+    accounts.each { |account| fill_everyday(account) }
+  end
+
+  # What isn't in the plan, with regular payments due soon after it first, and then what was paid this time last year.
+  def forgotten = @forgotten ||= [*due_soon, *last_year].reject { |suggestion| planned.include?([suggestion.account.id, suggestion.regular_key]) }
+
+  # Adds one of the forgotten ones by its key. Gives nil if it's not there any more.
+  def accept(key)
+    suggestion = forgotten.find { |some| some.key == key }
+    suggestion && add(kind: "other", **suggestion.to_h.slice(:account, :name, :money, :due_on, :regular_key, :to_account))
+  end
+
+  private
+
+  def accounts = @plan.ordered_accounts
+
+  def history = @history ||= RegularPayments.new(@user, accounts, today: @plan.starts_on)
+
+  def regulars = history.all
+
+  def add(account:, name:, kind:, money: nil, to_account: nil, **)
+    to_account = nil unless accounts.include?(to_account)
+    @plan.lines.create!(account:, name: name.truncate(200), kind:, to_account:, minor_units: money&.minor_units || 0, **)
+  end
+
+  # The latest time the owner sent money between two of these accounts that have different currencies.
+  def exchanges
+    @user.movements.where(kind: "transfer", date: (@plan.starts_on - RegularPayments::HISTORY)..).newest_first.includes(entries: :account)
+      .select { |movement| [movement.leaving, movement.arriving].map(&:account).then { |both| both.uniq(&:currency).size == 2 && both.all? { |account| accounts.include?(account) } } }
+      .uniq { |movement| [movement.leaving.account_id, movement.arriving.account_id] }
+  end
+
+  def add_exchange(movement)
+    to = movement.arriving.account
+    add(kind: "transfer", account: movement.leaving.account, to_account: to, name: "Send to #{to.name}", money: movement.leaving.money.abs, arriving_minor_units: movement.arriving.minor_units)
+  end
+
+  def fill_everyday(account)
+    usual, leftover = usual_spending(account)
+    usual.sort_by { |category, money| [-money.minor_units, category.name] }
+      .each { |category, money| add(kind: "category", account:, name: category.name, category:, money: before(account, "category", category) || money) }
+    add(kind: "unexpected", account:, name: "Unexpected", money: before(account, "unexpected") || leftover)
+    add(kind: "savings", account:, name: "Savings", money: before(account, "savings"))
+    add(kind: "buffer", account:, name: "Buffer", money: before(account, "buffer"))
+  end
+
+  def before(account, kind, category = nil) = previous.find { |line| line.account_id == account.id && line.kind == kind && line.category_id == category&.id }&.money
+
+  def previous = @previous ||= @user.plans.where.not(id: @plan.id).newest_first.first&.lines.to_a
+
+  # What usually goes to each category in a month, apart from regular payments, and what goes on everything else.
+  def usual_spending(account)
+    regular = regulars.flat_map { |some| some.payments.map(&:movement_id) }.to_set
+    spent = history.payments.select { |payment| payment.account == account && payment.category&.category? && !regular.include?(payment.movement_id) }
+    first = history.payments.find { |payment| payment.account == account }&.date
+    months = (1..MONTHS).map { |back| (@plan.starts_on - MONTH * back)...(@plan.starts_on - MONTH * (back - 1)) }.select { |days| first && first <= days.first }
+    nothing = Money.new(minor_units: 0, currency: account.currency)
+    return [{}, nothing] if months.size < ENOUGH_MONTHS
+
+    in_each = ->(some) { months.map { |days| some.select { |payment| days.cover?(payment.date) }.sum(nothing, &:money) } }
+    often, seldom = spent.group_by(&:category).partition { |category, some| !category.uncategorised? && in_each.call(some).count(&:positive?) >= ENOUGH_MONTHS }
+    [often.to_h { |category, some| [category, middle(in_each.call(some))] }.select { |_, money| money.positive? }, middle(in_each.call(seldom.flat_map(&:last)))]
+  end
+
+  # The middle amount, rounded up to something that's easier to plan with.
+  def middle(amounts)
+    money = amounts.sort_by(&:minor_units)[amounts.size / 2]
+    one = 10**Money::DECIMAL_PLACES.fetch(money.currency)
+    step = (money.minor_units >= 100 * one) ? 10 * one : one
+    money.with(minor_units: (money.minor_units + step - 1) / step * step)
+  end
+
+  # Weekly and monthly ones are due soon after every payday, so they're no surprise.
+  def due_soon
+    regulars.reject { |regular| %w[week month].include?(regular.rhythm.name) }.filter_map do |regular|
+      day = regular.due(@plan.ends_on + SOON, today: @plan.starts_on).first
+      suggest(regular.latest, regular.money, due_on: day, why: "Due about #{long(day)}, every #{regular.rhythm.name}") if day
+    end
+  end
+
+  # The biggest payments from a year before, that aren't regular as far as Tuppence can tell.
+  def last_year
+    known = regulars.map { |regular| [regular.account.id, regular.key] }.to_set
+    days = ((@plan.starts_on << 12)..((@plan.ends_on + SOON) << 12))
+    history.payments.select { |payment| days.cover?(payment.date) && payment.to_account.nil? && payment.category&.category? && !known.include?([payment.account.id, payment.key]) && !everyday?(payment) }
+      .group_by { |payment| [payment.account, payment.key] }.values
+      .map { |some| suggest(some.last, some.map(&:money).reduce(:+), why: some.many? ? "#{some.size} times around then last year, the last on #{long(some.last.date)}" : "Last year on #{long(some.last.date)}") }
+      .group_by(&:account).sort_by { |account, _| accounts.index(account) }
+      .flat_map { |_, some| some.max_by(LAST_YEAR) { |suggestion| suggestion.money.minor_units } }
+  end
+
+  # Whether the plan already has enough for it, in with the rest of its category.
+  def everyday?(payment) = @plan.saved_lines.any? { |line| line.kind == "category" && line.account_id == payment.account.id && line.category_id == payment.category.id && payment.money.minor_units <= line.minor_units }
+
+  def suggest(payment, money, why:, due_on: nil)
+    Suggestion.new(key: Digest::SHA256.hexdigest([payment.account.id, payment.key].join(":")).first(16), account: payment.account, name: payment.name, money:, due_on:, why:, regular_key: payment.key, to_account: payment.to_account)
+  end
+
+  def planned = @planned ||= @plan.saved_lines.map { |line| [line.account_id, line.regular_key] }.to_set
+
+  def long(date) = date.strftime("%-d %B %Y")
+end

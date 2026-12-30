@@ -1,0 +1,76 @@
+# Something the owner expects to pay from one account, or wants to put aside in it. A line can be paid several times, such as
+# pocket money each Friday, and it can go to another account in the plan, even in another currency.
+class PlanLine < ApplicationRecord
+  # In the order they're shown.
+  KINDS = {
+    "bill" => "Regular payments",
+    "transfer" => "Moving money",
+    "other" => "Other things",
+    "category" => "Everyday spending",
+    "savings" => "Putting aside",
+    "unexpected" => "Putting aside",
+    "buffer" => "Putting aside"
+  }.freeze
+  MOST = 10**(Money::MOST_DIGITS + 2)
+
+  belongs_to :plan
+  belongs_to :account
+  belongs_to :to_account, class_name: "Account", optional: true
+  belongs_to :category, class_name: "Account", optional: true
+
+  normalizes :name, with: ->(name) { name.squish }
+
+  validates :kind, inclusion: {in: KINDS.keys}
+  validates :name, presence: true, length: {maximum: 200}
+  validates :times, numericality: {only_integer: true, in: 1..31}
+  validates :minor_units, :arriving_minor_units, numericality: {in: -MOST..MOST}, allow_nil: true
+  validate :amounts_make_sense, :accounts_are_in_the_plan
+
+  def money = Money.new(minor_units:, currency: account.currency)
+
+  # All the times it's paid.
+  def total = Money.new(minor_units: minor_units * times, currency: account.currency)
+
+  # What reaches the other account, all the times together.
+  def arriving_total = Money.new(minor_units: (exchange? ? arriving_minor_units.to_i : minor_units) * times, currency: to_account.currency)
+
+  def exchange? = !!(account && to_account && account.currency != to_account.currency)
+
+  # As text, for a form. It keeps what was typed until it's saved, even if it doesn't make sense.
+  def amount = @amount || money.to_plain_s
+
+  def amount=(text)
+    @amount = text.to_s
+  end
+
+  def arriving = @arriving || (arriving_minor_units && Money.new(minor_units: arriving_minor_units, currency: to_account.currency).to_plain_s if exchange?)
+
+  def arriving=(text)
+    @arriving = text.to_s
+  end
+
+  # What it costs for each one that arrives, once both amounts are known.
+  def price = (ExchangePrice.new(money, arriving_total) if exchange? && minor_units.positive? && arriving_minor_units.to_i.positive? && times == 1)
+
+  after_save { @amount = @arriving = nil }
+
+  private
+
+  def amounts_make_sense
+    self.minor_units = read(:amount, @amount, account) || minor_units if @amount && account
+    self.arriving_minor_units = read(:arriving, @arriving, to_account) || arriving_minor_units if @arriving && exchange?
+  end
+
+  # Empty is the same as nothing.
+  def read(field, text, account)
+    typed = Money.parse(text.presence || "0", account.currency)
+    errors.add(field, "doesn't look like an amount. Try something like 1234.50") unless typed
+    typed&.minor_units
+  end
+
+  def accounts_are_in_the_plan
+    ids = plan.accounts.map(&:id)
+    errors.add(:account_id, "needs choosing") unless ids.include?(account_id)
+    errors.add(:to_account_id, "needs to be another account in the plan") if to_account_id_changed? && to_account_id && (to_account_id == account_id || !ids.include?(to_account_id))
+  end
+end

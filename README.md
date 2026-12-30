@@ -77,6 +77,21 @@ When you stop using an account, close it: it's put away, but its history stays. 
 
 Underneath is a double-entry ledger, so every amount that leaves one place has to arrive in another. Tuppence only keeps count: it never moves real money.
 
+### Planning until payday
+
+The **Plan** page helps you decide what to do with your money when you've just been paid. Choose which accounts to plan with and when your next payday is, and Tuppence fills in what it expects:
+
+- **Regular payments,** weekly, monthly, quarterly or yearly, that are due by payday. It finds them in what you've paid before, and leaves out any that have stopped.
+- **Moving money** to your other accounts, even in another currency. You type how much leaves and how much arrives, so you can compare what it costs.
+- **Everyday spending,** such as groceries, at about what you usually spend.
+- **Putting aside:** savings, something for the unexpected, and a buffer. Your next plan starts with the same amounts.
+
+Change anything until it fits. What's left in each account changes as you type, with each currency side by side. Put a minus in front of money that's coming in, such as from your savings, and tick things off as they're done.
+
+It also asks **"Have you thought of these?"**, with quarterly and yearly payments due soon after payday, and the biggest things you paid around this time last year.
+
+A plan never changes your payments or balances.
+
 ### From your bank
 
 Tuppence can **fetch payments from your bank**, in most of Europe, but not in the UK. You approve it at your bank, choose which accounts to bring in, and press Fetch now whenever you want the latest. It can only look. It uses your own free account at [Enable Banking](https://enablebanking.com), and [Connecting your bank](docs/BANKS.md) goes through it.

@@ -1,0 +1,121 @@
+# Finds what the owner pays, or is paid, again and again: the same words at a steady rhythm, such as a phone bill each month
+# or car insurance each year. It works out when the next ones are due from the ones before. It only ever suggests.
+class RegularPayments
+  # Long enough to see something yearly twice.
+  HISTORY = 800
+  # How many days late one can be before it's no longer on its way.
+  LATE = 7
+  # How many days before the end of a month still counts as the end. Paydays move for weekends.
+  MONTH_END = 3
+  # How many of the latest ones say what the next will cost.
+  LATEST = 3
+
+  # `days` is how far apart they can be, and `least` how many it takes to be sure.
+  Rhythm = Data.define(:name, :days, :months, :least)
+  RHYTHMS = [
+    Rhythm.new(name: "week", days: 5..9, months: nil, least: 5),
+    Rhythm.new(name: "month", days: 23..38, months: 1, least: 3),
+    Rhythm.new(name: "quarter", days: 76..107, months: 3, least: 3),
+    Rhythm.new(name: "year", days: 345..385, months: 12, least: 2)
+  ].freeze
+  # How many of the gaps have to fit, as one can be missing.
+  MOST = 0.7
+  # From this many on, it can cost something different each time, such as electricity.
+  MANY = 6
+
+  Payment = Data.define(:key, :date, :money, :name, :account, :to_account, :category, :movement_id)
+
+  # One regular payment. Its key tells it from the others in its account.
+  Regular = Data.define(:payments, :rhythm) do
+    def latest = payments.last
+
+    delegate :key, :name, :account, :to_account, :category, to: :latest
+
+    # What it cost last time. If it varies, it's the most that it has cost lately, to be on the safe side.
+    def money
+      amounts = payments.last(LATEST).map(&:money)
+      most, least = amounts.max_by(&:minor_units), amounts.min_by(&:minor_units)
+      (most.minor_units <= least.minor_units * 1.05) ? latest.money : most
+    end
+
+    # The days it's due after the latest one, up to the last day given.
+    def due(until_day, today: Date.current)
+      Enumerator.produce(1) { |count| count + 1 }.lazy.map { |count| nth_after_latest(count) }
+        .take_while { |date| date <= until_day }.reject { |date| date < today - LATE }.to_a
+    end
+
+    def going?(today) = today - latest.date <= rhythm.days.last + LATE * 2
+
+    private
+
+    def nth_after_latest(count)
+      return first_week + 7 * (count - 1) unless rhythm.months
+
+      date = latest.date >> (rhythm.months * count)
+      at_month_end? ? RegularPayments.last_working_day(date) : date
+    end
+
+    # On its usual day of the week, even if the last one was moved by a bank holiday.
+    def first_week
+      usual = payments.last(5).map { |payment| payment.date.wday }.tally.max_by(&:last).first
+      (latest.date + 4..).find { |date| date.wday == usual }
+    end
+
+    def at_month_end? = payments.last(LATEST).all? { |payment| payment.date.end_of_month - payment.date <= MONTH_END }
+  end
+
+  # Not counting bank holidays, which differ from country to country.
+  def self.last_working_day(date) = date.end_of_month.downto(date.beginning_of_month).find(&:on_weekday?)
+
+  # The next day that the owner's biggest regular income is due, or the end of a month if there isn't any. It's at least a
+  # few days away, as someone who plans just before payday means the one after.
+  def self.next_payday(user, today: Date.current, at_least: 10)
+    from = today + at_least
+    pay = new(user, user.accounts.money.active, coming_in: true, today:).all.select { |regular| regular.rhythm.name == "month" }.max_by { |regular| ExchangePrice.rough_worth(regular.money) }
+    pay&.due(from + 62, today:)&.find { |date| date >= from } || [today, today >> 1].map { |date| last_working_day(date) }.find { |date| date >= from }
+  end
+
+  def initialize(user, accounts, coming_in: false, today: Date.current)
+    @user, @accounts, @coming_in, @today = user, accounts, coming_in, today
+  end
+
+  def all = @all ||= payments.group_by { |payment| [payment.account.id, payment.key] }.values.filter_map { |some| regular(some) }
+
+  # Everything that was paid, whether or not it's regular, with the earliest first.
+  def payments
+    @payments ||= Entry.joins(:movement).where(account: @accounts, movements: {user_id: @user.id, kind: kinds, date: (@today - HISTORY)..@today})
+      .where(minor_units: @coming_in ? 1.. : ...0).includes(:account, movement: [{bank_transactions: :account}, {entries: :account}])
+      .filter_map { |entry| describe(entry) }.sort_by { |payment| [payment.date, payment.movement_id] }
+  end
+
+  private
+
+  def kinds = @coming_in ? "income" : %w[spending transfer]
+
+  def describe(entry)
+    movement = entry.movement
+    to = movement.arriving&.account if movement.kind == "transfer"
+    # Its price differs each time, so the owner decides how much to send.
+    return if to && to.currency != entry.currency
+
+    words = movement.bank_transactions.find { |row| row.account_id == entry.account_id }&.payment&.kind_of_words || movement.description.downcase
+    Payment.new(key: to ? "to:#{to.id}" : words, date: movement.date, money: entry.money.abs, name: to ? "To #{to.name}" : movement.description,
+      account: entry.account, to_account: to, category: movement.category, movement_id: movement.id)
+  end
+
+  def regular(payments)
+    gaps = payments.map(&:date).each_cons(2).map { |before, after| (after - before).to_i }
+    rhythm = RHYTHMS.find { |some| payments.size >= some.least && gaps.count { |gap| some.days.cover?(gap) } >= gaps.size * MOST }
+    return unless rhythm
+    return if !steady?(payments) && (payments.size < MANY || rhythm.months.nil?)
+
+    Regular.new(payments:, rhythm:).then { |found| found if found.going?(@today) }
+  end
+
+  # Whether at least half of them cost about the same.
+  def steady?(payments)
+    amounts = payments.map { |payment| payment.money.minor_units }.sort
+    middle = amounts[amounts.size / 2]
+    amounts.count { |amount| (amount - middle).abs <= middle * 0.25 } * 2 >= amounts.size
+  end
+end

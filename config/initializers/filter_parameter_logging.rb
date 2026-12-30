@@ -13,5 +13,7 @@ Rails.application.config.filter_parameters += [
   "account.name", "bank_account.name", "category.name", "unseen_account.name", "movement.description", :amount, :arriving, :starting_balance, :typed_name,
   # A file from the owner's bank, whose name could have an account number in it, and what's in it.
   :statement, :payments,
-  :leaving_words, :arriving_words, "rule.words", :at_least, :at_most
+  :leaving_words, :arriving_words, "rule.words", :at_least, :at_most,
+  # Everything in a plan.
+  /\Aplan\./
 ]

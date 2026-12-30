@@ -1,0 +1,71 @@
+require "test_helper"
+
+class RegularPaymentsTest < ActiveSupport::TestCase
+  include SignInHelpers
+  include LedgerHelpers
+  include PlanHelpers
+
+  JANUARY = Date.new(2027, 1, 29)
+
+  setup do
+    travel_to PAYDAY.noon
+    add_example_accounts
+  end
+
+  test "a monthly bill is due a month after the last one" do
+    pay(@here, "149", "Example Phones", days { |date| date.day == 5 })
+    assert_equal ["Example Phones", "month", "149.00 DKK"], found.then { |some| [some.name, some.rhythm.name, some.money.to_s] }
+    assert_equal [Date.new(2027, 1, 5)], found.due(JANUARY)
+  end
+
+  test "one at the end of each month is due on the last working day" do
+    pay(@here, "6000", "Example Loan", working_month_ends)
+    assert_equal [JANUARY], found.due(JANUARY)
+  end
+
+  test "pocket money each Friday is due every Friday, payday too, even after a bank holiday" do
+    move(@here, @pocket, "1500", days(until_day: PAYDAY - 7, &:friday?))
+    move(@here, @pocket, "1500", Date.new(2026, 12, 28))
+    assert_equal "To Pocket", found.name
+    assert_equal [1, 8, 15, 22, 29].map { |day| Date.new(2027, 1, day) }, found.due(JANUARY)
+  end
+
+  test "quarterly and yearly ones are found too" do
+    pay(@here, "1394", "Example Clinic", [Date.new(2026, 4, 7), Date.new(2026, 7, 6), Date.new(2026, 10, 5)])
+    assert_equal ["quarter", [Date.new(2027, 1, 5)]], [found.rhythm.name, found.due(JANUARY)]
+
+    pay(@abroad, "345", "Example Car Tax", Date.new(2025, 2, 3))
+    pay(@abroad, "360", "Example Car Tax", Date.new(2026, 2, 3))
+    yearly = found(@abroad)
+    assert_equal ["year", [], [Date.new(2027, 2, 3)]], [yearly.rhythm.name, yearly.due(JANUARY), yearly.due(JANUARY + 14)]
+  end
+
+  test "it stops once it hasn't been paid for a while" do
+    pay(@here, "644", "Example Bikes", days(until_day: Date.new(2026, 9, 20)) { |date| date.day == 4 })
+    assert_nil found
+  end
+
+  test "shopping isn't regular, but electricity is, at the most it has cost lately" do
+    shops = Random.new(1)
+    pay(@here, "80", "Example Shop", days { shops.rand(9).zero? })
+    assert_nil found
+
+    [900, 1100, 700, 1300, 1900, 800, 1142].each_with_index { |amount, back| pay(@here, amount.to_s, "Example Energy", (PAYDAY - 29) << back) }
+    assert_equal "1,100.00 DKK", found.money.to_s
+  end
+
+  test "payday comes from the biggest regular income, and leaves out one that's almost here" do
+    earn(@here, "30000", "Example Company", working_month_ends)
+    earn(@here, "10", "Interest", days { |date| date.day == 12 })
+    assert_equal JANUARY, RegularPayments.next_payday(owner)
+    assert_equal Date.new(2027, 2, 26), RegularPayments.next_payday(owner, today: Date.new(2027, 1, 27))
+  end
+
+  test "without any income, payday is the last working day of a month" do
+    assert_equal JANUARY, RegularPayments.next_payday(owner)
+  end
+
+  private
+
+  def found(account = @here) = RegularPayments.new(owner, [account]).all.then { |all| all.empty? ? nil : all.sole }
+end
