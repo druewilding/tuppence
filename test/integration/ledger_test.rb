@@ -75,7 +75,7 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     assert_equal ["Accounts"], css_select("aside a[aria-current=page]").map { |link| link.text.strip }
   end
 
-  test "starred accounts come first, and are on the home page" do
+  test "favourite accounts come first, and are on the home page" do
     account = add_account("Pocket")
     add_account("Bills")
     get root_url
@@ -83,11 +83,11 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
 
     post star_account_url(account)
     follow_redirect!
-    assert_select "h1 [aria-label=starred]"
+    assert_select "h1 [aria-label=favourite]"
     get accounts_url
     assert_equal %w[Pocket Bills], css_select("main .klods-list strong").map(&:text)
     get root_url
-    assert_select "h2", "Starred accounts"
+    assert_select "h2", "Favourite accounts"
     assert_select "a[href='#{account_path(account)}']", /Pocket/
     assert_select "main a[href^='/accounts/']", 1
 

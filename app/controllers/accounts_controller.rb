@@ -60,15 +60,15 @@ class AccountsController < ApplicationController
     redirect_to account_path(@account), notice: "Reopened #{@account.name}."
   end
 
-  # Starred accounts come first, and they're on the home page.
+  # Favourites come first, and they're on the home page.
   def star
     @account.update!(starred: true)
-    redirect_to account_path(@account), status: :see_other, notice: "Starred #{@account.name}. You'll find it on the home page."
+    redirect_to account_path(@account), status: :see_other, notice: "#{@account.name} is a favourite now. You'll find it on the home page."
   end
 
   def unstar
     @account.update!(starred: false)
-    redirect_to account_path(@account), status: :see_other, notice: "#{@account.name} isn't starred any more."
+    redirect_to account_path(@account), status: :see_other, notice: "#{@account.name} isn't a favourite any more."
   end
 
   # Says what will be lost, and asks for the account's name.

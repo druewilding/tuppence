@@ -29,7 +29,7 @@ module LookHelper
     end
   end
 
-  def star_tag = safe_join([" ", tag.span("⭐", class: "star", role: "img", "aria-label": "starred")])
+  def star_tag = safe_join([" ", tag.span("⭐", class: "star", role: "img", "aria-label": "favourite")])
 
   # The heading for a day's payments.
   def day_words(date)

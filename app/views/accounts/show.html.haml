@@ -23,9 +23,9 @@
       = render "movements/add", account: @account
       = cluster({ gap: 2 }) do
         - if @account.starred?
-          = button_to "Take off the star", unstar_account_path(@account), class: "klods-button klods-button--sm"
+          = button_to "Unfavourite", unstar_account_path(@account), class: "klods-button klods-button--sm"
         - else
-          = button_to "⭐ Star this account", star_account_path(@account), class: "klods-button klods-button--sm"
+          = button_to "⭐ Favourite", star_account_path(@account), class: "klods-button klods-button--sm"
         = link_to "Change this account", edit_account_path(@account), class: "klods-button klods-button--sm"
         = link({ href: accounts_path }, "All accounts")
 

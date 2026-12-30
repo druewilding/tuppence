@@ -40,13 +40,13 @@
       = section do
         = stack({ gap: 3 }) do
           = spread do
-            %h2= @overview.starred? ? "Starred accounts" : "Your accounts"
+            %h2= @overview.starred? ? "Favourite accounts" : "Your accounts"
             = link_to "All accounts", accounts_path
           = list do
             - @overview.lines.each do |line|
               = render "accounts/line", account: line.account, balance: line.balance, history: line.history, words: overview_line_words(line), star: false
           - unless @overview.starred?
-            %small.muted-note Star the accounts you use most, on their own pages, and they'll be here instead.
+            %small.muted-note Make the accounts you use most your favourites, on their own pages, and they'll be here instead.
 
       - if to_sort_count.positive? || @overview.late.any? || @files_due.any? || @overview.plan.nil?
         = section do
