@@ -136,6 +136,19 @@ class SignInTest < ActionDispatch::IntegrationTest
     Rails.logger.stop_broadcasting_to(logger)
   end
 
+  test "it opens on top of the front page, but never on top of the owner's money" do
+    owner
+    get sign_in_url, headers: {"Turbo-Frame" => "sign-in"}
+    assert_select "turbo-frame#sign-in h2", "Do I know you?"
+    # Signing in or getting back in is about the whole page, not only what's in the dialog.
+    assert_select "form[data-turbo-frame=_top] input[type=submit][value='Sign in with your passkey']"
+    assert_select "a[href='#{recover_path}'][data-turbo-frame=_top]", "Help me get back in"
+
+    get sign_in_url, headers: {"Turbo-Frame" => "modal"}
+    assert_select "turbo-frame", 0
+    assert_select "h1", "Do I know you?"
+  end
+
   private
 
   # Turbo ignores a refusal that isn't a page.

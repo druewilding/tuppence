@@ -18,7 +18,7 @@
     = link_to "What I do", "#tour"
     = link_to "Privacy", "#privacy"
     = link_to "Get your own", "#get-yours"
-  = link_to "Sign in", sign_in_path, class: "klods-button welcome-sign-in"
+  = link_to "Sign in", sign_in_path, class: "klods-button welcome-sign-in", data: { modal: true }
 - content_for :footer do
   .welcome-foot
     %div
@@ -36,7 +36,7 @@
     %nav{ "aria-label": "More about Tuppence" }
       = link_to "Code", WelcomeHelper::CODE
       = link_to "What's coming", "#{WelcomeHelper::CODE}/blob/main/docs/ROADMAP.md"
-      = link_to "Sign in", sign_in_path
+      = link_to "Sign in", sign_in_path, data: { modal: true }
 
 .welcome-hero
   .welcome-hero__words
@@ -49,7 +49,7 @@
       = link_to "See the code", WelcomeHelper::CODE, class: "klods-button welcome-button welcome-button--quiet"
     %p.welcome-hero__owner
       Are you my owner?
-      = link_to "Sign in", sign_in_path
+      = link_to "Sign in", sign_in_path, data: { modal: true }
   %svg.welcome-hero__hills{ viewBox: "0 0 360 56", preserveAspectRatio: "none", "aria-hidden": "true" }
     %path{ d: "M0 26Q80-6 180 20T360 10V56H0z" }
     %path{ d: "M0 40Q120 14 220 34T360 28V56H0z" }
@@ -197,3 +197,6 @@
             = succeed "." do
               = link_to "Enable Banking", "https://enablebanking.com"
       %div= link_to "Read the whole guide", WelcomeHelper::GUIDE, class: "klods-button klods-button--primary"
+
+-# The links to sign in open it here, on top of the page.
+= render "layouts/modal", frame: "sign-in"

@@ -1,0 +1,105 @@
+/* Signing in (sign_ins/new), on its own page or on top of the front page. */
+.sign-in {
+  display: grid;
+  gap: var(--klods-space-4);
+  justify-items: center;
+  text-align: center;
+}
+
+.sign-in > * {
+  margin: 0;
+}
+
+.sign-in .mascot {
+  width: 9rem;
+}
+
+.sign-in h1,
+.sign-in h2 {
+  font-size: 2rem;
+  letter-spacing: -0.01em;
+}
+
+.sign-in p {
+  font-size: 1.125rem;
+  text-wrap: balance;
+}
+
+.sign-in form {
+  display: grid;
+  gap: var(--klods-space-3);
+  width: 100%;
+}
+
+.sign-in .klods-button {
+  justify-content: center;
+  width: 100%;
+  padding-block: var(--klods-space-4);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sign-in .mascot {
+    animation: hop 0.5s ease-out 2;
+  }
+}
+
+/* The way to close it is in the corner, so that Tuppence is in the middle. */
+.sign-in-panel {
+  position: relative;
+  padding-block: var(--klods-space-6);
+}
+
+.sign-in-panel > .klods-modal__close {
+  position: absolute;
+  inset: var(--klods-space-4) var(--klods-space-4) auto auto;
+}
+
+/* By itself, it's a card on the same hills as the front page. */
+.sign-in-page {
+  background: var(--hero);
+}
+
+.sign-in-page .klods-page {
+  position: relative;
+  isolation: isolate;
+}
+
+.sign-in-page .klods-header {
+  color: var(--hero-fg);
+}
+
+.sign-in-page .klods-header :focus-visible {
+  outline: 3px solid var(--hero-fg);
+  outline-offset: 2px;
+}
+
+.sign-in-page .klods-content {
+  display: grid;
+  align-content: center;
+  max-width: 32rem;
+  /* As much room below it as the header takes above, so it's in the middle. */
+  padding-block-end: var(--klods-header-height);
+}
+
+.sign-in-card {
+  padding: var(--klods-space-7) var(--klods-space-6);
+}
+
+.sign-in-hills {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  width: 100%;
+  height: 40%;
+  fill: var(--hero-hill);
+}
+
+.sign-in-hills path + path {
+  fill: var(--hero-hill-near);
+}
+
+@media (max-width: 40rem) {
+  .sign-in-card {
+    padding: var(--klods-space-6) var(--klods-space-4);
+  }
+}

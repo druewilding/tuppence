@@ -1,15 +1,16 @@
 - content_for :title, "Sign in · Tuppence"
+- content_for :body_class, "sign-in-page"
 
-= section do
-  = stack({ gap: 4 }) do
-    = prose do
-      = h1("Is that you?")
-      = p("I only talk about money with my owner. Sign in with your passkey.")
-    = form_with url: sign_in_path, data: { controller: "passkey", action: "passkey#submit", passkey_action_value: "get", passkey_options_value: sign_in_options_path } do |f|
-      = f.hidden_field :credential, value: "", data: { passkey_target: "credential" }
-      = stack({ gap: 4 }) do
-        = render "passkeys/problem"
-        %div
-          = f.klods_submit "Sign in", data: { passkey_target: "button" }
-    = prose do
-      = p(link({ href: recover_path }, "I can't use my passkey"))
+- if turbo_frame_request_id == "sign-in"
+  = turbo_frame_tag "sign-in" do
+    = modal_panel({ class: "sign-in-panel" }) do
+      %button.klods-modal__close{ type: "button", "aria-label": "Close", data: { action: "modal#close" } }
+      = render "card" do
+        %h2#modal-title Do I know you?
+- else
+  .paper.sign-in-card
+    = render "card" do
+      %h1 Do I know you?
+  %svg.sign-in-hills{ viewBox: "0 0 360 56", preserveAspectRatio: "none", "aria-hidden": "true" }
+    %path{ d: "M0 26Q80-6 180 20T360 10V56H0z" }
+    %path{ d: "M0 40Q120 14 220 34T360 28V56H0z" }

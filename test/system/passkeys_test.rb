@@ -39,7 +39,7 @@ class PasskeysTest < ApplicationSystemTestCase
     click_on "Sign out"
     assert_text "You're signed out."
     within("header") { click_on "Sign in" }
-    click_on "I can't use my passkey"
+    within("dialog") { click_on "Help me get back in" }
     fill_in "Recovery code", with: code
     click_on "Get back in"
     assert_text "You're back!"

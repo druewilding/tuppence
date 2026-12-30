@@ -1,0 +1,11 @@
+-# Signing in, on its own page or on top of the front page. The block is its heading. What it leads to is always a whole page.
+-# In a dialog something is always focused, so it's the button rather than the way to close it.
+.sign-in
+  = render "shared/mascot", mood: :happy
+  = yield
+  %p I only talk about money with my owner.
+  = form_with url: sign_in_path, data: { controller: "passkey", action: "passkey#submit", passkey_action_value: "get", passkey_options_value: sign_in_options_path, turbo_frame: "_top" } do |f|
+    = f.hidden_field :credential, value: "", data: { passkey_target: "credential" }
+    = render "passkeys/problem"
+    = f.klods_submit "Sign in with your passkey", class: "klods-button--lg", autofocus: turbo_frame_request?, data: { passkey_target: "button" }
+  = link_to "Help me get back in", recover_path, data: { turbo_frame: "_top" }
