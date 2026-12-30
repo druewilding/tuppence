@@ -6,6 +6,7 @@ module ConnectHelper
     ["I just spent about €30 on dinner", :expects_payments?],
     ["I've overspent on fun. Can you rearrange my plan?", :changes_plans?],
     ["Which shops do I pay most often?", nil],
+    ["Is anything in the wrong category?", nil],
     ["Suggest some rules for sorting my payments", :manages_rules?]
   ].freeze
 

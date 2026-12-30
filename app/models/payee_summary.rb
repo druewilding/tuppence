@@ -47,8 +47,11 @@ class PayeeSummary
   # The same, for only these movements.
   def payees_of(movement_ids) = gather_all(everything.select { |payment| movement_ids.include?(payment.movement_id) })
 
+  # Each one by itself. Those whose name is hidden have none.
+  def payments = wanted.map { |payment| showable?(payment.key) ? payment : payment.with(name: nil) }
+
   # What each movement is called, by its id, leaving out the ones whose name is hidden.
-  def names = everything.select { |payment| @show_names || known.include?(payment.key) }.to_h { |payment| [payment.movement_id, payment.name] }
+  def names = everything.select { |payment| showable?(payment.key) }.to_h { |payment| [payment.movement_id, payment.name] }
 
   private
 
@@ -70,7 +73,9 @@ class PayeeSummary
     )
   end
 
-  def name(key, payments) = (most_common(payments.map(&:name)) if @show_names || known.include?(key))
+  def name(key, payments) = (most_common(payments.map(&:name)) if showable?(key))
+
+  def showable?(key) = @show_names || known.include?(key)
 
   def most_common(things) = things.tally.max_by(&:last)&.first
 

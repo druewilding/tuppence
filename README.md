@@ -141,6 +141,7 @@ It's at `/mcp`, and has these tools:
 | --------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `list_categories`           | Lists your categories, with how many payments are in each and what they add up to                       |
 | `summarise_payments`        | Gathers your payments by shop, with the most frequent first, so you can work out how to sort them       |
+| `find_payments`             | Finds single payments, each with a link to where you can change it                                      |
 | `safe_to_spend`             | Says what your plan leaves you to spend until payday, from each account and altogether in each currency |
 | `start_plan`                | Makes a plan until payday, when you don't have one that's still going                                   |
 | `show_plan`                 | Lists what's in your plan, how much of it has been used and what's left                                 |
@@ -154,7 +155,9 @@ It's at `/mcp`, and has these tools:
 | `add_rules`                 | Adds rules, and sorts your payments with them                                                           |
 | `remove_rules`              | Removes rules                                                                                           |
 
-The first three only read. **What's safe to spend** comes from your plan until payday: what's in each account, without what still has to be paid, is for everyday spending, is put aside or is expected to leave. Money that's still on its way doesn't count until it arrives, but you also get what's left once it has. It's never less than zero: if nothing is spare yet, you hear whether the plan is only waiting for money, or really short. You also get what's left for each kind of everyday spending, such as eating out, and what that is per week until payday. You can ask about only one currency or some of your accounts, such as while you're abroad. Without a plan, you only get your balances.
+The first four only read. **Finding payments** works by name, amount, date, category or account, so you can ask "is anything in the wrong category?" and open each payment your app suggests to change it yourself.
+
+**What's safe to spend** comes from your plan until payday: what's in each account, without what still has to be paid, is for everyday spending, is put aside or is expected to leave. Money that's still on its way doesn't count until it arrives, but you also get what's left once it has. It's never less than zero: if nothing is spare yet, you hear whether the plan is only waiting for money, or really short. You also get what's left for each kind of everyday spending, such as eating out, and what that is per week until payday. You can ask about only one currency or some of your accounts, such as while you're abroad. Without a plan, you only get your balances.
 
 The others each need a permission. They're all ticked when you connect an app, so untick any you don't want it to have. **`start_plan`** makes a plan when you don't have one that's still going, filled in from what you usually pay. Your app should check the accounts and the payday with you first. The Plan page says which app made it.
 

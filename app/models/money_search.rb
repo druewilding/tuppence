@@ -66,22 +66,9 @@ class MoneySearch
 
   def named(accounts) = any? ? accounts.select { |account| says?(account.name) } : []
 
-  # Whether every word is somewhere in there, in any order.
-  def says?(name)
-    ways = [name, ActiveSupport::Inflector.transliterate(name)]
-    patterns.any? && patterns.all? { |pattern| ways.any? { |way| way.match?(pattern) } }
-  end
+  def says?(name) = Spelling.says?(name, patterns)
 
-  # A number has to be a whole one, or it would be found in the middle of every long reference. That goes for "24.95" and
-  # "£249" too.
-  def patterns
-    @patterns ||= text.split.filter_map do |word|
-      next unless (pattern = Spelling.pattern(word).presence)
-
-      letters = word.scan(/[[:alnum:]?]/)
-      /#{"(?<!\\d)" if letters.first.match?(/\d/)}#{pattern}#{"(?!\\d)" if letters.last.match?(/\d/)}/i
-    end
-  end
+  def patterns = @patterns ||= Spelling.patterns(text)
 
   def ids_by_amount
     amounts.reduce(Entry.none) do |entries, (currency, range)|
