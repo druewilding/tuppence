@@ -30,3 +30,6 @@ yarn-error.log
 
 # macOS
 .DS_Store
+
+# The list of compiled assets, made with them.
+/config/assets-manifest.json
