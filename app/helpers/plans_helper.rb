@@ -15,6 +15,15 @@ module PlansHelper
     names.to_sentence
   end
 
+  # What the owner typed for these wasn't saved, or nil if all of it was.
+  def plan_kept_words(plan) = ("I kept what an AI app changed while you had this page open: #{plan.kept.map(&:name).to_sentence}." if plan.kept.any?)
+
+  def plan_change_state(change)
+    return "undone" if change.undone_at
+
+    "partly undone" if change.parts.any?(&:undone)
+  end
+
   # What an AI app did to one line. `accounts` are the owner's, by id.
   def plan_change_words(item, accounts)
     line = item.after || item.before

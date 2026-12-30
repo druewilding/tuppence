@@ -60,6 +60,60 @@ class PlanChangeTest < ActiveSupport::TestCase
     assert_equal 2000_00, @food.reload.minor_units
   end
 
+  test "changes can be undone in any order, a part at a time" do
+    @food.minor_units = 1500_00
+    first = PlanChange.make(@plan, app: @app, added: [new_line("Dentist")], changed: [@food])
+    @food.minor_units = 1000_00
+    second = PlanChange.make(@plan, app: @app, changed: [@food])
+    assert_equal [1, nil, false], [first.undo, first.undone_at, first.undoable?]
+    assert_equal 1, second.undo
+    assert_equal 1, first.undo
+    assert_equal [2000_00, true], [@food.reload.minor_units, first.undone_at?]
+
+    # What's been undone stays undone, even if the owner chooses the same amount.
+    @food.update!(minor_units: 1500_00)
+    assert_not first.reload.undoable?
+  end
+
+  test "a regular payment that's there again doesn't come back twice" do
+    @gym.update!(regular_key: "gym")
+    change = PlanChange.make(@plan, app: @app, removed: [@gym])
+    again = @plan.lines.create!(kind: "other", name: "Gym", minor_units: 300_00, account: @account, regular_key: "gym")
+    assert_not change.undoable?
+    again.destroy!
+    assert_equal 1, change.undo
+  end
+
+  test "several regular payments to the same place all come back" do
+    @gym.update!(regular_key: "gym")
+    others = [100_00, 200_00].map { |minor_units| @plan.lines.create!(kind: "bill", name: "Gym", minor_units:, account: @account, regular_key: "gym") }
+    before = lines
+    first = PlanChange.make(@plan, app: @app, removed: [@gym])
+    second = PlanChange.make(@plan, app: @app, removed: [others.first])
+    assert_equal [1, 1], [first.undo, second.undo]
+    third = PlanChange.make(@plan.reload, app: @app, removed: @plan.lines.where(regular_key: "gym").to_a)
+    assert_equal 3, third.undo
+    assert_equal before, lines
+  end
+
+  test "something swapped for a new line for the same thing can be swapped back" do
+    before = lines
+    change = PlanChange.make(@plan, app: @app, removed: [@food], added: [PlanLine.new(plan: @plan, account: @account, kind: "category", name: "Eating out", minor_units: 1, category: @food.category)])
+    assert_equal 2, change.undo
+    assert_equal before, lines
+  end
+
+  test "a transfer that comes back arrives in an account that has joined since" do
+    pocket = add_account("Pocket")
+    line = @plan.lines.create!(kind: "transfer", name: "To Pocket", minor_units: 500_00, account: @account, regular_key: "to:#{pocket.id}")
+    change = PlanChange.make(@plan, app: @app, removed: [line])
+    @plan.reload.add_account(pocket.id)
+    assert_equal 1, change.reload.undo
+    plan = Plan.find(@plan.id)
+    assert_equal pocket, plan.lines.find(line.id).to_account
+    assert_equal 500_00, plan.left(pocket).minor_units
+  end
+
   test "a category that has gone, or is there again, can't go back" do
     change = PlanChange.make(@plan, app: @app, removed: [@food])
     again = @plan.lines.create!(kind: "category", name: "Eating out", minor_units: 1, account: @account, category: category("Eating out"))

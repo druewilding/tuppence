@@ -291,6 +291,41 @@ class McpTest < ActionDispatch::IntegrationTest
     assert plan.reload.progress.leaving(plan.lines.sole).finished?
   end
 
+  test "a transfer in a plan can't be used to guess who the owner expects to pay" do
+    plan, account = start_empty_plan
+    plan.accounts << add_account("Pocket")
+    owner.expected_payments.create!(name: "Alex Example", amount: "200", account:, paid_on: Date.current)
+    allow_changing_plans
+    use "change_plan", add: [{name: "Alex Example", minor_units: 200_00, currency: "DKK", account: "Everyday [number hidden]", to_account: "Pocket"}]
+    assert_equal [["0.00kr", false]], answer["items"].map { |item| [item["used"]["formatted"], item["done"]] }
+  end
+
+  test "a plan can't be used to guess part of a hidden number, even by an app that sees names" do
+    _, account = start_empty_plan
+    allow_changing_plans(also: "tuppence:expected")
+    ConnectedApp.last.update!(sees_names: true)
+    use "change_plan", add: [{name: "1234", minor_units: 200_00, currency: "DKK"}, {name: "4321", minor_units: 90_00, currency: "DKK"}]
+    travel 1.minute
+    add_movement("spending", "200", account:, description: "Alex Example 1234 5678")
+    owner.expected_payments.create!(name: "Sam Example 4321 8765", amount: "90", account:, paid_on: Date.current)
+    use "show_plan"
+    assert_equal [false, false], answer["items"].pluck("done")
+    use "change_plan", add: [{name: "Alex Example", minor_units: 200_00, currency: "DKK"}]
+    assert_equal [false, false, true], answer["items"].pluck("done")
+  end
+
+  test "money moved to the owner's own account ticks off an app's line with its name" do
+    _, account = start_empty_plan
+    savings = add_account("Rainy day", kind: "savings")
+    allow_changing_plans
+    use "change_plan", add: [{name: "Rainy day", minor_units: 500_00, currency: "DKK"}]
+    left = answer["accounts"]
+    travel 1.minute
+    owner.movements.new(kind: "transfer").record(description: "Transfer", date: Date.current, from: account, to: savings, amount: dkk(500_00), arriving: dkk(500_00))
+    use "show_plan"
+    assert_equal [[true], left], [answer["items"].pluck("done"), answer["accounts"]]
+  end
+
   test "an expected payment only ticks off an app's line if that app may see it" do
     _, account = start_empty_plan
     owner.expected_payments.create!(name: "Alex Example", amount: "200", account:, paid_on: Date.current)
@@ -749,6 +784,8 @@ class McpTest < ActionDispatch::IntegrationTest
   def allow_expecting = @token = make_token(scopes: "tuppence:read tuppence:expected").plaintext_token
 
   def allow_rules = @token = make_token(scopes: "tuppence:read tuppence:rules").plaintext_token
+
+  def dkk(minor_units) = Money.new(minor_units:, currency: "DKK")
 
   def start_empty_plan
     account = add_account("Everyday 1234567", starting_balance: "10000")

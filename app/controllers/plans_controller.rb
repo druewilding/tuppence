@@ -39,11 +39,13 @@ class PlansController < ApplicationController
   end
 
   def edit
+    remember_what_was_seen
     show_plan
   end
 
   # Every button on the page saves everything on it, so that nothing that was typed is lost.
   def update
+    remember_what_was_seen
     unless @plan.revise(**changes)
       show_plan
       return render(:edit, status: :unprocessable_content)
@@ -51,7 +53,7 @@ class PlansController < ApplicationController
 
     # Saving is for when they're happy with it. Every other button is part of changing it.
     what = params[:do].to_s
-    redirect_to (what == "save") ? plan_path(@plan) : edit_plan_path(@plan), status: :see_other, notice: [finish(what), *kept_words].join(" ")
+    redirect_to (what == "save") ? plan_path(@plan) : edit_plan_path(@plan), status: :see_other, notice: [finish(what), helpers.plan_kept_words(@plan)].compact.join(" ")
   end
 
   def destroy
@@ -63,6 +65,11 @@ class PlansController < ApplicationController
 
   def find_plan
     @plan = Current.user.plans.find(params[:id])
+  end
+
+  # The latest change by an AI app that will be on the page. It's from before the lines are loaded, so that it can't be newer than them.
+  def remember_what_was_seen
+    @seen = @plan.plan_changes.maximum(:id).to_i
   end
 
   def show_plan
@@ -87,8 +94,6 @@ class PlansController < ApplicationController
       "Saved."
     end
   end
-
-  def kept_words = ("I kept what an AI app changed while you had this page open: #{@plan.kept.map(&:name).to_sentence}." if @plan.kept.any?)
 
   def changes
     details = params.expect(plan: [:ends_on, :seen, lines: {}, added: [:name, :amount, :account_id, :to_account_id]])

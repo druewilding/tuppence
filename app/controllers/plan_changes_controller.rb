@@ -3,7 +3,7 @@ class PlanChangesController < ApplicationController
   def destroy
     change = PlanChange.where(plan: Current.user.plans).find(params[:id])
     count = change.undo
-    redirect_to plan_path(change.plan), status: :see_other, notice: what_happened(count, change.parts.size - count)
+    redirect_to plan_path(change.plan), status: :see_other, notice: what_happened(count, change.parts.count { |item| !item.undone })
   end
 
   private

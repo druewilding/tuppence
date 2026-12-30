@@ -43,6 +43,6 @@
               .money-row__what
                 - what.each do |words|
                   %div= words
-                %small= [change.app_name, change.created_at.to_fs(:day), ("undone" if change.undone_at)].compact.join(" · ")
+                %small= [change.app_name, change.created_at.to_fs(:day), plan_change_state(change)].compact.join(" · ")
               - if change.undoable?
                 = button_to "Undo", plan_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{what.to_sentence}", form: { data: { turbo_confirm: "Undo this? Anything you've changed since will stay." } }

@@ -4,7 +4,7 @@
 
 = form_with model: @plan, class: "plan", data: { controller: "plan", plan_unsaved_value: @plan.errors.any? || @plan.lines.any? { |line| line.errors.any? }, action: "input->plan#change turbo:submit-start@document->plan#send turbo:submit-end@document->plan#sent turbo:morph@document->plan#redraw" } do |f|
   -# So that saving doesn't put back what an AI app has changed since.
-  = hidden_field_tag "plan[seen]", @plan.plan_changes.maximum(:id).to_i, id: nil
+  = hidden_field_tag "plan[seen]", @seen, id: nil
   = stack({ gap: 4 }) do
     = prose do
       = h1("Change your plan until #{@plan.ends_on_in_database.to_fs(:day)}")
@@ -13,6 +13,7 @@
       .klods-alert.klods-alert--danger{ role: "alert" }
         I haven't saved anything yet, because something needs another look.
         = @plan.errors[:base].to_sentence
+        = plan_kept_words(@plan)
 
     -# The balance is without what's expected to leave, which counts as used in the lines.
     -# First, so that pressing Enter in any field saves.
