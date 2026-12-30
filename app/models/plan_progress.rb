@@ -205,8 +205,9 @@ class PlanProgress
       .filter_map { |entry| describe(entry) }.sort_by { |payment| [payment.date, payment.movement.id] }
   end
 
+  # The same days count as for real payments, or a line would change when one arrives.
   def expected
-    @plan.expected_payments.map do |expected|
+    @plan.expected_payments.select { |expected| expected.paid_on >= [@plan.starts_on - EARLIEST, started_on(expected.account_id)].max }.map do |expected|
       Payment.new(account_id: expected.account_id, date: expected.paid_on, money: expected.money, name: expected.name, keys: [], movement: nil, other: nil, sent_before: false, expected:)
     end
   end

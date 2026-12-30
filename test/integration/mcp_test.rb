@@ -205,6 +205,14 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal ["7,308.00kr", "2,692.00kr"], answer["totals"].sole.values_at("safe_to_spend", "spent_but_not_arrived").pluck("formatted")
     assert_equal({"waiting" => 2, "may_have_arrived" => 0}, answer["expected_payments"])
 
+    # Only an app that may see them hears about them, but it still gets the right amount.
+    allowed = @token
+    allow_plans
+    use "safe_to_spend"
+    assert_equal "7,308.00kr", answer["totals"].sole.dig("safe_to_spend", "formatted")
+    assert_no_match(/spent_but_not_arrived|expected_payments/, response.body)
+    @token = allowed
+
     add_movement("spending", "2450", account:, description: "Cecilie's")
     payment = add_movement("spending", "192", account:, description: "Alex Example")
     use "safe_to_spend"

@@ -41,7 +41,7 @@ class SafeToSpendTool < MCP::Tool
       only = only.select { |account| account.currency == currency } if currency
       return problem("None of those accounts are open and in #{currency}.") if currency && only.empty?
 
-      safe_to_spend_answer(app, only:, may_plan: server_context.auth_info.scope?(McpEndpoint::PLANS_SCOPE))
+      safe_to_spend_answer(app, only:, may_plan: server_context.auth_info.scope?(McpEndpoint::PLANS_SCOPE), may_expect: server_context.auth_info.scope?(McpEndpoint::EXPECTED_SCOPE))
     rescue SafeToSpendAnswer::UnknownAccount => error
       problem(error.message)
     end

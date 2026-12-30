@@ -18,9 +18,7 @@ class ExpectedPaymentFinder
 
   # Ticks off whatever it's sure about, with the closest first, and gives those expected payments.
   def call
-    pairs = waiting.flat_map do |expected|
-      payments(expected).select { |payment| payment.account.id == expected.account_id && sure?(expected, payment) }.map { |payment| [expected, payment] }
-    end
+    pairs = clear_fits.flat_map { |expected, some| some.map { |payment| [expected, payment] } }
     done = []
     used = Set.new
     pairs.sort_by { |expected, payment| closeness(expected, payment) }.each do |expected, payment|
@@ -82,25 +80,55 @@ class ExpectedPaymentFinder
     all.select { |payment| payment.money.currency == expected.account.currency && payment.date >= expected.look_from && expected.not_these.exclude?(payment.movement.id) }
   end
 
-  # An app could otherwise find out who the owner paid, by expecting a payment to them and seeing whether it's ticked off.
+  # The payments that each waiting one could be ticked off by. If there are more payments than there are waiting for them, such
+  # as a coffee every day at the same café, only one that's right in every way will do.
+  def clear_fits
+    fits = waiting.to_h { |expected| [expected, payments(expected).select { |payment| sure?(expected, payment) }] }
+    fits.to_h do |expected, some|
+      rivals = fits.values.count { |others| others.intersect?(some) }
+      some = some.select { |payment| spot_on?(expected, payment) } if some.size > rivals
+      [expected, (some.size > rivals) ? [] : some]
+    end
+  end
+
   def sure?(expected, payment)
-    words = names_for(expected.connected_app)[payment.movement.id]
+    return false unless payment.account.id == expected.account_id
+    # One that was here first is probably from another visit, or the owner wouldn't be waiting for it.
+    return false if payment.movement.created_at < expected.created_at && !spot_on?(expected, payment)
+
+    words = names_known_to_maker(expected)[payment.movement.id]
     size = size(expected, payment)
     (SAME_NAME.cover?(size) && whole_name?(expected.name, words)) || (ALMOST.cover?(size) && part_of_name?(expected.name, words))
   end
 
+  def spot_on?(expected, payment) = payment.date == expected.paid_on && ALMOST.cover?(size(expected, payment))
+
+  # An app could otherwise find out who the owner paid, by expecting a payment to them and seeing whether it's ticked off. That
+  # goes for one that's been disconnected too, as it may be back.
+  def names_known_to_maker(expected)
+    return names_for(expected.connected_app) if expected.connected_app || expected.made_by.nil?
+
+    @shown_to_anyone ||= PayeeSummary.new(@user, days: first_day..).names
+  end
+
   def maybe?(expected, payment, names)
     size = size(expected, payment)
-    ALMOST.cover?(size) || (MAYBE.cover?(size) && part_of_name?(expected.name, names[payment.movement.id]))
+    name = names[payment.movement.id]
+    ALMOST.cover?(size) || (MAYBE.cover?(size) && (whole_name?(expected.name, name) || part_of_name?(expected.name, name)))
   end
 
   def size(expected, payment) = payment.money.minor_units.fdiv(expected.minor_units)
 
   def closeness(expected, payment) = [(size(expected, payment) - 1).abs, (payment.date - expected.paid_on).abs, payment.movement.id]
 
+  # Every word is there, however short, or it's the same without the gaps: "H&M" can be "HM".
   def whole_name?(name, other)
     wanted, there = words(name), words(other)
-    wanted.any? && wanted.all? { |word| there.any? { |some| same_word?(word, some) } }
+    return false if wanted.join.size < 2
+    return true if (1..wanted.size + 1).any? { |count| there.each_cons(count).any? { |some| some.join == wanted.join } }
+
+    # Single letters could be anyone's initials.
+    wanted.any? { |word| word.size > 2 } && wanted.all? { |word| there.any? { |some| same_word?(word, some) } }
   end
 
   # Short words, such as "for" and "the", could be in anything.
@@ -115,5 +143,5 @@ class ExpectedPaymentFinder
     one == other || (short.size > 3 && long.start_with?(short))
   end
 
-  def words(text) = ActiveSupport::Inflector.transliterate(text.to_s.unicode_normalize).downcase.delete("'’?").scan(/[[:alnum:]]{3,}/)
+  def words(text) = ActiveSupport::Inflector.transliterate(text.to_s.unicode_normalize).downcase.delete("'’?").scan(/[[:alnum:]]+/)
 end

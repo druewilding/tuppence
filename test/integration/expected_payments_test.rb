@@ -39,6 +39,15 @@ class ExpectedPaymentsTest < ActionDispatch::IntegrationTest
     assert_predicate expected.reload, :waiting?
   end
 
+  test "a category that has gone since the form was opened" do
+    account = add_account
+    gone = owner.accounts.categories.find_by!(name: "Fun")
+    gone.remove_category
+    post expected_payments_url, params: {expected_payment: {name: "Example", amount: "5", account_id: account.id, category_id: gone.id, paid_on: Date.current}}
+    assert_response :unprocessable_content
+    assert_select "form", /isn't here any more/
+  end
+
   test "one that's already here is ticked off straight away, and can be unticked" do
     account = add_account
     add_movement("spending", "192", account:, description: "Grand Teatret")

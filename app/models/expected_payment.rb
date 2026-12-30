@@ -104,10 +104,11 @@ class ExpectedPayment < ApplicationRecord
 
   private
 
-  # The owner said what this was, which they know better than a rule. If they've sorted the payment itself, that wins.
+  # The owner said what this was, which they know better than a rule. If they've sorted the payment itself, or said it has no
+  # category, that wins.
   def sort(payment)
     return false if category.nil? || payment.category == category
-    return false unless Movement.not_sorted_by_owner(user).exists?(payment.id)
+    return false unless Movement.not_sorted_by_owner(user).exists?(id: payment.id, kept_from_rules: false)
 
     move(payment, to: category)
   end
@@ -116,6 +117,7 @@ class ExpectedPayment < ApplicationRecord
     return unless category && payment.category == category
 
     move(payment, to: user.ledger_account("spending"))
+    # The rules could sort it before, or it wouldn't have been moved.
     payment.update!(kept_from_rules: false)
     CategorySorter.new(user, only: payment).call
   end
@@ -132,9 +134,9 @@ class ExpectedPayment < ApplicationRecord
   end
 
   def category_is_the_owners
-    return unless category
+    return unless category_id || category
 
-    errors.add(:category_id, "isn't here any more, so choose another one") unless category.kind == "spending" && category.user_id == user_id && !category.uncategorised?
+    errors.add(:category_id, "isn't here any more, so choose another one") unless category&.kind == "spending" && category.user_id == user_id && !category.uncategorised?
   end
 
   def amount_makes_sense

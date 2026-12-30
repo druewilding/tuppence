@@ -97,7 +97,13 @@ class SafeToSpend
   # Rounded down, so that it lasts. In the plan's last week it's everything that's left.
   def per_week(left) = left.with(minor_units: left.minor_units * 7 / [plan.days_left, 7].max)
 
-  def expected = @expected ||= ExpectedPayment.totals(@user.expected_payments.waiting.includes(:account))
+  # Up to payday, like Plan#expected_payments.
+  def expected
+    @expected ||= begin
+      waiting = @user.expected_payments.waiting.includes(:account)
+      ExpectedPayment.totals(plan ? waiting.where(paid_on: ..plan.ends_on) : waiting)
+    end
+  end
 
   def latest_payments = @latest_payments ||= BankTransaction.where(account: @user.accounts.money).group(:account_id).maximum(:date)
 

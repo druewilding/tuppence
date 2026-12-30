@@ -12,7 +12,8 @@ class AddExpectedPaymentsTool < MCP::Tool
     Send everything they mentioned at once: if one has a problem, none are added. "About" is fine for an amount.
     If they say they've paid something that was already expected, don't add it again.
     Choose the category from list_categories that fits best, or leave it out if none do. It comes off that category in their plan, and the payment is put in it when it arrives.
-    Some may have arrived already. Those are in arrived, and nothing is kept back for them.
+    Anything to be paid after the plan's last day doesn't change what's safe to spend until the next plan.
+    Some may have arrived already. Those are in arrived, and nothing is kept back for them. If might_be isn't empty, ask the owner whether that's the same payment.
     Afterwards, say which account you used, and use safe_to_spend if they'd like to know what's left.
   TEXT
 

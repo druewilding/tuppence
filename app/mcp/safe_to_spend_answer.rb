@@ -13,7 +13,7 @@ module SafeToSpendAnswer
 
   OVER = ToolAnswers::AMOUNT.merge(description: "How much more than planned has been spent").freeze
 
-  SPENT = ToolAnswers::AMOUNT.merge(description: "What the owner has spent, or is about to, that hasn't left yet. The other amounts allow for it. Left out if there's nothing").freeze
+  SPENT = ToolAnswers::AMOUNT.merge(description: "What the owner has spent, or is about to, that hasn't left yet. The other amounts allow for it. Left out if there's nothing, or the owner hasn't let you see it").freeze
 
   SCHEMA = {
     type: "object",
@@ -127,8 +127,8 @@ module SafeToSpendAnswer
 
   private
 
-  # `may_plan` is whether the owner lets the app make plans, and `only` the accounts to answer for, if not all of them.
-  def safe_to_spend_answer(app, may_plan:, only: nil)
+  # `may_plan` is whether the owner lets the app make plans, `may_expect` whether it may see the payments they're expecting, and `only` the accounts to answer for, if not all of them.
+  def safe_to_spend_answer(app, may_plan:, may_expect:, only: nil)
     user = app.user
     safe = SafeToSpend.new(user, only:)
     plan = safe.plan
@@ -141,9 +141,9 @@ module SafeToSpendAnswer
     end
     answer_with(
       **answer,
-      **waiting_payments(app),
-      totals: safe.totals.map { |total| describe_total(total) },
-      accounts: safe.lines.map { |line| describe(line) }
+      **(may_expect ? waiting_payments(app) : {}),
+      totals: safe.totals.map { |total| describe_total(total, may_expect:) },
+      accounts: safe.lines.map { |line| describe(line, may_expect:) }
     )
   end
 
@@ -167,17 +167,17 @@ module SafeToSpendAnswer
     {expected_payments: {waiting: waiting.size, may_have_arrived: waiting.count { |expected| finder.maybe(expected, app:).any? }}}
   end
 
-  def spent(money) = money.zero? ? {} : {spent_but_not_arrived: amount(money)}
+  def spent(money, may_expect:) = (money.zero? || !may_expect) ? {} : {spent_but_not_arrived: amount(money)}
 
-  def describe_total(total)
+  def describe_total(total, may_expect:)
     {
-      safe_to_spend: amount(total.amount), **spent(total.expected), still_to_arrive: amount(total.arriving), once_it_arrives: amount(total.once_arrived),
+      safe_to_spend: amount(total.amount), **spent(total.expected, may_expect:), still_to_arrive: amount(total.arriving), once_it_arrives: amount(total.once_arrived),
       everyday_categories: total.pots.map { |pot| {name: HiddenNumbers.hide(pot.name), left: amount(pot.left), over: amount(pot.over), per_week: amount(pot.per_week)} }
     }
   end
 
-  def describe(line)
-    about = {name: HiddenNumbers.hide(line.account.name), kind: line.account.kind, balance: amount(line.balance), **spent(line.expected), checked_on: line.checked_on&.iso8601, latest_payment_on: line.latest_payment_on&.iso8601}.compact
+  def describe(line, may_expect:)
+    about = {name: HiddenNumbers.hide(line.account.name), kind: line.account.kind, balance: amount(line.balance), **spent(line.expected, may_expect:), checked_on: line.checked_on&.iso8601, latest_payment_on: line.latest_payment_on&.iso8601}.compact
     return about unless line.planned?
 
     about.merge(

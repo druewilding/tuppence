@@ -101,8 +101,9 @@ class Plan < ApplicationRecord
   # What's in the account and hasn't been spent, as far as Tuppence has been told.
   def spare_balance(account) = balance(account) - expected(account)
 
-  # What the owner has spent, or is about to, that hasn't left these accounts yet. A plan that's over only has real payments.
-  def expected_payments = @expected_payments ||= over? ? [] : user.expected_payments.waiting.where(account: ordered_accounts).includes(:account, :category).oldest_first.to_a
+  # What the owner has spent, or is about to, that hasn't left these accounts yet. Anything after payday is for the next plan, and
+  # one that's over only has real payments.
+  def expected_payments = @expected_payments ||= over? ? [] : user.expected_payments.waiting.where(account: ordered_accounts, paid_on: ..ends_on_in_database).includes(:account, :category).oldest_first.to_a
 
   def expected_from(account) = expected_payments.select { |expected| expected.account_id == account.id }
 
