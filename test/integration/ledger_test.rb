@@ -278,6 +278,18 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "Tuppence sleeps through a month with nothing in it, but only on the page for all accounts" do
+    account = add_account
+    add_movement("spending", "5", account:)
+    get movements_url
+    assert_select ".mascot--asleep", 0
+    get movements_url(month: "2020-01")
+    assert_select ".feeling .mascot--asleep"
+    assert_select ".feeling", /Nothing in or out this month/
+    get account_url(account, month: "2020-01")
+    assert_select ".mascot--asleep", 0
+  end
+
   test "what the owner writes stays out of the logs" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
     logged = filter.filter("account" => {"name" => "x", "starting_balance" => "x"}, "typed_name" => "x", "movement" => {"description" => "x", "amount" => "x", "arriving" => "x"})

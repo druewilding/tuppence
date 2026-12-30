@@ -25,6 +25,22 @@ class PlansTest < ActionDispatch::IntegrationTest
     assert_select "input[type=checkbox][checked]", 1
   end
 
+  test "Tuppence is happy when everything's paid, until the plan is over" do
+    plan = start
+    plan.lines.create!(kind: "bill", name: "Example Union", account: plan.accounts.first, amount: "10")
+    get plan_url(plan)
+    assert_select ".mascot--happy", 0
+    plan.lines.update_all(paid: true)
+    get plan_url(plan)
+    assert_select ".feeling", /everything paid until payday/
+    assert_select ".feeling .mascot--happy"
+
+    travel_to 32.days.from_now
+    sign_in_as_owner
+    get plan_url(plan)
+    assert_select ".feeling", 0
+  end
+
   test "a plan without accounts says so" do
     add_account
     post plans_url, params: {plan: {ends_on: 30.days.from_now.to_date, account_ids: [""]}}

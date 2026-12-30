@@ -33,6 +33,21 @@ class PlanSummaryTest < ActiveSupport::TestCase
     assert_equal before, slices
   end
 
+  test "everything's paid once nothing is left to pay, whatever is still to arrive or to spend" do
+    summaries = -> { @plan.reload && [@here, @pocket].map { |account| PlanSummary.new(@plan, account) } }
+    assert_not PlanSummary.all_paid?(summaries.call)
+    @plan.lines.where(kind: "transfer").update_all(paid: true)
+    pay(@here, "1000", "Example Union", Date.current)
+    assert_not PlanSummary.all_paid?(summaries.call)
+    pay(@here, "200", "Example Phone", Date.current)
+    assert PlanSummary.all_paid?(summaries.call)
+
+    pay(@here, "20000", "Example Boat", Date.current)
+    assert_not PlanSummary.all_paid?(summaries.call)
+    @plan.lines.where(kind: %w[bill transfer]).destroy_all
+    assert_not PlanSummary.all_paid?(summaries.call)
+  end
+
   test "going over isn't counted twice" do
     pay(@here, "950", "Example Café", Date.current, category: "Eating out")
     assert_equal({"Everyday spending" => 950_00, "Unexpected" => 450_00, "Buffer" => 400_00, "Left" => 5300_00}, slices.slice("Everyday spending", "Unexpected", "Buffer", "Left"))

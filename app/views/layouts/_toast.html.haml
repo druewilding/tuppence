@@ -2,6 +2,6 @@
 - if notice
   .klods-toast-region{ data: { turbo_temporary: true } }
     .klods-toast{ data: { controller: "toast", action: "mouseenter->toast#stay mouseleave->toast#start focusin->toast#stay focusout->toast#start animationend->toast#remove" } }
-      = bubble("🌱", tint: 2)
+      .bubble= render "shared/mascot"
       .klods-toast__body{ role: "status" }= notice
       %button.klods-toast__close{ type: "button", "aria-label": "Dismiss", data: { action: "toast#dismiss" } }
