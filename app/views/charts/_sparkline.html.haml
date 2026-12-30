@@ -1,0 +1,10 @@
+-# Only for show, so the words beside it say what matters. With `labels`, pointing at a part of the line shows that part's.
+- labels = local_assigns.fetch(:labels, [])
+%svg.sparkline{ class: local_assigns[:class], viewBox: "0 0 #{Sparkline::WIDTH} #{Sparkline::HEIGHT}", preserveAspectRatio: "none", "aria-hidden": "true" }
+  - labels.each_with_index do |label, place|
+    %rect.sparkline__part{ x: ((place - 0.5) * sparkline.step).round(2), y: 0, width: sparkline.step.round(2), height: Sparkline::HEIGHT }
+      %title= label
+  - if sparkline.zero
+    %path.sparkline__zero{ d: "M 0 #{sparkline.zero} H #{Sparkline::WIDTH}" }
+  %path.sparkline__line{ d: sparkline.path }
+  %path.sparkline__end{ d: sparkline.ending }

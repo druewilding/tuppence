@@ -5,6 +5,23 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
 
   setup { sign_in_as_owner }
 
+  test "accounts have a line of how their balance has changed" do
+    account = add_account(starting_balance: "100")
+    new_one = add_account("New", opened_on: Date.current)
+    add_movement("spending", "30", account:, date: 1.week.ago.to_date)
+
+    get accounts_path
+    assert_select ".sparkline", 1
+    get account_path(account)
+    assert_select ".sparkline--big title", text: "#{Date.current.to_fs(:day)}: 70.00kr", count: 1
+    assert_select ".balance-history p", /Highest:\s+100.00kr\s+on #{8.days.ago.to_date.to_fs(:day)}\s+Lowest:\s+70.00kr/
+    get account_path(new_one)
+    assert_select ".sparkline", 0
+    new_one.close
+    get account_path(new_one)
+    assert_response :success
+  end
+
   test "money needs an account first, and moving it needs two" do
     get movements_url
     assert_response :success

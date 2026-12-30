@@ -9,11 +9,13 @@ class AccountsController < ApplicationController
     @accounts = Current.user.accounts.money.active.order(:name).to_a
     @closed = Current.user.accounts.money.closed.order(:name).to_a
     @balances = Account.balances(@accounts)
+    @histories = BalanceHistory.all(@accounts)
     @totals = Current.user.balances
     @banks = Current.user.bank_connections.approved.order(:bank_name, :id)
   end
 
   def show
+    @history = BalanceHistory.all([@account]).fetch(@account.id) unless @account.closed?
     @month = MoneyMonth.new(Current.user, account: @account, start: MoneyMonth.parse_start(params[:month]))
   end
 

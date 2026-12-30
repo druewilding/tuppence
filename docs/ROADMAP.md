@@ -30,7 +30,8 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [ ] **A page for each shop:** choose a shop anywhere you see its name, and see every payment to it, from all your accounts, with refunds
 - [ ] **Charts for each shop:** what you've spent there over time, month by month, with each currency kept apart
 - [x] **Where the money goes:** a chart of each month's spending by category, with each currency kept apart
-- [ ] **Charts over time:** each account's balance day by day, and each category month by month
+- [x] **Balances over time:** a line for each account, day by day, for the last three months
+- [ ] **Categories over time:** a chart of each category, month by month, with each currency kept apart
 - [ ] **Charts and trends:** what goes to each category compared with what's usual, what's gone up, and bills that have become more expensive
 - [x] **A plan until payday:** what you expect to pay from each account, filled in from what you usually pay, with room for savings and surprises. You see what's left as you change things, with each currency side by side, and get a reminder of what you paid this time last year
 - [x] **Plans that tick themselves off:** regular payments are ticked off when they arrive, everyday spending comes off its category, and anything unplanned comes off what you kept for the unexpected. Each side of a transfer is ticked off by itself

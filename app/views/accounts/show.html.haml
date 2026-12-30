@@ -13,6 +13,8 @@
         = link({ href: accounts_path }, "All accounts")
     - else
       %span.money.money--big= @account.balance
+      - if @history.any?
+        = render "history", history: @history
       = render "movements/add", account: @account
       = cluster({ gap: 2 }) do
         = link_to "Change this account", edit_account_path(@account), class: "klods-button klods-button--sm"
