@@ -1,15 +1,39 @@
--# Tuppence themself: a copper coin with a sprout. public/icon.svg is the same drawing.
-%svg.mascot{ viewBox: "0 0 120 124", "aria-hidden": "true" }
+-# Tuppence themself: a copper coin with a sprout. public/icon.svg is the same drawing. They can also be happy or sad, with `mood:`.
+- mood = local_assigns[:mood]
+%svg.mascot{ viewBox: (mood == :sad) ? "0 14 120 110" : "0 0 120 124", class: ("mascot--#{mood}" if mood), "aria-hidden": "true" }
   %path{ d: "M60 46V26", stroke: "#6fbf73", "stroke-width": 5, "stroke-linecap": "round" }
-  %path{ d: "M60 30C58 12 40 6 26 10c2 16 18 24 34 20z", fill: "#8ed68a" }
-  %path{ d: "M60 28c0-16 14-24 32-22 0 16-14 26-32 22z", fill: "#6fbf73" }
+  - if mood == :sad
+    %path{ d: "M60 29C48 15 27 21 20 43c17 5 34-1 40-14z", fill: "#8ed68a" }
+    %path{ d: "M60 28c11-12 30-8 37 12-15 5-31 1-37-12z", fill: "#6fbf73" }
+  - else
+    %path{ d: "M60 30C58 12 40 6 26 10c2 16 18 24 34 20z", fill: "#8ed68a" }
+    %path{ d: "M60 28c0-16 14-24 32-22 0 16-14 26-32 22z", fill: "#6fbf73" }
   %circle{ cx: 60, cy: 82, r: 38, fill: "#d98a4e" }
   %circle{ cx: 60, cy: 80, r: 38, fill: "#f0ac6c" }
   %circle{ cx: 60, cy: 80, r: 30, fill: "none", stroke: "#d98a4e", "stroke-width": 2.5, "stroke-dasharray": "1 7", "stroke-linecap": "round" }
-  %g{ fill: "#4a2912" }
-    %circle{ cx: 48.5, cy: 78, r: 3 }
-    %circle{ cx: 71.5, cy: 78, r: 3 }
-  %path{ d: "M53 85q7 8 14 0", fill: "none", stroke: "#4a2912", "stroke-width": 3.6, "stroke-linecap": "round" }
+  - if mood == :happy
+    %g{ fill: "none", stroke: "#4a2912", "stroke-width": 3.6, "stroke-linecap": "round" }
+      %path{ d: "M44 79q4.5-6.5 9 0" }
+      %path{ d: "M67 79q4.5-6.5 9 0" }
+    %path{ d: "M51 85h18q-1 12-9 12t-9-12z", fill: "#4a2912", stroke: "#4a2912", "stroke-width": 2.4, "stroke-linejoin": "round" }
+    %path{ d: "M54.5 94q5.5-4.5 11 0-2 3-5.5 3t-5.5-3z", fill: "#f28b74" }
+    %g{ fill: "#f2c14e" }
+      %path{ d: "M13 42q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8z" }
+      %path{ d: "M107 34q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8z" }
+      %path{ d: "M110 62q.6 4 4.6 4.6-4 .6-4.6 4.6-.6-4-4.6-4.6 4-.6 4.6-4.6z" }
+  - else
+    %g{ fill: "#4a2912" }
+      %circle{ cx: 48.5, cy: 78, r: 3 }
+      %circle{ cx: 71.5, cy: 78, r: 3 }
+    - if mood == :sad
+      %g{ fill: "none", stroke: "#4a2912", "stroke-width": 3, "stroke-linecap": "round" }
+        %path{ d: "M43.5 71.5l7-3.5" }
+        %path{ d: "M76.5 71.5l-7-3.5" }
+        %path{ d: "M53 92q7-7 14 0", "stroke-width": 3.6 }
+      %path{ d: "M76 84c3 4.5 4.4 6.6 4.4 9a4.4 4.4 0 0 1-8.8 0c0-2.4 1.4-4.5 4.4-9z", fill: "#7cc4e8" }
+    - else
+      %path{ d: "M53 85q7 8 14 0", fill: "none", stroke: "#4a2912", "stroke-width": 3.6, "stroke-linecap": "round" }
   %g{ fill: "#f28b74", opacity: 0.6 }
     %circle{ cx: 40.5, cy: 86, r: 4.6 }
-    %circle{ cx: 79.5, cy: 86, r: 4.6 }
+    - unless mood == :sad
+      %circle{ cx: 79.5, cy: 86, r: 4.6 }

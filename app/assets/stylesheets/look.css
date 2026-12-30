@@ -154,6 +154,38 @@ strong, b { font-weight: 700; }
   width: 2.5rem;
 }
 
+/* A big Tuppence, for when a page has something to be happy or sad about. */
+.feeling {
+  display: grid;
+  gap: var(--klods-space-3);
+  justify-items: center;
+  padding: var(--klods-space-5) var(--klods-space-4);
+  text-align: center;
+}
+
+.feeling > * {
+  margin: 0;
+}
+
+.feeling .klods-alert {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.feeling .mascot {
+  width: 8rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .feeling .mascot--happy {
+    animation: hop 0.5s ease-out 2;
+  }
+}
+
+@keyframes hop {
+  40% { transform: translateY(-0.75rem) rotate(-4deg); }
+}
+
 .bubble {
   display: grid;
   flex: none;

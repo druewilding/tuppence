@@ -9,6 +9,7 @@ class BackupsTest < ActionDispatch::IntegrationTest
   test "the page says when backups aren't set up, and home doesn't nag" do
     get backups_url
     assert_select "[role=note]", text: /not making backups yet/
+    assert_select ".mascot--sad"
     assert_select "form[action='#{backups_path}']", count: 0
 
     get root_url
@@ -20,6 +21,7 @@ class BackupsTest < ActionDispatch::IntegrationTest
     with_backups do
       Backup.create!(name: "tuppence-example.sqlite3.age", bytes: 2048, created_at: 2.hours.ago)
       get backups_url
+      assert_select ".mascot--sad", 0
       assert_select ".klods-alert--success", text: /about 2 hours ago/
       assert_select "li", text: /tuppence-example.*2 KB/
       assert_select "li strong", text: 2.hours.ago.strftime("%a %-d %b %Y, %H:%M")
@@ -45,6 +47,14 @@ class BackupsTest < ActionDispatch::IntegrationTest
       assert_redirected_to backups_url
       follow_redirect!
       assert_select "[role=alert]", text: /TUPPENCE_BACKUP_BUCKET/
+    end
+  end
+
+  test "the page is sad when the settings aren't finished, and says what's missing" do
+    with_backups(backup_bucket: "") do
+      get backups_url
+      assert_select ".feeling .mascot--sad"
+      assert_select ".feeling [role=note]", text: /TUPPENCE_BACKUP_BUCKET/
     end
   end
 

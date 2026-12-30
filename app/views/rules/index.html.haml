@@ -5,8 +5,9 @@
     = prose do
       = h1("Rules")
       = p("Tell me once where a shop belongs, and I'll sort its old payments and its new ones. I never change anything you've sorted yourself.")
-      %details
-        %summary What if two rules fit?
+    %details.fold.paper
+      %summary What if two rules fit?
+      = prose do
         = p("The one with the longest words wins, and a rule for a type of shop comes last.")
     = cluster({ gap: 2 }) do
       = link_to "Add a rule", new_rule_path, class: "klods-button klods-button--primary"
