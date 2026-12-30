@@ -36,18 +36,18 @@
 
     .words {
       position: absolute;
-      inset: 0 auto 0 64px;
+      inset: 0 auto 0 52px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      width: 480px;
+      width: 370px;
     }
 
     .words svg { width: 150px; margin-left: -10px; }
 
     h1 {
       margin-top: 14px;
-      font-size: 88px;
+      font-size: 76px;
       font-weight: 900;
       line-height: 1;
       letter-spacing: -0.03em;
@@ -55,20 +55,20 @@
 
     .lead {
       margin-top: 18px;
-      font-size: 38px;
+      font-size: 36px;
       font-weight: 800;
-      line-height: 1.2;
+      line-height: 1.15;
+      text-wrap: balance;
     }
 
     .more {
       margin-top: 18px;
-      font-size: 27px;
+      font-size: 25px;
       font-weight: 600;
       line-height: 1.35;
       text-wrap: balance;
     }
 
-    /* The computer goes off the edge, as its left side has the best of it. */
     .shot {
       position: absolute;
       display: block;
@@ -77,18 +77,49 @@
     }
 
     .computer {
-      top: 66px;
-      left: 590px;
-      width: 860px;
-      border-radius: 18px;
+      top: 36px;
+      left: 484px;
+      width: 690px;
+      border-radius: 16px;
     }
 
+    /* On top of the computer's menu, so that everything else on it can be seen. */
     .phone {
-      top: 96px;
-      left: 924px;
-      width: 232px;
-      border: 7px solid var(--phone-frame);
-      border-radius: 28px;
+      top: 186px;
+      left: 436px;
+      width: 196px;
+      border: 6px solid var(--phone-frame);
+      border-radius: 26px;
+      rotate: -6deg;
+    }
+
+    /* Like the chat on the front page. */
+    .chat {
+      position: absolute;
+      left: 674px;
+      bottom: 42px;
+      display: grid;
+      gap: 12px;
+      width: max-content;
+      font-size: 25px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .chat p {
+      justify-self: start;
+      padding: 13px 22px;
+      color: var(--klods-color-fg);
+      background: var(--klods-color-surface);
+      border-radius: 24px 24px 24px 6px;
+      box-shadow: 0 14px 30px -6px rgb(0 0 0 / 40%);
+    }
+
+    .chat .you {
+      justify-self: end;
+      color: var(--klods-button-fg);
+      background: var(--klods-button-bg);
+      border-radius: 24px 24px 6px;
     }
   </style>
 </head>
@@ -128,5 +159,10 @@
   </div>
   <img class="shot computer" src="../../app/assets/images/welcome/home-wide-light.webp" alt="">
   <img class="shot phone" src="../../app/assets/images/welcome/plan-phone-light.webp" alt="">
+  <!-- The amount is what's left for crafts in the picture of the computer, so check it after taking that again. -->
+  <div class="chat">
+    <p class="you">Can I buy more yarn?</p>
+    <p>Yes, you have €8.38 left for crafts</p>
+  </div>
 </body>
 </html>
