@@ -43,5 +43,5 @@ class BalanceHistory
 
   def currency = days.first.money.currency
 
-  def sparkline(**) = Sparkline.new(days.map { |day| day.money.minor_units }, **)
+  def sparkline = Sparkline.new(days.map { |day| day.money.minor_units })
 end

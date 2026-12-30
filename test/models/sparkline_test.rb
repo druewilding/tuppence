@@ -14,30 +14,25 @@ class SparklineTest < ActiveSupport::TestCase
     end
   end
 
-  test "a line that never changes is in the middle" do
-    assert_equal ["0.0 15.0", "100.0 15.0"], points([7, 7])
-    assert_nil Sparkline.new([0, 0]).zero
-  end
-
-  test "nothing is only marked if the line crosses it" do
-    assert_equal 15.0, Sparkline.new([-10, 10]).zero
-    assert_nil Sparkline.new([0, 10]).zero
-    assert_nil Sparkline.new([-10, -5]).zero
-  end
-
-  test "it can always have nothing on it" do
-    line = Sparkline.new([50, 100], from_zero: true)
+  test "nothing always has its place, so a small change looks small" do
+    line = Sparkline.new([50, 100])
     assert_equal 27.0, line.zero
     assert_equal [[0.0, 50.0], [100.0, 10.0]], line.points
-    assert_equal 3.0, Sparkline.new([-50, -100], from_zero: true).zero
-    assert_equal 15.0, Sparkline.new([0, 0], from_zero: true).zero
+    assert_equal 3.0, Sparkline.new([-50, -100]).zero
+    assert_equal [[0.0, 10.0], [100.0, 10.0]], Sparkline.new([7, 7]).points
   end
 
-  test "it's red below nothing" do
+  test "an empty account's line is in the middle" do
+    assert_equal ["0.0 15.0", "100.0 15.0"], points([0, 0])
+  end
+
+  test "it says if it crosses nothing, and it's red below it" do
+    assert_predicate Sparkline.new([-10, 10]), :crosses_zero?
+    assert_not_predicate Sparkline.new([0, 10]), :crosses_zero?
+    assert_not_predicate Sparkline.new([-10, -5]), :crosses_zero?
     assert_nil Sparkline.new([0, 10]).red_from
     assert_in_delta 0.5, Sparkline.new([-10, 10]).red_from, 0.02
-    assert_equal 0, Sparkline.new([-10, -5]).red_from
-    assert_equal 0, Sparkline.new([-10, -10]).red_from
+    assert_in_delta 0.1, Sparkline.new([-10, -10]).red_from, 0.02
   end
 
   test "it ends where the line does" do

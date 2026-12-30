@@ -5,6 +5,16 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
 
   setup { sign_in_as_owner }
 
+  test "the sidebar still says where you are on the pages under a page" do
+    category = owner.accounts.categories.first
+    movement = add_movement("spending", "30", account: add_account)
+    {category_url(category, month: "2026-12") => "Categories", edit_category_url(category) => "Categories", new_rule_url => "Rules",
+     new_unseen_account_url => "Transfers", edit_movement_url(movement) => "Money in and out"}.each do |url, name|
+      get url
+      assert_equal [name], css_select("aside a[aria-current=page]").map { |link| link.text.strip }
+    end
+  end
+
   test "the sidebar links to the headings that are on the page" do
     get rules_url
     assert_select "aside .klods-toc--sub", 0
@@ -46,6 +56,7 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
 
     get accounts_path
     assert_select ".sparkline", 1
+    assert_select ".sparkline__zero", 0
     get account_path(account)
     points = JSON.parse(css_select(".sparkline-days").sole["data-sparkline-points-value"])
     assert_equal "#{Date.current.to_fs(:day)}: 70.00kr", points.last.last

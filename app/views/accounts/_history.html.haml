@@ -1,4 +1,4 @@
-- sparkline = history.sparkline(from_zero: true)
+- sparkline = history.sparkline
 - points = sparkline.points.zip(history.days).map { |place, day| [*place, "#{day.date.to_fs(:day)}: #{day.money}"] }
 - ticks = chart_ticks(sparkline, history.currency)
 .balance-history

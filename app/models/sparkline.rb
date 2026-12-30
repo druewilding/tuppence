@@ -1,17 +1,16 @@
-# A small curved line through some numbers, evenly spaced, from the lowest at the bottom to the highest at the top. It only
-# works out where things go: the page stretches it to fit, and says what matters in words.
+# A small curved line through some numbers, evenly spaced. Nothing always has its place on the chart, however far away the
+# line is, so that a small change doesn't look like a big one. It only works out where things go: the page stretches it to
+# fit, and says what matters in words.
 class Sparkline
   WIDTH = 100
   HEIGHT = 30
   # Above and below, so that the line isn't cut off.
   SPACE = 3
 
-  # With `from_zero`, nothing is always on the chart, however far away the line is.
-  def initialize(numbers, from_zero: false)
+  def initialize(numbers)
     raise ArgumentError, "A line needs two numbers" unless numbers.many?
 
-    @from_zero = from_zero
-    @lowest, @highest = (from_zero ? [0, *numbers] : numbers).minmax
+    @lowest, @highest = [0, *numbers].minmax
     @heights = numbers.map { |number| height(number) }
   end
 
@@ -27,16 +26,13 @@ class Sparkline
   # Where it ends, as a line without a length. Round ends make it a dot, which stays round when the page stretches it.
   def ending = "M #{point(@heights.size - 1, @heights.last)} h 0"
 
-  # Where nothing is, if it's on the chart.
-  def zero = (height(0).round(2) if @from_zero || (@lowest.negative? && @highest.positive?))
+  def zero = height(0).round(2)
+
+  def crosses_zero? = @lowest.negative? && @highest.positive?
 
   # How far down it turns red for being less than nothing, from 0 to 1, or nil if it never does. It's just past the middle
   # of the line for nothing, so that a line resting on it isn't half red.
-  def red_from
-    return unless @lowest.negative?
-
-    zero ? ((zero + 0.4) / HEIGHT).round(3) : 0
-  end
+  def red_from = (((zero + 0.4) / HEIGHT).round(3) if @lowest.negative?)
 
   def ticks = AxisTicks.between(@lowest, @highest)
 

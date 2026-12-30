@@ -19,10 +19,15 @@ module SidebarHelper
 
   def sidebar_headings = @sidebar_headings ||= {}
 
+  # The page itself, or one that's reached from it, such as a category.
   def here_in_sidebar?(path)
     case path
-    when plans_path then controller_name == "plans"
     when accounts_path then under_accounts? && !sidebar_account
+    when plans_path then controller_name == "plans"
+    when categories_path then controller_name == "categories"
+    when rules_path then controller_name == "rules"
+    when movements_path then controller_name == "movements"
+    when transfers_path then %w[transfers unseen_accounts].include?(controller_name)
     else current_page?(path)
     end
   end
