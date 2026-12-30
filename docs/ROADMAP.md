@@ -34,6 +34,7 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [ ] **A real "safe to spend":** your balance, without what's still expected or set aside, for each account and altogether
 - [ ] **Guessing categories:** from how you've sorted earlier payments
 - [x] **Files from NatWest:** Enable Banking doesn't cover the UK, so you download your payments and bring in the file. Overlapping files don't make duplicates, and the balances show if anything is missing
+- [ ] **Accounts in the sidebar:** all your accounts are listed there whenever you're under Accounts, and you can star the ones you use most, so they come first
 - [ ] **More UK banks:** Monzo has its own way in, and files are the backup plan for others
 
 The rest isn't built yet. It's here so that early decisions don't get in its way.
