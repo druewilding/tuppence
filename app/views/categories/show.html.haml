@@ -3,8 +3,9 @@
 = section do
   = stack({ gap: 4 }) do
     = prose do
-      = h1 do
-        = category_label(@category)
+      %h1.title
+        = category_bubble(@category)
+        = category_name(@category)
       - if @category.uncategorised?
         = p("Money #{(@category.kind == "spending") ? "out" : "in"} without a category. Choose any of it to give it one.")
         %p= link_to "Sort every month in one list", to_sort_index_path

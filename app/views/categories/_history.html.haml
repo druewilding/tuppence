@@ -4,7 +4,7 @@
     = prose do
       = h2("Month by month")
     - histories.each do |history|
-      .category-history
+      .category-history.paper
         - if histories.many?
           = prose do
             = h3("In #{Money::NAMES.fetch(history.currency)}")

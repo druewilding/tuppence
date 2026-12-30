@@ -1,47 +1,45 @@
 !!! 5
-%html{ lang: "en", "data-theme": "dark" }
+%html{ lang: "en" }
   %head
     %title= content_for(:title) || "Tuppence"
     %meta{ charset: "UTF-8" }
-    %meta{ name: "viewport", content: "width=device-width, initial-scale=1.0" }
+    %meta{ name: "viewport", content: "width=device-width, initial-scale=1.0, viewport-fit=cover" }
+    %meta{ name: "color-scheme", content: "light dark" }
+    -# The page's own background, which is --klods-color-bg in look.css.
+    %meta{ name: "theme-color", content: "#f5f4e8", media: "(prefers-color-scheme: light)" }
+    %meta{ name: "theme-color", content: "#12201a", media: "(prefers-color-scheme: dark)" }
     = csrf_meta_tags
     = csp_meta_tag
     = yield :head
     %link{ rel: "icon", href: "/icon.png", type: "image/png" }
     %link{ rel: "icon", href: "/icon.svg", type: "image/svg+xml" }
+    %link{ rel: "apple-touch-icon", href: "/icon-square.png" }
+    %link{ rel: "manifest", href: "/tuppence.webmanifest" }
     = stylesheet_link_tag "klods", "application"
     = javascript_importmap_tags
   %body
     = page({ sidebar: signed_in? }) do
       = header do
-        - if signed_in?
-          = sidebar_toggle
-        = strong("Tuppence")
-        = push
-        - if signed_in?
-          = button_to "Sign out", sign_out_path, method: :delete, class: "klods-button klods-button--sm"
+        = link_to root_path, class: "brand" do
+          = render "shared/mascot"
+          Tuppence
       - if signed_in?
         = sidebar do
-          = toc do
-            - { "Home" => root_path, "Plan" => plans_path, "Money in and out" => movements_path, "To sort" => to_sort_index_path, "Transfers" => transfers_path, "Accounts" => accounts_path, "Categories" => categories_path, "Rules" => rules_path, "Security" => security_path, "Backups" => backups_path, "Connect an AI app" => connect_path, "Connected apps" => connected_apps_path }.each do |name, path|
-              - here = here_in_sidebar?(path)
-              = toc_item do
-                = toc_link({ href: path, active: here, "aria-current": (here ? "page" : nil) }) do
-                  = name
-                  - if path == to_sort_index_path
-                    = succeed ")" do
-                      = precede "(" do
-                        %span#to-sort-count= to_sort_count
-                - if path == accounts_path && under_accounts? && sidebar_accounts.any?
-                  = render "layouts/sidebar_accounts"
-                - if here && sidebar_headings.any?
-                  = toc({ sub: true }) do
-                    - sidebar_headings.each do |id, label|
-                      = toc_item(toc_link({ href: "##{id}" }, label))
-                - if here && content_for?(:sidebar)
-                  = Klods::Core.raw(content_for(:sidebar))
+          %nav.menu{ "aria-label": "All pages" }
+            = link_to root_path, class: "brand" do
+              = render "shared/mascot"
+              Tuppence
+            = toc do
+              - SidebarHelper::MAIN_PAGES.each do |name, (path, picture)|
+                = render "layouts/menu_item", name: name, path: public_send(path), picture: picture
+            %p.menu__title Behind the scenes
+            = toc do
+              - SidebarHelper::OTHER_PAGES.each do |name, path|
+                = render "layouts/menu_item", name: name, path: public_send(path)
+            = button_to "Sign out", sign_out_path, method: :delete, class: "klods-button klods-button--sm", form_class: "menu__sign-out"
       = content do
         = stack({ gap: 4 }) do
           = render "layouts/messages"
           %div= Klods::Core.raw(yield)
-      = footer("Tuppence")
+      - if signed_in?
+        = render "layouts/bottom_menu"

@@ -41,6 +41,8 @@ Rails.application.routes.draw do
     member do
       post :close
       post :reopen
+      post :star
+      post :unstar
       get :delete
     end
   end

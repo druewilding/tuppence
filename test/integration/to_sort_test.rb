@@ -27,7 +27,7 @@ class ToSortTest < ActionDispatch::IntegrationTest
     sort movement, @fun
     assert_equal [@fun, 10_00, "Example Shop"], [movement.reload.category, movement.money_entries.sole.money.abs.minor_units, movement.description]
     assert_select "turbo-stream[action=remove][target=to-sort-#{movement.id}]"
-    assert_select "turbo-stream[target=to-sort-count]", "0"
+    assert_select "turbo-stream[target=to-sort-count]", ""
     assert_match "Nothing left to sort", response.body
     assert_equal 0, CategoryRule.count
 

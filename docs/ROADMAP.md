@@ -42,15 +42,16 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **Files from NatWest:** Enable Banking doesn't offer UK banks to free applications, so you download your payments and bring in the file. Overlapping files don't make duplicates, and the balances show if anything is missing. The home page reminds you when it's time for another
 - [x] **Transfers that change currency:** money sent abroad, such as through Wise, is joined up even though a different amount arrives, and you see what it cost
 - [x] **Accounts in the sidebar:** all your accounts are listed there whenever you're under Accounts
-- [ ] **Starred accounts:** star the ones you use most, so they come first
+- [x] **Starred accounts:** star the ones you use most, so they come first and are on the home page
+- [x] **On your home screen:** add Tuppence to your phone or computer like an app, with an icon of its own
+- [x] **A home page that says what matters:** your starred accounts, how the plan is going, anything that needs you, and your latest payments
 - [ ] **More UK banks:** Monzo has its own way in, and files are the backup plan for others
 
 The rest isn't built yet. It's here so that early decisions don't get in its way.
 
 ### Fairly soon
 
-- **A look of its own:** make the app really pretty, rather than the standard klods look.
-- **An installable web app:** add Tuppence to your phone's home screen or your computer, with a nice icon.
+- **More of its own look:** colours, menus, icon and the main pages are done, in light and dark. The quieter pages could still be friendlier.
 - **A web page about it:** a little page built with klods, on GitHub Pages at druewilding.com/tuppence, that explains the project with small screenshots. This comes once the app looks great.
 
 ### Later on

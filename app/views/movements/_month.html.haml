@@ -19,16 +19,7 @@
     - if month.category&.category? && month.movements.any?
       = render "accounts/totals", totals: month.by_category(month.category.kind).map(&:last)
     - if month.movements.any?
-      = list do
-        - month.movements.each do |movement|
-          - opening = movement.kind == "opening"
-          = list_item({ href: opening ? edit_account_path(month.account) : edit_movement_path(movement, account: month.account) }) do
-            = spread({ class: "klods-fill" }) do
-              .money-row__what
-                %strong= movement.description
-                %br
-                %small= movement_details(movement, month)
-              .money-row__amount= movement_amount(movement, account: month.account)
+      = render "movements/days", movements: month.movements, month: month
     - else
       = prose do
         = p("Nothing in or out this month.")

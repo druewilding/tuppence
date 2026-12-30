@@ -34,11 +34,11 @@ module MoneyHelper
     "#{movement.leaving.account.name} to #{movement.arriving.account.name}"
   end
 
-  # The line under a movement's description. It leaves out what the page is already about.
-  def movement_details(movement, month)
-    place = movement_place(movement) unless month.account && movement.kind != "transfer"
-    category = movement.category unless month.category
-    safe_join([movement.date.to_fs(:day), place, ("Refund" if movement.refund?), (category_label(category) if category && !category.uncategorised?)].compact, " · ")
+  # The line under a movement's description. It leaves out what the page is already about: one account or category.
+  def movement_details(movement, account: nil, category: nil)
+    place = movement_place(movement) unless account && movement.kind != "transfer"
+    what = (movement.category.uncategorised? ? "Not sorted yet" : movement.category.name) if movement.category && !category
+    [("Refund" if movement.refund?), what, place].compact.join(" · ")
   end
 
   # When both ends of a possible transfer happened.

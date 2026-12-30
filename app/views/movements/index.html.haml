@@ -28,7 +28,7 @@
               = p(link({ href: categories_path(month: @month.start.strftime("%Y-%m")) }, "See this as a chart"))
           = list do
             - rows.each do |category, money|
-              = list_item({ href: category_path(category, month: @month.start.strftime("%Y-%m")) }) do
+              = list_item({ href: category_path(category, month: @month.start.strftime("%Y-%m")), lead: category_bubble(category) }) do
                 = spread({ class: "klods-fill" }) do
-                  .money-row__what= category_label(category)
+                  %strong.money-row__what= category_name(category)
                   .money-row__amount= money_tag(money)

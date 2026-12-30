@@ -75,6 +75,37 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     assert_equal ["Accounts"], css_select("aside a[aria-current=page]").map { |link| link.text.strip }
   end
 
+  test "starred accounts come first, and are on the home page" do
+    account = add_account("Pocket")
+    add_account("Bills")
+    get root_url
+    assert_select "h2", "Your accounts"
+
+    post star_account_url(account)
+    follow_redirect!
+    assert_select "h1 [aria-label=starred]"
+    get accounts_url
+    assert_equal %w[Pocket Bills], css_select("main .klods-list strong").map(&:text)
+    get root_url
+    assert_select "h2", "Starred accounts"
+    assert_select "a[href='#{account_path(account)}']", /Pocket/
+    assert_select "main a[href^='/accounts/']", 1
+
+    post unstar_account_url(account)
+    assert_not account.reload.starred?
+    account.close
+    post star_account_url(account)
+    assert_not account.reload.starred?
+  end
+
+  test "payments are under the day they happened" do
+    account = add_account
+    [0, 1, 9].each { |days| add_movement("spending", "5", account:, date: days.days.ago.to_date) }
+    days = [Date.current, 1.day.ago, 9.days.ago].map { |day| day.to_fs(:day) }
+    get root_url
+    assert_equal ["Today, #{days[0]}", "Yesterday, #{days[1]}", days[2]], css_select(".day__name").map(&:text)
+  end
+
   test "accounts have a line of how their balance has changed" do
     account = add_account(starting_balance: "100")
     new_one = add_account("New", opened_on: Date.current)

@@ -1,0 +1,16 @@
+- here = here_in_sidebar?(path)
+= toc_item do
+  = toc_link({ href: path, active: here, "aria-current": (here ? "page" : nil) }) do
+    - if local_assigns[:picture]
+      = icon(picture)
+    = name
+    - if path == to_sort_index_path
+      %span#to-sort-count.menu-count= to_sort_count unless to_sort_count.zero?
+  - if path == accounts_path && under_accounts? && sidebar_accounts.any?
+    = render "layouts/sidebar_accounts"
+  - if here && sidebar_headings.any?
+    = toc({ sub: true }) do
+      - sidebar_headings.each do |id, label|
+        = toc_item(toc_link({ href: "##{id}" }, label))
+  - if here && content_for?(:sidebar)
+    = Klods::Core.raw(content_for(:sidebar))

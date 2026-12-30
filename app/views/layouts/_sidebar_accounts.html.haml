@@ -2,4 +2,7 @@
   - sidebar_accounts.each do |account|
     - here = account == sidebar_account
     = toc_item do
-      = toc_link({ href: account_path(account), active: here, "aria-current": (here ? "page" : nil) }, account.name)
+      = toc_link({ href: account_path(account), active: here, "aria-current": (here ? "page" : nil) }) do
+        = account.name
+        - if account.starred?
+          = star_tag

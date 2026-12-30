@@ -9,7 +9,7 @@
         = p("This plan is finished. It went from #{@plan.starts_on.to_fs(:day)} to #{@plan.ends_on.to_fs(:day)}, and this is how it turned out.")
       - else
         = p("Day #{@plan.days - @plan.days_left + 1} of #{@plan.days}. #{plan_days_left(@plan)}")
-    = cluster({ gap: 2 }) do
+    .button-row
       = link_to "Change the plan", edit_plan_path(@plan), class: "klods-button klods-button--primary"
       = link_to "Make another plan", new_plan_path, class: "klods-button"
     - if @forgotten.any?

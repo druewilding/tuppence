@@ -11,7 +11,16 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1#hello"
     assert_select "header.klods-header"
     assert_select "main.klods-content"
-    assert_select "footer.klods-footer"
+    assert_select "nav.bottom-menu a", 4
+  end
+
+  test "it can go on a phone's home screen" do
+    get root_url
+    assert_select "link[rel=manifest]" do |(link)|
+      manifest = JSON.parse(Rails.public_path.join(link["href"].delete_prefix("/")).read)
+      assert_equal "Tuppence", manifest["name"]
+      manifest["icons"].each { |icon| assert_path_exists Rails.public_path.join(icon["src"].delete_prefix("/")) }
+    end
   end
 
   test "loads nothing from other sites" do

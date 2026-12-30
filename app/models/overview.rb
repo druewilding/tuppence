@@ -1,0 +1,54 @@
+# What the owner wants to see first: their starred accounts, how the plan is going, and anything that needs them.
+class Overview
+  # How many accounts to show until the owner has starred some.
+  UNSTARRED = 5
+  LATEST = 5
+  POTS = 4
+  MOST_LATE = 3
+  # Payments can take a few days to come through, more over a weekend.
+  LATE_AFTER = 4.days
+
+  # An account with what's in it, and what's left in the plan if it's in one.
+  Line = Data.define(:account, :balance, :history, :left)
+
+  def initialize(user)
+    @user = user
+  end
+
+  def starred? = @user.accounts.money.active.starred.exists?
+
+  def lines
+    @lines ||= begin
+      accounts = @user.accounts.money.active.starred_first
+      accounts = (starred? ? accounts.starred : accounts.limit(UNSTARRED)).to_a
+      balances = Account.balances(accounts)
+      histories = BalanceHistory.all(accounts)
+      accounts.map { |account| Line.new(account:, balance: balances.fetch(account.id), history: histories.fetch(account.id), left: left[account.id]) }
+    end
+  end
+
+  # The same one that the Plan page opens.
+  def plan = @plan ||= @user.plans.current.newest_first.first
+
+  # The accounts whose plan doesn't fit any more, with how much they're short.
+  def short = summaries.select { |summary| summary.left.negative? }.map { |summary| [summary.account, summary.left.abs] }
+
+  # Everyday spending, with whatever's closest to running out first.
+  def pots = summaries.flat_map { |summary| summary.pots.values.flatten }.select { |row| row.line.kind == "category" }.sort_by { |row| -row.share }.first(POTS)
+
+  # What should have been paid, or have arrived, by now. Something that's paid several times only says when it starts, so it's left out.
+  def late
+    @late ||= summaries.flat_map { |summary| [*summary.to_pay, *summary.to_arrive] }
+      .select { |row| !row.arriving && row.line.times == 1 && row.line.due_on && row.line.due_on <= Date.current - LATE_AFTER }
+      .sort_by { |row| row.line.due_on }.first(MOST_LATE)
+  end
+
+  # From whichever days they were, as banks are often a day or more behind.
+  def latest = @latest ||= @user.movements.by_hand.includes(entries: :account).newest_first.limit(LATEST).to_a
+
+  private
+
+  def summaries = @summaries ||= plan ? plan.ordered_accounts.map { |account| PlanSummary.new(plan, account) } : []
+
+  def left = @left ||= summaries.to_h { |summary| [summary.account.id, summary.left] }
+end

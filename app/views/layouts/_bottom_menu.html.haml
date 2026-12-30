@@ -1,0 +1,10 @@
+-# Only on a phone, where it's in reach of a thumb. "More" opens the sidebar.
+%nav.bottom-menu{ "aria-label": "Main pages" }
+  - bottom_pages.each do |name, path, picture|
+    - here = here_in_sidebar?(path) || (path == accounts_path && sidebar_account.present?)
+    = link_to path, class: "bottom-menu__item", "aria-current": ("page" if here) do
+      %span.bottom-menu__icon= icon(picture)
+      = name
+  %button.bottom-menu__item.klods-sidebar-toggle{ type: "button", "aria-label": "More pages" }
+    %span.bottom-menu__icon= icon(:more)
+    More

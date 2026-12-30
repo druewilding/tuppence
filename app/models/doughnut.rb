@@ -11,7 +11,7 @@ class Doughnut
   GAP = 0.004
   THINNEST = 0.002
 
-  # `colour` is one of those in charts.css, or nil for grey.
+  # `colour` is one of those in look.css, or nil for grey.
   Part = Data.define(:name, :money, :colour, :href) do
     def initialize(name:, money:, colour: nil, href: nil) = super
   end

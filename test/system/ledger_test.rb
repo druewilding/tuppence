@@ -63,7 +63,7 @@ class LedgerSystemTest < ApplicationSystemTestCase
     assert_text "Added Pounds."
 
     within("aside") { click_on "Money in and out" }
-    click_on "Money out"
+    click_on "Add money out"
     fill_in "How much?", with: "45"
     fill_in "What was it?", with: "Coffee"
     select "Everyday (DKK)", from: "From which account?"

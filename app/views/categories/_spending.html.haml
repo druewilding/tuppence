@@ -2,7 +2,7 @@
 - total = rows.map(&:last).reduce(:+)
 - address = month.start.strftime("%Y-%m")
 - doughnut = spending_doughnut(rows, address)
-.chart-pair{ data: { currency: total.currency } }
+.chart-pair.paper{ data: { currency: total.currency } }
   - if doughnut.any?
     = render "charts/doughnut", doughnut: doughnut, title: "Where your money went", amount: total, label: "out"
   %ul.chart-list.chart-list--wide

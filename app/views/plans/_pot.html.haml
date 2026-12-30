@@ -1,0 +1,15 @@
+-# An amount that's used a bit at a time, and how far it's gone.
+- done = row.done
+.plan-pot{ data: { line: row.line.id } }
+  .plan-pot__top
+    %span.money-row__what
+      - if row.line.category
+        = link_to category_label(row.line.category), category_path(row.line.category)
+      - else
+        = row.name
+    %span.money= "of #{done.planned}"
+  = render "charts/bar", share: row.share, colour: done.over.zero? ? "chart-colour-used" : "chart-colour-over"
+  - if done.payments.any? || !done.extra.zero?
+    = render "plans/payments", done: done
+  - else
+    %small.plan-note Nothing yet

@@ -3,7 +3,12 @@
 = section do
   = stack({ gap: 4 }) do
     = prose do
-      = h1(@account.name)
+      %h1.title
+        = account_bubble(@account)
+        %span
+          = @account.name
+          - if @account.starred?
+            = star_tag
       = p("#{@account.kind_name} in #{@account.currency}, since #{@account.opened_on.to_fs(:day)}")
     - if @account.closed?
       .klods-alert.klods-alert--info{ role: "note" }= "You closed this account on #{@account.closed_on.to_fs(:day)}. Its history is still here."
@@ -17,6 +22,10 @@
         = render "history", history: @history
       = render "movements/add", account: @account
       = cluster({ gap: 2 }) do
+        - if @account.starred?
+          = button_to "Take off the star", unstar_account_path(@account), class: "klods-button klods-button--sm"
+        - else
+          = button_to "⭐ Star this account", star_account_path(@account), class: "klods-button klods-button--sm"
         = link_to "Change this account", edit_account_path(@account), class: "klods-button klods-button--sm"
         = link({ href: accounts_path }, "All accounts")
 

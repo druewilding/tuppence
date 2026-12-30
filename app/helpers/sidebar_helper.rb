@@ -1,4 +1,18 @@
 module SidebarHelper
+  # What the owner comes here for. On a phone, the first few are along the bottom of the screen too.
+  MAIN_PAGES = {
+    "Home" => [:root_path, :home], "Plan" => [:plans_path, :plan], "Money in and out" => [:movements_path, :money],
+    "Accounts" => [:accounts_path, :accounts], "To sort" => [:to_sort_index_path, :to_sort], "Categories" => [:categories_path, :categories]
+  }.freeze
+  # What keeps it all going.
+  OTHER_PAGES = {
+    "Rules" => :rules_path, "Transfers" => :transfers_path, "Connect an AI app" => :connect_path, "Connected apps" => :connected_apps_path,
+    "Backups" => :backups_path, "Security" => :security_path
+  }.freeze
+  ALONG_THE_BOTTOM = {"Money in and out" => "Money"}.freeze
+
+  def bottom_pages = MAIN_PAGES.first(4).map { |name, (path, icon)| [ALONG_THE_BOTTOM.fetch(name, name), public_send(path), icon] }
+
   # Everything that's reached from the Accounts page, where the sidebar lists the accounts too. It also does for a payment
   # that's in one of them.
   UNDER_ACCOUNTS = %w[accounts bank_accounts bank_connections file_imports].freeze
@@ -6,7 +20,7 @@ module SidebarHelper
   def under_accounts? = UNDER_ACCOUNTS.include?(controller_name) || sidebar_account.present?
 
   # The same ones as on the Accounts page, in the same order.
-  def sidebar_accounts = @sidebar_accounts ||= Current.user.accounts.money.active.order(:name).to_a
+  def sidebar_accounts = @sidebar_accounts ||= Current.user.accounts.money.active.starred_first.to_a
 
   # The one whose page this is, even while it's being changed, or the one that this payment is in.
   def sidebar_account
