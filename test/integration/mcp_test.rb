@@ -545,6 +545,15 @@ class McpTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a refund is known by its shop, even if only the refund is from those days" do
+    fetch_payments(bank_payment("-100", "Example Shop", merchant_category_code: "5411", on: 40.days.ago.to_date), bank_payment("30", "Example Shop"))
+    from = 5.days.ago.to_date.iso8601
+    assert_equal ["Example Shop"], found(from:)
+    assert_equal [nil, "in"], [answer["note"], answer["payments"].sole["direction"]]
+    assert_equal ["Example Shop"], found(from:, words: "example shop")
+    assert_equal ["Example Shop"], found(to: 6.days.ago.to_date.iso8601)
+  end
+
   test "finding payments can't be used to guess hidden names or numbers" do
     other = owner.accounts.create!(kind: "unseen", name: "Zelda")
     fetch_payments(bank_payment("-75", "Alex Example"), bank_payment("-20", "Sam Sample 1234 0001234567"), bank_payment("-30", "Zelda Bank A/S"))
