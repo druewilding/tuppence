@@ -19,6 +19,8 @@
   --klods-radius-md: 16px;
   --klods-radius-lg: 22px;
   --klods-card-radius: var(--klods-radius-lg);
+  --klods-modal-max-height: 92dvh;
+  --klods-modal-backdrop: rgb(18 32 26 / 50%);
   --klods-button-radius: 14px;
   --klods-card-border: transparent;
   --klods-button-border: transparent;
@@ -356,6 +358,20 @@ strong, b { font-weight: 700; }
 .klods-list__content small {
   display: block;
   color: var(--klods-color-muted);
+}
+
+.klods-modal__title {
+  overflow-wrap: anywhere;
+}
+
+.klods-modal__body {
+  color: inherit;
+}
+
+@media (max-width: 40rem) {
+  .klods-modal__panel {
+    padding: var(--klods-space-4);
+  }
 }
 
 /* The amounts line up with the balances in a list of accounts. */

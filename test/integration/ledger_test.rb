@@ -100,6 +100,24 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     assert_not account.reload.starred?
   end
 
+  test "a payment that's open on top of a page shows that page again" do
+    movement = add_movement("spending", "30", account: add_account, description: "Milk")
+    top = {"Turbo-Frame" => "modal"}
+
+    get edit_movement_url(movement), headers: top
+    assert_select "turbo-frame#modal h2", "Change Milk"
+    assert_select "aside", 0
+    patch movement_url(movement), params: {movement: {amount: "lots"}}, headers: top
+    assert_response :unprocessable_content
+    assert_select "turbo-frame#modal .klods-error"
+
+    delete movement_url(movement), headers: top
+    assert_equal "text/vnd.turbo-stream.html", response.media_type
+    assert_select "turbo-stream[action=refresh][scroll=preserve]:not([request-id])", 1
+    get movements_url
+    assert_select "[role=status]", "Deleted Milk."
+  end
+
   test "payments are under the day they happened" do
     account = add_account
     [0, 1, 9].each { |days| add_movement("spending", "5", account:, date: days.days.ago.to_date) }

@@ -1,17 +1,19 @@
 - content_for :title, "Change #{@movement.description_in_database} · Tuppence"
 
-= section do
-  = stack({ gap: 4 }) do
-    = prose do
-      = h1("Change #{@movement.description_in_database}")
-    = render "form"
-    - if @movement.category_rule
+- if turbo_frame_request?
+  -# On top of the page it was clicked on (modal_controller.js).
+  = turbo_frame_tag "modal" do
+    = modal_panel do
+      = modal_header do
+        = modal_title({ id: "modal-title" }, "Change #{@movement.description_in_database}")
+        %button.klods-modal__close{ type: "button", "aria-label": "Close", data: { action: "modal#close" } }
+      = modal_body do
+        = stack({ gap: 4 }) do
+          = render "layouts/messages"
+          = render "change"
+- else
+  = section do
+    = stack({ gap: 4 }) do
       = prose do
-        %p
-          = "Your rule for #{@movement.category_rule.title} chose this category. Choose another, and I'll leave it as you want it."
-          = link_to "Change the rule", edit_rule_path(@movement.category_rule)
-    - if @movement.joined?
-      = prose do
-        = p("I joined this up from two payments that your banks told me about.")
-      = button_to "This isn't a transfer", split_movement_path(@movement), class: "klods-button klods-button--sm"
-    = button_to "Delete", movement_path(@movement), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Delete #{@movement.description_in_database}", form: { data: { turbo_confirm: "Delete #{@movement.description_in_database}?" } }
+        = h1("Change #{@movement.description_in_database}")
+      = render "change"

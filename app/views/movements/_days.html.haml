@@ -6,7 +6,7 @@
     = list do
       - some.each do |movement|
         - address = (movement.kind == "opening") ? edit_account_path(account) : edit_movement_path(movement, account:)
-        = list_item({ href: address, lead: movement_bubble(movement) }) do
+        = list_item({ href: address, lead: movement_bubble(movement), data: { modal: (true unless movement.kind == "opening") } }) do
           = spread({ class: "klods-fill" }) do
             .money-row__what
               %strong= movement.description

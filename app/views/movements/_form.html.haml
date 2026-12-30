@@ -18,4 +18,7 @@
     = f.klods_field :date, type: :date, label: "When?", required: true, max: Date.current
     = cluster({ gap: 2 }) do
       = f.klods_submit @form.persisted? ? "Save" : "Add"
-      = link({ href: movements_path }, "Cancel")
+      - if turbo_frame_request?
+        %button.klods-button{ type: "button", data: { action: "modal#close" } } Cancel
+      - else
+        = link({ href: movements_path }, "Cancel")
