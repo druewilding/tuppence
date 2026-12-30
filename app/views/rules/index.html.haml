@@ -43,6 +43,10 @@
     = stack({ gap: 4 }) do
       = prose do
         = sidebar_heading("Your rules", id: "yours")
+      %details.fold.paper
+        %summary What if two rules fit?
+        = prose do
+          = p("The one with the longest words wins, and a rule for a type of shop comes last.")
       -# Folded once there are a lot, or this would be a very long page.
       - @rules.group_by(&:category).each do |category, rules|
         %details.group.paper{ open: @rules.size <= RulesHelper::FEW }
@@ -52,10 +56,6 @@
               %strong= category_name(category)
               %small= "#{pluralize(rules.size, "rule")}, #{pluralize(rules.sum { |rule| @counts.fetch(rule.id, 0) }, "payment")}"
           = render "list", rules: rules, counts: @counts
-      %details.fold.paper
-        %summary What if two rules fit?
-        = prose do
-          = p("The one with the longest words wins, and a rule for a type of shop comes last.")
 
 - if @changes.any?
   = section do

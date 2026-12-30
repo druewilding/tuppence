@@ -18,6 +18,9 @@
             = @storage.problem
         = link_to "How to set them up", guide, class: "klods-button klods-button--primary"
     - else
+      = prose do
+        = p(link({ href: "#{guide}#getting-your-data-back" }, "How to get your data back"))
+      = button_to "Back up now", backups_path, class: "klods-button klods-button--primary", data: { turbo_submits_with: "Backing up…" }
       - if @last_good.nil?
         .feeling.feeling--small.paper
           = render "shared/mascot", mood: :asleep
@@ -32,9 +35,6 @@
           %p{ role: "note" }
             %strong All safe!
             = "My last good backup was #{time_ago_in_words(@last_good.created_at)} ago."
-      = button_to "Back up now", backups_path, class: "klods-button klods-button--primary", data: { turbo_submits_with: "Backing up…" }
-      = prose do
-        = p(link({ href: "#{guide}#getting-your-data-back" }, "How to get your data back"))
 
 - if @backups.any?
   = section do

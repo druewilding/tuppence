@@ -10,13 +10,13 @@
         = p("All your accounts are closed.")
       - else
         = p("Tell me where you keep your money: a bank account, some savings, the cash in your pocket. I can't touch any of it. I only keep count.")
+    %div= link_to "Add an account", new_account_path, class: "klods-button klods-button--primary"
     - if @accounts.any?
       = list do
         - @accounts.each do |account|
           = render "line", account: account, balance: @balances.fetch(account.id), history: @histories.fetch(account.id), words: account.kind_name
       - if @histories.values.any?(&:any?)
         %small.muted-note Each line is the last three months, or less if I started counting later. They all have their own scale, which always includes zero.
-    %div= link_to "Add an account", new_account_path, class: "klods-button klods-button--primary"
 
 - if @accounts.many?
   = section do

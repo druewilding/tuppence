@@ -5,6 +5,8 @@
     = prose do
       = h1("AI apps")
       = p("Connect Claude, or another AI app, and you can ask it about your money from anywhere.")
+    = render "what_they_can_do"
+    = prose do
       - if @connected_apps.any?
         = sidebar_heading("Connected", id: "connected")
       - else
@@ -13,7 +15,6 @@
       = list do
         - @connected_apps.each do |app|
           = render "app", app: app
-    = render "what_they_can_do"
 
 -# What's useful now comes first.
 - (@connected_apps.any? ? %w[ask connect] : %w[connect ask]).each do |part|

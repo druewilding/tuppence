@@ -5,16 +5,16 @@
     = prose do
       = h1("Transfers")
       = p("Moving money between your own accounts isn't spending, so I join up both ends.")
-    - if @suggestions.empty?
-      .feeling.feeling--small.paper
-        = render "shared/mascot", mood: (@rules.any? ? :happy : :asleep)
-        %p
-          %strong= @rules.any? ? "Nothing new to ask you about." : "I haven't found any yet."
     %details.fold.paper
       %summary How this works
       = prose do
         = p("When you move money, one bank says it left and the other says it arrived. Tell me which ones are transfers, and I'll join them up so they don't count as money out or in.")
         = p("I look for the same amount leaving one account and arriving in another within a week, among payments from your bank that you haven't sorted yourself. If the money changes currency, I need to see it happen a few times, at a similar price.")
+    - if @suggestions.empty?
+      .feeling.feeling--small.paper
+        = render "shared/mascot", mood: (@rules.any? ? :happy : :asleep)
+        %p
+          %strong= @rules.any? ? "Nothing new to ask you about." : "I haven't found any yet."
 
 - if @suggestions.any?
   = section do
@@ -64,6 +64,7 @@
     = prose do
       = sidebar_heading(MoneyHelper::UNSEEN, id: "unseen")
       = p("For when only one end is here, such as savings at a bank I can't connect to, or someone paying into a joint account.")
+    %div= link_to "Add an account I can't see", new_unseen_account_path, class: "klods-button"
     - if @unseen.any?
       = list do
         - @unseen.each do |account|
@@ -74,7 +75,6 @@
               .money-row__amount
                 - account.flows.each do |flow|
                   %div= money_tag(flow.came - flow.went, change: true)
-    %div= link_to "Add an account I can't see", new_unseen_account_path, class: "klods-button"
 
 - if @one_sided.any?
   = section do
