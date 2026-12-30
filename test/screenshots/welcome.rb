@@ -87,7 +87,7 @@ class WelcomeScreenshots < ApplicationSystemTestCase
     start = (@today << 13).beginning_of_month
     @everyday = add_account("Everyday", currency: "EUR", opened_on: start, starting_balance: "1850", starred: true)
     @pounds = add_account("Pounds", currency: "GBP", opened_on: start, starting_balance: "640", emoji: "💷", starred: true)
-    @savings = add_account("Rainy day", currency: "EUR", kind: "savings", opened_on: start, starting_balance: "3200", emoji: "☔", starred: true)
+    @savings = add_account("Rainy day", currency: "EUR", kind: "savings", opened_on: start, starting_balance: "3200", emoji: "☔")
     spend(start..@payday)
     RULES.each { |words, name| owner.category_rules.new(words:, category: category(name)).change({}) }
   end

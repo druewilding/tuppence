@@ -330,18 +330,43 @@ html:has(.welcome) {
   align-items: start;
 }
 
-.get-yours > .klods-card {
-  gap: var(--klods-space-4);
+.get-yours > .fold {
   min-width: 0;
+  padding: 0 var(--klods-space-5);
+}
+
+/* All of it can be clicked, up to the edges. */
+.get-yours summary {
   padding: var(--klods-space-5);
+  margin-inline: calc(var(--klods-space-5) * -1);
+  border-radius: inherit;
+}
+
+.get-yours > .fold[open] {
+  padding-block-end: var(--klods-space-5);
+}
+
+.get-yours > .fold[open] > summary {
+  padding-block-end: 0;
 }
 
 .get-yours h3 {
+  display: inline;
   font-size: 1.25rem;
 }
 
 .get-yours p {
   margin: 0;
+}
+
+.get-yours > .fold > :not(summary) {
+  margin-block-start: var(--klods-space-4);
+}
+
+.get-yours summary p {
+  margin-block-start: var(--klods-space-1);
+  font-weight: 400;
+  color: var(--klods-color-muted);
 }
 
 .get-yours .klods-list {
@@ -440,7 +465,12 @@ html:has(.welcome) {
     border-radius: 1.5rem;
   }
 
-  .get-yours > .klods-card {
+  .get-yours > .fold {
+    padding-inline: var(--klods-space-4);
+  }
+
+  .get-yours summary {
     padding: var(--klods-space-4);
+    margin-inline: calc(var(--klods-space-4) * -1);
   }
 }

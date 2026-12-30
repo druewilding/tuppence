@@ -135,8 +135,10 @@
     %h2 Get your own Tuppence
     %p This one already has an owner, but there's plenty of me to go round. I'm free. To have me online, you pay for a small server and a domain name, and it helps if you've used a terminal before.
   .get-yours
-    = card({ class: "get-yours__try" }) do
-      %h3 Try me on your computer first
+    %details.fold.paper.get-yours__try
+      %summary
+        %h3 Try me on your computer first
+        %p A few commands to copy, and no server needed.
       %p
         You'll need
         = succeed "." do
@@ -149,8 +151,10 @@
         Open
         = link_to "localhost:3000", "http://localhost:3000"
         and type it in.
-    = card do
-      %h3 Then put me online
+    %details.fold.paper.get-yours__online
+      %summary
+        %h3 Then put me online
+        %p Six steps, from getting a server to settling in.
       = steps({ flush: true }) do
         = step do
           %strong Get a small server and a domain name
