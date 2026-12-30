@@ -11,6 +11,8 @@ class WelcomeTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Hello! I'm Tuppence."
     assert_no_match(/nest egg|Secret Shop|1,234/, response.body)
     assert_select "aside, nav.bottom-menu, form", 0
+    assert_select "footer a[href='https://www.druewilding.com/']", "Drue Wilding"
+    assert_select "footer a[href='https://www.druewilding.com/klods/']", "klods"
     assert_equal "no-store", response.headers["Cache-Control"]
   end
 

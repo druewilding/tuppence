@@ -21,11 +21,18 @@
   = link_to "Sign in", sign_in_path, class: "klods-button welcome-sign-in"
 - content_for :footer do
   .welcome-foot
-    %p
-      Tuppence is free and open source, under the
-      = succeed "." do
-        = link_to "MIT licence", "#{WelcomeHelper::CODE}/blob/main/LICENSE"
-      Every name and amount in the pictures is made up.
+    %div
+      %p
+        Made by
+        = link_to "Drue Wilding", "https://www.druewilding.com/"
+        and built with
+        = succeed "." do
+          = link_to "klods", "https://www.druewilding.com/klods/"
+      %p
+        Tuppence is free and open source, under the
+        = succeed "." do
+          = link_to "MIT licence", "#{WelcomeHelper::CODE}/blob/main/LICENSE"
+        Every name and amount in the pictures is made up.
     %nav{ "aria-label": "More about Tuppence" }
       = link_to "Code", WelcomeHelper::CODE
       = link_to "What's coming", "#{WelcomeHelper::CODE}/blob/main/docs/ROADMAP.md"
