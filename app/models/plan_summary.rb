@@ -64,7 +64,7 @@ class PlanSummary
     parts = names.each.with_index(1).filter_map do |name, colour|
       Doughnut::Part.new(name:, money: costs[name].map(&:last).reduce(:+), colour:) if costs[name]
     end
-    parts << (@plan.over? ? Doughnut::Part.new(name: "Everything else", money: @plan.progress.unplanned(account)) : Doughnut::Part.new(name: "Left", money: left))
+    parts << (@plan.over? ? Doughnut::Part.new(name: "Everything else", money: @plan.progress.unplanned(account)) : Doughnut::Part.new(name: "Spare", money: left))
     Doughnut.new(parts)
   end
 

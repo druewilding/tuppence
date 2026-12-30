@@ -8,7 +8,7 @@
   = stack({ gap: 4 }) do
     = prose do
       = h1("Change your plan until #{@plan.ends_on_in_database.to_fs(:day)}")
-      = p("Change anything until what's left is more than zero. It never touches your real money, and I only save it when you press a button.")
+      = p("Change anything until nothing is short. What's spare isn't for anything in the plan. It never touches your real money, and I only save it when you press a button.")
     - if @plan.errors.any? || @plan.lines.any? { |line| line.errors.any? }
       .klods-alert.klods-alert--danger{ role: "alert" }
         I haven't saved anything yet, because something needs another look.
@@ -21,7 +21,7 @@
       - @plan.ordered_accounts.each do |account|
         - left = @plan.left(account)
         .plan-left__account{ class: ("plan-left__account--short" if left.negative?), data: { plan_target: "account", account: account.id, balance: @plan.spare_balance(account).minor_units, **currency_data(account.currency) } }
-          %small= "Left in #{account.name}"
+          %small= "Spare in #{account.name}"
           %strong.money.plan-left__amount{ data: { plan_target: "left" } }= left
       .plan-left__save
         %button.klods-button.klods-button--primary{ type: "submit", name: "do", value: "save" } Save

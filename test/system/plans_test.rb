@@ -153,10 +153,10 @@ class PlansSystemTest < ApplicationSystemTestCase
     PlanChange.make(plan, app: make_token.connected_app, added: [PlanLine.new(plan:, account: @here, kind: "other", name: "Dentist", minor_units: 800_00)])
     visit plan_url(plan)
     assert_text "Added Dentist in Here: 800.00kr"
-    assert_text "#{before - dkk(800_00)}\nleft"
+    assert_text "#{before - dkk(800_00)}\nspare"
     accept_confirm { click_on "Undo: Added Dentist" }
     assert_text "Undone."
-    assert_text "#{before}\nleft"
+    assert_text "#{before}\nspare"
     assert_no_button "Undo: Added Dentist"
   end
 
@@ -193,7 +193,7 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_text "Added Pocket, with what I expect there."
     assert_field "Amount in DKK: Buffer", with: "100.00", count: 1
     assert_field "Arrived: To Pocket", checked: false
-    assert_css ".plan-left__account", text: "Left in Pocket"
+    assert_css ".plan-left__account", text: "Spare in Pocket"
     assert_equal plan.reload.left(@pocket).to_s, find(".plan-left__account", text: "Pocket").find(".plan-left__amount").text
     on_a_phone { assert_no_sideways_scrolling }
 
@@ -243,6 +243,6 @@ class PlansSystemTest < ApplicationSystemTestCase
 
   # Kroner come second, as the accounts are in the order of their currencies.
   def assert_left(here, abroad)
-    {"Here" => here, "Abroad" => abroad}.each { |name, money| assert_css ".plan-left__account", text: /Left in #{name}\s*#{Regexp.escape(money.to_s)}\z/ }
+    {"Here" => here, "Abroad" => abroad}.each { |name, money| assert_css ".plan-left__account", text: /Spare in #{name}\s*#{Regexp.escape(money.to_s)}\z/ }
   end
 end

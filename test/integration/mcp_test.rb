@@ -104,6 +104,19 @@ class McpTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "part of an account's name is enough if only one has it" do
+    ["Lunar: Spending", "AL: Spending", "AL: Bills", "Bills"].each { |name| add_account(name) }
+    {"lunar" => "Lunar: Spending", "spending AL" => "AL: Spending", "bills" => "Bills"}.each do |part, name|
+      use "safe_to_spend", accounts: [part]
+      assert_equal [name], answer["accounts"].pluck("name")
+    end
+    {"AL" => /more than one.*AL: Bills and AL: Spending/, "Lun" => /no open account/, "!" => /no open account/}.each do |part, words|
+      use "safe_to_spend", accounts: [part]
+      assert_equal true, result["isError"], part
+      assert_match words, result.dig("content", 0, "text")
+    end
+  end
+
   test "doesn't guess what's safe to spend without a plan" do
     add_account(starting_balance: "1000")
     use "safe_to_spend"

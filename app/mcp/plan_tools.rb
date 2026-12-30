@@ -36,7 +36,7 @@ module PlanTools
           type: "object",
           properties: {
             name: {type: "string"},
-            left: ToolAnswers::AMOUNT.merge(description: "What the plan leaves by payday, for nothing in particular. Less than zero if it doesn't fit. Some of it may not have arrived yet, so use safe_to_spend for what can be spent now")
+            left: ToolAnswers::AMOUNT.merge(description: "What the plan leaves by payday, for nothing in particular. The owner sees it as 'spare'. Less than zero if it doesn't fit. Some of it may not have arrived yet, so use safe_to_spend for what can be spent now")
           },
           required: %w[name left],
           additionalProperties: false
