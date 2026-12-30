@@ -24,6 +24,12 @@ class PlanTest < ActiveSupport::TestCase
     assert_equal plan.balance(@here).minor_units - 979_00 - 7500_00 - 630_00, plan.left(@here).minor_units
   end
 
+  test "everyday spending is halfway between the middle months" do
+    pay(@here, "20", "Old shop", PAYDAY - 200, category: "Shopping")
+    [70, 150, 250, 510, 540, 1065].each_with_index { |amount, back| pay(@here, amount.to_s, "Shop #{("a".."f").to_a[back]}", PAYDAY - 30 * back - 5, category: "Shopping") }
+    assert_equal 380_00, start(@here).lines.find_by!(kind: "category").minor_units
+  end
+
   test "money sent abroad leaves one account and arrives in the other" do
     move(@here, @abroad, "12000", days { |date| date.day == 2 }, arriving: "1370")
     plan = start(@here, @abroad)

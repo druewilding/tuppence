@@ -23,6 +23,37 @@ class RegularPaymentsTest < ActiveSupport::TestCase
     assert_equal [JANUARY], found.due(JANUARY)
   end
 
+  test "extra pocket money now and then doesn't hide the usual amount" do
+    fridays = days(until_day: PAYDAY - 7, &:friday?)
+    move(@here, @pocket, "1000", fridays.select { |date| date < Date.new(2026, 3, 1) })
+    move(@here, @pocket, "1500", fridays.select { |date| date >= Date.new(2026, 3, 1) })
+    move(@here, @pocket, "400", days { |date| [3, 17].include?(date.day) })
+    move(@here, @pocket, "250", fridays.last)
+    regular = found
+    assert_equal ["week", "1,500.00 DKK"], [regular.rhythm.name, regular.money.to_s]
+    assert_equal 5, regular.due(JANUARY).size
+  end
+
+  test "one Friday's extra isn't expected every Friday" do
+    fridays = days(until_day: PAYDAY - 5, &:friday?)
+    move(@here, @pocket, "1500", fridays)
+    move(@here, @pocket, "600", fridays.last)
+    assert_equal ["1,500.00 DKK", 5], [found.money.to_s, found.due(JANUARY).size]
+  end
+
+  test "some weeks off, or a different amount than last year, don't matter" do
+    fridays = days(until_day: PAYDAY - 5, &:friday?)
+    move(@here, @pocket, "700", fridays.first(70))
+    move(@here, @pocket, "1500", fridays.drop(70).reject { |date| [2, 5, 8].include?(fridays.reverse.index(date)) })
+    assert_equal ["1,500.00 DKK", 5], [found.money.to_s, found.due(JANUARY).size]
+  end
+
+  test "buying the same small thing twice a year apart isn't a bill" do
+    [2025, 2026].each { |year| pay(@here, "30", "Example Bus", Date.new(year, 1, 12)) }
+    pay(@here, "180", "Example Bus", [Date.new(2026, 5, 3), Date.new(2026, 5, 20)])
+    assert_nil found
+  end
+
   test "one on the same day near the end of each month keeps its day" do
     pay(@here, "100", "Example Club", [Date.new(2026, 10, 28), Date.new(2026, 11, 28), Date.new(2026, 12, 28)])
     assert_equal [Date.new(2027, 1, 28)], found.due(Date.new(2027, 1, 28))

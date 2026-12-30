@@ -3,8 +3,9 @@
 class RegularPayments
   # Long enough to see something yearly twice.
   HISTORY = 800
-  # How many days late one can be before it's no longer on its way.
+  # How many days late one can be before it's no longer on its way. A weekly one that's later than that was skipped.
   LATE = 7
+  LATE_IN_WEEK = 3
   # How many days from the last working day of a month still counts as the end of it, for bank holidays.
   MONTH_END = 1
   # How many of the latest ones say what the next will cost.
@@ -18,21 +19,29 @@ class RegularPayments
     Rhythm.new(name: "quarter", days: 76..107, months: 3, least: 3),
     Rhythm.new(name: "year", days: 345..385, months: 12, least: 2)
   ].freeze
-  # How many of the gaps have to fit, as one can be missing.
-  MOST = 0.7
+  # How many of the latest ones have to fit, as habits and prices change.
+  RECENT = 12
+  # How many of the gaps between them have to fit, as some can be missing.
+  MOST = 0.6
+  # How many it takes to pick out the ones of the same amount from others with the same words.
+  SAME_AMOUNT = 5
   # From this many on, it can cost something different each time, such as electricity.
   MANY = 6
 
   Payment = Data.define(:key, :date, :money, :name, :account, :to_account, :category, :movement_ids)
 
-  # One regular payment. Its key tells it from the others in its account.
-  Regular = Data.define(:payments, :rhythm) do
+  # One regular payment, with the latest times it was paid. Its key tells it from the others in its account. `movement_ids`
+  # has the earlier ones too.
+  Regular = Data.define(:payments, :rhythm, :movement_ids) do
     def latest = payments.last
 
     delegate :key, :name, :account, :to_account, :category, to: :latest
 
     # What it cost last time. If it varies, it's the most that it has cost lately, to be on the safe side.
     def money
+      # It's paid several times before payday, so one that had something extra in it shouldn't count each time.
+      return payments.last(SAME_AMOUNT).map(&:money).tally.max_by(&:last).first unless rhythm.months
+
       amounts = payments.last(LATEST).map(&:money)
       most, least = amounts.max_by(&:minor_units), amounts.min_by(&:minor_units)
       (most.minor_units <= least.minor_units * 1.05) ? latest.money : most
@@ -41,7 +50,7 @@ class RegularPayments
     # The days it's due after the latest one, up to the last day given.
     def due(until_day, today: Date.current)
       Enumerator.produce(1) { |count| count + 1 }.lazy.map { |count| nth_after_latest(count) }
-        .take_while { |date| date <= until_day }.reject { |date| date < today - LATE }.to_a
+        .take_while { |date| date <= until_day }.reject { |date| date < today - (rhythm.months ? LATE : LATE_IN_WEEK) }.to_a
     end
 
     def going?(today) = today - latest.date <= rhythm.days.last + LATE * 2
@@ -83,7 +92,7 @@ class RegularPayments
     @user, @accounts, @coming_in, @today = user, accounts, coming_in, today
   end
 
-  def all = @all ||= payments.group_by { |payment| [payment.account.id, payment.key] }.values.filter_map { |some| regular(some) }
+  def all = @all ||= payments.group_by { |payment| [payment.account.id, payment.key] }.values.flat_map { |some| find_in(some) }
 
   # Everything that was paid, whether or not it's regular, with the earliest first.
   def payments
@@ -107,14 +116,23 @@ class RegularPayments
       account: entry.account, to_account: to, category: movement.category, movement_ids: [movement.id])
   end
 
-  def regular(payments)
-    payments = payments.chunk_while { |before, after| before.date == after.date }.map { |some| together(some) }
+  # Something extra now and then, such as more pocket money in the middle of a week, hides the rhythm. So if there isn't one,
+  # this looks at each amount by itself.
+  def find_in(payments)
+    whole = regular(payments)
+    return [whole] if whole
+
+    payments.group_by(&:money).values.select { |some| some.size >= SAME_AMOUNT }.filter_map { |some| regular(some) }
+  end
+
+  def regular(all_payments)
+    payments = all_payments.chunk_while { |before, after| before.date == after.date }.map { |some| together(some) }.last(RECENT)
     gaps = payments.map(&:date).each_cons(2).map { |before, after| (after - before).to_i }
     rhythm = RHYTHMS.find { |some| payments.size >= some.least && gaps.count { |gap| some.days.cover?(gap) } >= gaps.size * MOST }
     return unless rhythm
     return if !steady?(payments) && (payments.size < MANY || rhythm.months.nil?)
 
-    Regular.new(payments:, rhythm:).then { |found| found if found.going?(@today) }
+    Regular.new(payments:, rhythm:, movement_ids: all_payments.flat_map(&:movement_ids)).then { |found| found if found.going?(@today) }
   end
 
   # Several on one day count as one, such as two amounts moved to savings.
