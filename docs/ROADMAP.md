@@ -12,13 +12,16 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 
 ## Version 1
 
-It's done when Tuppence has replaced a spreadsheet for a whole month, and someone else could host their own by following the guide.
+Everything needed to look after a month's money, on a server of your own.
 
 - [x] **Getting your data back:** a backup has been restored by following [the guide](BACKUPS.md)
 - [x] **AI apps can change a plan:** the last big thing missing from planning
-- [ ] **Hosting, from the beginning:** follow [the guide](SELF_HOSTING.md) on a new server, and fix whatever isn't clear
 - [x] **The quieter pages:** such as Transfers and AI apps, as friendly as the rest, and easy to use on a small phone
-- [ ] **Releases:** version numbers, and notes that say what's new and what to do when updating
+- [x] **Releases:** version numbers, and notes that say what's new and what to do when updating
+
+## Next
+
+- [ ] **Hosting, from the beginning:** follow [the guide](SELF_HOSTING.md) on a new server, and fix whatever isn't clear
 - [ ] **A whole month, payday to payday:** ending with a new plan, and with expected payments that carry over into it
 
 Everything else below can come later.

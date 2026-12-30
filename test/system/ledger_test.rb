@@ -49,7 +49,7 @@ class LedgerSystemTest < ApplicationSystemTestCase
 
   test "signing out stays in sight, however long the menu is" do
     12.times { |number| add_account("Pot #{number}") }
-    in_sight = -> { page.evaluate_script("(() => { const box = document.querySelector('.menu__sign-out button').getBoundingClientRect(); return box.height > 0 && box.bottom <= innerHeight })()") }
+    in_sight = -> { page.evaluate_script("(() => { const box = document.querySelector('.menu__end button').getBoundingClientRect(); return box.height > 0 && box.bottom <= innerHeight })()") }
     visit accounts_url
     assert in_sight.call
     on_a_phone do

@@ -123,6 +123,7 @@ Apps get in with OAuth. Doorkeeper asks the owner and gives out tokens (`config/
 - **The secret key never comes near the server,** not even to check a backup. Tuppence only has the public key.
 - **Tuppence only adds backups.** The storage locks them and deletes old ones, so don't write code that deletes any.
 - Everything worth keeping belongs in the main database. The queue's isn't backed up.
+- **Releases are made by release please,** run by hand on GitHub. It works out the version from the commits, and changes `version.txt`, `CHANGELOG.md` and `.github/.release-please-manifest.json`, so never edit those. The app reads its version from `version.txt` (`Rails.configuration.x.version`). If a self-hoster has to do anything when updating, the commit needs a `BREAKING CHANGE: ` footer that says what, as the guide sends them there.
 - `bin/install-age` pins age's version for the Docker image and CI. Debian's is too old for the quantum-resistant keys.
 - In tests, `BackupHelpers` has pretend storage. Nothing is sent over the internet.
 

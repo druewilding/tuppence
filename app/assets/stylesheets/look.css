@@ -305,8 +305,18 @@ strong, b { font-weight: 700; }
   border-block-start: 1px solid var(--klods-color-border);
 }
 
-.menu__sign-out {
+.menu__end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--klods-space-2) var(--klods-space-3);
+  align-items: center;
+  justify-content: space-between;
   padding: var(--klods-space-4) var(--klods-space-3) 0;
+}
+
+.menu__version {
+  font-size: var(--klods-font-size-sm);
+  color: var(--klods-color-muted);
 }
 
 .menu-count {

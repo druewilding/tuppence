@@ -59,7 +59,7 @@ module McpEndpoint
     MCP::Server.new(
       name: "tuppence",
       title: "Tuppence",
-      version: "0.1.0",
+      version: Rails.configuration.x.version,
       instructions: INSTRUCTIONS,
       tools: [ListCategoriesTool, SummarisePaymentsTool, FindPaymentsTool, SafeToSpendTool, StartPlanTool, ShowPlanTool, ChangePlanTool, ListExpectedPaymentsTool, AddExpectedPaymentsTool, TickOffExpectedPaymentTool, RemoveExpectedPaymentsTool,
         ListRulesTool, PreviewRulesTool, AddRulesTool, RemoveRulesTool],

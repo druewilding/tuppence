@@ -37,7 +37,9 @@
               = toc({ class: "menu__settings", "aria-label": "Settings" }) do
                 - SidebarHelper::OTHER_PAGES.each do |name, (path, picture)|
                   = render "layouts/menu_item", name: name, path: public_send(path), picture: picture
-            = button_to "Sign out", sign_out_path, method: :delete, class: "klods-button klods-button--sm", form_class: "menu__sign-out"
+            .menu__end
+              = button_to "Sign out", sign_out_path, method: :delete, class: "klods-button klods-button--sm"
+              = link_to "v#{Rails.configuration.x.version}", SidebarHelper::RELEASES, class: "menu__version"
       = content do
         = stack({ gap: 4 }) do
           = render "layouts/messages"

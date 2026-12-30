@@ -11,6 +11,9 @@ module SidebarHelper
     "Backups" => [:backups_path, :backups], "Security" => [:security_path, :security]
   }.freeze
 
+  # What's new in each version, and whether there's a newer one.
+  RELEASES = "https://github.com/druewilding/tuppence/releases"
+
   def bottom_pages = MAIN_PAGES.first(4).map { |name, (path, icon)| [name, public_send(path), icon] }
 
   # Whether this page is one of the others, which a phone only shows in the sidebar.
