@@ -83,4 +83,14 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
     assert_not_equal(*nonces)
   end
+
+  test "asks about one payment to sort, or several" do
+    account = add_account
+    add_movement("spending", "10", account:)
+    get root_url
+    assert_select "a[href=?]", to_sort_index_path, text: /1 payment to sort\s+Tell me what it was/
+    add_movement("spending", "10", account:)
+    get root_url
+    assert_select "a[href=?]", to_sort_index_path, text: /2 payments to sort\s+Tell me what they were/
+  end
 end

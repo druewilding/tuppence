@@ -67,7 +67,7 @@
                 - if to_sort_count.positive?
                   = list_item({ href: to_sort_index_path, lead: bubble("🧺", tint: 2) }) do
                     %strong= "#{pluralize(to_sort_count, "payment")} to sort"
-                    %small Tell me what they were
+                    %small= "Tell me what #{(to_sort_count == 1) ? "it was" : "they were"}"
                 - @overview.late.each do |row|
                   = list_item({ href: plan_path(@overview.plan), lead: bubble("🔎", tint: 3) }) do
                     %strong= "I haven't seen #{row.name} yet"
