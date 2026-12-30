@@ -85,6 +85,19 @@
         %div
           %button.klods-button{ type: "submit", name: "do", value: "add" } Add to the plan
 
+    - others = @plan.over? ? [] : @plan.other_accounts.to_a
+    - if others.any?
+      = card do
+        = stack({ gap: 4 }) do
+          %h2.plan-column__name Add an account to this plan
+          %p I fill in what I expect there, and leave everything else in your plan as it is.
+          .plan-add
+            .klods-field
+              = label_tag "plan_account", "Which account?", class: "klods-label"
+              .klods-select-wrapper= select_tag "plan[account_id]", options_for_select(account_choices(others)), id: "plan_account", class: "klods-select"
+          %div
+            %button.klods-button{ type: "submit", name: "do", value: "include" } Add this account
+
     .plan-until= f.klods_field :ends_on, type: :date, label: "Plan until", required: true
 
 = section do

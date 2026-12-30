@@ -36,7 +36,7 @@ class Plan < ApplicationRecord
   end
 
   def reload(...)
-    @progress = @balances = nil
+    @progress = @balances = @ordered_accounts = @latest_payments = nil
     super
   end
 
@@ -51,6 +51,20 @@ class Plan < ApplicationRecord
     transaction { [self, *self.lines].each(&:save!) }
     @added = @progress = nil
     true
+  end
+
+  # The owner's other open accounts, which could be in it too.
+  def other_accounts = user.accounts.money.active.where.not(id: plan_accounts.select(:account_id)).order(:name)
+
+  # Adds one of those, with what Tuppence expects there. Everything else in the plan stays as it is. Gives nil if it can't be added.
+  def add_account(id)
+    with_lock do
+      other_accounts.find_by(id:)&.tap do |account|
+        plan_accounts.create!(account:)
+        PlanSuggestions.new(reload).fill_in(account)
+        reload
+      end
+    end
   end
 
   # A new line that couldn't be saved, so that it can be put right.

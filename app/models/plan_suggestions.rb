@@ -24,12 +24,14 @@ class PlanSuggestions
 
   # Everything Tuppence expects before payday. What the owner decided for themselves comes from their last plan.
   def fill
-    regulars.each do |regular|
-      days = regular.due(@plan.ends_on, today: @plan.starts_on)
-      add(kind: regular.to_account ? "transfer" : "bill", account: regular.account, name: regular.name, money: regular.money, times: days.size, repeats: days.many?, due_on: days.first, regular_key: regular.key, to_account: regular.to_account) if days.any?
-    end
-    exchanges.each { |movement| add_exchange(movement) }
-    accounts.each { |account| fill_everyday(account) }
+    fill_from(accounts)
+  end
+
+  # The same for an account that joins a plan later. Only what leaves that account is new. Money that the others were already
+  # sending there now arrives in it. If the owner said that it had been sent, it may be there already, so it isn't expected.
+  def fill_in(account)
+    @plan.lines.where(regular_key: "to:#{account.id}", to_account_id: nil).each { |line| line.update!(to_account: account, arrived: line.paid) }
+    fill_from([account])
   end
 
   # What isn't in the plan and hasn't been paid since, with regular payments due soon after it first, and then what was paid this time last year.
@@ -42,6 +44,16 @@ class PlanSuggestions
   end
 
   private
+
+  # Everything that's expected to leave these accounts.
+  def fill_from(some)
+    regulars.select { |regular| some.include?(regular.account) }.each do |regular|
+      days = regular.due(@plan.ends_on, today: @plan.starts_on)
+      add(kind: regular.to_account ? "transfer" : "bill", account: regular.account, name: regular.name, money: regular.money, times: days.size, repeats: days.many?, due_on: days.first, regular_key: regular.key, to_account: regular.to_account) if days.any?
+    end
+    exchanges.select { |movement| some.include?(movement.leaving.account) }.each { |movement| add_exchange(movement) }
+    some.each { |account| fill_everyday(account) }
+  end
 
   def accounts = @plan.ordered_accounts
 

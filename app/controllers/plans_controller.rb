@@ -78,6 +78,9 @@ class PlansController < ApplicationController
     when "remember"
       line = PlanSuggestions.new(@plan.reload).accept(key)
       line ? "Added #{line.name}." : "Saved."
+    when "include"
+      account = @plan.add_account(params.dig(:plan, :account_id).to_s) unless @plan.over?
+      account ? "Added #{account.name}, with what I expect there. Change anything you like." : "Saved."
     else
       "Saved."
     end

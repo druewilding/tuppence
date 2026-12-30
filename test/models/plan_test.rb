@@ -122,6 +122,71 @@ class PlanTest < ActiveSupport::TestCase
     assert_equal 2000_00, start(@here).lines.find_by!(kind: "savings").minor_units
   end
 
+  test "an account that joins later brings what's expected there, and leaves the rest alone" do
+    pay(@here, "979", "Example Union", days { |date| date.day == 1 })
+    move(@here, @pocket, "1500", days(&:friday?))
+    pay(@pocket, "100", "Example Shop", days { |date| date.day % 10 == 0 }, category: "Groceries")
+    pay(@pocket, "49", "Example Radio", days { |date| date.day == 5 })
+    move(@pocket, @here, "25", days { |date| date.day == 7 })
+    plan = start(@here)
+    plan.lines.find_by!(name: "Example Union").update!(amount: "1200")
+    plan.lines.create!(account: @here, kind: "other", name: "New shoes", amount: "600")
+    before = plan.lines.reload.map { |line| line.attributes.except("to_account_id", "updated_at") }
+    left = plan.reload.left(@here)
+
+    assert_equal [@abroad, @pocket], plan.other_accounts.to_a
+    assert_equal @pocket, plan.add_account(@pocket.id)
+    assert_equal before, plan.lines.where(account: @here).map { |line| line.attributes.except("to_account_id", "updated_at") }
+    assert_equal @pocket, plan.lines.find_by!(name: "To Pocket").to_account
+    assert_equal [["bill", "Example Radio", 49_00], ["transfer", "To Here", 25_00], ["category", "Groceries", 300_00], ["unexpected", "Unexpected", 0], ["savings", "Savings", 0], ["buffer", "Buffer", 0]],
+      plan.lines.where(account: @pocket).map { |line| [line.kind, line.name, line.minor_units] }
+    # Only what now arrives from there is different.
+    assert_equal left.minor_units + 25_00, plan.left(@here).minor_units
+    assert_equal plan.balance(@pocket).minor_units + 7500_00 - 49_00 - 25_00 - 300_00, plan.left(@pocket).minor_units
+
+    assert_nil plan.add_account(@pocket.id)
+    assert_equal 2, plan.plan_accounts.count
+  end
+
+  test "an account that joins halfway counts what's happened since the plan was made" do
+    move(@here, @pocket, "1500", days(&:friday?))
+    pay(@pocket, "100", "Example Shop", days { |date| date.day % 10 == 0 }, category: "Groceries")
+    plan = start(@here)
+    travel_to Date.new(2027, 1, 12).noon
+    [1, 8].each { |day| move(@here, @pocket, "1500", Date.new(2027, 1, day)) }
+    pay(@pocket, "120", "Example Shop", Date.new(2027, 1, 10), category: "Groceries")
+    left = plan.reload.left(@here)
+    plan.add_account(@pocket.id)
+    assert_equal left, plan.left(@here)
+    assert_equal plan.balance(@pocket).minor_units + 3 * 1500_00 - 180_00, plan.left(@pocket).minor_units
+  end
+
+  test "money the owner said was sent isn't expected in an account that joins" do
+    move(@here, @pocket, "1500", days(&:friday?))
+    plan = start(@here)
+    plan.lines.find_by!(name: "To Pocket").update!(paid: true)
+    plan.reload.add_account(@pocket.id)
+    assert_equal plan.balance(@pocket), plan.left(@pocket)
+  end
+
+  test "what an account that's newer than the plan already had in it isn't for the plan" do
+    plan = start(@here)
+    travel_to PAYDAY.noon + 2.days
+    late = add_account("Late", opened_on: Date.new(2026, 12, 1))
+    pay(late, "50", "Example Shop", PAYDAY - 2, category: "Groceries")
+    plan.add_account(late.id)
+    plan.lines.find_by!(account: late, kind: "unexpected").update!(amount: "80")
+    assert_equal plan.reload.balance(late).minor_units - 80_00, plan.left(late).minor_units
+  end
+
+  test "someone else's account, or a closed one, can't join" do
+    plan = start(@here)
+    add_account("Old").tap(&:close).then { |old| assert_nil plan.add_account(old.id) }
+    assert_nil plan.add_account(owner.accounts.categories.first.id)
+    assert_nil plan.add_account("")
+    assert_equal 1, plan.reload.accounts.size
+  end
+
   test "a plan goes when its only account does" do
     start(@here)
     both = start(@here, @abroad)

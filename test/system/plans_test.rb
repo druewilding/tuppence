@@ -171,6 +171,26 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_no_browser_problems
   end
 
+  test "adding an account keeps what was typed" do
+    plan = Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29))
+    visit edit_plan_url(plan)
+    fill_in "Amount in DKK: Buffer", with: "100"
+    select "Pocket (DKK)", from: "Which account?"
+    click_on "Add this account"
+    assert_text "Added Pocket, with what I expect there."
+    assert_field "Amount in DKK: Buffer", with: "100.00", count: 1
+    assert_field "Arrived: To Pocket", checked: false
+    assert_css ".plan-left__account", text: "Left in Pocket"
+    assert_equal plan.reload.left(@pocket).to_s, find(".plan-left__account", text: "Pocket").find(".plan-left__amount").text
+    on_a_phone { assert_no_sideways_scrolling }
+
+    fill_in "Amount in DKK: Unexpected", with: "lots", match: :first
+    click_on "Add this account"
+    assert_text "I haven't saved anything yet"
+    assert_equal 2, plan.reload.accounts.size
+    assert_no_browser_problems(except: /422/)
+  end
+
   test "what isn't saved is never lost without asking" do
     visit edit_plan_url(Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29)))
     # Money that's expected back isn't spending that went over.
