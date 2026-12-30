@@ -9,13 +9,15 @@
           = prose do
             = h3("In #{Money::NAMES.fetch(history.currency)}")
         = render "charts/columns", history: history, showing: month.start, address: ->(start) { category_path(category, month: start) }
-        %p
-          - if history.average
-            Average:
-            = money_tag(history.average)
-            = "a month, over #{history.whole_months.size} whole months"
-            %br
-          - if history.most.money.positive?
-            Most:
-            = money_tag(history.most.money)
-            = "in #{month_words(history.most)}"
+        - if history.average || history.most.money.positive?
+          %dl.chart-facts
+            - if history.average
+              %div
+                %dt Average a month
+                %dd= money_tag(history.average)
+                %dd= "Over #{history.whole_months.size} whole months"
+            - if history.most.money.positive?
+              %div
+                %dt Most
+                %dd= money_tag(history.most.money)
+                %dd= month_words(history.most).upcase_first

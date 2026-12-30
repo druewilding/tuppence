@@ -239,7 +239,8 @@
   margin-block: var(--klods-space-2) 0;
 }
 
-.balance-history__extremes {
+/* A few amounts worth knowing, below the chart they're from. */
+.chart-facts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--klods-space-2) var(--klods-space-6);
@@ -248,11 +249,11 @@
   color: var(--klods-color-muted);
 }
 
-.balance-history__extremes dd {
+.chart-facts dd {
   margin: 0;
 }
 
-.balance-history__extremes .money {
+.chart-facts .money {
   font-weight: 700;
 }
 
