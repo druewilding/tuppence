@@ -79,6 +79,26 @@ class SafeToSpendTest < ActiveSupport::TestCase
       SafeToSpend.new(owner).totals.map { |total| [total.amount.currency, total.amount.minor_units, total.arriving.minor_units, total.once_arrived.minor_units] }
   end
 
+  test "adds up each everyday category across accounts, and spreads it over the weeks until payday" do
+    eating_out = owner.accounts.categories.find_by!(name: "Eating out")
+    line("category", "Eating out", "101", account: @pocket, category: eating_out)
+    line("category", "Groceries", "270", account: @pocket, category: owner.accounts.categories.find_by!(name: "Groceries"))
+    line("category", "Eating out", "54", account: @abroad, category: eating_out)
+    # 27 days are left, counting today and payday.
+    assert_equal [["Eating out", 901_00, 0, 233_59], ["Groceries", 270_00, 0, 70_00]], shared_pots("DKK")
+    assert_equal [["Eating out", 54_00, 0, 14_00]], shared_pots("GBP")
+
+    # Going over in one account doesn't use up what's left in another.
+    pay(@here, "850", "Example Café", Date.current, category: "Eating out")
+    assert_equal ["Eating out", 101_00, 50_00, 26_18], shared_pots("DKK").first
+
+    # In the last week, it's all of what's left.
+    travel_to Date.new(2027, 1, 23).noon
+    assert_equal ["Eating out", 101_00, 50_00, 101_00], shared_pots("DKK").first
+    travel_to Date.new(2027, 1, 29).noon
+    assert_equal ["Eating out", 101_00, 50_00, 101_00], shared_pots("DKK").first
+  end
+
   test "an account outside the plan only has a balance" do
     rainy = safe(@rainy)
     assert_equal [7000_00, false, nil, nil], [rainy.balance.minor_units, rainy.planned?, rainy.amount, rainy.status]
@@ -116,6 +136,10 @@ class SafeToSpendTest < ActiveSupport::TestCase
   def total(currency) = SafeToSpend.new(owner.reload).totals.find { |some| some.amount.currency == currency }.then { |some| [some.amount.minor_units, some.once_arrived.minor_units] }
 
   def pots = safe(@here).pots.map { |pot| [pot.name, pot.left.minor_units, pot.over.minor_units] }
+
+  def shared_pots(currency)
+    SafeToSpend.new(owner.reload).totals.find { |some| some.amount.currency == currency }.pots.map { |pot| [pot.name, pot.left.minor_units, pot.over.minor_units, pot.per_week.minor_units] }
+  end
 
   # The Plan page counts what's still to arrive as well.
   def assert_matches_the_plan

@@ -39,7 +39,10 @@ class SafeToSpend
   # What's left of an amount for everyday spending, and how much went over it.
   Pot = Data.define(:category, :name, :left, :over)
 
-  Total = Data.define(:amount, :arriving, :once_arrived)
+  # The same category in every account with one currency. `per_week` is what's left, spread evenly until payday.
+  SharedPot = Data.define(:name, :left, :over, :per_week)
+
+  Total = Data.define(:amount, :arriving, :once_arrived, :pots)
 
   # `only` is the accounts to say it for, or every open one if it's left out.
   def initialize(user, only: nil)
@@ -65,7 +68,7 @@ class SafeToSpend
   def totals
     lines.select(&:planned?).group_by { |line| line.account.currency }.sort.map do |currency, some|
       together = sum(some.map(&:towards_total), currency)
-      Total.new(amount: together.with(minor_units: [together.minor_units, 0].max), arriving: sum(some.map(&:arriving), currency), once_arrived: sum(some.map(&:once_arrived), currency))
+      Total.new(amount: together.with(minor_units: [together.minor_units, 0].max), arriving: sum(some.map(&:arriving), currency), once_arrived: sum(some.map(&:once_arrived), currency), pots: shared_pots(some.flat_map(&:pots), currency))
     end
   end
 
@@ -83,6 +86,16 @@ class SafeToSpend
     pots = everyday.map { |row| Pot.new(category: row.line.category, name: row.line.category&.name || row.line.name, left: row.still, over: row.done.over) }
     Line.new(**known, pay:, everyday: everyday_left, aside: aside_left, arriving:, pots:)
   end
+
+  def shared_pots(pots, currency)
+    pots.group_by { |pot| pot.category || pot.name }.values.map do |same|
+      left = sum(same.map(&:left), currency)
+      SharedPot.new(name: same.first.name, left:, over: sum(same.map(&:over), currency), per_week: per_week(left))
+    end
+  end
+
+  # Rounded down, so that it lasts. In the plan's last week it's everything that's left.
+  def per_week(left) = left.with(minor_units: left.minor_units * 7 / [plan.days_left, 7].max)
 
   def latest_payments = @latest_payments ||= BankTransaction.where(account: @user.accounts.money).group(:account_id).maximum(:date)
 

@@ -11,6 +11,8 @@ module SafeToSpendAnswer
 
   ONCE_IT_ARRIVES = ToolAnswers::AMOUNT.merge(description: "What's safe to spend once still_to_arrive is here, which is what the Plan page says is left. Less than zero if the plan is short").freeze
 
+  OVER = ToolAnswers::AMOUNT.merge(description: "How much more than planned has been spent").freeze
+
   SCHEMA = {
     type: "object",
     properties: {
@@ -42,8 +44,27 @@ module SafeToSpendAnswer
         description: "The accounts in the plan together, one for each currency",
         items: {
           type: "object",
-          properties: {safe_to_spend: ToolAnswers::AMOUNT, still_to_arrive: ToolAnswers::AMOUNT, once_it_arrives: ONCE_IT_ARRIVES},
-          required: %w[safe_to_spend still_to_arrive once_it_arrives],
+          properties: {
+            safe_to_spend: ToolAnswers::AMOUNT,
+            still_to_arrive: ToolAnswers::AMOUNT,
+            once_it_arrives: ONCE_IT_ARRIVES,
+            everyday_categories: {
+              type: "array",
+              description: "Each category for everyday spending, with every account in this currency added together",
+              items: {
+                type: "object",
+                properties: {
+                  name: {type: "string"},
+                  left: ToolAnswers::AMOUNT.merge(description: "What's left until payday"),
+                  over: OVER,
+                  per_week: ToolAnswers::AMOUNT.merge(description: "What's left, spread evenly over the days until payday. All of it if payday is less than a week away")
+                },
+                required: %w[name left over per_week],
+                additionalProperties: false
+              }
+            }
+          },
+          required: %w[safe_to_spend still_to_arrive once_it_arrives everyday_categories],
           additionalProperties: false
         }
       },
@@ -72,7 +93,7 @@ module SafeToSpendAnswer
                 properties: {
                   name: {type: "string"},
                   left: ToolAnswers::AMOUNT,
-                  over: ToolAnswers::AMOUNT.merge(description: "How much more than planned has been spent")
+                  over: OVER
                 },
                 required: %w[name left over],
                 additionalProperties: false
@@ -105,7 +126,7 @@ module SafeToSpendAnswer
     end
     answer_with(
       **answer,
-      totals: safe.totals.map { |total| {safe_to_spend: amount(total.amount), still_to_arrive: amount(total.arriving), once_it_arrives: amount(total.once_arrived)} },
+      totals: safe.totals.map { |total| describe_total(total) },
       accounts: safe.lines.map { |line| describe(line) }
     )
   end
@@ -120,6 +141,13 @@ module SafeToSpendAnswer
 
       fitting.first
     end
+  end
+
+  def describe_total(total)
+    {
+      safe_to_spend: amount(total.amount), still_to_arrive: amount(total.arriving), once_it_arrives: amount(total.once_arrived),
+      everyday_categories: total.pots.map { |pot| {name: HiddenNumbers.hide(pot.name), left: amount(pot.left), over: amount(pot.over), per_week: amount(pot.per_week)} }
+    }
   end
 
   def describe(line)
