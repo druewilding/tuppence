@@ -28,14 +28,14 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     [["income", "5"], ["spending", "5"]].each { |kind, amount| add_movement(kind, amount, account: empty) }
     empty.close
     get edit_movement_url(empty.movements.first)
-    assert_equal ["Money in and out"], here.call
+    assert_equal ["Money"], here.call
   end
 
   test "the sidebar still says where you are on the pages under a page" do
     category = owner.accounts.categories.first
     movement = add_movement("spending", "30", account: add_account)
     {category_url(category, month: "2026-12") => "Categories", edit_category_url(category) => "Categories", new_rule_url => "Rules",
-     new_unseen_account_url => "Transfers", edit_movement_url(movement) => "Everyday", new_movement_url => "Money in and out"}.each do |url, name|
+     new_unseen_account_url => "Transfers", edit_movement_url(movement) => "Everyday", new_movement_url => "Money"}.each do |url, name|
       get url
       assert_equal [name], css_select("aside a[aria-current=page]").map { |link| link.text.strip }
     end

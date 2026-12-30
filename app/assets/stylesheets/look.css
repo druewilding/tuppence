@@ -202,11 +202,25 @@ strong, b { font-weight: 700; }
   text-decoration: none;
 }
 
+/* The name and signing out stay where they are, and the pages between them scroll if there are too many. */
+.klods-sidebar > .menu {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--klods-gutter) * 2);
+  overflow: visible;
+}
+
+.menu__pages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .menu .brand {
   padding: 0 var(--klods-space-2) var(--klods-space-4);
 }
 
-.menu > .klods-toc > li > .klods-toc__link {
+.menu__pages > .klods-toc > li > .klods-toc__link {
   display: flex;
   gap: var(--klods-space-3);
   align-items: center;
@@ -215,7 +229,7 @@ strong, b { font-weight: 700; }
 }
 
 /* A line between the pages about money and the ones that keep it all going. */
-.menu > .menu__settings {
+.menu__pages > .menu__settings {
   padding-block-start: var(--klods-space-4);
   margin-block-start: var(--klods-space-4);
   border-block-start: 1px solid var(--klods-color-border);
@@ -314,9 +328,12 @@ strong, b { font-weight: 700; }
     background: var(--klods-button-bg);
   }
 
-  /* Links to a page's own headings don't help on a phone, where the menu covers the page. */
   .klods-sidebar {
-    padding-block-end: calc(var(--klods-space-5) + env(safe-area-inset-bottom));
+    padding-block-end: calc(var(--klods-gutter) + env(safe-area-inset-bottom));
+  }
+
+  .klods-sidebar > .menu {
+    height: 100%;
   }
 }
 

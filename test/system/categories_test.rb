@@ -16,7 +16,7 @@ class CategoriesSystemTest < ApplicationSystemTestCase
     click_on "Add category"
     assert_text "Added Yarn."
 
-    within("aside") { click_on "Money in and out" }
+    within("aside") { click_on "Money" }
     assert_selector "h1", text: "Money in and out"
     click_on "Add money out"
     fill_in "How much?", with: "120"
@@ -34,7 +34,7 @@ class CategoriesSystemTest < ApplicationSystemTestCase
     accept_confirm { click_on "Remove this category" }
     assert_text "Removed Yarn."
 
-    within("aside") { click_on "Money in and out" }
+    within("aside") { click_on "Money" }
     assert_text "Uncategorised"
     assert_text "Blue wool"
     assert_no_browser_problems

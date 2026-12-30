@@ -47,6 +47,21 @@ class LedgerSystemTest < ApplicationSystemTestCase
     end
   end
 
+  test "signing out stays in sight, however long the menu is" do
+    12.times { |number| add_account("Pot #{number}") }
+    in_sight = -> { page.evaluate_script("(() => { const box = document.querySelector('.menu__sign-out button').getBoundingClientRect(); return box.height > 0 && box.bottom <= innerHeight })()") }
+    visit accounts_url
+    assert in_sight.call
+    on_a_phone do
+      visit accounts_url
+      click_on "More pages"
+      assert_selector "aside", text: "Pot 9"
+      assert in_sight.call
+      within("aside") { click_on "Security" }
+      assert_selector "h1", text: "Security"
+    end
+  end
+
   test "from a first account to moving money abroad" do
     visit root_url
     click_on "Add an account"
@@ -62,7 +77,7 @@ class LedgerSystemTest < ApplicationSystemTestCase
     click_on "Add account"
     assert_text "Added Pounds."
 
-    within("aside") { click_on "Money in and out" }
+    within("aside") { click_on "Money" }
     click_on "Add money out"
     fill_in "How much?", with: "45"
     fill_in "What was it?", with: "Coffee"
