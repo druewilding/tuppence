@@ -8,8 +8,6 @@
       - if plan.over?
         %small.plan-note What it went on
       - else
-        - if left.negative?
-          %p.plan-problem= "#{left.abs} short. Something needs to change for this to fit."
         %small.plan-note= ["#{plan.balance(account)} in the account", ("latest payment on #{plan.latest_payment_on(account).to_fs(:day)}" if plan.latest_payment_on(account))].compact.join(", ")
 
     - if doughnut.any?
@@ -24,6 +22,10 @@
               %span.chart-key{ class: chart_colour(part.colour) }
               %span.money-row__what= part.name
               = money_tag(part.money)
+
+    -# Under the chart, so that the charts of accounts side by side line up.
+    - if left.negative? && !plan.over?
+      %p.plan-problem= "#{left.abs} short. Something needs to change for this to fit."
 
     - summary.pots.each do |title, rows|
       .plan-section

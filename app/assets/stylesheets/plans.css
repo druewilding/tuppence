@@ -182,3 +182,8 @@
 .plan-pot__top a:not(:hover, :focus-visible) {
   text-decoration: none;
 }
+
+/* From the top, so that charts beside each other line up even if one has a longer list. */
+.plan-column .chart-pair {
+  align-items: flex-start;
+}
