@@ -13,6 +13,12 @@ module MoneyHelper
     tag.span(text, class: ["money", ("money--in" if change && money.positive?)])
   end
 
+  # What a script needs to write amounts the way Money#to_s does.
+  def currency_data(currency)
+    before, after = Money.symbols(currency)
+    {places: Money::DECIMAL_PLACES.fetch(currency), before:, after:}
+  end
+
   # What a movement did: to one account if it's given, or altogether.
   def movement_amount(movement, account: nil)
     return money_tag(movement.entry_for(account).money, change: true) if account
@@ -32,12 +38,12 @@ module MoneyHelper
   def movement_details(movement, month)
     place = movement_place(movement) unless month.account && movement.kind != "transfer"
     category = movement.category unless month.category
-    safe_join([movement.date.strftime("%-d %B"), place, ("Refund" if movement.refund?), (category_label(category) if category && !category.uncategorised?)].compact, " · ")
+    safe_join([movement.date.to_fs(:day), place, ("Refund" if movement.refund?), (category_label(category) if category && !category.uncategorised?)].compact, " · ")
   end
 
   # When both ends of a possible transfer happened.
   def transfer_days(pair)
-    left, arrived = [pair.leaving, pair.arriving].map { |payment| payment.date.strftime("%-d %B") }
+    left, arrived = [pair.leaving, pair.arriving].map { |payment| payment.date.to_fs(:day) }
     (pair.days == 0) ? "Left and arrived on #{left}" : "Left on #{left}, arrived on #{arrived}"
   end
 
@@ -61,8 +67,6 @@ module MoneyHelper
     groups = [[MOVEMENT_WORDS.dig(form.kind, :title), choices], ["Refunds", refunds], [UNSEEN, unseen]].reject { |_, some| some.empty? }
     grouped_options_for_select(groups, form.category_id)
   end
-
-  def long_date(date) = date.strftime("%-d %B %Y")
 
   def account_choices(accounts) = accounts.map { |account| ["#{account.name} (#{account.currency})", account.id] }
 end

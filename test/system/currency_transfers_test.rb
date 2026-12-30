@@ -18,11 +18,11 @@ class CurrencyTransfersSystemTest < ApplicationSystemTestCase
   test "joining up money that changed currency" do
     visit transfers_url
     assert_text "“Money Changer” arrives as “Sam Example”."
-    assert_text "Each one cost 8.80 to 9.00 DKK for each GBP, with any fees."
-    assert_text "8,800.00 DKK → 1,000.00 GBP"
-    assert_no_text "9,000.00 DKK → 1,000.00 GBP"
+    assert_text "Each one cost 8.80 to 9.00kr for each £1, with any fees."
+    assert_text "8,800.00kr → £1,000.00"
+    assert_no_text "9,000.00kr → £1,000.00"
     find("summary", text: "Show the other 2").click
-    assert_text "9,000.00 DKK → 1,000.00 GBP"
+    assert_text "9,000.00kr → £1,000.00"
 
     click_on "Yes, join them up"
     assert_text "Joined up 5 transfers"

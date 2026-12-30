@@ -71,8 +71,10 @@ class PlansSystemTest < ApplicationSystemTestCase
     fill_in "Amount in DKK: New shoes", with: "550"
     click_on "Save"
     assert_text "Saved."
+    assert_css ".doughnut", count: 2
     within("aside") { click_on "Rules" }
     within("aside") { click_on "Plan" }
+    click_on "Change the plan"
     assert_field "Amount in DKK: New shoes", with: "550.00"
 
     accept_confirm { click_on "Delete this plan" }
@@ -84,40 +86,52 @@ class PlansSystemTest < ApplicationSystemTestCase
   test "a plan keeps up with payments, and what's left keeps up with typing" do
     plan = Plan.start(owner, account_ids: [@here.id, @abroad.id], ends_on: Date.new(2027, 1, 29))
     plan.lines.find_by!(account: @here, kind: "unexpected").update!(minor_units: 500_00)
+    plan.lines.find_by!(account: @here, kind: "savings").update!(minor_units: 600_00)
     travel_to Date.new(2027, 1, 5).noon
+    move(@here, add_account("Rainy day", kind: "savings", opened_on: Date.new(2024, 12, 1)), "600", Date.new(2027, 1, 4))
     pay(@here, "985", "Example Union", Date.new(2027, 1, 1))
     move(@here, @pocket, "1500", Date.new(2027, 1, 1))
     pay(@here, "700", "Example Café", Date.new(2027, 1, 4), category: "Eating out")
     move(@here, @abroad, "12000", Date.new(2027, 1, 4), arriving: "1360")
     sign_in_browser
-    visit plan_url(plan)
+    visit edit_plan_url(plan)
     plan.reload
     assert_left plan.left(@here), plan.left(@abroad)
     assert_field "Done: Example Union", checked: true, disabled: true
     assert_field "Arrived: Send to Abroad", checked: true, disabled: true
-    assert_text "1 of 5 done, the last on 1 January"
+    assert_text "1 of 5 done, the last on Fri 1 Jan 2027"
 
-    find("summary", text: "Done on 1 January, 985.00 DKK").click
+    find("summary", text: "Done on Fri 1 Jan 2027, 985.00kr").click
     assert_link "Example Union"
-    assert_text "700.00 DKK so far, 70.00 DKK over"
+    assert_text "700.00kr so far, 70.00kr over"
+    assert_field "Done: Savings", checked: true, disabled: true
+    # Planning to save more means it isn't done yet.
+    before = plan.left(@here)
+    fill_in "Amount in DKK: Savings", with: "1000"
+    assert_left before - dkk(400_00), plan.left(@abroad)
+    assert_no_css ".plan-line--paid", text: "Savings"
+    fill_in "Amount in DKK: Savings", with: "600"
+    assert_left before, plan.left(@abroad)
     # The 70 that went over for eating out came off the unexpected. Planning for it gives that back.
     left = plan.left(@here)
     fill_in "Amount in DKK: Eating out", with: "700"
     assert_left left - dkk(70_00), plan.left(@abroad)
     fill_in "Amount in DKK: Eating out", with: "800"
     assert_left left - dkk(170_00), plan.left(@abroad)
-    assert_text "700.00 DKK so far, 100.00 DKK left"
+    assert_text "700.00kr so far, 100.00kr left"
     fill_in "How many times: To Pocket", with: "3"
     assert_left left - dkk(170_00) + dkk(3000_00), plan.left(@abroad)
     click_on "Save"
     assert_text "Saved."
     plan.reload
     assert_equal left - dkk(170_00) + dkk(3000_00), plan.left(@here)
+    assert_css "[data-summary='#{@here.id}'] .doughnut__amount", text: plan.left(@here).to_s
+    click_on "Change the plan"
     assert_left plan.left(@here), plan.left(@abroad)
   end
 
   test "what isn't saved is never lost without asking" do
-    visit plan_url(Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29)))
+    visit edit_plan_url(Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29)))
     # Money that's expected back isn't spending that went over.
     left = owner.plans.sole.left(@here)
     fill_in "Amount in DKK: Unexpected", with: "500"
@@ -131,6 +145,7 @@ class PlansSystemTest < ApplicationSystemTestCase
     dismiss_confirm("Leave without saving your plan?") { within("aside") { click_on "Rules" } }
     click_on "Save"
     assert_text "Saved."
+    click_on "Change the plan"
 
     # Once they've said yes to deleting it, there's nothing more to ask.
     fill_in "Amount in DKK: Buffer", with: "200"

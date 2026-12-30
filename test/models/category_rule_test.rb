@@ -218,7 +218,7 @@ class CategoryRuleTest < ActiveSupport::TestCase
     before = sorted
     match = CategorySorter.new(owner).preview(owner.category_rules.new(words: "example", category: category("Shopping"))).sole
 
-    assert_equal ["Example Shop", 2, "10.00 DKK", "30.00 DKK"], [match.name, match.count, match.smallest.to_s, match.largest.to_s]
+    assert_equal ["Example Shop", 2, "10.00kr", "30.00kr"], [match.name, match.count, match.smallest.to_s, match.largest.to_s]
     assert_equal before, sorted
   end
 

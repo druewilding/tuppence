@@ -14,7 +14,7 @@ class RegularPaymentsTest < ActiveSupport::TestCase
 
   test "a monthly bill is due a month after the last one" do
     pay(@here, "149", "Example Phones", days { |date| date.day == 5 })
-    assert_equal ["Example Phones", "month", "149.00 DKK"], found.then { |some| [some.name, some.rhythm.name, some.money.to_s] }
+    assert_equal ["Example Phones", "month", "149.00kr"], found.then { |some| [some.name, some.rhythm.name, some.money.to_s] }
     assert_equal [Date.new(2027, 1, 5)], found.due(JANUARY)
   end
 
@@ -30,7 +30,7 @@ class RegularPaymentsTest < ActiveSupport::TestCase
     move(@here, @pocket, "400", days { |date| [3, 17].include?(date.day) })
     move(@here, @pocket, "250", fridays.last)
     regular = found
-    assert_equal ["week", "1,500.00 DKK"], [regular.rhythm.name, regular.money.to_s]
+    assert_equal ["week", "1,500.00kr"], [regular.rhythm.name, regular.money.to_s]
     assert_equal 5, regular.due(JANUARY).size
   end
 
@@ -38,14 +38,14 @@ class RegularPaymentsTest < ActiveSupport::TestCase
     fridays = days(until_day: PAYDAY - 5, &:friday?)
     move(@here, @pocket, "1500", fridays)
     move(@here, @pocket, "600", fridays.last)
-    assert_equal ["1,500.00 DKK", 5], [found.money.to_s, found.due(JANUARY).size]
+    assert_equal ["1,500.00kr", 5], [found.money.to_s, found.due(JANUARY).size]
   end
 
   test "some weeks off, or a different amount than last year, don't matter" do
     fridays = days(until_day: PAYDAY - 5, &:friday?)
     move(@here, @pocket, "700", fridays.first(70))
     move(@here, @pocket, "1500", fridays.drop(70).reject { |date| [2, 5, 8].include?(fridays.reverse.index(date)) })
-    assert_equal ["1,500.00 DKK", 5], [found.money.to_s, found.due(JANUARY).size]
+    assert_equal ["1,500.00kr", 5], [found.money.to_s, found.due(JANUARY).size]
   end
 
   test "buying the same small thing twice a year apart isn't a bill" do
@@ -62,7 +62,7 @@ class RegularPaymentsTest < ActiveSupport::TestCase
   test "two on the same day count as one" do
     move(@here, @pocket, "1000", days { |date| date.day == 1 })
     move(@here, @pocket, "500", days { |date| date.day == 1 })
-    assert_equal ["month", "1,500.00 DKK", 2], [found.rhythm.name, found.money.to_s, found.latest.movement_ids.size]
+    assert_equal ["month", "1,500.00kr", 2], [found.rhythm.name, found.money.to_s, found.latest.movement_ids.size]
   end
 
   test "going back to a shop after a year isn't a yearly bill" do
@@ -99,7 +99,7 @@ class RegularPaymentsTest < ActiveSupport::TestCase
     assert_nil found
 
     [900, 1100, 700, 1300, 1900, 800, 1142].each_with_index { |amount, back| pay(@here, amount.to_s, "Example Energy", (PAYDAY - 29) << back) }
-    assert_equal "1,100.00 DKK", found.money.to_s
+    assert_equal "1,100.00kr", found.money.to_s
   end
 
   test "payday comes from the biggest regular income, and leaves out one that's almost here" do

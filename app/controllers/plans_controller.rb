@@ -1,6 +1,6 @@
 # The owner's plans for their money, from one payday to the next.
 class PlansController < ApplicationController
-  before_action :find_plan, only: [:show, :update, :destroy]
+  before_action :find_plan, only: [:show, :edit, :update, :destroy]
 
   # Straight to the current one, as that's nearly always what they're here for.
   def index
@@ -8,9 +8,10 @@ class PlansController < ApplicationController
     redirect_to current ? plan_path(current) : new_plan_path
   end
 
+  # How it's going. Changing it is on a page of its own.
   def show
-    @plan.reload
-    show_plan
+    @summaries = @plan.ordered_accounts.map { |account| PlanSummary.new(@plan, account) }
+    @forgotten = @plan.over? ? [] : PlanSuggestions.new(@plan).forgotten
   end
 
   def new
@@ -26,7 +27,7 @@ class PlansController < ApplicationController
   def create
     details = params.expect(plan: [:ends_on, account_ids: []])
     @plan = Plan.start(Current.user, account_ids: details[:account_ids], ends_on: details[:ends_on])
-    return redirect_to(plan_path(@plan), notice: "Here's what I expect. Change anything you like.") if @plan.persisted?
+    return redirect_to(edit_plan_path(@plan), notice: "Here's what I expect. Change anything you like.") if @plan.persisted?
 
     @accounts = Current.user.accounts.money.active.order(:name).to_a
     @chosen = @plan.accounts.map(&:id)
@@ -34,14 +35,20 @@ class PlansController < ApplicationController
     render :new, status: :unprocessable_content
   end
 
+  def edit
+    show_plan
+  end
+
   # Every button on the page saves everything on it, so that nothing that was typed is lost.
   def update
     unless @plan.revise(**changes)
       show_plan
-      return render(:show, status: :unprocessable_content)
+      return render(:edit, status: :unprocessable_content)
     end
 
-    redirect_to plan_path(@plan), status: :see_other, notice: finish(params[:do].to_s)
+    # Saving is for when they're happy with it. Every other button is part of changing it.
+    what = params[:do].to_s
+    redirect_to (what == "save") ? plan_path(@plan) : edit_plan_path(@plan), status: :see_other, notice: finish(what)
   end
 
   def destroy

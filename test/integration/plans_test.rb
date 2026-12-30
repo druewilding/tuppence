@@ -35,9 +35,9 @@ class PlansTest < ActionDispatch::IntegrationTest
   test "things that have gone, or make no sense, are left out" do
     plan = start
     patch plan_url(plan), params: {do: "remove-999", plan: {ends_on: plan.ends_on, lines: {"999" => {amount: "5"}, plan.lines.first.id => "nonsense"}}}
-    assert_redirected_to plan_url(plan)
+    assert_redirected_to edit_plan_url(plan)
     patch plan_url(plan), params: {do: "remember-nonsense", plan: {ends_on: plan.ends_on}}
-    assert_redirected_to plan_url(plan)
+    assert_redirected_to edit_plan_url(plan)
     patch plan_url(plan), params: {plan: {ends_on: "never"}}
     assert_response :unprocessable_content
     assert_equal 3, plan.lines.count
@@ -56,7 +56,7 @@ class PlansTest < ActionDispatch::IntegrationTest
     plan = start
     line = plan.lines.first
     patch plan_url(plan), params: {do: "remove-#{line.id}", plan: {ends_on: plan.ends_on, lines: {line.id => {amount: "lots"}}}}
-    assert_redirected_to plan_url(plan)
+    assert_redirected_to edit_plan_url(plan)
     assert_not PlanLine.exists?(line.id)
   end
 
@@ -67,6 +67,31 @@ class PlansTest < ActionDispatch::IntegrationTest
     patch plan_url(plan), params: {plan: {ends_on: plan.ends_on, lines: {line.id => {times: "", amount: "5"}, other.id => {amount: "lots"}}}}
     assert_response :unprocessable_content
     assert_select "input[name='plan[lines][#{line.id}][times]'][value='1']"
+  end
+
+  test "a new plan can be changed straight away, and saving shows how it's going" do
+    account = add_account(starting_balance: "3100")
+    post plans_url, params: {plan: {ends_on: 30.days.from_now.to_date, account_ids: [account.id]}}
+    plan = owner.plans.sole
+    assert_redirected_to edit_plan_url(plan)
+    patch plan_url(plan), params: {do: "save", plan: {ends_on: plan.ends_on, added: {name: "Shoes", amount: "620", account_id: account.id}}}
+    assert_redirected_to plan_url(plan)
+    follow_redirect!
+    assert_select "form.plan", false
+    assert_select "p", /Day 1 of 31\. 30 days to go/
+    assert_select ".doughnut__slice", 2
+    assert_select ".plan-line", /Shoes/
+  end
+
+  test "a finished plan says how it turned out, and not what's left" do
+    plan = start
+    plan.lines.create!(account: plan.accounts.sole, kind: "other", name: "Shoes", minor_units: 620_00)
+    travel_to 32.days.from_now
+    sign_in_as_owner
+    get plan_url(plan)
+    assert_select "p", /This plan is finished/
+    assert_select "h3", "I never saw these paid"
+    assert_select ".doughnut", false
   end
 
   test "names and amounts stay out of the logs" do

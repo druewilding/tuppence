@@ -22,7 +22,7 @@ class PlanProgress
   end
 
   # How far one line has come. `planned` is for each time, and `extra` is what came off it without being its own payment.
-  # `enough` is how much of a transfer finishes it.
+  # `enough` is how much of a transfer or savings finishes it.
   Done = Data.define(:way, :planned, :times, :payments, :ticked, :extra, :enough) do
     # How much of it has been used.
     def used = payments.sum(extra, &:money)
@@ -83,6 +83,11 @@ class PlanProgress
   # Whether something like this, for about as much, has been paid since the plan was made.
   def paid?(account_id, key, money) = payments.any? { |payment| payment.account_id == account_id && payment.for?(key) && FITS.cover?(payment.money.minor_units.fdiv(money.minor_units)) }
 
+  # Spending from this account that no line wanted, which is only possible if nothing's kept for the unexpected.
+  def unplanned(account)
+    @waiting.select { |payment| payment.account_id == account.id && spending?(payment) }.sum(Money.new(minor_units: 0, currency: account.currency), &:money)
+  end
+
   private
 
   def enough(line) = line.exchange? ? ENOUGH : 1
@@ -90,7 +95,7 @@ class PlanProgress
   def nothing(money) = money.with(minor_units: 0)
 
   def match
-    own = @lines.select { |line| %w[each whole].include?(line.way) }
+    own = @lines.select { |line| line.way != "pot" && line.kind != "savings" }
     keyed, named = own.partition(&:key)
     claim_closest(keyed) { |line, payment| payment.for?(line.key) }
     # Someone may send it a bit at a time.
@@ -103,8 +108,10 @@ class PlanProgress
     claim_closest(ticked.select { |line| @claimed[line].empty? }) { |_, payment| !expected?(payment, keyed) && !in_a_pot?(payment) }
 
     [*of_kind("category"), *of_kind("savings")].each { |line| claim(line) { |payment| for_pot?(line, payment) } }
-    of_kind("unexpected").each { |line| claim(line) { |payment| payment.money.positive? || payment.movement.refund? } }
+    of_kind("unexpected").each { |line| claim(line) { |payment| spending?(payment) } }
   end
+
+  def spending?(payment) = payment.money.positive? || payment.movement.refund?
 
   def of_kind(kind) = @lines.select { |line| line.kind == kind }
 

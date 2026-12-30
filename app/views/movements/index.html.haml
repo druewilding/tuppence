@@ -24,6 +24,8 @@
         = stack({ gap: 4 }) do
           = prose do
             = h2(title)
+            - if kind == "spending"
+              = p(link({ href: categories_path(month: @month.start.strftime("%Y-%m")) }, "See this as a chart"))
           = list do
             - rows.each do |category, money|
               = list_item({ href: category_path(category, month: @month.start.strftime("%Y-%m")) }) do

@@ -1,93 +1,22 @@
-- content_for :title, "Plan until #{@plan.ends_on_in_database.strftime("%-d %B")} · Tuppence"
-- content_for :head do
-  = turbo_refreshes_with method: :morph, scroll: :preserve
-
-= form_with model: @plan, class: "plan", data: { controller: "plan", plan_unsaved_value: @plan.errors.any? || @plan.lines.any? { |line| line.errors.any? }, action: "input->plan#change turbo:submit-start@document->plan#send turbo:submit-end@document->plan#sent turbo:morph@document->plan#redraw" } do |f|
-  = stack({ gap: 4 }) do
-    = prose do
-      = h1("Plan until #{@plan.ends_on_in_database.strftime("%-d %B")}")
-      = p("Change anything until what's left is more than zero. I tick things off as your payments come in. None of this touches your real money, and I only save it when you press a button.")
-    - if @plan.errors.any? || @plan.lines.any? { |line| line.errors.any? }
-      .klods-alert.klods-alert--danger{ role: "alert" }
-        I haven't saved anything yet, because something needs another look.
-        = @plan.errors[:base].to_sentence
-
-    -# First, so that pressing Enter in any field saves.
-    .plan-left
-      - @plan.ordered_accounts.each do |account|
-        - left = @plan.left(account)
-        .plan-left__account{ class: ("plan-left__account--short" if left.negative?), data: { plan_target: "account", account: account.id, balance: @plan.balance(account).minor_units, places: Money::DECIMAL_PLACES.fetch(account.currency), currency: account.currency } }
-          %small= "Left in #{account.name}"
-          %strong.money.plan-left__amount{ data: { plan_target: "left" } }= left
-      .plan-left__save
-        %button.klods-button.klods-button--primary{ type: "submit", name: "do", value: "save" } Save
-        %small{ data: { plan_target: "unsaved" }, hidden: true, role: "status" } Not saved yet
-
-    .plan-columns
-      - @plan.ordered_accounts.each do |account|
-        = card({ class: "plan-column", data: { column: account.id } }) do
-          = stack({ gap: 4 }) do
-            = spread do
-              .plan-line__what
-                %h2.plan-column__name= account.name
-                - if @plan.latest_payment_on(account)
-                  %small= "Latest payment on #{@plan.latest_payment_on(account).strftime("%-d %B")}"
-              = money_tag(@plan.balance(account))
-            - coming = @plan.arriving_in(account)
-            - if coming.any?
-              .plan-section
-                %h3 On its way here
-                - coming.each do |line|
-                  - done = @plan.progress.arriving(line)
-                  .plan-line{ class: ("plan-line--paid" if done.finished?), data: { plan_target: "coming", line: line.id, places: Money::DECIMAL_PLACES.fetch(account.currency), currency: account.currency, **plan_done_data(done) } }
-                    .plan-line__what
-                      = render "tick", name: "plan[lines][#{line.id}][arrived]", label: "Arrived: #{line.name}", text: line.name, done: done
-                      %small= "From #{line.account.name}"
-                      = render "payments", done: done
-                    %span.money{ data: { plan_target: "arrives" } }= line.arriving_total
-            - plan_sections(@plan, account).each do |title, lines|
-              .plan-section
-                %h3= title
-                = render partial: "line", collection: lines
-            - if @forgotten[account]
-              %details.plan-section{ open: true }
-                %summary Have you thought of these?
-                - @forgotten[account].each do |suggestion|
-                  .plan-line
-                    .plan-line__what
-                      = suggestion.name
-                      %small= suggestion.why
-                    = money_tag(suggestion.money)
-                    %button.klods-button.klods-button--sm{ type: "submit", name: "do", value: "remember-#{suggestion.key}", "aria-label": "Add #{suggestion.name}" } Add
-
-    = card do
-      = stack({ gap: 4 }) do
-        %h2.plan-column__name Add something else
-        - added = @plan.added
-        .plan-add
-          .klods-field
-            = label_tag "added_name", "What is it?", class: "klods-label"
-            = text_field_tag "plan[added][name]", added&.name, id: "added_name", class: "klods-input", maxlength: 200, autocomplete: "off"
-          .klods-field
-            = label_tag "added_amount", "How much?", class: "klods-label"
-            = text_field_tag "plan[added][amount]", (added.amount if added), id: "added_amount", class: "klods-input", autocomplete: "off", placeholder: "0.00"
-          .klods-field
-            = label_tag "added_account", "From", class: "klods-label"
-            .klods-select-wrapper= select_tag "plan[added][account_id]", options_for_select(account_choices(@plan.ordered_accounts), added&.account_id), id: "added_account", class: "klods-select"
-          - if @plan.ordered_accounts.many?
-            .klods-field
-              = label_tag "added_to", "To", class: "klods-label"
-              .klods-select-wrapper= select_tag "plan[added][to_account_id]", options_for_select([["Somewhere else", ""], *account_choices(@plan.ordered_accounts)], added&.to_account_id), id: "added_to", class: "klods-select"
-        - if added
-          %p.plan-problem= added.errors.map(&:full_message).to_sentence
-        %p
-          %small Put a minus in front of an amount that's coming in instead, such as -260.
-        %div
-          %button.klods-button{ type: "submit", name: "do", value: "add" } Add to the plan
-
-    .plan-until= f.klods_field :ends_on, type: :date, label: "Plan until", required: true
+- payday = @plan.ends_on_in_database.to_fs(:day)
+- content_for :title, "Plan until #{payday} · Tuppence"
 
 = section do
-  = cluster({ gap: 2 }) do
-    = link_to "Make another plan", new_plan_path, class: "klods-button klods-button--sm"
-    = button_to "Delete this plan", plan_path(@plan), method: :delete, class: "klods-button klods-button--sm", form: { data: { turbo_confirm: "Delete this plan? Your payments stay as they are.", deletes_plan: true } }
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Plan until #{payday}")
+      - if @plan.over?
+        = p("This plan is finished. It went from #{@plan.starts_on.to_fs(:day)} to #{@plan.ends_on.to_fs(:day)}, and this is how it turned out.")
+      - else
+        = p("Day #{@plan.days - @plan.days_left + 1} of #{@plan.days}. #{plan_days_left(@plan)}")
+    = cluster({ gap: 2 }) do
+      = link_to "Change the plan", edit_plan_path(@plan), class: "klods-button klods-button--primary"
+      = link_to "Make another plan", new_plan_path, class: "klods-button"
+    - if @forgotten.any?
+      .klods-alert.klods-alert--info{ role: "note" }
+        = "Have you thought of #{plan_forgotten_words(@forgotten)}?"
+        = link_to "See why", edit_plan_path(@plan)
+
+    .plan-columns.plan-columns--summary
+      - @summaries.each do |summary|
+        = render "summary", summary: summary, plan: @plan

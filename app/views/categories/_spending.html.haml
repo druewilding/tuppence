@@ -1,0 +1,15 @@
+-# What went to each category in one currency, as a doughnut with a list beside it.
+- total = rows.map(&:last).reduce(:+)
+- address = month.start.strftime("%Y-%m")
+- doughnut = spending_doughnut(rows, address)
+.chart-pair{ data: { currency: total.currency } }
+  - if doughnut.any?
+    = render "charts/doughnut", doughnut: doughnut, title: "Where your money went", amount: total, label: "out"
+  %ul.chart-list.chart-list--wide
+    - rows.each.with_index(1) do |(category, money), place|
+      %li
+        = link_to category_path(category, month: address), class: "chart-list__row" do
+          %span.money-row__what= category_label(category)
+          = money_tag(money)
+          %small.chart-list__share= money.positive? ? share_words(doughnut.share(money)) : "Refunded"
+        = render "charts/bar", share: doughnut.any? ? doughnut.share(money) : 0, colour: chart_colour((place if place <= Doughnut::BIGGEST))

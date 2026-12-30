@@ -73,12 +73,19 @@ class PlanProgressTest < ActiveSupport::TestCase
     before = left
     move(@here, @saving, "1200", today)
     assert_equal [800_00, before], [done(savings).still.minor_units, left]
+    assert_not_predicate done(savings), :finished?
+    move(@here, @saving, "800", today)
+    assert_equal [true, before], [done(savings).finished?, left]
+    # Any more than that comes off what's left.
+    move(@here, @saving, "100", today)
+    assert_equal [true, before - 100_00], [done(savings).finished?, left]
 
     savings.update!(minor_units: -260_00)
     Movement.where(kind: "transfer").destroy_all
     before = left
     move(@saving, @here, "260", today)
     assert_equal [0, before], [done(savings).still.minor_units, left]
+    assert_predicate done(savings), :finished?
   end
 
   test "each side of a transfer abroad is ticked off when its own bank says so" do

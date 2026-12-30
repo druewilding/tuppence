@@ -42,11 +42,12 @@ class PlanLine < ApplicationRecord
   def arriving_total = arriving_money.with(minor_units: arriving_money.minor_units * times)
 
   # How payments count towards it. "each" is done once it's been paid as many times as it's for, whatever that cost. "whole"
-  # is a transfer that can be sent a bit at a time. "pot" is an amount to spend from.
+  # is moved a bit at a time, such as a transfer or savings, and done once it has all gone. "pot" is an amount to spend from, so
+  # there can always be more.
   def way
-    return "pot" if %w[category savings unexpected buffer].include?(kind)
+    return "pot" if %w[category unexpected buffer].include?(kind)
 
-    (key.to_s.start_with?("to:") && !repeats) ? "whole" : "each"
+    (kind == "savings" || (key.to_s.start_with?("to:") && !repeats)) ? "whole" : "each"
   end
 
   # What RegularPayments calls the payments it's for, if Tuppence knows.

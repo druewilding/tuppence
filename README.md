@@ -77,6 +77,10 @@ When you stop using an account, close it: it's put away, but its history stays. 
 
 Underneath is a double-entry ledger, so every amount that leaves one place has to arrive in another. Tuppence only keeps count: it never moves real money.
 
+### Seeing where it goes
+
+The **Categories** page has a chart for each month of what went to each category, with a separate one for each currency. The list beside it has every amount and its share, and choosing a category shows its payments. Refunds come off what you spent.
+
 ### Planning until payday
 
 The **Plan** page helps you decide what to do with your money when you've just been paid. Choose which accounts to plan with and when your next payday is, and Tuppence fills in what it expects:
@@ -91,8 +95,11 @@ Change anything until it fits. What's left in each account changes as you type, 
 As your payments come in, the plan keeps up:
 
 - Regular payments and transfers are ticked off. Each side of a transfer has its own tick, since it can take days to arrive.
+- Savings are ticked off once you've moved the whole amount to a savings account, all at once or a bit at a time.
 - Everyday spending comes off what you planned for its category, once it's sorted.
 - Anything you didn't plan comes off what you kept for the unexpected, and so does everyday spending that goes over.
+
+Opening a plan shows how it's going in each account: a chart of what the money is for, what's left, how much of your everyday spending you've used, and what's still to pay or arrive. Choose **Change the plan** to move things around.
 
 Open any line to see which payments it counted. You can also tick things off yourself.
 
@@ -112,7 +119,7 @@ On your own computer, there's a pretend bank to try first.
 
 ### From a NatWest file
 
-Tuppence can't connect to banks in the UK yet, but it can read the **CSV files you download from NatWest**. Choose Accounts, then Add an account, and give it a file. You see what's in it before anything is added, and Tuppence uses the balances to check that no payments are missing. Files can overlap and come in any order. [Files from NatWest](docs/BANKS.md#files-from-natwest) has the details.
+Tuppence can't connect to banks in the UK yet, but it can read the **CSV files you download from NatWest**. Choose Accounts, then Add an account, and give it a file. You see what's in it before anything is added, and Tuppence uses the balances to check that no payments are missing. Files can overlap and come in any order. [Files from NatWest](docs/BANKS.md#files-from-natwest) has the details. The home page reminds you when it's time for another file, and says which day to start from.
 
 ## Ask your AI app about it
 

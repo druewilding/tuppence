@@ -21,7 +21,7 @@ class BankFetchTest < ActiveSupport::TestCase
 
     assert_equal 20.days.ago.to_date, account.reload.opened_on
     assert_equal "250.00", account.starting_balance
-    assert_equal "1,204.50 DKK", account.balance.to_s
+    assert_equal "1,204.50kr", account.balance.to_s
     assert_equal ["Example Café", "Example Company"], owner.movements.by_hand.newest_first.map(&:description)
     assert_equal %w[spending income], owner.movements.by_hand.newest_first.map(&:kind)
     assert_predicate @bank_account.difference, :zero?
@@ -37,7 +37,7 @@ class BankFetchTest < ActiveSupport::TestCase
     account = bring_in
 
     assert_equal "400.00", account.reload.starting_balance
-    assert_equal "470.00 DKK", account.balance.to_s
+    assert_equal "470.00kr", account.balance.to_s
     assert_predicate @bank_account.difference, :zero?
   end
 
@@ -45,7 +45,7 @@ class BankFetchTest < ActiveSupport::TestCase
     @bank.balance = "-250.75"
     account = bring_in
 
-    assert_equal "-250.75 DKK", account.balance.to_s
+    assert_equal "-250.75kr", account.balance.to_s
     assert_equal Date.current, account.reload.opened_on
   end
 
@@ -54,7 +54,7 @@ class BankFetchTest < ActiveSupport::TestCase
     @bank.payments = [bank_payment("-30.00")]
     account = bring_in
 
-    assert_equal "-30.00 DKK", account.balance.to_s
+    assert_equal "-30.00kr", account.balance.to_s
     assert_nil @bank_account.difference
   end
 
@@ -128,13 +128,13 @@ class BankFetchTest < ActiveSupport::TestCase
     assert @bank_account.use_account(account.id)
     fetch
 
-    assert_equal "11.00 DKK", account.balance.to_s
+    assert_equal "11.00kr", account.balance.to_s
     assert_equal "Coffee with Sam", coffee.reload.description
     assert_equal "transfer", transfer.reload.kind
     assert_equal 4, account.bank_transactions.count
     assert_equal 10.days.ago.to_date, account.reload.opened_on
     fetch
-    assert_equal "11.00 DKK", account.balance.to_s
+    assert_equal "11.00kr", account.balance.to_s
     assert_ledger_balances
   end
 
@@ -149,7 +149,7 @@ class BankFetchTest < ActiveSupport::TestCase
     ]
     bring_in
 
-    assert_equal ["-5.00 DKK"], owner.movements.by_hand.map { |movement| movement.money_entries.sole.money.to_s }
+    assert_equal ["-5.00kr"], owner.movements.by_hand.map { |movement| movement.money_entries.sole.money.to_s }
     assert_equal 3, @bank_account.last_unreadable
   end
 
@@ -200,7 +200,7 @@ class BankFetchTest < ActiveSupport::TestCase
     account.bank_transactions.order(:id).last.tap { |row| row.movement.destroy! }.destroy!
     fetch
 
-    assert_equal "100.00 DKK", account.balance.to_s
+    assert_equal "100.00kr", account.balance.to_s
     assert_equal 2, owner.movements.by_hand.count
   end
 
@@ -330,7 +330,7 @@ class BankFetchTest < ActiveSupport::TestCase
     end
 
     assert_equal "100.00", second.reload.starting_balance
-    assert_equal "90.00 DKK", second.balance.to_s
+    assert_equal "90.00kr", second.balance.to_s
     assert_not @bank_account.reload.fetching?
   end
 

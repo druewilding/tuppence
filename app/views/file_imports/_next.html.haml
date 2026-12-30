@@ -1,0 +1,7 @@
+-# Which day to download each account from.
+%ul
+  - files.each do |file|
+    %li
+      = succeed ":" do
+        = link_to file.account.name, account_path(file.account)
+      = "from #{file.from.to_fs(:day)}"

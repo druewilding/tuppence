@@ -10,7 +10,7 @@ class SafeToSpendTest < ActiveSupport::TestCase
   end
 
   test "keeps each currency in the demo apart" do
-    assert_equal ["5,249.50 DKK", "247.31 GBP"], SafeToSpend.demo.map { |safe| safe.amount.to_s }
+    assert_equal ["5,249.50kr", "£247.31"], SafeToSpend.demo.map { |safe| safe.amount.to_s }
   end
 
   private

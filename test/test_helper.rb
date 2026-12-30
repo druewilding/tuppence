@@ -1,6 +1,9 @@
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
+
+# Otherwise they're loaded by the first request, and /mcp would keep whichever address that test was pretending to have.
+Rails.application.reload_routes_unless_loaded
 require "webauthn/fake_client"
 require_relative "sign_in_helpers"
 require_relative "connected_app_helpers"

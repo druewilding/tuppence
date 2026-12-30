@@ -6,6 +6,10 @@
       = h1("Bring in a NatWest file")
       = p("Download your payments from NatWest's online banking as a CSV file, one account at a time, and give it to me here. I'll show you what's in it before I add anything.")
       = p("If your history is in several files, bring them in one after another, in any order. It's fine if they overlap: I won't add a payment twice.")
+      - if @next_files.any?
+        = p("For the accounts I already know, this is where to start:")
+        = render "next", files: @next_files
+    %div= render "log_in"
     = form_with url: file_imports_path, multipart: true do |f|
       = stack({ gap: 4 }) do
         .klods-field

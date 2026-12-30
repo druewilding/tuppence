@@ -29,13 +29,16 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [ ] **AI apps can manage categories:** adding and renaming them, with the same history and undo
 - [ ] **A page for each shop:** choose a shop anywhere you see its name, and see every payment to it, from all your accounts, with refunds
 - [ ] **Charts for each shop:** what you've spent there over time, month by month, with each currency kept apart
+- [x] **Where the money goes:** a chart of each month's spending by category, with each currency kept apart
+- [ ] **Charts over time:** each account's balance day by day, and each category month by month
 - [ ] **Charts and trends:** what goes to each category compared with what's usual, what's gone up, and bills that have become more expensive
 - [x] **A plan until payday:** what you expect to pay from each account, filled in from what you usually pay, with room for savings and surprises. You see what's left as you change things, with each currency side by side, and get a reminder of what you paid this time last year
 - [x] **Plans that tick themselves off:** regular payments are ticked off when they arrive, everyday spending comes off its category, and anything unplanned comes off what you kept for the unexpected. Each side of a transfer is ticked off by itself
+- [x] **A summary of your plan:** what the money is for, what's left, and what's still to come. Changing the plan has its own page
 - [ ] **Expected payments:** one-offs, ticked off when they arrive. You can tell your AI app "I just spent about this much here, and it's a present"
 - [ ] **A real "safe to spend":** your balance, without what's still expected or set aside, for each account and altogether
 - [ ] **Guessing categories:** from how you've sorted earlier payments
-- [x] **Files from NatWest:** Enable Banking doesn't cover the UK, so you download your payments and bring in the file. Overlapping files don't make duplicates, and the balances show if anything is missing
+- [x] **Files from NatWest:** Enable Banking doesn't offer UK banks to free applications, so you download your payments and bring in the file. Overlapping files don't make duplicates, and the balances show if anything is missing. The home page reminds you when it's time for another
 - [x] **Transfers that change currency:** money sent abroad, such as through Wise, is joined up even though a different amount arrives, and you see what it cost
 - [ ] **Accounts in the sidebar:** all your accounts are listed there whenever you're under Accounts, and you can star the ones you use most, so they come first
 - [ ] **More UK banks:** Monzo has its own way in, and files are the backup plan for others

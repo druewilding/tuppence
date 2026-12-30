@@ -60,8 +60,8 @@ class McpTest < ActionDispatch::IntegrationTest
       assert_includes answer["note"], "made-up"
       assert_equal(
         [
-          {"minor_units" => 5_249_50, "currency" => "DKK", "formatted" => "5,249.50 DKK"},
-          {"minor_units" => 247_31, "currency" => "GBP", "formatted" => "247.31 GBP"}
+          {"minor_units" => 5_249_50, "currency" => "DKK", "formatted" => "5,249.50kr"},
+          {"minor_units" => 247_31, "currency" => "GBP", "formatted" => "£247.31"}
         ],
         answer["currencies"].pluck("safe_to_spend")
       )
@@ -80,8 +80,8 @@ class McpTest < ActionDispatch::IntegrationTest
     [method(:use), method(:use_current)].each do |use|
       use.call "list_categories"
       found = answer["categories"].index_by { |category| category.values_at("name", "kind") }
-      assert_equal [3, ["70.00 DKK", "5.00 GBP"]], [found[%w[Groceries spending]]["payments"], found[%w[Groceries spending]]["totals"].pluck("formatted")]
-      assert_equal [true, 1, ["900.00 DKK"]], found[["Uncategorised income", "income"]].then { [it["uncategorised"], it["payments"], it["totals"].pluck("formatted")] }
+      assert_equal [3, ["70.00kr", "£5.00"]], [found[%w[Groceries spending]]["payments"], found[%w[Groceries spending]]["totals"].pluck("formatted")]
+      assert_equal [true, 1, ["900.00kr"]], found[["Uncategorised income", "income"]].then { [it["uncategorised"], it["payments"], it["totals"].pluck("formatted")] }
       assert_equal [0, []], found[%w[Fun spending]].values_at("payments", "totals")
     end
 
@@ -101,7 +101,7 @@ class McpTest < ActionDispatch::IntegrationTest
       assert_equal [2, 3, 1, 0, nil], answer.values_at("payees_in_all", "payments_in_all", "next_offset", "hidden_names", "note")
       shop = answer["payees"].sole
       assert_equal ["Example Shop", "out", 2, "5411", ["Everyday"]], shop.values_at("name", "direction", "payments", "merchant_category_code", "accounts")
-      assert_equal ["400.00 DKK", "100.00 DKK", "300.00 DKK"], shop.values_at("total", "smallest", "largest").pluck("formatted")
+      assert_equal ["400.00kr", "100.00kr", "300.00kr"], shop.values_at("total", "smallest", "largest").pluck("formatted")
       assert_equal [{"name" => "Uncategorised spending", "kind" => "spending", "uncategorised" => true, "payments" => 2}], shop["categories"]
     end
 
@@ -147,7 +147,7 @@ class McpTest < ActionDispatch::IntegrationTest
       # The longer words win, and payments whose names are hidden aren't mentioned.
       assert_equal [["Groceries", 1], ["Fun", 1], ["Salary", 0]], [groceries, fun, nowhere].map { it.values_at("category", "payments") }
       assert_equal ["Example Shop A/S"], groceries["names"].pluck("name")
-      assert_equal "50.00 DKK", fun.dig("at_least", "formatted")
+      assert_equal "50.00kr", fun.dig("at_least", "formatted")
       assert_equal 2, answer["payments_in_all"]
       assert_match(/aren't counted/, answer["note"])
       assert_no_match "Shoppers", response.body

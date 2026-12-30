@@ -16,7 +16,7 @@ class LedgerSystemTest < ApplicationSystemTestCase
     click_on "Delete it for good"
 
     assert_text "Deleted Test account."
-    assert_text "40.00 DKK"
+    assert_text "40.00kr"
     assert_no_browser_problems
   end
 
@@ -42,7 +42,7 @@ class LedgerSystemTest < ApplicationSystemTestCase
     select "Everyday (DKK)", from: "From which account?"
     click_on "Add"
     assert_text "Added Coffee."
-    assert_text "-45.00 DKK"
+    assert_text "-45.00kr"
 
     click_on "Move money"
     fill_in "How much?", with: "455"
@@ -54,15 +54,15 @@ class LedgerSystemTest < ApplicationSystemTestCase
     assert_match(/422/, page.driver.browser.logs.get(:browser).map(&:message).sole)
     fill_in "How much arrived?", with: "52.30"
     click_on "Add"
-    assert_text "455.00 DKK → 52.30 GBP"
+    assert_text "455.00kr → £52.30"
 
     find("a", text: "Coffee").click
     accept_confirm { click_on "Delete Coffee" }
     assert_text "Deleted Coffee."
 
     click_on "Home"
-    assert_text "545.00 DKK"
-    assert_text "52.30 GBP"
+    assert_text "545.00kr"
+    assert_text "£52.30"
     assert_no_browser_problems
     assert_ledger_balances
   end

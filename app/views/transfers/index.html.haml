@@ -74,7 +74,7 @@
               .money-row__what
                 %strong= payment.name
                 %br
-                %small= "#{payment.date.strftime("%-d %B %Y")} · #{@accounts.fetch(payment.account_id).name}"
+                %small= "#{payment.date.to_fs(:day)} · #{@accounts.fetch(payment.account_id).name}"
               .money-row__amount= money_tag(payment.money, change: true)
       - if @one_sided.size > TransfersController::ONE_SIDED
         = prose do

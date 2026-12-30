@@ -26,7 +26,7 @@ class RulesTest < ActionDispatch::IntegrationTest
     assert_match(/Nothing fits/, flash[:notice])
     assert_predicate milk.reload.category, :uncategorised?
     get rules_url
-    assert_select "small", /20.00 DKK or more/
+    assert_select "small", /20.00kr or more/
 
     delete rule_url(rule)
     assert_redirected_to rules_url

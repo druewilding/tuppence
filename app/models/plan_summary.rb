@@ -1,0 +1,93 @@
+# How a plan is going for one of its accounts: what the money is for, what's still to come and what's done. It only reads
+# the plan, and gets every sum from PlanProgress.
+class PlanSummary
+  # What the slices of the doughnut are called, in the order they're shown. They're the names in the plan itself, and what's
+  # put aside is shown separately. A slice always has the same colour.
+  GROUPS = PlanLine::KINDS.merge("savings" => "Savings", "unexpected" => "Unexpected", "buffer" => "Buffer").freeze
+
+  # A line and how far it has come. `arriving` is whether it's this account's half of a line in another one.
+  Row = Data.define(:line, :done, :arriving) do
+    def name
+      return line.name unless arriving
+
+      "#{coming_in? ? "From" : "To"} #{line.account.name}"
+    end
+
+    # A minus in a plan turns it around: money that's expected here, or a transfer that goes the other way.
+    def coming_in? = arriving ? !done.planned.negative? : done.planned.negative?
+
+    # Whether it's under everyday spending or putting aside, with how much of it has been used.
+    def used_bit_by_bit? = !arriving && %w[category savings unexpected buffer].include?(line.kind)
+
+    # What's still to be paid, or to arrive.
+    def still = done.still.abs
+
+    # What it takes out of this account by payday, or has taken so far if the plan's over. It leaves out everyday spending
+    # that went over, as that's already in its own category.
+    def cost(over:)
+      money = if done.ticked && done.payments.empty? && !used_bit_by_bit?
+        # The owner said it's done, but Tuppence hasn't seen how much it was. Anything used or put aside a bit at a time is
+        # let go instead, so it's already in what's left.
+        done.planned.with(minor_units: done.planned.minor_units * done.times)
+      else
+        spent = done.used - done.extra
+        over ? spent : spent + done.still
+      end
+      arriving ? -money : money
+    end
+
+    # How much of what was planned has been used, from 0 to 1, for drawing.
+    def share
+      return done.used.positive? ? 1.0 : 0.0 unless done.planned.positive?
+
+      done.used.minor_units.fdiv(done.planned.minor_units).clamp(0.0, 1.0)
+    end
+  end
+
+  attr_reader :account
+
+  def initialize(plan, account)
+    @plan = plan
+    @account = account
+  end
+
+  def left = @plan.left(account)
+
+  # Everything the money goes to by payday: what's been paid, what's still to be paid, and what's left. Money that comes in
+  # makes the whole bigger, so it isn't a slice. Once the plan's over, spending that nothing in it was for is a slice too.
+  def doughnut
+    names = GROUPS.values.uniq
+    costs = all.map { |row| [GROUPS.fetch(row.line.kind), row.cost(over: @plan.over?)] }.select { |_, money| money.positive? }.group_by(&:first)
+    parts = names.each.with_index(1).filter_map do |name, colour|
+      Doughnut::Part.new(name:, money: costs[name].map(&:last).reduce(:+), colour:) if costs[name]
+    end
+    parts << (@plan.over? ? Doughnut::Part.new(name: "Everything else", money: @plan.progress.unplanned(account)) : Doughnut::Part.new(name: "Left", money: left))
+    Doughnut.new(parts)
+  end
+
+  # Amounts that are used or put aside a bit at a time, until they're done, under the plan's own headings.
+  def pots
+    rows.select { |row| row.used_bit_by_bit? && row.line.kind != "buffer" && !row.done.finished? && !row.coming_in? && (row.done.planned.positive? || row.done.payments.any?) }
+      .sort_by { |row| [PlanLine::KINDS.keys.index(row.line.kind), row.line.id] }.group_by { |row| PlanLine::KINDS.fetch(row.line.kind) }
+  end
+
+  # What hasn't been paid yet, soonest first.
+  def to_pay = unfinished.reject { |row| row.coming_in? || row.used_bit_by_bit? }
+
+  # What hasn't arrived yet, from other accounts in the plan or anywhere else.
+  def to_arrive = unfinished.select(&:coming_in?)
+
+  def finished = by_date(all.select { |row| row.done.finished? })
+
+  private
+
+  def rows = @rows ||= @plan.lines_for(account).map { |line| Row.new(line:, done: @plan.progress.leaving(line), arriving: false) }
+
+  def arriving = @arriving ||= @plan.arriving_in(account).map { |line| Row.new(line:, done: @plan.progress.arriving(line), arriving: true) }
+
+  def all = [*rows, *arriving]
+
+  def unfinished = by_date(all.reject { |row| row.done.finished? || row.done.still.zero? })
+
+  def by_date(some) = some.sort_by { |row| [row.line.due_on || Date.new(9999), row.line.id] }
+end

@@ -21,7 +21,7 @@ class UnseenAccountsSystemTest < ApplicationSystemTestCase
     assert_text "It would sort 2 payments"
     click_on "Add rule"
     assert_text "It's sorted 2 payments."
-    assert_text "1,000.00 DKK"
+    assert_text "1,000.00kr"
     assert_text "How I recognise it"
 
     click_on "Change this account"

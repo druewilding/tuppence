@@ -142,5 +142,5 @@ class PlanSuggestions
 
   def planned = @planned ||= @plan.saved_lines.map { |line| [line.account_id, line.regular_key] }.to_set
 
-  def long(date) = date.strftime("%-d %B %Y")
+  def long(date) = date.to_fs(:day)
 end

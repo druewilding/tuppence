@@ -48,6 +48,26 @@ class FileImportsTest < ActionDispatch::IntegrationTest
     assert_select "p", /nothing new/
   end
 
+  test "the home page says when it's time for another file, and where to get it" do
+    perform_enqueued_jobs { start_import([Date.current, "POS", "IMAGINARY TEA", "-3.50"]).open_account(name: "UK", kind: "current") }
+    start = 3.days.ago.to_date.to_fs(:day)
+    natwest = "a[href='https://www.onlinebanking.natwest.com/login'][target=_blank][rel~=noopener]"
+    get root_url
+    assert_select natwest, false
+    get new_file_import_url
+    assert_select natwest
+    assert_select "li", /UK:\s*from #{start}/
+
+    travel 7.days
+    sign_in_as_owner
+    get root_url
+    assert_select "[role=note]" do
+      assert_select natwest
+      assert_select "li", /UK:\s*from #{start}/
+      assert_select "a[href='#{new_file_import_path}']"
+    end
+  end
+
   test "problems are explained, and nothing is kept" do
     [["", /Choose a file/], [Rack::Test::UploadedFile.new(StringIO.new("hello"), "text/csv", original_filename: "a.csv"), /doesn't look like/]].each do |statement, message|
       post file_imports_url, params: {statement:}
@@ -62,7 +82,7 @@ class FileImportsTest < ActionDispatch::IntegrationTest
     contents = natwest_file([days[0], "POS", "ONE", "-1.00"], [days[1], "POS", "TWO", "-2.00"], [days[2], "POS", "THREE", "-3.00"])
     upload contents.lines.reject { |line| line.include?("TWO") }.join
     follow_redirect!
-    assert_select ".klods-alert--warning li", /2.00 GBP less/
+    assert_select ".klods-alert--warning li", /£2.00 less/
 
     perform_enqueued_jobs { patch file_import_url(owner.file_imports.sole), params: {account: {name: "UK", kind: "current"}} }
     account = owner.accounts.money.sole

@@ -150,3 +150,49 @@
   padding-inline-start: var(--klods-space-4);
   margin: var(--klods-space-1) 0 0;
 }
+
+/* The summary. */
+.plan-note {
+  color: var(--klods-color-muted);
+}
+
+.plan-column .plan-problem {
+  margin: 0;
+}
+
+.plan-pot {
+  padding-block: var(--klods-space-2);
+}
+
+.plan-pot__top {
+  display: flex;
+  gap: var(--klods-space-2);
+  justify-content: space-between;
+}
+
+/* Bold rather than looking like links, as there are a lot of them. */
+.plan-pot__top .money-row__what {
+  font-weight: 600;
+}
+
+.plan-pot__top a {
+  color: inherit;
+}
+
+.plan-pot__top a:not(:hover, :focus-visible) {
+  text-decoration: none;
+}
+
+/* Accounts beside each other share their rows, so that their charts line up, and so does what's under them. */
+.plan-columns--summary .plan-column {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-row: span 3;
+  row-gap: var(--klods-space-5);
+  align-items: start;
+}
+
+.plan-column .chart-pair {
+  align-items: flex-start;
+}

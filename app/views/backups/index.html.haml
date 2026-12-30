@@ -34,7 +34,7 @@
         - @backups.each do |backup|
           = list_item do
             %div
-              %strong= backup.created_at.strftime("%-d %B %Y, %H:%M")
+              %strong= backup.created_at.then { |time| "#{time.to_fs(:day)}, #{time.strftime("%H:%M")}" }
               = backup.failed? ? badge({ variant: "danger" }, "Didn't work") : badge({ variant: "success" }, "Worked")
               %br
               = backup.failed? ? backup.error : "#{backup.name}, #{number_to_human_size(backup.bytes)}"

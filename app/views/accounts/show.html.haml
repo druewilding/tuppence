@@ -4,9 +4,9 @@
   = stack({ gap: 4 }) do
     = prose do
       = h1(@account.name)
-      = p("#{@account.kind_name} in #{@account.currency}, since #{@account.opened_on.strftime("%-d %B %Y")}")
+      = p("#{@account.kind_name} in #{@account.currency}, since #{@account.opened_on.to_fs(:day)}")
     - if @account.closed?
-      .klods-alert.klods-alert--info{ role: "note" }= "You closed this account on #{@account.closed_on.strftime("%-d %B %Y")}. Its history is still here."
+      .klods-alert.klods-alert--info{ role: "note" }= "You closed this account on #{@account.closed_on.to_fs(:day)}. Its history is still here."
       = cluster({ gap: 2 }) do
         = button_to "Reopen it", reopen_account_path(@account), class: "klods-button"
         = link_to "Delete it…", delete_account_path(@account), class: "klods-button"

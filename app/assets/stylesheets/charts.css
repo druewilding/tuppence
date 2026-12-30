@@ -1,0 +1,132 @@
+/*
+ * These were checked on a dark background: each can be told apart from the ones beside it in a ring, including by people who
+ * see colours differently. Check them again after changing one, or their order. Amounts are never told by colour alone.
+ */
+:root {
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
+  --chart-7: #a8552f;
+  --chart-rest: var(--klods-color-muted);
+}
+
+.chart-colour-1 { --chart-colour: var(--chart-1); }
+.chart-colour-2 { --chart-colour: var(--chart-2); }
+.chart-colour-3 { --chart-colour: var(--chart-3); }
+.chart-colour-4 { --chart-colour: var(--chart-4); }
+.chart-colour-5 { --chart-colour: var(--chart-5); }
+.chart-colour-6 { --chart-colour: var(--chart-6); }
+.chart-colour-7 { --chart-colour: var(--chart-7); }
+.chart-colour-rest { --chart-colour: var(--chart-rest); }
+.chart-colour-used { --chart-colour: var(--klods-color-accent); }
+.chart-colour-over { --chart-colour: var(--klods-color-danger); }
+
+/* A chart with its list beside it, or underneath when there's no room. */
+.chart-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--klods-space-4) var(--klods-space-6);
+  align-items: center;
+}
+
+.doughnut {
+  flex: 0 1 13rem;
+  width: 13rem;
+  margin-inline: auto;
+}
+
+.doughnut__slice {
+  fill: none;
+  stroke: var(--chart-colour);
+  stroke-width: 26;
+}
+
+.doughnut:has(.doughnut__slice:hover) .doughnut__slice:not(:hover) {
+  opacity: 0.4;
+}
+
+.doughnut text {
+  fill: var(--klods-color-fg);
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.doughnut .doughnut__amount {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.doughnut .doughnut__amount--long {
+  font-size: 18px;
+}
+
+.doughnut .doughnut__label {
+  font-size: 13px;
+  fill: var(--klods-color-muted);
+}
+
+.chart-list {
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.chart-list li {
+  padding-block: var(--klods-space-1);
+}
+
+/* With percentages and bars, so it needs more room before it can go beside the chart. */
+.chart-list--wide {
+  flex-basis: 22rem;
+}
+
+.chart-list--wide li {
+  padding-block: var(--klods-space-2);
+}
+
+.chart-list__row {
+  display: flex;
+  gap: var(--klods-space-2);
+  align-items: baseline;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.chart-list__row:hover .money-row__what {
+  text-decoration: underline;
+}
+
+.chart-list__row .money-row__what {
+  flex: 1;
+}
+
+.chart-list__share {
+  min-width: 5.5rem;
+  color: var(--klods-color-muted);
+  text-align: end;
+}
+
+.chart-key {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--chart-colour);
+  border-radius: var(--klods-radius-sm);
+}
+
+.chart-bar {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  background: var(--klods-color-surface-2);
+  border-radius: var(--klods-radius-sm);
+}
+
+.chart-bar rect {
+  fill: var(--chart-colour);
+}

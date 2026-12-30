@@ -53,6 +53,35 @@ class CategoriesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "each month has a chart of its spending, for each currency by itself" do
+    travel_to Time.zone.local(2026, 12, 30, 12)
+    sign_in_as_owner
+    here, abroad = add_account, add_account("Abroad", currency: "GBP")
+    groceries, fun = %w[Groceries Fun].map { |name| owner.accounts.categories.find_by!(name:) }
+    add_movement("spending", "300", account: here, category_id: groceries.id)
+    add_movement("spending", "100", account: here)
+    add_movement("spending", "7", account: abroad, category_id: groceries.id)
+    add_movement("income", "20", account: here, category_id: fun.id)
+    add_movement("spending", "55", account: here, category_id: fun.id, date: Date.new(2026, 11, 3))
+
+    get categories_url
+    assert_select "h2", "Where it went in December 2026"
+    assert_select ".doughnut", 2
+    assert_select "[data-currency=DKK]" do
+      assert_select ".doughnut__slice", 2
+      assert_select ".doughnut__amount", "380.00kr"
+      assert_select ".doughnut title", "Groceries: 300.00kr, 75%"
+      assert_select "li", /Fun\s*-20\.00kr\s*Refunded/
+    end
+    assert_select "[data-currency=GBP] .doughnut a[href='#{category_path(groceries, month: "2026-12")}']"
+
+    get categories_url(month: "2026-11")
+    assert_select ".doughnut", 1
+    get categories_url(month: "2026-10")
+    assert_select ".doughnut", 0
+    assert_select "p", "Nothing went out this month."
+  end
+
   test "pages work when every category has been removed" do
     account = add_account
     owner.accounts.categories.each(&:remove_category)

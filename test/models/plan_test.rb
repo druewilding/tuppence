@@ -34,7 +34,7 @@ class PlanTest < ActiveSupport::TestCase
     move(@here, @abroad, "12000", days { |date| date.day == 2 }, arriving: "1370")
     plan = start(@here, @abroad)
     line = plan.lines.find_by!(kind: "transfer")
-    assert_equal ["Send to Abroad", "12000.00", "1370.00", "8.76 DKK for each GBP"], [line.name, line.amount, line.arriving, line.price.to_s]
+    assert_equal ["Send to Abroad", "12000.00", "1370.00", "8.76kr for each £1"], [line.name, line.amount, line.arriving, line.price.to_s]
     assert_equal [-12000_00, 1370_00], [plan.left(@here) - plan.balance(@here), plan.left(@abroad) - plan.balance(@abroad)].map(&:minor_units)
 
     revise(plan, line, amount: "9.000,00", arriving: "1.000")
@@ -78,7 +78,7 @@ class PlanTest < ActiveSupport::TestCase
     plan.destroy!
     plan = start(@abroad)
     forgotten = PlanSuggestions.new(plan).forgotten
-    assert_equal [["Example Car Tax", "350.00 GBP", "Due about 3 February 2027, every year"], ["Example Campsite", "436.00 GBP", "2 times around then last year, the last on 5 February 2026"], ["Example Banquet", "95.00 GBP", "Last year on 20 January 2026"]],
+    assert_equal [["Example Car Tax", "£350.00", "Due about Wed 3 Feb 2027, every year"], ["Example Campsite", "£436.00", "2 times around then last year, the last on Thu 5 Feb 2026"], ["Example Banquet", "£95.00", "Last year on Tue 20 Jan 2026"]],
       forgotten.map { |suggestion| [suggestion.name, suggestion.money.to_s, suggestion.why] }
 
     PlanSuggestions.new(plan).accept(forgotten[1].key)

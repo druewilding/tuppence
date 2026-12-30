@@ -183,7 +183,7 @@ class BanksTest < ActionDispatch::IntegrationTest
 
       connection.update!(created_at: 170.days.ago)
       get root_url
-      assert_select "[role=note]", text: /only lets me in until #{6.days.from_now.to_date.strftime("%-d %B")}/
+      assert_select "[role=note]", text: /only lets me in until #{6.days.from_now.to_date.to_fs(:day)}/
       assert_select link
 
       owner.accounts.money.sole.close

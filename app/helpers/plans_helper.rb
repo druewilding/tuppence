@@ -1,5 +1,19 @@
 module PlansHelper
-  def plan_days(plan) = "#{long_date(plan.starts_on)} to #{long_date(plan.ends_on)}"
+  def plan_days(plan) = "#{plan.starts_on.to_fs(:day)} to #{plan.ends_on.to_fs(:day)}"
+
+  def plan_days_left(plan)
+    days = plan.days_left - 1
+    return "Payday is today." if days.zero?
+
+    "#{pluralize(days, "day")} to go until payday."
+  end
+
+  # The first few, as there can be a lot.
+  def plan_forgotten_words(forgotten)
+    names = forgotten.map(&:name).uniq
+    names = [*names.first(3), "#{names.size - 3} more"] if names.size > 4
+    names.to_sentence
+  end
 
   # Its lines under their headings, leaving out empty ones.
   def plan_sections(plan, account)
@@ -19,10 +33,10 @@ module PlansHelper
 
   # What has come in for it so far.
   def plan_done_words(done)
-    last = done.payments.last&.date&.strftime("%-d %B")
+    last = done.payments.last&.date&.to_fs(:day)
     if done.way == "pot" || (done.way == "whole" && !done.seen?)
       rest = done.over.zero? ? "#{done.unspent} left" : "#{done.over} over"
-      safe_join(["#{done.used} so far, ", tag.span(rest, data: {plan_target: "rest", places: Money::DECIMAL_PLACES.fetch(done.used.currency), currency: done.used.currency})])
+      safe_join(["#{done.used} so far, ", tag.span(rest, data: {plan_target: "rest", **currency_data(done.used.currency)})])
     elsif done.times > 1
       "#{done.payments.size} of #{done.times} done, the last on #{last}"
     else
@@ -33,7 +47,7 @@ module PlansHelper
   # When it's due, and what it cost before.
   def plan_line_details(line)
     due = if line.due_on
-      (line.times > 1) ? "From #{line.due_on.strftime("%-d %B")}" : "About #{line.due_on.strftime("%-d %B")}"
+      (line.times > 1) ? "From #{line.due_on.to_fs(:day)}" : "About #{line.due_on.to_fs(:day)}"
     end
     [due, line.price&.to_s].compact.join(" · ")
   end

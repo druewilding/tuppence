@@ -21,7 +21,7 @@ class UnseenAccountsTest < ActionDispatch::IntegrationTest
     post rules_url, params: {rule: {words: "to holiday", category_id: other.id, at_least_text: "", at_most_text: ""}}
     assert_redirected_to unseen_account_url(other)
     follow_redirect!
-    assert_select "td", /120.00 DKK/
+    assert_select "td", /120.00kr/
     assert_select "a[href='#{edit_movement_path(payment)}']"
     get transfers_url
     assert_select "a[href='#{unseen_account_path(other)}']", /Holiday savings/

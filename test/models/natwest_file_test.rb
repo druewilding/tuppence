@@ -15,12 +15,12 @@ class NatwestFileTest < ActiveSupport::TestCase
     payments = file.payments.map { |details| BankPayment.new(details, "GBP") }
 
     assert_equal ["EXAMPLE LTD", "IMAGINARY TEA 0042", "PRETEND POWER", "CORNER BANK"], payments.map(&:description)
-    assert_equal ["1,500.00 GBP", "-3.50 GBP", "-45.00 GBP", "-20.00 GBP"], payments.map { |payment| payment.money.to_s }
+    assert_equal ["£1,500.00", "-£3.50", "-£45.00", "-£20.00"], payments.map { |payment| payment.money.to_s }
     assert_equal [DAY, DAY, DAY + 1, DAY + 2], payments.map(&:date)
     assert payments.all? { |payment| payment.settled? && payment.readable? }
     assert_equal "cash", ShopType.for_code(payments.last.shop_kind).key
     assert_equal "'1234 04MAR26 C , IMAGINARY TEA 0042 , LEEDS GB".delete("'"), file.payments.second.dig("natwest", "description")
-    assert_equal ["100.00 GBP", "1,531.50 GBP"], [file.opening.to_s, file.closing.to_s]
+    assert_equal ["£100.00", "£1,531.50"], [file.opening.to_s, file.closing.to_s]
     assert_equal "00000012345678", file.account_number
     assert_empty file.gaps
   end
@@ -45,7 +45,7 @@ class NatwestFileTest < ActiveSupport::TestCase
     [true, false].each do |newest_first|
       file = NatwestFile.new(natwest_file(*payments, newest_first:))
       assert_equal %w[FIRST SECOND THIRD], file.payments.map { |payment| payment.dig("creditor", "name") }
-      assert_equal "100.00 GBP", file.opening.to_s
+      assert_equal "£100.00", file.opening.to_s
     end
   end
 
@@ -53,7 +53,7 @@ class NatwestFileTest < ActiveSupport::TestCase
     contents = natwest_file([DAY, "POS", "ONE", "-10.00"], [DAY + 1, "POS", "TWO", "-20.00"], [DAY + 2, "POS", "THREE", "-30.00"])
     file = NatwestFile.new(contents.lines.reject { |line| line.include?("TWO") }.join)
 
-    assert_equal [[DAY, DAY + 2, "-20.00 GBP"]], file.gaps.map { |gap| [gap.after, gap.before, gap.money.to_s] }
+    assert_equal [[DAY, DAY + 2, "-£20.00"]], file.gaps.map { |gap| [gap.after, gap.before, gap.money.to_s] }
   end
 
   test "only calls card payments and direct debits businesses" do
@@ -70,7 +70,7 @@ class NatwestFileTest < ActiveSupport::TestCase
       contents = "\uFEFFDate,Type,Description,Value,Balance,Account Name,Account Number\n#{date},POS,CAFÉ,\"-1,234.50\",\"2,000.00\",A,1\n"
       [contents, contents.delete("\uFEFF").encode("Windows-1252").b].each do |bytes|
         file = NatwestFile.new(bytes)
-        assert_equal [DAY, "CAFÉ", "3,234.50 GBP"], [file.first_on, file.payments.sole.dig("creditor", "name"), file.opening.to_s]
+        assert_equal [DAY, "CAFÉ", "£3,234.50"], [file.first_on, file.payments.sole.dig("creditor", "name"), file.opening.to_s]
       end
     end
   end

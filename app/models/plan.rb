@@ -47,6 +47,13 @@ class Plan < ApplicationRecord
 
   def saved_lines = lines.select(&:persisted?)
 
+  def over? = ends_on_in_database < Date.current
+
+  # Counting today and payday itself, as pay can be late.
+  def days_left = [(ends_on_in_database - Date.current).to_i + 1, 0].max
+
+  def days = (ends_on_in_database - starts_on).to_i + 1
+
   # In the order they're shown.
   def ordered_accounts = @ordered_accounts ||= accounts.sort_by { |account| [account.currency, account.name] }
 
