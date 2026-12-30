@@ -125,6 +125,7 @@ GEM
       cbor (~> 0.6.2.2)
       openssl-signature_algorithm (~> 1.0)
     crass (1.0.10)
+    csv (3.4.0)
     date (3.7.1)
     debug (1.13.3)
       irb (~> 1.17)
@@ -448,6 +449,7 @@ DEPENDENCIES
   bootsnap
   brakeman
   capybara
+  csv
   debug
   doorkeeper (~> 6.0)
   haml-rails

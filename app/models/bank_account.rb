@@ -113,19 +113,7 @@ class BankAccount < ApplicationRecord
 
   # How much more the bank has than Tuppence, on the day of its balance.
   def difference
-    return unless balance
-
-    entries = account.entries.joins(:movement)
-    # What was in it to begin with was there the day before too.
-    if balance_on
-      # A transfer has the day it left, but this bank only counts it from the day it arrived.
-      entries = entries.where(<<~SQL, account_id:, balance_on:)
-        movements.kind = 'opening' OR :balance_on >= COALESCE(
-          (SELECT MIN(date) FROM bank_transactions WHERE movement_id = movements.id AND account_id = :account_id AND movements.kind = 'transfer'),
-          movements.date)
-      SQL
-    end
-    balance - Money.new(minor_units: entries.sum(:minor_units), currency:)
+    balance - (balance_on ? account.balance_on(balance_on) : account.balance) if balance
   end
 
   private

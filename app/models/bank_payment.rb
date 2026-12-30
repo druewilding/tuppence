@@ -1,4 +1,4 @@
-# Makes sense of a transaction as Enable Banking describes it. Which details a bank fills in varies a lot.
+# Makes sense of a transaction as Enable Banking describes it, which NatwestFile does too. Which details a bank fills in varies a lot.
 class BankPayment
   # How many digits before it's worth hiding most of them.
   LONG_NUMBER = 8
@@ -10,7 +10,11 @@ class BankPayment
   COMPANY = %r{\s(a/s|aps|ltd|limited|plc|gmbh|llc|inc)\.?\z}i
 
   # Card readers and payment apps put themselves in front of whoever was paid, which is often one person.
-  PAID_THROUGH = /\A(i?zettle|sum\s?up|sq|square|mobile\s?pay|vipps|swish|paypal|revolut|wise|venmo|cash app|monzo)\b/i
+  PAID_THROUGH = /\A(i?zettle|iz(?=\s*\*)|pp(?=\s*\*)|sum\s?up|sq|square|stripe|mobile\s?pay|vipps|swish|paypal|revolut|wise|venmo|cash app|monzo)(?![[:alnum:]])/i
+
+  # What NatWest's files call card payments and direct debits. They don't say what kind of shop it was.
+  NATWEST_CARD = "POS"
+  NATWEST_DIRECT_DEBIT = "D/D"
 
   MONTHS = /(?<![[:alpha:]])(januar[iy]?|februar[iy]?|mars|marts|march|märz|april|maj|mai|may|jun[ei]|jul[iy]|augusti?|september|o[ck]tober|november|de[cs]ember|dezember)(?![[:alpha:]])/i
   # Some of these are names too, so they're only months beside a number.
@@ -71,7 +75,11 @@ class BankPayment
   def shop_kind = details["merchant_category_code"].to_s[/\A\d{4}\z/]
 
   # Whether it was a card payment at a shop, rather than to a person or an account.
-  def shop? = shop_kind.present? && !MAYBE_A_PERSON.include?(shop_kind)
+  def shop?
+    return true if shop_kind.present? && !MAYBE_A_PERSON.include?(shop_kind)
+
+    natwest_type == NATWEST_CARD && !paid_through?
+  end
 
   # Its words without any dates and references, so that regular payments say the same each time. If that's all there is,
   # they stay.
@@ -89,13 +97,18 @@ class BankPayment
     name = party.to_s.squish
     return false if name.empty?
 
-    name.match?(COMPANY) || (shop? && !name.match?(PAID_THROUGH))
+    # Only organisations can collect direct debits.
+    name.match?(COMPANY) || ((shop? || natwest_type == NATWEST_DIRECT_DEBIT) && !paid_through?)
   end
 
   # Whether the description doesn't name a person: it's a business, the end of a number, or Tuppence's own words.
   def nobody_private? = business? || only_a_number? || words.blank?
 
   private
+
+  def natwest_type = details.dig("natwest", "type")
+
+  def paid_through? = party.to_s.squish.match?(PAID_THROUGH)
 
   # Who was at the other end.
   def party = details.dig((details["credit_debit_indicator"] == "CRDT") ? "debtor" : "creditor", "name")

@@ -79,13 +79,17 @@ Underneath is a double-entry ledger, so every amount that leaves one place has t
 
 ### From your bank
 
-Tuppence can **fetch payments from your bank**, in most of Europe, but not in the UK yet. You approve it at your bank, choose which accounts to bring in, and press Fetch now whenever you want the latest. It can only look. It uses your own free account at [Enable Banking](https://enablebanking.com), and [Connecting your bank](docs/BANKS.md) goes through it.
+Tuppence can **fetch payments from your bank**, in most of Europe, but not in the UK. You approve it at your bank, choose which accounts to bring in, and press Fetch now whenever you want the latest. It can only look. It uses your own free account at [Enable Banking](https://enablebanking.com), and [Connecting your bank](docs/BANKS.md) goes through it.
 
 If you move money between two accounts that are both connected, one bank says it left and the other says it arrived. The **Transfers** page finds those pairs and asks you about each kind once. Say yes, and Tuppence joins them up, along with new ones as they arrive, so they don't count as spending or income. You can undo it.
 
 Sometimes only one side is there, such as savings at a bank that can't be connected, or someone paying their share into a joint account. On the same page, **add an account I can't see**, give it a name, and make a rule for the payments to and from it. They no longer count as spending or income, and you can see how much has gone each way. AI apps don't see its name, or the words in its rules, unless you let them see everyone's names. They can't add rules for it.
 
 On your own computer, there's a pretend bank to try first.
+
+### From a NatWest file
+
+Tuppence can't connect to banks in the UK yet, but it can read the **CSV files you download from NatWest**. Choose Accounts, then Add an account, and give it a file. You see what's in it before anything is added, and Tuppence uses the balances to check that no payments are missing. Files can overlap and come in any order. [Files from NatWest](docs/BANKS.md#files-from-natwest) has the details.
 
 ## Ask your AI app about it
 
