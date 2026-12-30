@@ -302,10 +302,10 @@ html:has(.welcome) {
   margin: 0;
 }
 
+/* Columns rather than a grid, as people read down one and then the next, and some lines follow on from the one before. */
 .welcome-also ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  gap: var(--klods-space-3) var(--klods-space-6);
+  columns: 2 24rem;
+  column-gap: var(--klods-space-6);
   padding: 0;
   margin: 0;
   list-style: none;
@@ -316,6 +316,11 @@ html:has(.welcome) {
   gap: var(--klods-space-3);
   align-items: flex-start;
   font-size: 1.0625rem;
+  break-inside: avoid;
+}
+
+.welcome-also li:not(:last-child) {
+  margin-block-end: var(--klods-space-3);
 }
 
 .welcome-also .klods-icon {
