@@ -146,9 +146,9 @@ It's at `/mcp`, and has these tools:
 
 The first three only read. **What's safe to spend** comes from your plan until payday: what's in each account, without what still has to be paid, is for everyday spending or is put aside. Money that's still on its way doesn't count until it arrives. Without a plan, you only get your balances.
 
-The others only work if you tick a box when you connect the app. **`start_plan`** makes a plan when you don't have one that's still going, filled in from what you usually pay. Your app should check the accounts and the payday with you first. It can't change a plan or delete one: you do that on the Plan page, which says which app made it.
+The others each need a permission. They're all ticked when you connect an app, so untick any you don't want it to have. **`start_plan`** makes a plan when you don't have one that's still going, filled in from what you usually pay. Your app should check the accounts and the payday with you first. It can't change a plan or delete one: you do that on the Plan page, which says which app made it.
 
-The ones for **rules** have a box of their own. Plans and rules are all an app can ever change: it can't touch payments you've sorted yourself, or move money. It can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
+The ones for **rules** have a permission of their own. Plans and rules are all an app can ever change: it can't touch payments you've sorted yourself, or move money. It can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
 
 What the tools answer becomes part of your chat, so the company behind your AI app sees it too. Tuppence **always hides account numbers**, along with anything that could be one. It also **hides who you've paid or been paid by, unless it looks like a business**, going by what your bank says. That can miss someone who takes cards under their own name. Some banks don't say enough to tell, so every name is hidden: if that hides too many shops, choose Show names for that app on the AI apps page. The names of your own categories and accounts are always shared.
 
@@ -156,7 +156,7 @@ What the tools answer becomes part of your chat, so the company behind your AI a
 
 [Put Tuppence online](docs/SELF_HOSTING.md), then add `https://tuppence.example.com/mcp`, with your own address, to your AI app. In Claude, that's a custom connector on [claude.ai](https://claude.ai/customize/connectors). Your copy's "AI apps" page, at `/connect`, has your address ready to copy and goes through each step.
 
-The first time, your app sends you to Tuppence. Sign in with your passkey, check which app is asking and where you'll be sent back to, and choose Allow. From then on it can ask by itself, but it can only change what you tick a box for. To change your mind about that, disconnect it and connect it again. The AI apps page shows what's connected and when each app was last used, and disconnects any of them at once.
+The first time, your app sends you to Tuppence. Sign in with your passkey, check which app is asking and where you'll be sent back to, and choose Allow. From then on it can ask by itself, but it can only change what you left ticked. To change your mind about that, disconnect it and connect it again. The AI apps page shows what's connected and when each app was last used, and disconnects any of them at once.
 
 ### On your own computer
 

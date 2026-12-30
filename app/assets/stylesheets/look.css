@@ -471,6 +471,23 @@ input[type="checkbox"]:focus-visible {
   margin: 0;
 }
 
+/* What an app may do, with each box beside the first line of what it's for. */
+.permissions {
+  display: grid;
+  gap: var(--klods-space-3);
+}
+
+/* Only the box is faded if it can't be unticked, as what it's for still matters. */
+.permissions .permission {
+  align-items: flex-start;
+  opacity: 1;
+}
+
+.permission input {
+  margin-block-start: calc((1lh - var(--tick-size)) / 2);
+  font: inherit;
+}
+
 /* More about something, for whoever wants it. */
 .fold summary {
   font-weight: 600;

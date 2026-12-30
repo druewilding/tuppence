@@ -90,7 +90,7 @@ class McpTest < ActionDispatch::IntegrationTest
       @token = make_token(scopes:).plaintext_token if scopes
       use "start_plan", accounts: ["Everyday"], until: 20.days.from_now.to_date.iso8601
       assert_equal true, result["isError"]
-      assert_match(/tick the box about plans/, result.dig("content", 0, "text"))
+      assert_match(/box about plans/, result.dig("content", 0, "text"))
     end
     assert_equal 0, Plan.count
   end
@@ -201,7 +201,7 @@ class McpTest < ActionDispatch::IntegrationTest
      "remove_rules" => {ids: [rule.id]}}.each do |tool, arguments|
       use tool, **arguments
       assert_equal true, result["isError"], tool
-      assert_match(/tick the box about rules/, result.dig("content", 0, "text"))
+      assert_match(/box about rules/, result.dig("content", 0, "text"))
     end
     assert_equal [rule], owner.category_rules.to_a
     assert_equal 0, RuleChange.count

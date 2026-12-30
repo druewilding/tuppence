@@ -4,7 +4,7 @@ module RuleTools
   include ToolAnswers
 
   NOT_ALLOWED = "The owner hasn't let you look after their rules. If they'd like you to, they need to disconnect you from Tuppence, connect you again, " \
-    "and tick the box about rules when Tuppence asks. Until then, suggest rules for them to add on Tuppence's Rules page."
+    "and leave the box about rules ticked when Tuppence asks. Until then, suggest rules for them to add on Tuppence's Rules page."
 
   AMOUNTS = {
     at_least_minor_units: {type: "integer", minimum: 1, maximum: 10**15, description: "Only fits payments of at least this much, in the currency's smallest unit, such as øre or pence"},

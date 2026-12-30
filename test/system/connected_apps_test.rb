@@ -40,8 +40,10 @@ class ConnectedAppsTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Can Claude Code talk to me?"
     assert_text "Back to an app on this computer, at localhost:#{port}"
     assert_no_browser_problems
-    check "Add and remove your rules", allow_label_click: true
-    check "Make a plan until payday", allow_label_click: true
+    assert_text "Untick anything else you don't want Claude Code to be able to do."
+    assert_field "See your payments", checked: true, disabled: true
+    assert_field "Make a plan until payday", checked: true
+    uncheck "Add and remove your rules", allow_label_click: true
     on_a_phone { assert_no_sideways_scrolling }
     click_on "Allow"
     assert_text "Back at the app"
@@ -54,7 +56,7 @@ class ConnectedAppsTest < ApplicationSystemTestCase
     visit root_url
     within("aside") { click_on "AI apps" }
     assert_text "Claude Code from claude.ai"
-    assert_text "Can add and remove your rules"
+    assert_no_text "Can add and remove your rules"
     assert_text "Can make plans until payday"
     accept_confirm { click_on "Show everyone's names to Claude Code" }
     assert_text "Claude Code can see everyone's names now."

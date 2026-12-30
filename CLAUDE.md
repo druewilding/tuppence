@@ -102,7 +102,7 @@ Apps get in with OAuth. Doorkeeper asks the owner and gives out tokens (`config/
 - **Everything an app has belongs to one `ConnectedApp`.** Destroying it is how to cut an app off, and what `OauthAccessToken#revoke` does. Reusing a code or a refresh token does it too.
 - Tokens are for `Rails.configuration.x.mcp_url`, which comes from the settings and `PORT`, never from the request.
 - If a scope starts to cover more than its owner agreed to, make the apps ask again, as the `AskAppsToConnectAgain` migration does.
-- Every app needs `tuppence:read`, which `TokenVerifier` checks. Any other scope is a box for the owner to tick on the consent page, empty to start with. So far there are `tuppence:rules` and `tuppence:plans`. A tool that changes anything else needs a new one, in `config/initializers/doorkeeper.rb`, `McpEndpoint::OPTIONAL_SCOPES` and `config/locales/en.yml`, and its own check.
+- Every app needs `tuppence:read`, which `TokenVerifier` checks. Any other scope is a box on the consent page that the owner can untick. They're all ticked to start with, as the owner chose, so say plainly what each one allows. So far there are `tuppence:rules` and `tuppence:plans`. A tool that changes anything else needs a new one, in `config/initializers/doorkeeper.rb`, `McpEndpoint::OPTIONAL_SCOPES` and `config/locales/en.yml`, and its own check.
 - The consent page's form leads to another site, so it's outside Turbo, and only that page has no `form-action` in its security policy.
 - Controllers built on Doorkeeper's need `layout "application"`.
 - In tests, `ConnectedAppHelpers` has a pretend app. Nothing is fetched from the internet.

@@ -20,13 +20,13 @@
           %br
           = "#{name}, from #{site}"
       = list_item do
-        %div
+        .permissions
           %strong What it can do
-          - (@pre_auth.scopes.to_a - optional_scopes).each do |scope|
-            %br
-            = t(scope, scope: "doorkeeper.scopes")
-          - if @pre_auth.scopes.to_a == [McpEndpoint::SCOPE]
-            It can't change anything.
+          - @pre_auth.scopes.to_a.partition { |scope| optional_scopes.exclude?(scope) }.flatten.each do |scope|
+            - optional = optional_scopes.include?(scope)
+            -# The ones it can't do without are only for show, and aren't sent.
+            = checkbox({ class: "permission", name: ("also[]" if optional), value: (scope if optional), form: ("allow" if optional), checked: true, disabled: (true unless optional), label: t(scope, scope: "doorkeeper.scopes") })
+          %small= optional_scopes.any? ? "It always needs the first one. Untick anything else you don't want #{name} to be able to do." : "It can't change anything."
       = list_item do
         %div
           %strong Where you'll go next
@@ -36,13 +36,6 @@
             = inline_code("#{back_to.host}:#{back_to.port}")
           - else
             = "Back to #{back_to.host}"
-    - if optional_scopes.any?
-      = stack({ gap: 2 }) do
-        = prose do
-          = h2("What else may it do?")
-          = p("It would like to do #{optional_scopes.many? ? "these" : "this"} too, but works without. It can only do what you tick.")
-        - optional_scopes.each do |scope|
-          = checkbox({ name: "also[]", value: scope, form: "allow", label: t(scope, scope: "doorkeeper.scopes") })
     = prose do
       = p("You can disconnect it whenever you like, on the AI apps page.")
     = cluster({ gap: 2 }) do

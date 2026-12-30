@@ -4,7 +4,7 @@ class StartPlanTool < MCP::Tool
   extend SafeToSpendAnswer
 
   NOT_ALLOWED = "The owner hasn't let you make plans. They can make one themselves on Tuppence's Plan page. If they'd like you to do it, they need to " \
-    "disconnect you from Tuppence, connect you again, and tick the box about plans when Tuppence asks."
+    "disconnect you from Tuppence, connect you again, and leave the box about plans ticked when Tuppence asks."
 
   class CannotStart < StandardError; end
 

@@ -77,13 +77,14 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_includes response.parsed_body["result"]["tools"].pluck("name"), "summarise_payments"
   end
 
-  test "looking after rules is a box to tick, which starts empty" do
+  test "looking after rules is a box that can be unticked" do
     sign_in_as_owner
     both = "tuppence:read tuppence:rules"
     get oauth_authorization_path(request_to_connect(scope: both))
-    assert_select "input[type=checkbox][name='also[]'][value='tuppence:rules'][form=allow]:not([checked])"
+    assert_select "input[type=checkbox][name='also[]'][value='tuppence:rules'][form=allow][checked]:not([disabled])"
     assert_select "form#allow[method=post]"
-    assert_select "main", /works without/
+    # What it can't do without is ticked, can't be unticked, and isn't sent.
+    assert_select "main .klods-list li input[type=checkbox][checked][disabled]:not([name])", 1
 
     assert_equal "tuppence:read", connect_app(scope: both)["scope"]
     assert_equal "tuppence:read", connect_app(scope: both, also: ["tuppence:write"])["scope"]
@@ -101,7 +102,7 @@ class OauthTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     all = "tuppence:read tuppence:rules tuppence:plans"
     get oauth_authorization_path(request_to_connect(scope: all))
-    assert_select "input[type=checkbox][name='also[]']:not([checked])", 2
+    assert_select "input[type=checkbox][name='also[]'][checked]", 2
     assert_equal "tuppence:read tuppence:plans", connect_app(scope: all, also: ["tuppence:plans"])["scope"]
     get connect_path
     assert_select "main .klods-list li", text: /Can make plans until payday/, count: 1
@@ -111,7 +112,7 @@ class OauthTest < ActionDispatch::IntegrationTest
   test "ticking the box gives nothing the app didn't ask for" do
     sign_in_as_owner
     get oauth_authorization_path(request_to_connect)
-    assert_select "input[type=checkbox]", false
+    assert_select "input[name='also[]']", false
     tokens = connect_app(also: ["tuppence:rules"])
     assert_equal "tuppence:read", tokens["scope"]
     refresh(tokens["refresh_token"], scope: "tuppence:read tuppence:rules")

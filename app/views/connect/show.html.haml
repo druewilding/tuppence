@@ -18,7 +18,7 @@
       %summary What they can see and do
       = prose do
         %p
-          They can ask me about your categories and payments, how much is in each account and what your plan leaves you to spend. They always see what you've called your categories and accounts. They can't change anything, unless you ticked a box when you connected one. With the one about plans, it can make a plan until payday when you don't have one that's still going. With the one about rules, it can add and remove your rules, and the
+          They can ask me about your categories and payments, how much is in each account and what your plan leaves you to spend. They always see what you've called your categories and accounts. They can't change anything, apart from what you left ticked when you connected one. With the box about plans, it can make a plan until payday when you don't have one that's still going. With the box about rules, it can add and remove your rules, and the
           = link_to "Rules page", rules_path
           shows what it did and lets you undo it.
         = p("I never tell them account numbers. I also hide who you've paid or been paid by, unless it looks like a business. I can get that wrong if someone takes cards under their own name. You can let an app see everyone's names, which helps if I'm hiding shops too.")
@@ -65,7 +65,7 @@
             Choose
             = succeed "," do
               %strong Connect
-            and I'll open. Sign in with your passkey, check that it's Claude asking, tick the boxes for anything it may do for you, and choose
+            and I'll open. Sign in with your passkey, check that it's Claude asking, untick anything it may not do for you, and choose
             = succeed "." do
               %strong Allow
         = p("If Claude doesn't seem to know me in a chat, press the + button, choose Connectors and check I'm turned on.")
@@ -77,7 +77,7 @@
           = p("Run these in a terminal:")
         = render "copyable", text: "claude mcp add --transport http tuppence #{@address}\nclaude mcp login tuppence", label: "Copy commands"
         = prose do
-          = p("The second one opens me in your browser. Sign in with your passkey, check that it's Claude Code asking, tick the boxes for anything it may do for you, and choose Allow.")
+          = p("The second one opens me in your browser. Sign in with your passkey, check that it's Claude Code asking, untick anything it may not do for you, and choose Allow.")
 
     %details.fold.paper
       %summary Another app
@@ -101,5 +101,5 @@
       %li “Can I afford to eat out tonight?”
       %li “Which shops do I pay most often?”
       %li “Help me choose some categories for my payments.”
-      %li “Suggest some rules for my payments, and show me what they'd do”, if you ticked the box about rules.
-    = p("I work out what's safe to spend from your plan, so I need one that lasts until your next payday. If you ticked the box about plans, your app can offer to make it. Money that's still on its way doesn't count until it's here.")
+      %li “Suggest some rules for my payments, and show me what they'd do”, if you left the box about rules ticked.
+    = p("I work out what's safe to spend from your plan, so I need one that lasts until your next payday. If you left the box about plans ticked, your app can offer to make it. Money that's still on its way doesn't count until it's here.")
