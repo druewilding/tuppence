@@ -1,0 +1,10 @@
+= list do
+  - pairs.each do |pair|
+    = list_item do
+      = spread({ class: "klods-fill" }) do
+        .money-row__what
+          = transfer_days(pair)
+          - if pair.exchange?
+            %br
+            %small= pair.price
+        .money-row__amount= safe_join([pair.leaving.money.abs, pair.arriving.money].uniq.map { |money| money_tag(money) }, " → ")

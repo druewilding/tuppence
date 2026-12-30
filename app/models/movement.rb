@@ -90,8 +90,8 @@ class Movement < ApplicationRecord
     self
   end
 
-  # Turns this money out, and the same amount arriving in another account, into one transfer. Returns false, and changes
-  # nothing, if either has been sorted, changed or deleted since they were found, or the owner has changed their mind. No balance changes.
+  # Turns this money out, and the same amount arriving in another account, into one transfer. If it changed currency, it's
+  # what the banks said left and arrived. Returns false, and changes nothing, if either has been sorted, changed or deleted since they were found, or the owner has changed their mind. No balance changes.
   def join(arrival, rule:)
     transaction do
       both = [self, arrival]
@@ -100,10 +100,13 @@ class Movement < ApplicationRecord
 
       both.each(&:reload)
       out, into = both.map { |movement| movement.money_entries.sole }
-      next false unless out.money.negative? && out.money == -into.money && out.account_id != into.account_id
+      next false unless out.money.negative? && into.money.positive? && out.account_id != into.account_id
+      next false if out.currency == into.currency && out.money != -into.money
       next false if [out, into].any? { |entry| entry.account.closed? }
 
       rows = both.map { |movement| movement.bank_transactions.to_a }
+      # Nothing else would show that an amount had been changed.
+      next false if out.currency != into.currency && [out, into].zip(rows).any? { |entry, its_rows| its_rows.none? { |row| row.minor_units == entry.minor_units } }
       next false if rows.first.any? { |row| row.kept_apart_from.intersect?(rows.last.map(&:id)) }
 
       own_words = both.find { |movement| movement.named_by_owner? }&.description
@@ -113,7 +116,7 @@ class Movement < ApplicationRecord
       arrival.destroy!
       # When it left, unless the other account hadn't started by then.
       assign_attributes(kind: "transfer", transfer_rule: rule, category_rule: nil, description: own_words || DEFAULT_TRANSFER, date: [date, into.account.opened_on].max)
-      move_money(from: out.account, to: into.account, amount: into.money)
+      move_money(from: out.account, to: into.account, amount: out.money.abs, arriving: into.money)
       save!
       true
     end

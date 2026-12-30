@@ -7,7 +7,7 @@
       = p("When you move money between your own accounts, one bank says it left and the other says it arrived. Tell me which ones are transfers, and I'll join them up so they don't count as money out or in.")
     - if @suggestions.empty?
       = prose do
-        = p(@rules.any? ? "Nothing new to ask you about." : "I haven't found any yet. I look for the same amount leaving one account and arriving in another within a week, among payments from your bank that you haven't sorted yourself.")
+        = p(@rules.any? ? "Nothing new to ask you about." : "I haven't found any yet. I look for the same amount leaving one account and arriving in another within a week, among payments from your bank that you haven't sorted yourself. If the money changes currency, I need to see it happen a few times, at a similar price.")
 
 - if @suggestions.any?
   = section do
@@ -27,12 +27,15 @@
                 %br
                 = suggestion.pairs.one? ? "Once" : "#{suggestion.pairs.size} times"
                 = safe_join(["for ", safe_join([suggestion.smallest, suggestion.largest].uniq.map { |money| money_tag(money) }, " to ")])
-            = list do
-              - suggestion.latest.first(3).each do |pair|
-                = list_item do
-                  = spread({ class: "klods-fill" }) do
-                    .money-row__what= transfer_days(pair)
-                    .money-row__amount= money_tag(pair.leaving.money.abs)
+                - if suggestion.exchange?
+                  %br
+                  = "Each one cost #{ExchangePrice.range(suggestion.prices)}, with any fees."
+            = render "pairs", pairs: suggestion.latest.first(3)
+            -# The amounts don't match, so the owner may want to check them all.
+            - if suggestion.exchange? && suggestion.pairs.size > 3
+              %details
+                %summary= "Show the other #{suggestion.pairs.size - 3}"
+                = render "pairs", pairs: suggestion.latest.drop(3)
             = cluster({ gap: 2 }) do
               - { "true" => "Yes, join them up", "false" => "No, leave them" }.each do |accepted, words|
                 = form_with url: transfers_path do

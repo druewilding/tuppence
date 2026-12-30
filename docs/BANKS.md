@@ -57,7 +57,8 @@ The home page tells you a week before, and again if your bank stops letting Tupp
 - **If a night's fetch fails,** Tuppence tries again about every six hours. If nothing has worked for two days, whatever the reason, the home page says so.
 - **The first fetch is always yours.** If it fails, Tuppence doesn't try again by itself, since your bank may give less history by then. The account's page says what to do.
 - **Moving money between two connected accounts** shows up as money out of one and money in to the other, until you say it's a transfer. The Transfers page finds the same amount leaving one account and arriving in another up to a week later, which leaves room for weekends and bank holidays. Say yes to a kind of transfer once, and Tuppence joins up new ones like it after each fetch.
-  - It only looks at payments you haven't sorted yourself, in the same currency, and never at card payments in shops.
+  - It only looks at payments you haven't sorted yourself, and never at card payments in shops.
+  - **If the money changes currency,** such as through Wise, the amounts don't match. So Tuppence looks for at least three that cost a similar price, with fees, and shows you all of them before you say yes. The money can also arrive up to a week before your first bank writes down that it left. After that, new ones join up if they cost within about 10% of the last few. Tuppence never looks up an exchange rate.
   - A transfer has the day the money left.
   - Undo separates every transfer of that kind. To separate just one, open it and choose "This isn't a transfer". Tuppence won't join those two again, but it can still match either with another. If you change a transfer's accounts or amount, it's yours, and Undo leaves it as it is.
 - **Moving money to or from an account that isn't connected** only has one side, so there's nothing to join up. Add the other account under "Accounts I can't see" on the Transfers page, with a rule for its payments. If you connect it later, the Transfers page can still join up what the rule sorted.
@@ -79,7 +80,7 @@ Enable Banking doesn't cover the UK, so for a NatWest account you download your 
 - **An older file moves the account's start back,** to the first day in the file and what the bank says was in it then. That replaces a starting balance you typed yourself.
 - **It reads current accounts and savings, but not credit cards.**
 - **Your rules sort these payments too.** NatWest doesn't say what type of shop a card payment was to, so rules for a type of shop don't fit, apart from cash machines.
-- **Money you send between countries,** such as through Wise, leaves in one currency and arrives in another, so the Transfers page can't match it up. Add an account called Wise under "Accounts I can't see", with rules for both sides. Then it doesn't count as spending or income.
+- **Money you send between countries,** such as through Wise, leaves in one currency and arrives in another. The Transfers page can match it up once it has seen three or more. Until then, you can add an account called Wise under "Accounts I can't see", with rules for both sides, so that it doesn't count as spending or income.
 - **Tuppence doesn't keep the file,** or your account number. It keeps what the file said about each payment, and a scrambled fingerprint that recognises the account. Long numbers inside payments, such as the other account's, are cut down to their last four digits. The fingerprint depends on `SECRET_KEY_BASE`, so if you change that, Tuppence asks which account the next file is for.
 
 ## If something isn't right
