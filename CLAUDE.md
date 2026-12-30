@@ -183,7 +183,7 @@ The layout's sidebar lists every page, so add new ones to `SidebarHelper`. `:sid
 - **Good news pops up near the bottom of the screen** (`layouts/_toast`), so set `notice:`. Problems stay at the top of the page, so set `alert:` for those.
 - Keep pages short: one line at the top, and any longer explanation in `%details.fold.paper`.
 - Tuppence is a copper coin with a sprout: `shared/_mascot`, and `public/icon.svg`. `mood:` can be `:happy`, `:sad` or `:asleep`, for a big one in `.feeling`. Keep those rare, and never make them sad about the owner's money, only about their own problems. The PNGs are made from the icon, with square corners and more room in `icon-square.png`, as phones cut it to their own shape.
-- The font is Nunito, in `app/assets/fonts` with its licence.
+- The font is Nunito, in `app/assets/fonts` with its licence. `public/nunito.woff2` is a link to it, so that the error pages, which are plain files, can find it at an address that never changes.
 
 ## Commands
 

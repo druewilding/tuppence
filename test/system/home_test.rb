@@ -30,4 +30,13 @@ class HomeTest < ApplicationSystemTestCase
       assert_no_selector "aside.klods-sidebar"
     end
   end
+
+  test "the error pages have the same font" do
+    %w[404 422 500 406-unsupported-browser].each do |name|
+      visit "/#{name}.html"
+      assert_match(/\ANunito/, page.evaluate_script("getComputedStyle(document.querySelector('h1')).fontFamily"))
+      assert page.evaluate_async_script("document.fonts.load('16px Nunito').then((fonts) => arguments[0](fonts.length > 0), () => arguments[0](false))"), name
+    end
+    assert_no_browser_problems
+  end
 end
