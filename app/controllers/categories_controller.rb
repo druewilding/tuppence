@@ -4,6 +4,8 @@ class CategoriesController < ApplicationController
 
   def index
     @categories = Current.user.accounts.categories.order(:name).group_by(&:kind)
+    @month = MoneyMonth.new(Current.user, start: MoneyMonth.parse_start(params[:month]))
+    @spending = @month.by_category("spending").group_by { |_, money| money.currency }
   end
 
   # Money without a category has a page too, so that the owner can sort through it.

@@ -77,6 +77,10 @@ When you stop using an account, close it: it's put away, but its history stays. 
 
 Underneath is a double-entry ledger, so every amount that leaves one place has to arrive in another. Tuppence only keeps count: it never moves real money.
 
+### Seeing where it goes
+
+The **Categories** page has a chart for each month of what went to each category, with a separate one for each currency. The list beside it has every amount and its share, and choosing a category shows its payments. Refunds come off what you spent.
+
 ### Planning until payday
 
 The **Plan** page helps you decide what to do with your money when you've just been paid. Choose which accounts to plan with and when your next payday is, and Tuppence fills in what it expects:
@@ -93,6 +97,8 @@ As your payments come in, the plan keeps up:
 - Regular payments and transfers are ticked off. Each side of a transfer has its own tick, since it can take days to arrive.
 - Everyday spending comes off what you planned for its category, once it's sorted.
 - Anything you didn't plan comes off what you kept for the unexpected, and so does everyday spending that goes over.
+
+Opening a plan shows how it's going in each account: a chart of what the money is for, what's left for each day, how much of your everyday spending you've used, and what's still to pay or arrive. Choose **Change the plan** to move things around.
 
 Open any line to see which payments it counted. You can also tick things off yourself.
 

@@ -9,6 +9,16 @@
       = link_to "Add a category", new_category_path, class: "klods-button klods-button--primary"
       = link_to "Sort payments with rules", rules_path, class: "klods-button"
 
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h2("Where it went in #{@month.start.strftime("%B %Y")}")
+      - if @spending.empty?
+        = p("Nothing went out this month.")
+    - @spending.each_value do |rows|
+      = render "spending", rows: rows, month: @month
+    = render "movements/month_links", month: @month, address: ->(month) { categories_path(month:) }
+
 - { "spending" => "Money out", "income" => "Money in" }.each do |kind, title|
   = section do
     = stack({ gap: 4 }) do

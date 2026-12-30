@@ -32,11 +32,4 @@
     - else
       = prose do
         = p("Nothing in or out this month.")
-    - if month.previous || month.following
-      = spread do
-        %div
-          - if month.previous
-            = link({ href: address.call(month.previous.strftime("%Y-%m")), rel: "prev" }, "← #{month.previous.strftime("%B %Y")}")
-        %div
-          - if month.following
-            = link({ href: address.call(month.following.strftime("%Y-%m")), rel: "next" }, "#{month.following.strftime("%B %Y")} →")
+    = render "movements/month_links", month: month, address: address

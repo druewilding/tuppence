@@ -1,0 +1,13 @@
+-# The page has to say the same in words beside it, which is also where anyone with a keyboard finds the links.
+%svg.doughnut{ viewBox: "0 0 #{Doughnut::SIZE} #{Doughnut::SIZE}", role: "img", "aria-label": "#{title}: #{amount}" }
+  - doughnut.slices.each do |slice|
+    - part = slice.part
+    - drawn = capture do
+      %path.doughnut__slice{ class: chart_colour(part.colour), d: slice.path }
+        %title= "#{part.name}: #{part.money}, #{share_words(doughnut.share(part.money))}"
+    - if part.href
+      %a{ href: part.href, tabindex: "-1" }= drawn
+    - else
+      = drawn
+  %text.doughnut__amount{ x: "50%", y: "50%", class: ("doughnut__amount--long" if amount.to_s.length > 14) }= amount.to_s.delete_suffix(" #{amount.currency}")
+  %text.doughnut__label{ x: "50%", y: "62%" }= "#{amount.currency} #{label}"

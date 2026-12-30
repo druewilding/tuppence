@@ -42,6 +42,8 @@ Double entry: every `Movement` has `Entry` rows that add up to zero in each curr
 - **A refund is a movement of kind income in a spending category** (`Movement#refund?`), so it lowers spending. A month's spending can be negative, so don't use `abs` on it.
 - Transfers and starting balances aren't income or spending.
 - **A `Plan` is what the owner expects until payday,** and never touches the ledger. `RegularPayments` finds what's paid at a steady rhythm, and `PlanSuggestions` fills in a new plan and points out what may be forgotten. `PlanProgress` works out afresh which payments since then belong to which line, so only the owner's own ticks are saved. What's left is worked out twice, in `Plan#left` (with `PlanProgress::Done#still`) and in `plan_controller.js` as the owner types, so change both. Every button on the page saves the whole form. When in doubt, be cautious: something due on payday counts as still to pay, and a bill that varies is the most it has cost lately.
+- A plan's own page is a summary that only reads (`PlanSummary`), and the form is on its edit page. Saving goes back to the summary, and every other button stays on the form.
+- **Charts are SVG drawn by the server,** from `app/views/charts/`, so they work without JavaScript or inline styles. `Doughnut` only works out the shapes. Each chart has one currency and calendar months, except in a plan, and says every amount in words beside it. Their colours are in `charts.css`, which says how they were chosen.
 - `Money.parse` reads what people type, in English or Danish style. It returns nil rather than guess.
 - Keep descriptions, names and amounts out of the logs.
 - In tests, `LedgerHelpers` adds accounts and movements, and `assert_ledger_balances` checks the lot.

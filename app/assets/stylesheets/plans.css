@@ -150,3 +150,27 @@
   padding-inline-start: var(--klods-space-4);
   margin: var(--klods-space-1) 0 0;
 }
+
+/* The summary. */
+.plan-note {
+  color: var(--klods-color-muted);
+}
+
+.plan-a-day,
+.plan-column .plan-problem {
+  margin: 0;
+}
+
+.plan-a-day strong {
+  font-size: var(--klods-font-size-xl);
+}
+
+.plan-pot {
+  padding-block: var(--klods-space-2);
+}
+
+.plan-pot__top {
+  display: flex;
+  gap: var(--klods-space-2);
+  justify-content: space-between;
+}

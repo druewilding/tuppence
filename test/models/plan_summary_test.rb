@@ -1,0 +1,79 @@
+require "test_helper"
+
+class PlanSummaryTest < ActiveSupport::TestCase
+  include SignInHelpers
+  include LedgerHelpers
+  include PlanHelpers
+
+  setup do
+    travel_to PAYDAY.noon
+    @here = add_account("Here", opened_on: Date.new(2024, 12, 1), starting_balance: "10000")
+    @pocket = add_account("Pocket", opened_on: Date.new(2024, 12, 1), starting_balance: "100")
+    @plan = Plan.start(owner, account_ids: [@here.id, @pocket.id], ends_on: Date.new(2027, 1, 29))
+    @plan.lines.destroy_all
+    line("bill", "Example Union", "1000", due_on: Date.new(2027, 1, 5))
+    line("bill", "Example Phone", "200", due_on: Date.new(2027, 1, 2))
+    line("transfer", "To Pocket", "500", to_account: @pocket, times: 4, repeats: true)
+    line("category", "Eating out", "800", category: owner.accounts.categories.find_by!(name: "Eating out"))
+    line("unexpected", "Unexpected", "600")
+    line("buffer", "Buffer", "400")
+    line("other", "Money back", "-300")
+    travel_to Date.new(2027, 1, 3).noon
+  end
+
+  test "the slices are everything the money goes to, whatever has been paid so far" do
+    before = {"Regular payments" => 1200_00, "Moving money" => 2000_00, "Everyday spending" => 800_00, "Just in case" => 1000_00, "Left" => 5300_00}
+    assert_equal before, slices
+    # Everything there is, with what's expected.
+    assert_equal 10_300_00, slices.values.sum
+
+    pay(@here, "1000", "Example Union", Date.current)
+    move(@here, @pocket, "500", Date.current)
+    pay(@here, "300", "Example Café", Date.current, category: "Eating out")
+    assert_equal before, slices
+  end
+
+  test "going over isn't counted twice" do
+    pay(@here, "950", "Example Café", Date.current, category: "Eating out")
+    assert_equal({"Everyday spending" => 950_00, "Just in case" => 850_00, "Left" => 5300_00}, slices.slice("Everyday spending", "Just in case", "Left"))
+    assert_equal 10_300_00, slices.values.sum
+    assert_equal [1.0, 0.25], summary.pots.map(&:share)
+  end
+
+  test "what's still to come is in order, and what's done isn't in it" do
+    assert_equal ["Example Phone", "Example Union", "To Pocket"], summary.to_pay.map(&:name)
+    assert_equal [["Money back", 300_00]], summary.to_arrive.map { |row| [row.name, row.still.minor_units] }
+    assert_equal ["Eating out", "Unexpected"], summary.pots.map(&:name)
+    assert_equal [["From Here", 2000_00]], summary(@pocket).to_arrive.map { |row| [row.name, row.still.minor_units] }
+
+    pay(@here, "210", "Example Phone", Date.current)
+    @plan.lines.find_by!(name: "Example Union").update!(paid: true)
+    assert_equal ["To Pocket"], summary.to_pay.map(&:name)
+    assert_equal ["Example Phone", "Example Union"], summary.finished.map(&:name)
+    # One without a payment is at the price that was planned.
+    assert_equal 1210_00, slices["Regular payments"]
+  end
+
+  test "what's left lasts until payday, counting both days" do
+    assert_equal 5300_00 / 27, summary.a_day.minor_units
+    travel_to Date.new(2027, 1, 29).noon
+    assert_equal summary.left, summary.a_day
+    line("other", "Example Boat", "9000")
+    assert_nil summary.a_day
+    assert_not_includes slices.keys, "Left"
+  end
+
+  test "a finished plan only has what was really paid" do
+    pay(@here, "990", "Example Union", Date.current)
+    travel_to Date.new(2027, 2, 3).noon
+    assert_equal({"Regular payments" => 990_00}, slices)
+  end
+
+  private
+
+  def line(kind, name, amount, **) = @plan.lines.create!(kind:, name:, amount:, account: @here, **)
+
+  def summary(account = @here) = PlanSummary.new(Plan.find(@plan.id), account)
+
+  def slices = summary.doughnut.parts.to_h { |part| [part.name, part.money.minor_units] }
+end

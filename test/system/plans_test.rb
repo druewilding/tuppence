@@ -71,8 +71,10 @@ class PlansSystemTest < ApplicationSystemTestCase
     fill_in "Amount in DKK: New shoes", with: "550"
     click_on "Save"
     assert_text "Saved."
+    assert_css ".doughnut", count: 2
     within("aside") { click_on "Rules" }
     within("aside") { click_on "Plan" }
+    click_on "Change the plan"
     assert_field "Amount in DKK: New shoes", with: "550.00"
 
     accept_confirm { click_on "Delete this plan" }
@@ -90,7 +92,7 @@ class PlansSystemTest < ApplicationSystemTestCase
     pay(@here, "700", "Example Café", Date.new(2027, 1, 4), category: "Eating out")
     move(@here, @abroad, "12000", Date.new(2027, 1, 4), arriving: "1360")
     sign_in_browser
-    visit plan_url(plan)
+    visit edit_plan_url(plan)
     plan.reload
     assert_left plan.left(@here), plan.left(@abroad)
     assert_field "Done: Example Union", checked: true, disabled: true
@@ -113,11 +115,13 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_text "Saved."
     plan.reload
     assert_equal left - dkk(170_00) + dkk(3000_00), plan.left(@here)
+    assert_css "[data-summary='#{@here.id}'] .doughnut__amount", text: plan.left(@here).to_s.delete_suffix(" DKK")
+    click_on "Change the plan"
     assert_left plan.left(@here), plan.left(@abroad)
   end
 
   test "what isn't saved is never lost without asking" do
-    visit plan_url(Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29)))
+    visit edit_plan_url(Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29)))
     # Money that's expected back isn't spending that went over.
     left = owner.plans.sole.left(@here)
     fill_in "Amount in DKK: Unexpected", with: "500"
@@ -131,6 +135,7 @@ class PlansSystemTest < ApplicationSystemTestCase
     dismiss_confirm("Leave without saving your plan?") { within("aside") { click_on "Rules" } }
     click_on "Save"
     assert_text "Saved."
+    click_on "Change the plan"
 
     # Once they've said yes to deleting it, there's nothing more to ask.
     fill_in "Amount in DKK: Buffer", with: "200"

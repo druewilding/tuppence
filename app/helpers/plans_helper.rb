@@ -1,6 +1,20 @@
 module PlansHelper
   def plan_days(plan) = "#{long_date(plan.starts_on)} to #{long_date(plan.ends_on)}"
 
+  def plan_days_left(plan)
+    days = plan.days_left - 1
+    return "Payday is today." if days.zero?
+
+    "#{pluralize(days, "day")} to go until payday."
+  end
+
+  # The first few, as there can be a lot.
+  def plan_forgotten_words(forgotten)
+    names = forgotten.map(&:name).uniq
+    names = [*names.first(3), "#{names.size - 3} more"] if names.size > 4
+    names.to_sentence
+  end
+
   # Its lines under their headings, leaving out empty ones.
   def plan_sections(plan, account)
     PlanLine::KINDS.group_by(&:last).filter_map do |title, kinds|
