@@ -38,6 +38,8 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **A summary of your plan:** what the money is for, what's left, and what's still to come. Changing the plan has its own page
 - [ ] **Expected payments:** one-offs, ticked off when they arrive. You can tell your AI app "I just spent about this much here, and it's a present"
 - [x] **A real "safe to spend":** ask your AI app, and it says what your plan leaves you, for each account in it and altogether in each currency
+- [x] **AI apps can start a plan:** when there isn't one, they offer to make it, with a separate permission
+- [ ] **AI apps can change a plan:** such as adding something you've just thought of, with a history and undo
 - [ ] **Guessing categories:** from how you've sorted earlier payments
 - [x] **Files from NatWest:** Enable Banking doesn't offer UK banks to free applications, so you download your payments and bring in the file. Overlapping files don't make duplicates, and the balances show if anything is missing. The home page reminds you when it's time for another
 - [x] **Transfers that change currency:** money sent abroad, such as through Wise, is joined up even though a different amount arrives, and you see what it cost

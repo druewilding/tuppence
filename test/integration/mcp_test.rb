@@ -36,10 +36,10 @@ class McpTest < ActionDispatch::IntegrationTest
       list_tools.call
 
       assert_response :success
-      assert_equal %w[list_categories summarise_payments safe_to_spend list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
+      assert_equal %w[list_categories summarise_payments safe_to_spend start_plan list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
 
       result["tools"].each do |tool|
-        assert_equal %w[add_rules remove_rules].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
+        assert_equal %w[start_plan add_rules remove_rules].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
         assert_equal tool["name"] == "remove_rules", tool.dig("annotations", "destructiveHint")
         assert_match(/Use it (when|to)/, tool["description"])
       end
@@ -56,7 +56,7 @@ class McpTest < ActionDispatch::IntegrationTest
 
     [method(:use), method(:use_current)].each do |use|
       use.call "safe_to_spend"
-      assert_equal({"until" => 10.days.from_now.to_date.iso8601, "days_left" => 11}, answer["plan"])
+      assert_equal({"until" => 10.days.from_now.to_date.iso8601, "days_left" => 11, "page" => "http://localhost:3000/plans/#{plan.id}"}, answer["plan"])
       assert_equal [["700.00kr", "0.00kr"]], answer["totals"].map { |total| total.values_at("safe_to_spend", "still_to_arrive").pluck("formatted") }
       everyday, rainy = answer["accounts"]
       assert_equal "Everyday [number hidden]", everyday["name"]
@@ -76,7 +76,68 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_nil answer["plan"]
     assert_empty answer["totals"]
     assert_includes answer["note"], "no plan"
+    assert_includes answer["note"], "on Tuppence's Plan page"
+    assert_equal ["Everyday"], answer.dig("suggested_plan", "accounts")
+    allow_plans
+    use "safe_to_spend"
+    assert_includes answer["note"], "start_plan"
     assert_equal %w[name kind balance], answer["accounts"].sole.keys
+  end
+
+  test "making a plan needs the owner's permission" do
+    add_account
+    [nil, "tuppence:read tuppence:rules"].each do |scopes|
+      @token = make_token(scopes:).plaintext_token if scopes
+      use "start_plan", accounts: ["Everyday"], until: 20.days.from_now.to_date.iso8601
+      assert_equal true, result["isError"]
+      assert_match(/tick the box about plans/, result.dig("content", 0, "text"))
+    end
+    assert_equal 0, Plan.count
+  end
+
+  test "makes a plan until payday, but only when there isn't one" do
+    allow_plans
+    account = add_account("Everyday 1234567", starting_balance: "1000")
+    add_account("Rainy day", kind: "savings")
+    until_day = 20.days.from_now.to_date
+    use_current "start_plan", accounts: ["everyday [number hidden]"], until: until_day.iso8601
+    plan = owner.plans.sole
+    assert_equal [until_day, [account.id], "Claude"], [plan.ends_on, plan.account_ids, plan.made_by]
+    assert_equal [until_day.iso8601, "1,000.00kr", nil], [answer.dig("plan", "until"), answer["totals"].sole.dig("safe_to_spend", "formatted"), answer["note"]]
+    assert_no_match "1234567", response.body
+    get answer.dig("plan", "page")
+    assert_redirected_to sign_in_url
+
+    use "start_plan", accounts: ["Rainy day"], until: until_day.iso8601
+    assert_equal true, result["isError"]
+    assert_match(/already a plan/, result.dig("content", 0, "text"))
+    assert_equal [plan], owner.plans.to_a
+
+    # On payday it's time for the next one.
+    travel_to until_day.noon
+    allow_plans
+    use "safe_to_spend"
+    assert_includes answer["note"], "ends today"
+    assert_equal ["Everyday [number hidden]"], answer.dig("suggested_plan", "accounts")
+    use "start_plan", accounts: ["Rainy day"], until: 30.days.from_now.to_date.iso8601
+    assert_equal ["Rainy day"], answer["accounts"].select { |some| some["safe_to_spend"] }.pluck("name")
+    assert_equal 2, owner.plans.count
+  end
+
+  test "says what's wrong with a plan it can't make" do
+    allow_plans
+    add_account
+    add_account("Card 1234567")
+    add_account("Card 7654321")
+    add_account("Old").close
+    day = 20.days.from_now.to_date.iso8601
+    {["Nowhere", day] => /no open account called “Nowhere”/, ["Old", day] => /no open account/, ["Card [number hidden]", day] => /more than one/,
+     ["Everyday", Date.current.iso8601] => /payday needs to be in the next few months/, ["Everyday", "2030-01-01"] => /payday needs/, ["Everyday", "2027-02-31"] => /real ones/}.each do |(name, until_day), words|
+      use "start_plan", accounts: [name], until: until_day
+      assert_equal true, result["isError"], name
+      assert_match words, result.dig("content", 0, "text")
+    end
+    assert_equal 0, Plan.count
   end
 
   test "lists categories, with what's in them" do
@@ -419,6 +480,8 @@ class McpTest < ActionDispatch::IntegrationTest
   def use(tool, **arguments) = ask("tools/call", {name: tool, arguments:})
 
   def use_current(tool, **arguments) = ask_current("tools/call", {name: tool, arguments:}, "Mcp-Name" => tool)
+
+  def allow_plans = @token = make_token(scopes: "tuppence:read tuppence:plans").plaintext_token
 
   def allow_rules = @token = make_token(scopes: "tuppence:read tuppence:rules").plaintext_token
 

@@ -19,9 +19,9 @@ class PlansController < ApplicationController
     @accounts = Current.user.accounts.money.active.order(:name).to_a
     return redirect_to(new_account_path, alert: "First, tell me about an account to plan with.") if @accounts.empty?
 
-    @plan = Current.user.plans.new(starts_on: Date.current, ends_on: RegularPayments.next_payday(Current.user))
-    before = Current.user.plans.newest_first.first&.account_ids.to_a & @accounts.map(&:id)
-    @chosen = before.presence || (@accounts.one? ? @accounts.map(&:id) : [])
+    start = Plan.suggested_start(Current.user)
+    @plan = Current.user.plans.new(starts_on: Date.current, ends_on: start.ends_on)
+    @chosen = start.accounts.map(&:id)
     @earlier = Current.user.plans.newest_first.to_a
   end
 

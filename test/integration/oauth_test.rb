@@ -9,7 +9,7 @@ class OauthTest < ActionDispatch::IntegrationTest
     challenge = response.headers["WWW-Authenticate"]
     assert challenge.start_with?("Bearer ")
     assert_includes challenge, %(resource_metadata="#{METADATA_ADDRESS}")
-    assert_includes challenge, %(scope="tuppence:read tuppence:rules")
+    assert_includes challenge, %(scope="tuppence:read tuppence:rules tuppence:plans")
     assert_nil response.parsed_body["result"]
   end
 
@@ -18,7 +18,7 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal mcp_address, response.parsed_body["resource"]
     assert_equal "http://localhost:3000", response.parsed_body["authorization_servers"].first
-    assert_equal ["tuppence:read", "tuppence:rules"], response.parsed_body["scopes_supported"]
+    assert_equal ["tuppence:read", "tuppence:rules", "tuppence:plans"], response.parsed_body["scopes_supported"]
 
     get "/.well-known/oauth-authorization-server"
     assert_response :success
@@ -83,7 +83,7 @@ class OauthTest < ActionDispatch::IntegrationTest
     get oauth_authorization_path(request_to_connect(scope: both))
     assert_select "input[type=checkbox][name='also[]'][value='tuppence:rules'][form=allow]:not([checked])"
     assert_select "form#allow[method=post]"
-    assert_select "main", /works without it/
+    assert_select "main", /works without/
 
     assert_equal "tuppence:read", connect_app(scope: both)["scope"]
     assert_equal "tuppence:read", connect_app(scope: both, also: ["tuppence:write"])["scope"]
@@ -95,6 +95,17 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_equal both, refresh(tokens["refresh_token"])["scope"]
     get connect_path
     assert_select "main .klods-list li", text: /Can add and remove your rules/, count: 1
+  end
+
+  test "each box is separate" do
+    sign_in_as_owner
+    all = "tuppence:read tuppence:rules tuppence:plans"
+    get oauth_authorization_path(request_to_connect(scope: all))
+    assert_select "input[type=checkbox][name='also[]']:not([checked])", 2
+    assert_equal "tuppence:read tuppence:plans", connect_app(scope: all, also: ["tuppence:plans"])["scope"]
+    get connect_path
+    assert_select "main .klods-list li", text: /Can make plans until payday/, count: 1
+    assert_select "main .klods-list li", text: /Can add and remove your rules/, count: 0
   end
 
   test "ticking the box gives nothing the app didn't ask for" do

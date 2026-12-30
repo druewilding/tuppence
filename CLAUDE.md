@@ -74,6 +74,7 @@ Double entry: every `Movement` has `Entry` rows that add up to zero in each curr
 - A tool finds who's asking with `ToolAnswers#connected_app`, and only reads through that app's `user`.
 - Each request stands alone: no sessions and no open streams. Test new tools both ways that apps connect, as `test/integration/mcp_test.rb` does: with a handshake (up to 2025-11-25) and without (from 2026-07-28).
 - MCP is an open standard, so any AI app may connect. Say "Claude" only for something specific to Claude, such as its settings page.
+- **`start_plan` needs `tuppence:plans`,** and does nothing while there's a plan that lasts beyond today. `Plan#made_by` says which app made one. It answers as `safe_to_spend` does (`SafeToSpendAnswer`).
 - **The tools for rules need `tuppence:rules`,** which `RuleTools#rules_app` checks. An app without it still sees them, so that it can explain how to turn them on.
 - **An app could guess its way to a hidden name or number with rules,** so those tools only say which payments fit by the names that app can see (`RuleTools#visible_payments`). Rules it adds still sort every payment, which shows in the categories, so the consent page says so.
 - Rules that an app adds or removes go through `RuleChange`, a batch at a time, all or nothing. It keeps what the owner needs to undo it. A rule the owner changes is no longer the app's.
@@ -101,7 +102,7 @@ Apps get in with OAuth. Doorkeeper asks the owner and gives out tokens (`config/
 - **Everything an app has belongs to one `ConnectedApp`.** Destroying it is how to cut an app off, and what `OauthAccessToken#revoke` does. Reusing a code or a refresh token does it too.
 - Tokens are for `Rails.configuration.x.mcp_url`, which comes from the settings and `PORT`, never from the request.
 - If a scope starts to cover more than its owner agreed to, make the apps ask again, as the `AskAppsToConnectAgain` migration does.
-- Every app needs `tuppence:read`, which `TokenVerifier` checks. Any other scope is a box for the owner to tick on the consent page, empty to start with. So far there's `tuppence:rules`. A tool that changes anything else needs a new one, in `config/initializers/doorkeeper.rb`, `McpEndpoint` and `config/locales/en.yml`, and its own check.
+- Every app needs `tuppence:read`, which `TokenVerifier` checks. Any other scope is a box for the owner to tick on the consent page, empty to start with. So far there are `tuppence:rules` and `tuppence:plans`. A tool that changes anything else needs a new one, in `config/initializers/doorkeeper.rb`, `McpEndpoint::OPTIONAL_SCOPES` and `config/locales/en.yml`, and its own check.
 - The consent page's form leads to another site, so it's outside Turbo, and only that page has no `form-action` in its security policy.
 - Controllers built on Doorkeeper's need `layout "application"`.
 - In tests, `ConnectedAppHelpers` has a pretend app. Nothing is fetched from the internet.

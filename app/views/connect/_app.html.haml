@@ -7,6 +7,8 @@
       %small= app.sees_names? ? "Sees everyone's names" : "Only sees the names of businesses"
       - if app.manages_rules?
         %small Can add and remove your rules
+      - if app.makes_plans?
+        %small Can make plans until payday
     = cluster({ gap: 2 }) do
       - if app.sees_names?
         = button_to "Hide names", connected_app_path(app), method: :patch, params: { connected_app: { sees_names: false } }, class: "klods-button klods-button--sm", "aria-label": "Hide people's names from #{app.name}"

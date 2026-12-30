@@ -40,7 +40,7 @@
       = stack({ gap: 2 }) do
         = prose do
           = h2("What else may it do?")
-          = p("It would like to do this too, but works without it. Leave the box empty and it can't change anything.")
+          = p("It would like to do #{optional_scopes.many? ? "these" : "this"} too, but works without. It can only do what you tick.")
         - optional_scopes.each do |scope|
           = checkbox({ name: "also[]", value: scope, form: "allow", label: t(scope, scope: "doorkeeper.scopes") })
     = prose do

@@ -33,7 +33,10 @@ class ConnectedApp < ApplicationRecord
   def active? = self.class.active.exists?(id)
 
   # Whether the owner let it add and remove their rules.
-  def manages_rules? = access_tokens.where(revoked_at: nil).any? { |token| token.scopes.exists?(McpEndpoint::RULES_SCOPE) }
+  def manages_rules? = allowed?(McpEndpoint::RULES_SCOPE)
+
+  # Whether the owner let it make plans.
+  def makes_plans? = allowed?(McpEndpoint::PLANS_SCOPE)
 
   # Notes that it's in use, but not on every request.
   def used
@@ -44,4 +47,8 @@ class ConnectedApp < ApplicationRecord
   def name = application.name.split(": ", 2).last
 
   def site = URI.parse(application.uid).host
+
+  private
+
+  def allowed?(scope) = access_tokens.where(revoked_at: nil).any? { |token| token.scopes.exists?(scope) }
 end

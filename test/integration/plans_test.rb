@@ -41,6 +41,16 @@ class PlansTest < ActionDispatch::IntegrationTest
     assert_select ".feeling", 0
   end
 
+  test "a plan says which app made it, if one did" do
+    account = add_account
+    plan = Plan.start(owner, account_ids: [account.id], ends_on: 20.days.from_now.to_date)
+    get plan_url(plan)
+    assert_select "p", text: /made this plan for you/, count: 0
+    plan.update!(made_by: "Claude")
+    get plan_url(plan)
+    assert_select "p", /Claude made this plan for you on/
+  end
+
   test "a plan without accounts says so" do
     add_account
     post plans_url, params: {plan: {ends_on: 30.days.from_now.to_date, account_ids: [""]}}
