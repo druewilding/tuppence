@@ -22,7 +22,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     travel_to PAYDAY.noon
     account = add_account("Here", starting_balance: "1000")
     get root_url
-    assert_select ".hero a[href=?]", new_plan_path, text: "Create a plan"
+    assert_select ".hero a[href=?]", new_plan_path, text: "Make a plan"
 
     plan = Plan.start(owner, account_ids: [account.id], ends_on: Date.new(2027, 1, 29))
     plan.lines.destroy_all

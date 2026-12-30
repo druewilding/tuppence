@@ -5,7 +5,7 @@
     - if @overview.plan
       = link_to "See your plan", plan_path(@overview.plan), class: "hero__link"
     - elsif @overview.lines.any?
-      = link_to "Create a plan", new_plan_path, class: "hero__link"
+      = link_to "Make a plan", new_plan_path, class: "hero__link"
   %svg.hero__hills{ viewBox: "0 0 360 56", preserveAspectRatio: "none", "aria-hidden": "true" }
     %path{ d: "M0 30Q80-6 180 24T360 14V56H0z" }
     %path{ d: "M0 46Q120 18 220 40T360 34V56H0z" }
