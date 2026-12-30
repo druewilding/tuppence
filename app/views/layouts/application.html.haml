@@ -32,8 +32,7 @@
             = toc do
               - SidebarHelper::MAIN_PAGES.each do |name, (path, picture)|
                 = render "layouts/menu_item", name: name, path: public_send(path), picture: picture
-            %p.menu__title Behind the scenes
-            = toc do
+            = toc({ class: "menu__settings", "aria-label": "Settings" }) do
               - SidebarHelper::OTHER_PAGES.each do |name, path|
                 = render "layouts/menu_item", name: name, path: public_send(path)
             = button_to "Sign out", sign_out_path, method: :delete, class: "klods-button klods-button--sm", form_class: "menu__sign-out"

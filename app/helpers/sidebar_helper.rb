@@ -1,8 +1,8 @@
 module SidebarHelper
   # What the owner comes here for. On a phone, the first few are along the bottom of the screen too.
   MAIN_PAGES = {
-    "Home" => [:root_path, :home], "Plan" => [:plans_path, :plan], "Money in and out" => [:movements_path, :money],
-    "Accounts" => [:accounts_path, :accounts], "To sort" => [:to_sort_index_path, :to_sort], "Categories" => [:categories_path, :categories]
+    "Home" => [:root_path, :home], "Plan" => [:plans_path, :plan], "Accounts" => [:accounts_path, :accounts],
+    "Money in and out" => [:movements_path, :money], "Categories" => [:categories_path, :categories], "To sort" => [:to_sort_index_path, :to_sort]
   }.freeze
   # What keeps it all going.
   OTHER_PAGES = {

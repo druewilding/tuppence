@@ -214,12 +214,11 @@ strong, b { font-weight: 700; }
   border-radius: var(--klods-button-radius);
 }
 
-.menu__title {
-  margin: 0;
-  padding: var(--klods-space-5) var(--klods-space-3) var(--klods-space-2);
-  font-size: var(--klods-font-size-sm);
-  font-weight: 700;
-  color: var(--klods-color-muted);
+/* A line between the pages about money and the ones that keep it all going. */
+.menu > .menu__settings {
+  padding-block-start: var(--klods-space-4);
+  margin-block-start: var(--klods-space-4);
+  border-block-start: 1px solid var(--klods-color-border);
 }
 
 .menu__sign-out {

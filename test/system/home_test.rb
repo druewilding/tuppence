@@ -24,7 +24,7 @@ class HomeTest < ApplicationSystemTestCase
       assert_selector "h1", text: "Accounts"
       assert_selector ".bottom-menu [aria-current=page]", text: "Accounts"
       click_on "More pages"
-      assert_selector "aside.klods-sidebar", text: "Behind the scenes"
+      assert_selector "aside.klods-sidebar", text: "Security"
       within("aside") { click_on "Rules" }
       assert_selector "h1", text: "Rules"
       assert_no_selector "aside.klods-sidebar"
