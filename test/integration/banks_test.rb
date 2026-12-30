@@ -22,7 +22,7 @@ class BanksTest < ActionDispatch::IntegrationTest
 
       perform_enqueued_jobs { patch bank_account_url(connection.bank_accounts.sole), params: {account: {name: "Mine", kind: "current"}} }
       follow_redirect!
-      assert_select "h1", "Mine"
+      assert_select "h1", /Mine/
       assert_select "p", text: /balance matches/
       assert_select "strong", text: "Example Café"
 

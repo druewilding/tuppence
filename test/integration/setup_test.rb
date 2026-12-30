@@ -9,7 +9,7 @@ class SetupTest < ActionDispatch::IntegrationTest
     assert_equal 1, Passkey.count
     assert_equal 0, OneTimeCode.count
     get root_url
-    assert_response :success
+    assert_select "h1#hello"
   end
 
   test "the passkey must be kept on the device, behind a fingerprint, face or PIN" do

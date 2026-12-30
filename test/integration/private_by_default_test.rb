@@ -4,7 +4,7 @@ class PrivateByDefaultTest < ActionDispatch::IntegrationTest
   # Everything a stranger can reach. Think hard before adding to it.
   OPEN = %w[
     rails/health#show setups#show setups#create setups#options sign_ins#new sign_ins#create sign_ins#options
-    recoveries#new recoveries#create
+    recoveries#new recoveries#create home#index
     doorkeeper/metadata#show oauth/tokens#create oauth/tokens#revoke
   ].freeze
 

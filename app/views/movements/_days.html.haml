@@ -1,0 +1,14 @@
+-# Payments under the day they happened. `month` is a MoneyMonth, if the page is about one account or category.
+- account, category = local_assigns[:month]&.account, local_assigns[:month]&.category
+- movements.group_by(&:date).each do |date, some|
+  .day
+    %h3.day__name= day_words(date)
+    = list do
+      - some.each do |movement|
+        - address = (movement.kind == "opening") ? edit_account_path(account) : edit_movement_path(movement, account:)
+        = list_item({ href: address, lead: movement_bubble(movement), data: { modal: (true unless movement.kind == "opening") } }) do
+          = spread({ class: "klods-fill" }) do
+            .money-row__what
+              %strong= movement.description
+              %small= movement_details(movement, account:, category:)
+            .money-row__amount= movement_amount(movement, account:)

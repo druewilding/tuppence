@@ -1,17 +1,4 @@
-- content_for :title, "Change #{@movement.description_in_database} · Tuppence"
+- title = "Change #{@movement.description_in_database}"
+- content_for :title, "#{title} · Tuppence"
 
-= section do
-  = stack({ gap: 4 }) do
-    = prose do
-      = h1("Change #{@movement.description_in_database}")
-    = render "form"
-    - if @movement.category_rule
-      = prose do
-        %p
-          = "Your rule for #{@movement.category_rule.title} chose this category. Choose another, and I'll leave it as you want it."
-          = link_to "Change the rule", edit_rule_path(@movement.category_rule)
-    - if @movement.joined?
-      = prose do
-        = p("I joined this up from two payments that your banks told me about.")
-      = button_to "This isn't a transfer", split_movement_path(@movement), class: "klods-button klods-button--sm"
-    = button_to "Delete", movement_path(@movement), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Delete #{@movement.description_in_database}", form: { data: { turbo_confirm: "Delete #{@movement.description_in_database}?" } }
+= render "page", title: title, body: "change"

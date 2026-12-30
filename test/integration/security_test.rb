@@ -75,7 +75,7 @@ class SecurityTest < ActionDispatch::IntegrationTest
     assert_equal [here], Session.all.to_a
 
     delete session_path(here)
-    assert_redirected_to sign_in_url
+    assert_redirected_to root_url
     assert_equal 0, Session.count
   end
 

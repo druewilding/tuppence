@@ -16,19 +16,7 @@
       %div= link_to "Add an account", new_account_path, class: "klods-button klods-button--primary"
 
 - if @any_accounts
-  = render "month", month: @month, address: ->(month) { movements_path(month:) }
-  - { "spending" => "Where it went", "income" => "Where it came from" }.each do |kind, title|
-    - rows = @month.by_category(kind)
-    - if rows.any?
-      = section do
-        = stack({ gap: 4 }) do
-          = prose do
-            = h2(title)
-            - if kind == "spending"
-              = p(link({ href: categories_path(month: @month.start.strftime("%Y-%m")) }, "See this as a chart"))
-          = list do
-            - rows.each do |category, money|
-              = list_item({ href: category_path(category, month: @month.start.strftime("%Y-%m")) }) do
-                = spread({ class: "klods-fill" }) do
-                  .money-row__what= category_label(category)
-                  .money-row__amount= money_tag(money)
+  - if @month.movements.any?
+    = render "summary", month: @month
+  -# The summary names the month, but there isn't one if money only moved between accounts.
+  = render "month", month: @month, address: ->(month) { movements_path(month:) }, title: ("Payments" if @month.totals.any?), asleep: true

@@ -83,7 +83,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     assert_equal page.evaluate_script("screen.width"), page.evaluate_script("document.documentElement.scrollWidth")
   end
 
-  def assert_no_browser_problems
-    assert_empty page.driver.browser.logs.get(:browser).map(&:message)
+  # `except` is for what a test does wrong on purpose.
+  def assert_no_browser_problems(except: nil)
+    assert_empty page.driver.browser.logs.get(:browser).map(&:message).reject { |message| except&.match?(message) }
   end
 end

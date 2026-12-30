@@ -6,14 +6,17 @@
     = prose do
       = h1("Backups")
       = p("Every night I can copy everything I know to storage somewhere else, in case something happens to my server. I encrypt each copy first, and only your secret key opens it. I don't have that key, so keep it safe.")
-    - if @storage.unused?
-      .klods-alert.klods-alert--warning{ role: "note" } I'm not making backups yet.
-      %div= link_to "How to set them up", guide, class: "klods-button klods-button--primary"
-    - elsif !@storage.ready?
-      .klods-alert.klods-alert--danger{ role: "note" }
-        I can't make backups yet.
-        = @storage.problem
-      %div= link_to "How to set them up", guide, class: "klods-button klods-button--primary"
+    - unless @storage.ready?
+      .feeling.paper
+        = render "shared/mascot", mood: :sad
+        - if @storage.unused?
+          %p{ role: "note" }
+            %strong I'm not making backups yet.
+        - else
+          .klods-alert.klods-alert--danger{ role: "note" }
+            I can't make backups yet.
+            = @storage.problem
+        = link_to "How to set them up", guide, class: "klods-button klods-button--primary"
     - else
       - if @last_good.nil?
         .klods-alert.klods-alert--warning{ role: "note" } I haven't made a good backup yet. I try every hour, or you can start one now.

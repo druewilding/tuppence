@@ -16,6 +16,7 @@ class ToSortTest < ActionDispatch::IntegrationTest
     get to_sort_index_url
 
     assert_select "#to-sort-list strong", 2
+    assert_select ".mascot--happy", 0
     assert_select "#to-sort-list li:first-child", /Found it/
     assert_select "#to-sort-count", "2"
     assert_select "#to-sort-#{old.id} optgroup", 0
@@ -27,8 +28,11 @@ class ToSortTest < ActionDispatch::IntegrationTest
     sort movement, @fun
     assert_equal [@fun, 10_00, "Example Shop"], [movement.reload.category, movement.money_entries.sole.money.abs.minor_units, movement.description]
     assert_select "turbo-stream[action=remove][target=to-sort-#{movement.id}]"
-    assert_select "turbo-stream[target=to-sort-count]", "0"
+    assert_select "turbo-stream[target=to-sort-count]", ""
     assert_match "Nothing left to sort", response.body
+    assert_match "mascot--happy", response.body
+    get to_sort_index_url
+    assert_select "#to-sort .mascot--happy"
     assert_equal 0, CategoryRule.count
 
     owner.category_rules.new(words: "example", category: category("Groceries")).change({})

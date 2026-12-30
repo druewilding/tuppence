@@ -1,0 +1,733 @@
+/*
+ * Tuppence's own look, on top of klods: warm cream and leafy green by day, and a wood at night. It follows the light or
+ * dark setting of the owner's phone or computer. Colours go here, as klods' settings or Tuppence's own, so that the rest
+ * of the CSS never needs to know which one it is.
+ *
+ * Text has a contrast of at least 4.5 to 1 with what's behind it. Check that again after changing a colour.
+ */
+@font-face {
+  font-family: Nunito;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url("nunito.woff2") format("woff2");
+}
+
+:root {
+  --klods-font-sans: Nunito, ui-rounded, system-ui, sans-serif;
+  --klods-font-size-2xl: 1.75rem;
+  --klods-radius-sm: 10px;
+  --klods-radius-md: 16px;
+  --klods-radius-lg: 22px;
+  --klods-card-radius: var(--klods-radius-lg);
+  --klods-modal-max-height: 92dvh;
+  --tick-size: 1.375rem;
+  --klods-modal-backdrop: rgb(18 32 26 / 50%);
+  --klods-button-radius: 14px;
+  --klods-card-border: transparent;
+  --klods-button-border: transparent;
+  --bottom-menu-height: calc(4.25rem + env(safe-area-inset-bottom));
+
+  /* By day. */
+  --klods-color-bg: #f5f4e8;
+  --klods-color-fg: #20342a;
+  --klods-color-muted: #5b6b60;
+  --klods-color-surface: #fffef8;
+  --klods-color-surface-2: #f0efe0;
+  --klods-color-border: #e6e4d2;
+  --klods-color-accent: #2a7748;
+  --klods-color-accent-fg: #ffffff;
+  --klods-color-success: #27754a;
+  --klods-color-success-fg: #ffffff;
+  --klods-color-danger: #b23f2c;
+  --klods-color-danger-fg: #ffffff;
+  --klods-color-warning: #d9972b;
+  --klods-color-warning-fg: #2b2008;
+  --klods-color-info: #3a768e;
+  --klods-color-info-fg: #ffffff;
+  --klods-button-bg: #dcedd9;
+  --klods-button-fg: #1f5a37;
+  --klods-code-bg: #fffef8;
+  --klods-code-fg: #20342a;
+  --field-border: #7a8a78;
+  --shadow: 0 2px 10px rgb(75 91 58 / 8%);
+  --hero: #28704a;
+  --hero-fg: #ffffff;
+  /* See-through, but dark enough for white words when something pale goes behind it. */
+  --hero-frosted: rgb(20 66 42 / 71%);
+  --hero-button: #fffef8;
+  --hero-button-fg: #1f5a37;
+  --hero-button-quiet: rgb(0 0 0 / 22%);
+  --phone-frame: #1b2d24;
+  --shot-shadow: rgb(18 32 26 / 40%);
+  --hero-hill: #2e7a50;
+  --hero-hill-near: #368457;
+  --badge: #f2b84b;
+  --badge-fg: #2b2008;
+  --bubble-0: #dcedd9;
+  --bubble-1: #f8d9c8;
+  --bubble-2: #fbe6b8;
+  --bubble-3: #d5e6ee;
+
+  /*
+   * For charts, on a card. They can be told apart from the ones beside them in a ring, including by people who see colours
+   * differently. Check them again after changing one, or their order. Amounts are never told by colour alone.
+   */
+  --chart-1: #2c7a4b;
+  --chart-2: #d9772b;
+  --chart-3: #3f7fc4;
+  --chart-4: #b8860b;
+  --chart-5: #c4508a;
+  --chart-6: #6b5bb5;
+  --chart-7: #a8481f;
+  --chart-rest: #8f9982;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --klods-color-bg: #12201a;
+    --klods-color-fg: #eaf3ea;
+    --klods-color-muted: #a3b8a9;
+    --klods-color-surface: #1b2d24;
+    --klods-color-surface-2: #263b30;
+    --klods-color-border: #2c4236;
+    --klods-color-accent: #7fd39b;
+    --klods-color-accent-fg: #0f2418;
+    --klods-color-success: #8fdca6;
+    --klods-color-success-fg: #0f2418;
+    --klods-color-danger: #ff9d8a;
+    --klods-color-danger-fg: #35100a;
+    --klods-color-warning: #f2c063;
+    --klods-color-warning-fg: #2b2008;
+    --klods-color-info: #8cc6dc;
+    --klods-color-info-fg: #0c2630;
+    --klods-button-bg: #28452f;
+    --klods-button-fg: #bfe8c5;
+    --klods-code-bg: #1b2d24;
+    --klods-code-fg: #eaf3ea;
+    --field-border: #647e6e;
+    --shadow: none;
+    --hero: #23543a;
+    --hero-frosted: rgb(14 40 27 / 65%);
+    --phone-frame: #3a5445;
+    --hero-hill: #2a6044;
+    --hero-hill-near: #336e4f;
+    --badge: #f2c063;
+    --bubble-0: #2b4a33;
+    --bubble-1: #55372a;
+    --bubble-2: #544420;
+    --bubble-3: #29434f;
+    --chart-1: #3fa871;
+    --chart-2: #e2803c;
+    --chart-3: #5b9be0;
+    --chart-4: #bd8f1a;
+    --chart-5: #e0609a;
+    --chart-6: #8a74e0;
+    --chart-7: #b86a3e;
+    --chart-rest: #5d7567;
+  }
+}
+
+h1, h2, h3 {
+  margin: 0;
+  font-weight: 800;
+  line-height: var(--klods-line-height-tight);
+  text-wrap: balance;
+}
+
+h1 { font-size: var(--klods-font-size-2xl); }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1rem; }
+strong, b { font-weight: 700; }
+
+.klods-prose > * + :is(h1, h2, h3) {
+  margin-block-start: var(--klods-space-5);
+}
+
+.icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon--more {
+  stroke-width: 4;
+}
+
+.mascot {
+  display: block;
+  flex: none;
+  width: 2.5rem;
+}
+
+/* A big Tuppence, for when a page has something to be happy or sad about. */
+.feeling {
+  display: grid;
+  gap: var(--klods-space-3);
+  justify-items: center;
+  padding: var(--klods-space-5) var(--klods-space-4);
+  text-align: center;
+}
+
+.feeling > * {
+  margin: 0;
+}
+
+.feeling .klods-alert {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.feeling .mascot {
+  width: 8rem;
+}
+
+/* For good news that stays for a while, so it's beside the words and keeps still. */
+.feeling--small {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  padding: var(--klods-space-3) var(--klods-space-4);
+  text-align: start;
+}
+
+.feeling--small > p {
+  justify-self: start;
+}
+
+.feeling--small .mascot {
+  width: 4rem;
+}
+
+.klods-toast .mascot {
+  width: 1.75rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .feeling:not(.feeling--small) .mascot--happy {
+    animation: hop 0.5s ease-out 2;
+  }
+}
+
+@keyframes hop {
+  40% { transform: translateY(-0.75rem) rotate(-4deg); }
+}
+
+.bubble {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1;
+  background: var(--bubble-0);
+  border-radius: 50%;
+}
+
+.bubble--1 { background: var(--bubble-1); }
+.bubble--2 { background: var(--bubble-2); }
+.bubble--3 { background: var(--bubble-3); }
+
+.title {
+  display: flex;
+  gap: var(--klods-space-3);
+  align-items: center;
+}
+
+/* The page. The header is only for phones, and for anyone who isn't signed in, as the sidebar has the name on top. */
+.klods-header {
+  background: none;
+  border: 0;
+}
+
+.klods-page--with-sidebar > .klods-header {
+  display: none;
+}
+
+.klods-content {
+  max-width: 68rem;
+}
+
+.klods-sidebar {
+  border-color: var(--klods-color-border);
+}
+
+.brand {
+  display: flex;
+  gap: var(--klods-space-2);
+  align-items: center;
+  font-size: 1.375rem;
+  font-weight: 800;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The name and signing out stay where they are, and the pages between them scroll if there are too many. */
+.klods-sidebar > .menu {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--klods-gutter) * 2);
+  overflow: visible;
+}
+
+.menu__pages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.menu .brand {
+  padding: 0 var(--klods-space-2) var(--klods-space-4);
+}
+
+.menu__pages > .klods-toc > li > .klods-toc__link {
+  display: flex;
+  gap: var(--klods-space-3);
+  align-items: center;
+  font-weight: 700;
+  border-radius: var(--klods-button-radius);
+}
+
+/* A line between the pages about money and the ones that keep it all going. */
+.menu__pages > .menu__settings {
+  padding-block-start: var(--klods-space-4);
+  margin-block-start: var(--klods-space-4);
+  border-block-start: 1px solid var(--klods-color-border);
+}
+
+.menu__sign-out {
+  padding: var(--klods-space-4) var(--klods-space-3) 0;
+}
+
+.menu-count {
+  padding: 0 var(--klods-space-2);
+  margin-inline-start: auto;
+  font-size: 0.8125rem;
+  color: var(--badge-fg);
+  background: var(--badge);
+  border-radius: var(--klods-radius-pill);
+}
+
+.menu-count:empty {
+  display: none;
+}
+
+.star {
+  font-size: 0.8em;
+}
+
+.bottom-menu {
+  display: none;
+}
+
+@media (max-width: 48rem) {
+  .klods-page--with-sidebar > .klods-header {
+    z-index: auto;
+    display: flex;
+    min-height: 3.5rem;
+  }
+
+  .klods-header .mascot {
+    width: 2rem;
+  }
+
+  .klods-page--with-sidebar > .klods-content {
+    padding-block: var(--klods-space-1) calc(var(--bottom-menu-height) + var(--klods-space-5));
+  }
+
+  .klods-page--with-sidebar > .bottom-menu {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 4;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    height: var(--bottom-menu-height);
+    gap: 0.25rem;
+    padding: 0.375rem 0.375rem calc(0.375rem + env(safe-area-inset-bottom));
+    background: var(--klods-color-surface);
+    border-block-start: 1px solid var(--klods-color-border);
+  }
+
+  .bottom-menu__item {
+    display: grid;
+    gap: 0;
+    place-content: center;
+    place-items: center;
+    padding: 0;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--klods-color-muted);
+    text-decoration: none;
+    background: none;
+    border: 0;
+    border-radius: var(--klods-radius-md);
+  }
+
+  .bottom-menu__item:focus-visible {
+    outline: 2px solid var(--klods-color-accent);
+    outline-offset: -2px;
+  }
+
+  .bottom-menu__item.klods-sidebar-toggle::before {
+    content: none;
+  }
+
+  .bottom-menu__icon {
+    display: grid;
+    padding-block: 0.125rem;
+  }
+
+  .bottom-menu__item[aria-current] {
+    color: var(--klods-button-fg);
+    background: var(--klods-button-bg);
+  }
+
+  .klods-sidebar {
+    padding-block-end: calc(var(--klods-gutter) + env(safe-area-inset-bottom));
+  }
+
+  .klods-sidebar > .menu {
+    height: 100%;
+  }
+}
+
+/* Lists, cards and notes are all paper on the page, without lines around them. */
+.klods-list,
+.klods-card,
+.klods-table-wrap,
+.paper {
+  background: var(--klods-color-surface);
+  border: 0;
+  border-radius: var(--klods-card-radius);
+  box-shadow: var(--shadow);
+}
+
+.paper {
+  padding: var(--klods-space-5);
+}
+
+.klods-list__item:not(.klods-list__item--link),
+.klods-list__link {
+  min-height: 3.75rem;
+}
+
+.klods-list__content small {
+  display: block;
+  color: var(--klods-color-muted);
+}
+
+/* Rounder than the browser's own, which are plain grey in the dark. */
+input[type="checkbox"] {
+  display: inline-grid;
+  flex: none;
+  place-content: center;
+  width: var(--tick-size);
+  height: var(--tick-size);
+  margin: 0;
+  cursor: pointer;
+  appearance: none;
+  background: var(--klods-color-bg);
+  border: 2px solid var(--field-border);
+  border-radius: 7px;
+}
+
+input[type="checkbox"]:checked {
+  background: var(--klods-color-accent);
+  border-color: var(--klods-color-accent);
+}
+
+input[type="checkbox"]:checked::before {
+  width: 0.75rem;
+  height: 0.75rem;
+  content: "";
+  background: var(--klods-color-accent-fg);
+  clip-path: polygon(14% 47%, 3% 59%, 38% 92%, 98% 22%, 86% 11%, 37% 67%);
+}
+
+input[type="checkbox"]:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--klods-color-accent);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  input[type="checkbox"] {
+    appearance: auto;
+  }
+}
+
+.copyable pre {
+  margin: 0;
+}
+
+/* More about something, for whoever wants it. */
+.fold summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fold.paper {
+  padding: var(--klods-space-3) var(--klods-space-4);
+}
+
+.fold > :not(summary) {
+  margin-block-start: var(--klods-space-3);
+}
+
+.klods-toast {
+  align-items: center;
+  color: var(--klods-button-fg);
+  background: var(--klods-button-bg);
+  border: 0;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 22%);
+  pointer-events: auto;
+}
+
+.klods-toast__body,
+.klods-toast__close {
+  color: inherit;
+}
+
+@media (max-width: 48rem) {
+  .klods-page--with-sidebar .klods-toast-region {
+    bottom: calc(var(--bottom-menu-height) + var(--klods-space-2));
+  }
+}
+
+.klods-modal__title {
+  overflow-wrap: anywhere;
+}
+
+.klods-modal__body {
+  color: inherit;
+}
+
+@media (max-width: 40rem) {
+  .klods-modal__panel {
+    padding: var(--klods-space-4);
+  }
+}
+
+/* The amounts line up with the balances in a list of accounts. */
+.totals__row {
+  display: flex;
+  gap: var(--klods-space-3);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.totals__currency {
+  font-weight: 600;
+  color: var(--klods-color-muted);
+}
+
+.klods-table th {
+  background: none;
+}
+
+.klods-table tbody tr:last-child > * {
+  border: 0;
+}
+
+.klods-alert {
+  color: var(--klods-color-fg);
+  border: 0;
+  border-radius: var(--klods-radius-lg);
+}
+
+.klods-section + .klods-section,
+form + .klods-section {
+  padding-block-start: 0;
+  margin-block-start: var(--klods-space-6);
+  border: 0;
+}
+
+.klods-button {
+  min-height: 2.75rem;
+  font-weight: 800;
+}
+
+.klods-button--sm {
+  min-height: 2.25rem;
+}
+
+.klods-list .klods-button {
+  white-space: nowrap;
+}
+
+.klods-input,
+.klods-select,
+.klods-textarea {
+  background: var(--klods-color-surface);
+  border-color: var(--field-border);
+  border-radius: 12px;
+}
+
+.klods-card .klods-input,
+.klods-card .klods-select,
+.klods-list .klods-select {
+  background: var(--klods-color-bg);
+}
+
+/* Buttons that belong together, sharing the width of a phone rather than running onto another line. */
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--klods-space-2);
+}
+
+@media (max-width: 40rem) {
+  .button-row {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+  }
+
+  /* Two beside each other, and a third one underneath. */
+  .button-row--pair {
+    grid-template-columns: 1fr 1fr;
+    grid-auto-flow: row;
+  }
+
+  .button-row--pair > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .button-row .klods-button {
+    padding-inline: var(--klods-space-1);
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+
+  .klods-card,
+  .paper {
+    padding: var(--klods-space-4);
+  }
+}
+
+/* Easier to press with a finger. */
+@media (pointer: coarse) {
+  .klods-button--sm {
+    min-height: 2.75rem;
+  }
+
+  summary {
+    padding-block: var(--klods-space-2);
+  }
+
+  /* On their own, rather than in a sentence. */
+  .klods-spread > a,
+  .klods-spread > div > a,
+  .klods-cluster > a:not(.klods-button) {
+    padding-block: var(--klods-space-2);
+  }
+
+  .plan-payments a,
+  .to-sort__payment a {
+    display: inline-block;
+    padding-block: var(--klods-space-1);
+  }
+
+  input[type="checkbox"] {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
+/* The home page. */
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 8.5rem;
+  padding: var(--klods-space-4) 8.5rem var(--klods-space-4) var(--klods-space-5);
+  margin-block-end: var(--klods-space-5);
+  overflow: hidden;
+  color: var(--hero-fg);
+  background: var(--hero);
+  border-radius: var(--klods-radius-lg);
+}
+
+.hero > * {
+  position: relative;
+}
+
+.hero p {
+  margin: var(--klods-space-2) 0 0;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.hero .hero__hills {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 3.5rem;
+  fill: var(--hero-hill);
+}
+
+.hero__hills path + path {
+  fill: var(--hero-hill-near);
+}
+
+.hero .hero__words {
+  z-index: 1;
+}
+
+.hero .mascot {
+  position: absolute;
+  right: var(--klods-space-4);
+  bottom: -0.25rem;
+  width: 6.75rem;
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--klods-space-5);
+  align-items: start;
+}
+
+.overview__column {
+  min-width: 0;
+}
+
+.overview .klods-card {
+  gap: 0;
+}
+
+.overview .klods-section + .klods-section {
+  margin-block-start: var(--klods-space-5);
+}
+
+@media (max-width: 25rem) {
+  .hero {
+    padding: var(--klods-space-4) 7rem var(--klods-space-4) var(--klods-space-4);
+  }
+
+  .hero .mascot {
+    right: var(--klods-space-2);
+    width: 6.25rem;
+  }
+}
+
+/* Payments under the day they happened. */
+.day__name {
+  padding-inline: var(--klods-space-1);
+  margin-block-end: var(--klods-space-2);
+  font-size: var(--klods-font-size-sm);
+  font-weight: 700;
+  color: var(--klods-color-muted);
+}

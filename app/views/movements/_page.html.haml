@@ -1,0 +1,17 @@
+-# A form for a payment, by itself or on top of the page it was opened from (modal_controller.js). `body` is the partial that's in it.
+- if turbo_frame_request?
+  = turbo_frame_tag "modal" do
+    = modal_panel do
+      = modal_header do
+        = modal_title({ id: "modal-title" }, title)
+        %button.klods-modal__close{ type: "button", "aria-label": "Close", data: { action: "modal#close" } }
+      = modal_body do
+        = stack({ gap: 4 }) do
+          = render "layouts/messages"
+          = render body
+- else
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h1(title)
+      = render body

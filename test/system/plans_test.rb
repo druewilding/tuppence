@@ -82,6 +82,24 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_empty page.driver.browser.logs.get(:browser).map(&:message).reject { |message| message.include?("422") }
   end
 
+  test "a row in the plan leads to its category, and its payments still unfold" do
+    plan = Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29))
+    travel_to Date.new(2027, 1, 5).noon
+    pay(@here, "700", "Example Café", Date.new(2027, 1, 4), category: "Eating out")
+    sign_in_browser
+    visit plan_url(plan)
+
+    row = find(".plan-pot", text: "Eating out")
+    within(row) do
+      assert_no_link "Example Café"
+      find("summary").click
+      assert_link "Example Café"
+    end
+    # A little off the middle of the picture, as asking for the middle fails when a link is on top.
+    row.find(".bubble").click(x: 1, y: 1)
+    assert_selector "h1", text: "Eating out"
+  end
+
   test "a plan keeps up with payments, and what's left keeps up with typing" do
     plan = Plan.start(owner, account_ids: [@here.id, @abroad.id], ends_on: Date.new(2027, 1, 29))
     plan.lines.find_by!(account: @here, kind: "unexpected").update!(minor_units: 500_00)
@@ -127,6 +145,30 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_css "[data-summary='#{@here.id}'] .doughnut__amount", text: plan.left(@here).to_s
     click_on "Change the plan"
     assert_left plan.left(@here), plan.left(@abroad)
+  end
+
+  test "a payment changed from the plan leaves the plan ready to use" do
+    plan = Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29))
+    travel_to Date.new(2027, 1, 5).noon
+    pay(@here, "700", "Example Café", Date.new(2027, 1, 4), category: "Eating out")
+    sign_in_browser
+    visit edit_plan_url(plan)
+    find("summary", text: "700.00kr so far").click
+    click_on "Example Café"
+    within("dialog") do
+      fill_in "How much?", with: "650"
+      click_on "Save"
+    end
+    assert_text "Saved Example Café."
+    assert_text "650.00kr so far"
+    assert_no_selector "dialog"
+    # A dialog can be out of sight and still keep the rest of the page from being used.
+    assert_not page.evaluate_script("document.querySelector('dialog').matches(':modal')")
+    fill_in "Amount in DKK: Buffer", with: "100"
+    assert_text "Not saved yet"
+    click_on "Save"
+    assert_text "Saved."
+    assert_no_browser_problems
   end
 
   test "what isn't saved is never lost without asking" do

@@ -6,7 +6,7 @@
   = stack({ gap: 4 }) do
     = prose do
       = h1("Change your plan until #{@plan.ends_on_in_database.to_fs(:day)}")
-      = p("Change anything until what's left is more than zero. I tick things off as your payments come in. None of this touches your real money, and I only save it when you press a button.")
+      = p("Change anything until what's left is more than zero. It never touches your real money, and I only save it when you press a button.")
     - if @plan.errors.any? || @plan.lines.any? { |line| line.errors.any? }
       .klods-alert.klods-alert--danger{ role: "alert" }
         I haven't saved anything yet, because something needs another look.

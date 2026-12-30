@@ -1,4 +1,11 @@
-- content_for :sidebar, toc({ sub: true }, [toc_item(toc_link({ href: "#hello" }, "Hello")), toc_item(toc_link({ href: "#next" }, "What's coming"))])
+.hero
+  .hero__words
+    %h1#hello Hello!
+    %p= overview_words(@overview)
+  %svg.hero__hills{ viewBox: "0 0 360 56", preserveAspectRatio: "none", "aria-hidden": "true" }
+    %path{ d: "M0 30Q80-6 180 24T360 14V56H0z" }
+    %path{ d: "M0 46Q120 18 220 40T360 34V56H0z" }
+  = render "shared/mascot"
 
 - if Backup.trouble?
   = section do
@@ -24,33 +31,72 @@
             = bank_account.last_fetched_at ? "I haven't managed to fetch payments for #{bank_account.account.name} since #{bank_account.last_fetched_at.to_date.to_fs(:day)}." : "I haven't managed to fetch any payments for #{bank_account.account.name} yet."
           = link_to "See what's going on", account_path(bank_account.account), "aria-label": "See what's going on with #{bank_account.account.name}"
 
-- if @files_due.any?
+- if @overview.lines.empty?
   = section do
-    .klods-alert.klods-alert--info{ role: "note" }
-      = stack({ gap: 3 }) do
-        %div
-          = "It's been a week or more since you gave me #{(@files_due.one?) ? "a file" : "files"} from NatWest. Time to download your latest payments:"
-          = render "file_imports/next", files: @files_due
-        = cluster({ gap: 2 }) do
-          = render "file_imports/log_in", class: "klods-button--primary"
-          = link_to "Bring in a file", new_file_import_path, class: "klods-button"
+    = link_to "Add an account", new_account_path, class: "klods-button klods-button--primary"
+- else
+  .overview
+    .overview__column
+      = section do
+        = stack({ gap: 3 }) do
+          = spread do
+            %h2= @overview.starred? ? "Favourite accounts" : "Your accounts"
+            = link_to "All accounts", accounts_path
+          = list do
+            - @overview.lines.each do |line|
+              = render "accounts/line", account: line.account, balance: line.balance, history: line.history, words: overview_line_words(line), star: false
+          - unless @overview.starred?
+            %small.muted-note Make the accounts you use most your favourites, on their own pages, and they'll be here instead.
 
-= section do
-  = stack({ gap: 4 }) do
-    = prose do
-      = h1({ id: "hello" }, "Hello, I'm Tuppence")
-      - if @balances.any?
-        = p("Here's everything I'm keeping count of:")
-      - else
-        = p("I look after your pennies. Tell me about your first account, and I'll start counting.")
-    - if @balances.any?
-      = render "accounts/totals", totals: @balances
-      = render "movements/add"
-    - else
-      %div= link_to "Add an account", new_account_path, class: "klods-button klods-button--primary"
+      - if to_sort_count.positive? || @overview.late.any? || @files_due.any? || @overview.plan.nil?
+        = section do
+          = stack({ gap: 3 }) do
+            %h2 Worth knowing
+            - if to_sort_count.positive? || @overview.late.any? || @overview.plan.nil?
+              = list do
+                - if to_sort_count.positive?
+                  = list_item({ href: to_sort_index_path, lead: bubble("🧺", tint: 2) }) do
+                    %strong= "#{pluralize(to_sort_count, "payment")} to sort"
+                    %small Tell me what they were
+                - @overview.late.each do |row|
+                  = list_item({ href: plan_path(@overview.plan), lead: bubble("🔎", tint: 3) }) do
+                    %strong= "I haven't seen #{row.name} yet"
+                    %small= "#{row.still}, about #{row.line.due_on.to_fs(:day)}"
+                - unless @overview.plan
+                  = list_item({ href: new_plan_path, lead: bubble("🗓️", tint: 1) }) do
+                    %strong Make a plan until payday
+                    %small I'll fill in what you usually pay
+            - if @files_due.any?
+              .klods-alert.klods-alert--info{ role: "note" }
+                = stack({ gap: 3 }) do
+                  %div
+                    = "It's been a week or more since you gave me #{(@files_due.one?) ? "a file" : "files"} from NatWest. Time to download your latest payments:"
+                    = render "file_imports/next", files: @files_due
+                  = cluster({ gap: 2 }) do
+                    = render "file_imports/log_in", class: "klods-button--primary"
+                    = link_to "Bring in a file", new_file_import_path, class: "klods-button"
 
-= section do
-  = prose do
-    = h2({ id: "next" }, "What's coming")
-    = p("Next come a page for each shop and saving up for presents in good time. You can already ask about your payments and categories through Claude or another AI app. I'll also say what's safe to spend, but I still make that answer up.")
-    = p(link({ href: connect_path }, "Connect an AI app to me"))
+      - if @overview.totals.any?
+        = section do
+          = stack({ gap: 3 }) do
+            %h2 Altogether
+            = render "accounts/totals", totals: @overview.totals
+
+    .overview__column
+      - if @overview.pots.any?
+        = section do
+          = stack({ gap: 3 }) do
+            = spread do
+              %h2 Until payday
+              = link_to "Your plan", plan_path(@overview.plan)
+            = list do
+              - @overview.pots.each do |row|
+                = render "pot", row: row, plan: @overview.plan
+
+      - if @overview.latest.any?
+        = section do
+          = stack({ gap: 3 }) do
+            = spread do
+              %h2 Latest payments
+              = link_to "See them all", movements_path
+            = render "movements/days", movements: @overview.latest

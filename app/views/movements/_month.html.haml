@@ -1,34 +1,16 @@
+-# A month's payments. The heading is the month, unless there's a `title`, which the sidebar links to. With `asleep: true`, Tuppence sleeps through one with nothing in it.
 = section do
   = stack({ gap: 4 }) do
     = prose do
-      = h2(month.start.strftime("%B %Y"))
-    - if month.account.nil? && month.category.nil? && month.totals.any?
-      = table_wrap do
-        = table({ dense: true }) do
-          = thead do
-            = tr do
-              = th({ scope: "col" }, "Currency")
-              = th({ scope: "col" }, "In")
-              = th({ scope: "col" }, "Out")
-          = tbody do
-            - month.totals.each do |currency, total|
-              = tr do
-                = th({ scope: "row" }, currency)
-                = td { money_tag(total[:in]) }
-                = td { money_tag(total[:out]) }
+      = local_assigns[:title] ? sidebar_heading(title, id: title.parameterize) : h2(month.start.strftime("%B %Y"))
     - if month.category&.category? && month.movements.any?
       = render "accounts/totals", totals: month.by_category(month.category.kind).map(&:last)
     - if month.movements.any?
-      = list do
-        - month.movements.each do |movement|
-          - opening = movement.kind == "opening"
-          = list_item({ href: opening ? edit_account_path(month.account) : edit_movement_path(movement, account: month.account) }) do
-            = spread({ class: "klods-fill" }) do
-              .money-row__what
-                %strong= movement.description
-                %br
-                %small= movement_details(movement, month)
-              .money-row__amount= movement_amount(movement, account: month.account)
+      = render "movements/days", movements: month.movements, month: month
+    - elsif local_assigns[:asleep]
+      .feeling.paper
+        = render "shared/mascot", mood: :asleep
+        %p Nothing in or out this month.
     - else
       = prose do
         = p("Nothing in or out this month.")

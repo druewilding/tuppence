@@ -1,0 +1,12 @@
+-# An account in a list, with its last three months. `words` go under its name. Without `star`, it doesn't say if it's starred.
+= list_item({ href: account_path(account), lead: account_bubble(account) }) do
+  = spread({ class: "klods-fill" }) do
+    .money-row__what
+      %strong= account.name
+      - if local_assigns.fetch(:star, true) && account.starred?
+        = star_tag
+      %small= words
+    .account-row__balance
+      - if history.any?
+        = render "charts/sparkline", sparkline: history.sparkline, id: "line-#{account.id}"
+      .money-row__amount= money_tag(balance)

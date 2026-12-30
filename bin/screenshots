@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Takes the pictures for the front page again, in app/assets/images/welcome, with made-up money. Run it after changing how
+# Tuppence looks, and look at them before they're committed. It needs Chrome.
+#
+# The picture for sharing the page comes last, as it has some of the others in it. To take only that one again, after changing
+# test/screenshots/social.html: bin/screenshots social
+set -e
+cd "$(dirname "$0")/.."
+[ "${1:-}" = "social" ] || bin/rails test test/screenshots/welcome.rb
+bin/rails test test/screenshots/social.rb

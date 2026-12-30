@@ -1,0 +1,481 @@
+/* The front page, for everyone but the owner (home/welcome). It has the same colours as the rest, from look.css. */
+.welcome {
+  --welcome-width: 68rem;
+  --welcome-edge: max(var(--klods-gutter), calc((100% - var(--welcome-width)) / 2));
+}
+
+.welcome .klods-content {
+  max-width: none;
+  padding: 0;
+  overflow-x: clip;
+}
+
+.welcome .klods-header {
+  gap: var(--klods-space-5);
+  padding-inline: var(--welcome-edge);
+  color: var(--hero-fg);
+  background: var(--hero-frosted);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+
+/* Links on the page stop below the header. */
+html:has(.welcome) {
+  scroll-padding-top: calc(var(--klods-header-height) + var(--klods-space-4));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.welcome) {
+    scroll-behavior: smooth;
+  }
+}
+
+.welcome-nav {
+  display: flex;
+  gap: var(--klods-space-5);
+  margin-inline-start: auto;
+}
+
+.welcome-nav a {
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+
+.welcome-nav a:hover {
+  text-decoration: underline;
+}
+
+.welcome .welcome-sign-in,
+.welcome .welcome-button {
+  color: var(--hero-button-fg);
+  background: var(--hero-button);
+}
+
+.welcome .welcome-button {
+  padding: var(--klods-space-3) var(--klods-space-5);
+  font-size: 1.125rem;
+}
+
+.welcome .welcome-button--quiet {
+  color: var(--hero-fg);
+  background: var(--hero-button-quiet);
+}
+
+.welcome .klods-header :focus-visible,
+.welcome-hero :focus-visible {
+  outline: 3px solid var(--hero-fg);
+  outline-offset: 2px;
+}
+
+.welcome-hero {
+  position: relative;
+  padding: calc(var(--klods-header-height) + var(--klods-space-6)) var(--klods-gutter) 19rem;
+  /* It starts behind the header, which is see-through. */
+  margin-block-start: calc(var(--klods-header-height) * -1);
+  color: var(--hero-fg);
+  text-align: center;
+  background: var(--hero);
+}
+
+.welcome-hero__words {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: var(--klods-space-4);
+  justify-items: center;
+  max-width: 42rem;
+  margin-inline: auto;
+}
+
+.welcome-hero .mascot {
+  width: 9rem;
+}
+
+.welcome-hero h1 {
+  font-size: clamp(2.25rem, 7vw, 4rem);
+  letter-spacing: -0.02em;
+}
+
+.welcome-hero p {
+  margin: 0;
+  font-size: 1.125rem;
+  text-wrap: balance;
+}
+
+.welcome-hero .welcome-hero__lead {
+  font-size: clamp(1.25rem, 3.2vw, 1.625rem);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.welcome-actions {
+  justify-content: center;
+  margin-block-start: var(--klods-space-2);
+}
+
+.welcome-hero .welcome-hero__owner {
+  font-size: 1rem;
+}
+
+.welcome-hero__owner a {
+  font-weight: 700;
+  color: inherit;
+}
+
+.welcome-hero__hills {
+  position: absolute;
+  inset: auto 0 -1px;
+  width: 100%;
+  height: 12rem;
+  fill: var(--hero-hill);
+}
+
+.welcome-hero__hills path:nth-child(2) {
+  fill: var(--hero-hill-near);
+}
+
+.welcome-hero__hills path:nth-child(3) {
+  fill: var(--klods-color-bg);
+}
+
+/* Pictures of Tuppence, on a computer and a phone. */
+.shot {
+  overflow: hidden;
+  background: var(--klods-color-surface);
+  border-radius: var(--klods-radius-md);
+  box-shadow: 0 1.5rem 3.5rem -1rem var(--shot-shadow), 0 0 0 1px var(--klods-color-border);
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.shot--phone {
+  width: 100%;
+  max-width: 17rem;
+  border: 0.4375rem solid var(--phone-frame);
+  border-radius: 1.5rem;
+}
+
+.welcome-shots {
+  position: relative;
+  z-index: 1;
+  max-width: calc(var(--welcome-width) + var(--klods-gutter) * 2);
+  padding-inline: var(--klods-gutter);
+  margin: -17rem auto 0;
+}
+
+.welcome-shots > .shot--computer {
+  width: 88%;
+}
+
+.welcome-shots > .welcome-shots__phone {
+  position: absolute;
+  right: var(--klods-gutter);
+  bottom: -3rem;
+  width: 23%;
+}
+
+.welcome-part {
+  display: grid;
+  gap: var(--klods-space-6);
+  max-width: calc(var(--welcome-width) + var(--klods-gutter) * 2);
+  padding-inline: var(--klods-gutter);
+  margin: clamp(4.5rem, 11vw, 8rem) auto 0;
+}
+
+.welcome-part > * {
+  min-width: 0;
+}
+
+.welcome-part h2 {
+  font-size: clamp(1.75rem, 4.2vw, 2.5rem);
+  letter-spacing: -0.01em;
+}
+
+.welcome-part__words {
+  display: grid;
+  gap: var(--klods-space-4);
+  max-width: 42rem;
+}
+
+.welcome-part__words p {
+  margin: 0;
+  font-size: 1.125rem;
+  text-wrap: pretty;
+}
+
+.phones {
+  display: flex;
+  gap: var(--klods-space-5);
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.phones > .shot + .shot {
+  margin-block-start: var(--klods-space-7);
+}
+
+@media (min-width: 56rem) {
+  .welcome-part--beside {
+    grid-template-columns: 5fr 6fr;
+    gap: var(--klods-space-8);
+    align-items: center;
+  }
+
+  .welcome-part--turned > .welcome-part__words {
+    order: 1;
+  }
+
+  .welcome-part--turned {
+    grid-template-columns: 6fr 5fr;
+  }
+}
+
+.chat {
+  margin: 0;
+}
+
+.chat__lines {
+  display: grid;
+  gap: var(--klods-space-3);
+  padding: var(--klods-space-5);
+  background: var(--klods-color-surface);
+  border-radius: var(--klods-radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.chat__line {
+  justify-self: start;
+  max-width: 85%;
+  padding: var(--klods-space-3) var(--klods-space-4);
+  margin: 0;
+  background: var(--klods-color-surface-2);
+  border-radius: 1.25rem 1.25rem 1.25rem 0.375rem;
+}
+
+.chat__line--you {
+  justify-self: end;
+  color: var(--klods-button-fg);
+  background: var(--klods-button-bg);
+  border-radius: 1.25rem 1.25rem 0.375rem;
+}
+
+.chat figcaption {
+  margin-block-start: var(--klods-space-3);
+  font-size: var(--klods-font-size-sm);
+  color: var(--klods-color-muted);
+  text-align: center;
+}
+
+.welcome-privacy > .welcome-part__words {
+  justify-items: center;
+  justify-self: center;
+  text-align: center;
+}
+
+.welcome-privacy .mascot {
+  width: 7rem;
+}
+
+.promises {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--klods-space-4);
+}
+
+.promises .klods-card {
+  display: grid;
+  gap: var(--klods-space-2);
+  align-content: start;
+  padding: var(--klods-space-5);
+}
+
+.promises h3 {
+  margin-block-start: var(--klods-space-1);
+  font-size: 1.125rem;
+}
+
+.promises p {
+  margin: 0;
+}
+
+/* Columns rather than a grid, as people read down one and then the next, and some lines follow on from the one before. */
+.welcome-also ul {
+  columns: 2 24rem;
+  column-gap: var(--klods-space-6);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.welcome-also li {
+  display: flex;
+  gap: var(--klods-space-3);
+  align-items: flex-start;
+  font-size: 1.0625rem;
+  break-inside: avoid;
+}
+
+.welcome-also li:not(:last-child) {
+  margin-block-end: var(--klods-space-3);
+}
+
+.welcome-also .klods-icon {
+  flex: none;
+  margin-block-start: 0.2em;
+  color: var(--klods-color-accent);
+}
+
+.get-yours {
+  display: grid;
+  gap: var(--klods-space-4);
+  align-items: start;
+}
+
+.get-yours > .fold {
+  min-width: 0;
+  padding: 0 var(--klods-space-5);
+}
+
+/* All of it can be clicked, up to the edges. */
+.get-yours summary {
+  padding: var(--klods-space-5);
+  margin-inline: calc(var(--klods-space-5) * -1);
+  border-radius: inherit;
+}
+
+.get-yours > .fold[open] {
+  padding-block-end: var(--klods-space-5);
+}
+
+.get-yours > .fold[open] > summary {
+  padding-block-end: 0;
+}
+
+.get-yours h3 {
+  display: inline;
+  font-size: 1.25rem;
+}
+
+.get-yours p {
+  margin: 0;
+}
+
+.get-yours > .fold > :not(summary) {
+  margin-block-start: var(--klods-space-4);
+}
+
+.get-yours summary p {
+  margin-block-start: var(--klods-space-1);
+  font-weight: 400;
+  color: var(--klods-color-muted);
+}
+
+.get-yours .klods-list {
+  counter-reset: step;
+  box-shadow: none;
+}
+
+.get-yours .klods-list__item {
+  padding-inline: 0;
+  counter-increment: step;
+}
+
+/* They're steps to follow, so each has its number rather than a circle to tick. */
+.get-yours .klods-list__item::before {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  font-weight: 800;
+  color: var(--klods-button-fg);
+  content: counter(step);
+  background: var(--klods-button-bg);
+  border: 0;
+}
+
+.get-yours .klods-list__content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--klods-space-2);
+  min-width: 0;
+}
+
+/* Commands are easier to read whole, so long ones scroll. */
+.get-yours .klods-pre {
+  overflow-x: auto;
+  white-space: pre;
+  background: var(--klods-color-bg);
+}
+
+.welcome .klods-footer {
+  padding: var(--klods-space-6) var(--welcome-edge);
+  margin-block-start: clamp(4rem, 10vw, 7rem);
+}
+
+.welcome-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--klods-space-4) var(--klods-space-6);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.welcome-foot p {
+  margin: 0;
+}
+
+.welcome-foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--klods-space-5);
+}
+
+/* On a phone, there's one picture at a time, of the page as it looks there. NARROW in WelcomeHelper has this width too. */
+@media (max-width: 40rem) {
+  .welcome-nav {
+    display: none;
+  }
+
+  .welcome-sign-in {
+    margin-inline-start: auto;
+  }
+
+  .welcome-hero {
+    padding-block-end: 15rem;
+  }
+
+  .welcome-hero .mascot {
+    width: 7.5rem;
+  }
+
+  .welcome-shots {
+    margin-block-start: -13rem;
+  }
+
+  .welcome-shots > .welcome-shots__phone,
+  .phones > .shot + .shot {
+    display: none;
+  }
+
+  .shot--computer,
+  .welcome-shots > .shot--computer {
+    width: 100%;
+    max-width: 17rem;
+    margin-inline: auto;
+    border: 0.4375rem solid var(--phone-frame);
+    border-radius: 1.5rem;
+  }
+
+  .get-yours > .fold {
+    padding-inline: var(--klods-space-4);
+  }
+
+  .get-yours summary {
+    padding: var(--klods-space-4);
+    margin-inline: calc(var(--klods-space-4) * -1);
+  }
+}

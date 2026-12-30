@@ -54,7 +54,7 @@ module RuleTools
   HIDDEN_WORDS = "[words hidden]"
 
   HIDDEN_NOTE = "Payments whose names are hidden from you aren't counted, so rules may sort more than this. The owner can see them on Tuppence's Rules page, " \
-    "or let you see every name on its Connected apps page."
+    "or let you see every name on its AI apps page."
   NOTE = {type: ["string", "null"]}.freeze
 
   class NotAllowed < StandardError; end

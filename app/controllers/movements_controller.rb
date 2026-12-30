@@ -14,9 +14,10 @@ class MovementsController < ApplicationController
   end
 
   def create
-    @form = MovementForm.new(movement: new_movement, **form_params)
+    @movement = new_movement
+    @form = MovementForm.new(movement: @movement, **form_params)
     if @form.save
-      redirect_to month_path(@form.movement), notice: "Added #{@form.movement.description}."
+      finish "Added #{@movement.description}."
     else
       render :new, status: :unprocessable_content
     end
@@ -31,7 +32,7 @@ class MovementsController < ApplicationController
 
     @form = MovementForm.new(movement: @movement, **form_params)
     if @form.save
-      redirect_to month_path(@movement), notice: "Saved #{@movement.description}."
+      finish "Saved #{@movement.description}."
     else
       render :edit, status: :unprocessable_content
     end
@@ -39,7 +40,7 @@ class MovementsController < ApplicationController
 
   def destroy
     if @movement.destroy
-      redirect_to month_path(@movement), status: :see_other, notice: "Deleted #{@movement.description}."
+      finish "Deleted #{@movement.description}."
     else
       redirect_to edit_movement_path(@movement), status: :see_other, alert: @movement.errors[:base].first
     end
@@ -48,13 +49,22 @@ class MovementsController < ApplicationController
   # The owner says that a transfer Tuppence joined up isn't one.
   def split
     if @movement.split(keep_apart: true)
-      redirect_to month_path(@movement), status: :see_other, notice: "That's money out and money in again."
+      finish "That's money out and money in again."
     else
       redirect_to edit_movement_path(@movement), status: :see_other, alert: @movement.errors[:base].first
     end
   end
 
   private
+
+  # If the form was open on top of another page, that one is shown again, in the same place. It wouldn't be without
+  # `request_id`, as Turbo takes no notice of a page's own changes.
+  def finish(notice)
+    return redirect_to(month_path(@movement), status: :see_other, notice:) unless turbo_frame_request?
+
+    flash[:notice] = notice
+    render turbo_stream: turbo_stream.refresh(request_id: nil, scroll: :preserve)
+  end
 
   # Starting balances are changed on their account's page instead.
   def find_movement

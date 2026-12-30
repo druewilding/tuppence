@@ -43,7 +43,7 @@ Double entry: every `Movement` has `Entry` rows that add up to zero in each curr
 - Transfers and starting balances aren't income or spending.
 - **A `Plan` is what the owner expects until payday,** and never touches the ledger. `RegularPayments` finds what's paid at a steady rhythm, and `PlanSuggestions` fills in a new plan and points out what may be forgotten. `PlanProgress` works out afresh which payments since then belong to which line, so only the owner's own ticks are saved. What's left is worked out twice, in `Plan#left` (with `PlanProgress::Done#still`) and in `plan_controller.js` as the owner types, so change both. Every button on the page saves the whole form. When in doubt, be cautious: something due on payday counts as still to pay, and a bill that varies is the most it has cost lately.
 - A plan's own page is a summary that only reads (`PlanSummary`), and the form is on its edit page. Saving goes back to the summary, and every other button stays on the form.
-- **Charts are SVG drawn by the server,** from `app/views/charts/`, so they work without JavaScript or inline styles. A script may only add extras, such as what was there on the day under the pointer. `Doughnut`, `Sparkline` and `ColumnChart` only work out the shapes. Each chart has one currency and calendar months, except in a plan and for balances (`BalanceHistory`, the last three months), and says every amount in words beside it. Their colours are in `charts.css`, which says how they were chosen.
+- **Charts are SVG drawn by the server,** from `app/views/charts/`, so they work without JavaScript or inline styles. A script may only add extras, such as what was there on the day under the pointer. `Doughnut`, `Sparkline` and `ColumnChart` only work out the shapes. Each chart has one currency and calendar months, except in a plan and for balances (`BalanceHistory`, the last three months), and says every amount in words beside it. Their colours are in `look.css`, which says how they were chosen.
 - **Write amounts with `Money#to_s`** ("£5.00", "5.00kr"), which `plan_controller.js` copies, and **dates with `to_fs(:day)`** ("Wed 30 Dec 2026"). Months by themselves are "December 2026".
 - `Money.parse` reads what people type, in English or Danish style. It returns nil rather than guess.
 - Keep descriptions, names and amounts out of the logs.
@@ -167,11 +167,25 @@ All klods builders are available in every view — no include needed.
 - content_for :title, "My Page"
 - content_for :sidebar, toc({ sub: true }, [toc_item(toc_link({ href: "#section" }, "Section"))])
 ```
-The layout's sidebar lists every page, so add new ones there. `:sidebar` is optional: it's the sections of the current page, shown under its name. If some sections aren't always there, write their headings with `sidebar_heading` instead, which adds each one as it's shown. Under Accounts, the layout lists the owner's accounts there instead (`SidebarHelper`).
+The layout's sidebar lists every page, so add new ones to `SidebarHelper`. `:sidebar` is optional: it's the sections of the current page, shown under its name. If some sections aren't always there, write their headings with `sidebar_heading` instead, which adds each one as it's shown. Under Accounts, the layout lists the owner's accounts there instead (`SidebarHelper`).
 
 ## Layout
 
-`app/views/layouts/application.html.haml` builds the page shell: header, sidebar, content and footer. `Klods::Core.raw(...)` is needed around HTML that's already rendered (from `yield` or `content_for`), so it isn't escaped twice.
+`app/views/layouts/application.html.haml` builds the page shell: the sidebar, a header and a menu along the bottom for phones, and the content. `SidebarHelper` lists the pages in both menus. `Klods::Core.raw(...)` is needed around HTML that's already rendered (from `yield` or `content_for`), so it isn't escaped twice.
+
+## Look
+
+- **Colours are only set in `app/assets/stylesheets/look.css`,** once for light and once for dark, which follow the owner's device. Everything else uses the variables. Check contrast after changing one, and check charts' colours for colour-blind people.
+- Lists, cards and charts sit on "paper": `.klods-list`, `.klods-card`, or `.paper` for anything else.
+- `LookHelper` has the menus' icons, and `bubble`, an emoji in a soft circle, for a list item's `lead:`.
+- Payments are listed with `movements/_days`, under the day they happened.
+- **A payment opens on top of the page it was clicked on, and so does adding one** (`layouts/_modal`, `modal_controller.js`). Put `data: { modal: true }` on the link, or on the list item around it. The page it leads to needs a `modal` frame when `turbo_frame_request?`, and once something is saved, it answers with a refresh, as `MovementsController#finish` does. The same address still works as a page by itself. Signing in does this on the front page, with a frame of its own (`sign_ins/new`), so that it never opens on top of someone's money.
+- Pages for whoever isn't signed in yet are a card on green hills: put them in `render "shared/door"`.
+- **Good news pops up near the bottom of the screen** (`layouts/_toast`), so set `notice:`. Problems stay at the top of the page, so set `alert:` for those.
+- Keep pages short: one line at the top, and any longer explanation in `%details.fold.paper`.
+- Tuppence is a copper coin with a sprout: `shared/_mascot`, and `public/icon.svg`. `mood:` can be `:happy`, `:sad` or `:asleep`, for a big one in `.feeling`. Keep those rare, and never make them sad about the owner's money, only about their own problems. The PNGs are made from the icon, with square corners and more room in `icon-square.png`, as phones cut it to their own shape.
+- **The front page is for everyone but the owner** (`home/welcome`, `WelcomeHelper`, `welcome.css`), so it must never say anything about them or their money. Its commands have to match the README and docs/SELF_HOSTING.md, which a test checks. Its pictures are from `bin/screenshots`, with made-up money: run it after changing how the pages in them look. It also makes the picture for sharing the page, from `test/screenshots/social.html`, whose words and mascot are its own copy.
+- The font is Nunito, in `app/assets/fonts` with its licence. `public/nunito.woff2` is a link to it, so that the error pages, which are plain files, can find it at an address that never changes.
 
 ## Commands
 
@@ -183,6 +197,7 @@ bin/rails test:system         # tests in Chrome, which also catch what the secur
 bin/standardrb                # style (--fix to correct it)
 bin/brakeman --no-pager       # security
 bin/update-klods              # latest klods CSS and JavaScript
+bin/screenshots               # the front page's pictures, after changing how Tuppence looks
 ```
 
 Check new pages at the width of a small phone, 360 pixels. Chrome's window stops at 500, so resizing it isn't enough: use `on_a_phone` in system tests.

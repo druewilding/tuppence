@@ -1,0 +1,204 @@
+-# The front page, for everyone but the owner. Its pictures come from bin/screenshots.
+- content_for :title, WelcomeHelper::TITLE
+- content_for :body_class, "welcome"
+- content_for :head do
+  %meta{ name: "description", content: WelcomeHelper::DESCRIPTION }
+  %meta{ property: "og:type", content: "website" }
+  %meta{ property: "og:site_name", content: "Tuppence" }
+  %meta{ property: "og:title", content: WelcomeHelper::TITLE }
+  %meta{ property: "og:description", content: WelcomeHelper::DESCRIPTION }
+  %meta{ property: "og:url", content: root_url }
+  %meta{ property: "og:image", content: image_url("welcome/social.jpg") }
+  %meta{ property: "og:locale", content: "en_GB" }
+  %meta{ property: "og:image:type", content: "image/jpeg" }
+  %meta{ property: "og:image:width", content: 1200 }
+  %meta{ property: "og:image:height", content: 630 }
+  %meta{ property: "og:image:alt", content: "Tuppence, a happy copper coin with two green leaves, who says: I look after your pennies. Beside them are pictures of their home page, with accounts and what's left until payday, and of a plan on a phone." }
+  %meta{ name: "twitter:card", content: "summary_large_image" }
+- content_for :header do
+  %nav.welcome-nav{ "aria-label": "On this page" }
+    = link_to "What I do", "#tour"
+    = link_to "Privacy", "#privacy"
+    = link_to "Get your own", "#get-yours"
+  = link_to "Sign in", sign_in_path, class: "klods-button welcome-sign-in", data: { modal: true }
+- content_for :footer do
+  .welcome-foot
+    %div
+      %p
+        Made by
+        = link_to "Drue Wilding", "https://www.druewilding.com/"
+        and built with
+        = succeed "." do
+          = link_to "klods", "https://www.druewilding.com/klods/"
+      %p
+        Tuppence is free and open source, under the
+        = succeed "." do
+          = link_to "MIT licence", "#{WelcomeHelper::CODE}/blob/main/LICENSE"
+        Every name and amount in the pictures is made up.
+    %nav{ "aria-label": "More about Tuppence" }
+      = link_to "Code", WelcomeHelper::CODE
+      = link_to "What's coming", "#{WelcomeHelper::CODE}/blob/main/docs/ROADMAP.md"
+      = link_to "Sign in", sign_in_path, data: { modal: true }
+
+.welcome-hero
+  .welcome-hero__words
+    = render "shared/mascot"
+    %h1 Hello! I'm Tuppence.
+    %p.welcome-hero__lead I look after your pennies, on a server of your own.
+    %p I keep count of every account, help you plan until payday, and answer questions through Claude when you're out and about.
+    = cluster({ gap: 3, class: "welcome-actions" }) do
+      = link_to "Get your own Tuppence", "#get-yours", class: "klods-button welcome-button"
+      = link_to "See the code", WelcomeHelper::CODE, class: "klods-button welcome-button welcome-button--quiet"
+    %p.welcome-hero__owner
+      Are you my owner?
+      = link_to "Sign in", sign_in_path, data: { modal: true }
+  %svg.welcome-hero__hills{ viewBox: "0 0 360 56", preserveAspectRatio: "none", "aria-hidden": "true" }
+    %path{ d: "M0 26Q80-6 180 20T360 10V56H0z" }
+    %path{ d: "M0 40Q120 14 220 34T360 28V56H0z" }
+    %path{ d: "M0 54Q100 34 200 48T360 42V56H0z" }
+
+.welcome-shots
+  = computer_shot("home", "The home page, with the balance of each account, how much is left to spend until payday and the latest payments", loading: "eager")
+  = phone_shot("home", "The same page on a phone", loading: "eager", extra: "welcome-shots__phone")
+
+%section.welcome-part#tour
+  .welcome-part__words
+    %h2 Know what's left until payday
+    %p When you've just been paid, I fill in what you usually spend: the rent, the phone bill, the groceries. Change what you like, put some aside, and see what's left as you type.
+    %p Then I keep up by myself. Bills are ticked off as they're paid, and I remind you about the yearly ones that are easy to forget.
+  = computer_shot("plan", "A plan until payday, with a ring chart and a list for each of two accounts, one in euros and one in pounds")
+
+%section.welcome-part.welcome-part--beside
+  .welcome-part__words
+    %h2 See where it all goes
+    %p Every month has a chart of what went where, and every category has its own story, month by month. Is it the café, or is it the yarn? Now you'll know.
+  .phones
+    = phone_shot("categories", "A ring chart of a month's spending, with a list of categories, their amounts and their share")
+    = phone_shot("category", "A bar chart of what went on groceries each month, with the average and the most expensive month")
+
+%section.welcome-part.welcome-part--beside.welcome-part--turned
+  .welcome-part__words
+    %h2 Tell me once, and I'll remember
+    %p Say that Moss & Barley is groceries, and I'll sort every payment there, old and new. Rules can be for one shop, or for a whole type of shop, such as every café.
+    %p For the odd one out, choose a category from the list and it's done. I never change anything you've sorted yourself.
+  .phones
+    = phone_shot("rules", "A list of rules, such as moss & barley going to groceries, each with how many payments it sorted")
+    = phone_shot("to-sort", "Three payments waiting to be sorted, each with a menu of categories and a save button")
+
+%section.welcome-part
+  .welcome-part__words
+    %h2 Every account, in its own currency
+    %p Current accounts, savings, or the cash in your pocket. If you live between countries, I keep your euros and your pounds apart, and never guess an exchange rate.
+    %p I fetch new payments every night from banks in most of Europe. In the UK, I can read the files you download from NatWest. You can add things by hand too.
+  = computer_shot("account", "An account's page, with a line chart of its balance over three months, going up on each payday")
+
+%section.welcome-part.welcome-part--beside
+  .welcome-part__words
+    %h2 Ask me from anywhere
+    %p Connect me to Claude, on your phone or your computer, and ask about your money in your own words. If you let it, it can suggest rules for sorting your payments too.
+    %p You choose which apps get in. They can never move money, and I always hide account numbers. Just so you know, what I tell an app becomes part of your chat, so the company behind it sees that too.
+  %figure.chat
+    .chat__lines
+      %p.chat__line.chat__line--you
+        %span.klods-sr-only You:
+        Which shops do I pay most often?
+      %p.chat__line
+        %span.klods-sr-only The app:
+        Moss & Barley comes first, then Tinker Trams and Harbour Café. Otter Ferries doesn't have a category yet.
+      %p.chat__line.chat__line--you
+        %span.klods-sr-only You:
+        Make a rule that it's Travel
+      %p.chat__line
+        %span.klods-sr-only The app:
+        That would sort one payment. Shall I add it?
+      %p.chat__line.chat__line--you
+        %span.klods-sr-only You:
+        Yes please!
+      %p.chat__line
+        %span.klods-sr-only The app:
+        Done. If you change your mind, you can undo it on Tuppence's Rules page.
+    %figcaption An example of a chat with an AI app
+
+%section.welcome-part.welcome-privacy#privacy
+  .welcome-part__words
+    = render "shared/mascot", mood: :happy
+    %h2 Your money is nobody else's business
+    %p There's no company behind me, no adverts, and nobody counting your clicks.
+  .promises
+    - WelcomeHelper::PROMISES.each_with_index do |(emoji, title, words), index|
+      = card do
+        = bubble(emoji, tint: index)
+        %h3= title
+        %p= words
+
+%section.welcome-part.welcome-also
+  %h2 And also
+  %ul
+    - WelcomeHelper::ALSO.each do |thing|
+      %li
+        = check_circle_icon
+        %span= thing
+
+%section.welcome-part#get-yours
+  .welcome-part__words
+    %h2 Get your own Tuppence
+    %p This one already has an owner, but there's plenty of me to go round. I'm free. To have me online, you pay for a small server and a domain name, and it helps if you've used a terminal before.
+  .get-yours
+    %details.fold.paper.get-yours__try
+      %summary
+        %h3 Try me on your computer first
+        %p A few commands to copy, and no server needed.
+      %p
+        You'll need
+        = succeed "." do
+          = link_to "Docker", "https://docs.docker.com/get-started/get-docker/"
+        Get my code and start me up:
+      = render "connect/copyable", text: WelcomeHelper::TRY.join("\n"), label: "Copy commands"
+      %p Then make a setup code, which shows that I'm yours:
+      = render "connect/copyable", text: WelcomeHelper::CLAIM, label: "Copy command"
+      %p
+        Open
+        = link_to "localhost:3000", "http://localhost:3000"
+        and type it in.
+    %details.fold.paper.get-yours__online
+      %summary
+        %h3 Then put me online
+        %p Six steps, from getting a server to settling in.
+      = steps({ flush: true }) do
+        = step do
+          %strong Get a small server and a domain name
+          %p
+            2 GB of memory and Ubuntu will do. When you create the server, paste in
+            = succeed "," do
+              = link_to "my setup file", "#{WelcomeHelper::CODE}/blob/main/config/cloud-init.yml"
+            which installs what I need and keeps itself up to date.
+        = step do
+          %strong Point the domain at the server
+          %p That's one A record, wherever you manage your domain.
+        = step do
+          %strong Get my code ready on your own computer
+          %p You'll need Ruby and Docker there. If you've already tried me, leave out the first line.
+          = render "connect/copyable", text: WelcomeHelper::PREPARE.join("\n"), label: "Copy commands"
+          %p
+            Then fill in
+            = succeed "," do
+              = inline_code(".env")
+            which explains each setting.
+        = step do
+          %strong Send me to the server
+          %p I get my own HTTPS certificate on the way.
+          = render "connect/copyable", text: "bin/kamal setup", label: "Copy command"
+        = step do
+          %strong Make me yours
+          %p Get a setup code, open your new address and make a passkey. After that, nobody else can sign up.
+          = render "connect/copyable", text: "bin/kamal setup-code", label: "Copy command"
+        = step do
+          %strong Settle in
+          %p
+            Turn on backups, connect your bank and introduce me to your AI app. For the bank, you'll need a free account at
+            = succeed "." do
+              = link_to "Enable Banking", "https://enablebanking.com"
+      %div= link_to "Read the whole guide", WelcomeHelper::GUIDE, class: "klods-button klods-button--primary"
+
+-# The links to sign in open it here, on top of the page.
+= render "layouts/modal", frame: "sign-in"

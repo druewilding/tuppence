@@ -41,8 +41,10 @@ class Account < ApplicationRecord
 
   # For categories that the owner hasn't chosen one for, and for money without a category.
   ANY_EMOJI = "🏷️"
-  UNCATEGORISED_EMOJI = "❔"
+  UNCATEGORISED_EMOJI = "🤔"
   UNSEEN_EMOJI = "↔️"
+  # For the owner's own accounts, until they choose one.
+  MONEY_EMOJI = {"current" => "🏡", "savings" => "🐷", "cash" => "👛", "credit_card" => "💳", "loan" => "🏦"}.freeze
 
   # Exactly one, which can be made of several characters, as flags and skin tones are.
   ONE_EMOJI = /\A(?=.*(?:\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]{2}))\X\z/
@@ -68,6 +70,9 @@ class Account < ApplicationRecord
   scope :unseen, -> { where(kind: "unseen") }
   scope :active, -> { where(closed_on: nil) }
   scope :closed, -> { where.not(closed_on: nil) }
+  scope :starred, -> { where(starred: true) }
+  # The order that accounts are always listed in.
+  scope :starred_first, -> { order(starred: :desc, name: :asc) }
 
   attr_readonly :currency
   normalizes :name, with: ->(name) { name.squish }
@@ -98,6 +103,8 @@ class Account < ApplicationRecord
   def money? = MONEY_KINDS.key?(kind)
 
   def kind_name = MONEY_KINDS[kind]
+
+  def money_emoji = emoji || MONEY_EMOJI.fetch(kind)
 
   def category? = CATEGORY_KINDS.include?(kind)
 

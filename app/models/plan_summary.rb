@@ -44,6 +44,9 @@ class PlanSummary
     end
   end
 
+  # Whether everything that had to be paid from these accounts has been, and there was something. It isn't if any are short.
+  def self.all_paid?(summaries) = summaries.any?(&:paid_any?) && summaries.none? { |summary| summary.to_pay.any? || summary.left.negative? }
+
   attr_reader :account
 
   def initialize(plan, account)
@@ -72,14 +75,18 @@ class PlanSummary
   end
 
   # What hasn't been paid yet, soonest first.
-  def to_pay = unfinished.reject { |row| row.coming_in? || row.used_bit_by_bit? }
+  def to_pay = unfinished.select { |row| to_be_paid?(row) }
 
   # What hasn't arrived yet, from other accounts in the plan or anywhere else.
   def to_arrive = unfinished.select(&:coming_in?)
 
+  def paid_any? = finished.any? { |row| to_be_paid?(row) }
+
   def finished = by_date(all.select { |row| row.done.finished? })
 
   private
+
+  def to_be_paid?(row) = !row.coming_in? && !row.used_bit_by_bit?
 
   def rows = @rows ||= @plan.lines_for(account).map { |line| Row.new(line:, done: @plan.progress.leaving(line), arriving: false) }
 

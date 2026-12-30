@@ -1,20 +1,15 @@
 - content_for :title, "Claim your Tuppence"
 
-= section do
-  = stack({ gap: 4 }) do
-    = prose do
-      = h1("Hello! Are you my owner?")
-      = p("I don't belong to anyone yet. To show that I'm yours, make a setup code on the computer I'm running on:")
-    = code_block("bin/rails tuppence:setup_code")
-    = prose do
-      = p("If you deployed me with Kamal, run this on your own computer instead:")
-    = code_block("bin/kamal setup-code")
-    = form_with url: setup_path, data: { controller: "passkey", action: "passkey#submit", passkey_action_value: "create", passkey_options_value: options_setup_path } do |f|
-      = f.hidden_field :credential, value: "", data: { passkey_target: "credential" }
-      = stack({ gap: 4 }) do
-        = f.klods_field :code, label: "Setup code", value: params[:code], required: true, autocomplete: "off", autocapitalize: "characters", spellcheck: false
-        = render "passkeys/problem"
-        = prose do
-          = p("Next, your device asks for your fingerprint, face or PIN and makes a passkey. That's how you'll sign in, so there's no password to remember.")
-        %div
-          = f.klods_submit "Make my passkey", data: { passkey_target: "button" }
+= render "shared/door" do
+  = render "shared/mascot", mood: :happy
+  %h1 Hello! Are you my owner?
+  %p I don't belong to anyone yet. To show that I'm yours, make a setup code on the computer I'm running on:
+  = code_block("bin/rails tuppence:setup_code")
+  %p If you deployed me with Kamal, run this on your own computer instead:
+  = code_block("bin/kamal setup-code")
+  = form_with url: setup_path, data: { controller: "passkey", action: "passkey#submit", passkey_action_value: "create", passkey_options_value: options_setup_path } do |f|
+    = f.hidden_field :credential, value: "", data: { passkey_target: "credential" }
+    = f.klods_field :code, label: "Setup code", value: params[:code], required: true, autocomplete: "off", autocapitalize: "characters", spellcheck: false
+    = render "passkeys/problem"
+    = f.klods_submit "Make my passkey", class: "klods-button--lg", data: { passkey_target: "button" }
+  %p.door__small Your device asks for your fingerprint, face or PIN and makes a passkey. That's how you'll sign in, so there's no password to remember.

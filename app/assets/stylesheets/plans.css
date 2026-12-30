@@ -9,8 +9,8 @@
   align-items: center;
   padding: var(--klods-space-3) var(--klods-space-4);
   background: var(--klods-color-surface);
-  border: 1px solid var(--klods-color-border);
-  border-radius: var(--klods-radius-md);
+  border-radius: var(--klods-radius-lg);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 14%);
 }
 
 .plan-left small:not([hidden]),
@@ -66,9 +66,14 @@
 }
 
 .plan-line__what {
-  flex: 1 1 10rem;
+  flex: 1 1 8rem;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* Under the name, rather than under its tick box. */
+.plan-line__what:has(.plan-check) > :not(.plan-check) {
+  padding-inline-start: calc(var(--tick-size) + var(--klods-space-2));
 }
 
 .plan-line--paid .plan-check span {
@@ -109,7 +114,7 @@
 .plan-check {
   display: flex;
   gap: var(--klods-space-2);
-  align-items: baseline;
+  align-items: flex-start;
 }
 
 .plan-accounts {
@@ -161,26 +166,50 @@
 }
 
 .plan-pot {
-  padding-block: var(--klods-space-2);
-}
-
-.plan-pot__top {
+  position: relative;
   display: flex;
-  gap: var(--klods-space-2);
-  justify-content: space-between;
+  gap: var(--klods-space-3);
+  align-items: flex-start;
+  padding-block: var(--klods-space-3);
 }
 
-/* Bold rather than looking like links, as there are a lot of them. */
-.plan-pot__top .money-row__what {
-  font-weight: 600;
+.plan-pot + .plan-pot {
+  border-block-start: 1px solid var(--klods-color-border);
 }
 
-.plan-pot__top a {
+.plan-pot .bar-row {
+  min-width: 0;
+}
+
+.plan-pot__link {
   color: inherit;
+  text-decoration: none;
 }
 
-.plan-pot__top a:not(:hover, :focus-visible) {
-  text-decoration: none;
+/* Stretches the link over the whole row, a little past the words on either side. */
+.plan-pot__link::after {
+  position: absolute;
+  inset: 0 calc(var(--klods-space-2) * -1);
+  content: "";
+  border-radius: var(--klods-radius-sm);
+}
+
+.plan-pot__link:hover::after {
+  background: color-mix(in srgb, var(--klods-color-accent) 8%, transparent);
+}
+
+.plan-pot__link:focus-visible {
+  outline: none;
+}
+
+.plan-pot__link:focus-visible::after {
+  outline: 2px solid var(--klods-color-accent);
+}
+
+/* Above the link, so that they still unfold. */
+.plan-pot .plan-payments {
+  position: relative;
+  z-index: 1;
 }
 
 /* Accounts beside each other share their rows, so that their charts line up, and so does what's under them. */
@@ -195,4 +224,45 @@
 
 .plan-column .chart-pair {
   align-items: flex-start;
+}
+
+/* What's left in each account fits beside the button on a phone. */
+@media (max-width: 40rem) {
+  /* The name beside its amount, with everything else underneath at full width. */
+  .plan-line:has(.plan-line__amounts) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .plan-line:has(.plan-line__amounts) .plan-line__what {
+    display: contents;
+  }
+
+  .plan-line:has(.plan-line__amounts) .plan-line__what > :not(.plan-check) {
+    grid-column: 1 / -1;
+  }
+
+  .plan-line__amounts {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  /* Two amounts need a row of their own. */
+  .plan-line--wide .plan-check {
+    grid-column: 1 / -1;
+  }
+
+  .plan-line--wide .plan-line__amounts {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+
+  .plan-left {
+    column-gap: var(--klods-space-4);
+    padding: var(--klods-space-3);
+  }
+
+  .plan-left__amount {
+    font-size: 1.125rem;
+  }
 }

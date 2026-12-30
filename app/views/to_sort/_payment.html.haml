@@ -4,7 +4,7 @@
     = stack({ gap: 3 }) do
       = spread do
         .money-row__what
-          %strong= link_to movement.description, edit_movement_path(movement)
+          %strong= link_to movement.description, edit_movement_path(movement), data: { modal: true }
           %br
           %small= "#{movement.date.to_fs(:day)} · #{entry.account.name}"
         .money-row__amount= money_tag(entry.money, change: true)

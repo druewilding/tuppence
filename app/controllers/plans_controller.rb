@@ -11,6 +11,7 @@ class PlansController < ApplicationController
   # How it's going. Changing it is on a page of its own.
   def show
     @summaries = @plan.ordered_accounts.map { |account| PlanSummary.new(@plan, account) }
+    @all_paid = !@plan.over? && PlanSummary.all_paid?(@summaries)
     @forgotten = @plan.over? ? [] : PlanSuggestions.new(@plan).forgotten
   end
 

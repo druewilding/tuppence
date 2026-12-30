@@ -44,9 +44,9 @@ module PlansHelper
     end
   end
 
-  # When it's due, and what it cost before.
-  def plan_line_details(line)
-    due = if line.due_on
+  # When it's due, unless `done` already says when it was, and what it cost before.
+  def plan_line_details(line, done = nil)
+    due = if line.due_on && !(done&.finished? && done.payments.any?)
       (line.times > 1) ? "From #{line.due_on.to_fs(:day)}" : "About #{line.due_on.to_fs(:day)}"
     end
     [due, line.price&.to_s].compact.join(" · ")

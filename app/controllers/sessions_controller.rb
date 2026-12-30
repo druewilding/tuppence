@@ -2,7 +2,7 @@
 class SessionsController < ApplicationController
   def sign_out
     forget_sign_in
-    redirect_to sign_in_path, status: :see_other, notice: "You're signed out."
+    redirect_to root_path, status: :see_other, notice: "You're signed out."
   end
 
   def destroy

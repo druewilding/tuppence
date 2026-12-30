@@ -19,7 +19,7 @@ class CategoriesTest < ActionDispatch::IntegrationTest
     assert_equal %w[0kr 100kr 200kr 300kr], css_select(".axis text").map(&:text)
     assert_select ".columns a[aria-current][aria-label='November 2026: 300.00kr'][href=?]", category_path(groceries, month: "2026-11"), 1
     assert_select ".columns a[aria-current]", 1
-    assert_select ".category-history", /Average:\s+27.27kr\s+a month, over 11 whole months\s+Most:\s+300.00kr\s+in November 2026/
+    assert_select ".category-history", /Average a month\s+27.27kr\s+Over 11 whole months\s+Most\s+300.00kr\s+November 2026/
     assert_select ".columns__note", "December 2026 so far: 7.00kr"
     assert_select ".category-history h3", 0
 
@@ -94,6 +94,7 @@ class CategoriesTest < ActionDispatch::IntegrationTest
       assert_select ".doughnut__slice", 2
       assert_select ".doughnut__amount", "380.00kr"
       assert_select ".doughnut title", "Groceries: 300.00kr, 75%"
+      assert_select ".chart-rows .klods-list__link[href=?]", category_path(groceries, month: "2026-12"), text: /Groceries.*300\.00kr.*75%/m
       assert_select "li", /Fun\s*-20\.00kr\s*Refunded/
     end
     assert_select "[data-currency=GBP] .doughnut a[href='#{category_path(groceries, month: "2026-12")}']"

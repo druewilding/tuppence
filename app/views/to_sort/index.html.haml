@@ -5,7 +5,7 @@
     = prose do
       = h1("To sort")
       - if @movements.any?
-        = p("Payments without a category, from every month and account. Sort them here one at a time. It doesn't make a rule, and my rules won't change what you choose.")
+        = p("Tell me what each one was. This doesn't make a rule, and my rules won't change what you choose.")
       - if @count > @movements.size
         = p("Here are the newest #{@movements.size}. As you sort them, I'll add older ones.")
     #to-sort

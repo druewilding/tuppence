@@ -4,10 +4,14 @@
   = stack({ gap: 4 }) do
     = prose do
       = h1("Transfers")
-      = p("When you move money between your own accounts, one bank says it left and the other says it arrived. Tell me which ones are transfers, and I'll join them up so they don't count as money out or in.")
-    - if @suggestions.empty?
+      = p("Moving money between your own accounts isn't spending, so I join up both ends.")
+      - if @suggestions.empty?
+        = p(@rules.any? ? "Nothing new to ask you about." : "I haven't found any yet.")
+    %details.fold.paper
+      %summary How this works
       = prose do
-        = p(@rules.any? ? "Nothing new to ask you about." : "I haven't found any yet. I look for the same amount leaving one account and arriving in another within a week, among payments from your bank that you haven't sorted yourself. If the money changes currency, I need to see it happen a few times, at a similar price.")
+        = p("When you move money, one bank says it left and the other says it arrived. Tell me which ones are transfers, and I'll join them up so they don't count as money out or in.")
+        = p("I look for the same amount leaving one account and arriving in another within a week, among payments from your bank that you haven't sorted yourself. If the money changes currency, I need to see it happen a few times, at a similar price.")
 
 - if @suggestions.any?
   = section do
@@ -48,7 +52,7 @@
   = stack({ gap: 4 }) do
     = prose do
       = sidebar_heading(MoneyHelper::UNSEEN, id: "unseen")
-      = p("Sometimes only one end is here, such as savings at a bank I can't connect to, or someone paying their share into a joint account. Tell me about the other account, and I'll stop counting that money as spending or income.")
+      = p("For when only one end is here, such as savings at a bank I can't connect to, or someone paying into a joint account.")
     - if @unseen.any?
       = list do
         - @unseen.each do |account|
@@ -66,10 +70,10 @@
     = stack({ gap: 4 }) do
       = prose do
         = sidebar_heading("Only one side", id: "one-side")
-        = p("These look like transfers you've told me about, but I can't find the other side. It may still be on its way, or from before I had that account's payments. Until it turns up, they count as money out or in.")
+        = p("I can't find the other side of these, so they count as money out or in until it turns up. It may still be on its way, or from before I had that account's payments.")
       = list do
         - @one_sided.first(TransfersController::ONE_SIDED).each do |payment|
-          = list_item({ href: edit_movement_path(payment.movement_id) }) do
+          = list_item({ href: edit_movement_path(payment.movement_id), data: { modal: true } }) do
             = spread({ class: "klods-fill" }) do
               .money-row__what
                 %strong= payment.name

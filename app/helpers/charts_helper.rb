@@ -10,7 +10,7 @@ module ChartsHelper
     end
   end
 
-  # Its colour is in charts.css. Without one, it's grey.
+  # Its colour is in look.css. Without one, it's grey.
   def chart_colour(number) = number ? "chart-colour-#{number}" : "chart-colour-rest"
 
   def share_words(share) = (share < 0.01) ? "less than 1%" : "#{(share * 100).round}%"

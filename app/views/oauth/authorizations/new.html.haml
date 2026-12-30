@@ -44,7 +44,7 @@
         - optional_scopes.each do |scope|
           = checkbox({ name: "also[]", value: scope, form: "allow", label: t(scope, scope: "doorkeeper.scopes") })
     = prose do
-      = p("You can disconnect it whenever you like, on the Connected apps page.")
+      = p("You can disconnect it whenever you like, on the AI apps page.")
     = cluster({ gap: 2 }) do
       - { "Allow" => [:post, "klods-button--primary"], "Don't allow" => [:delete, ""] }.each do |label, (method, look)|
         -# Turbo can't follow the answer to another site.

@@ -1,6 +1,9 @@
 require "test_helper"
 
 class HomeControllerTest < ActionDispatch::IntegrationTest
+  include LedgerHelpers
+  include PlanHelpers
+
   setup { sign_in_as_owner }
 
   test "shows the home page in the klods layout" do
@@ -11,7 +14,43 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1#hello"
     assert_select "header.klods-header"
     assert_select "main.klods-content"
-    assert_select "footer.klods-footer"
+    assert_select "nav.bottom-menu a", 4
+  end
+
+  test "each amount until payday is one link, to its category or to the plan if that's been removed" do
+    travel_to PAYDAY.noon
+    account = add_account("Here", starting_balance: "1000")
+    plan = Plan.start(owner, account_ids: [account.id], ends_on: Date.new(2027, 1, 29))
+    plan.lines.destroy_all
+    category = owner.accounts.categories.first
+    plan.lines.create!(kind: "category", account:, category:, name: category.name, amount: "300")
+
+    get root_url
+
+    assert_select ".klods-list__link:has(.bar-row)" do |(row, *others)|
+      assert_empty others
+      assert_equal category_path(category), row["href"]
+      assert_equal category.name, row.at_css("strong").text
+      assert_empty row.css("a, details")
+    end
+
+    name = category.name
+    category.remove_category
+    get root_url
+
+    assert_select ".klods-list__link:has(.bar-row)" do |(row)|
+      assert_equal plan_path(plan), row["href"]
+      assert_equal name, row.at_css("strong").text
+    end
+  end
+
+  test "it can go on a phone's home screen" do
+    get root_url
+    assert_select "link[rel=manifest]" do |(link)|
+      manifest = JSON.parse(Rails.public_path.join(link["href"].delete_prefix("/")).read)
+      assert_equal "Tuppence", manifest["name"]
+      manifest["icons"].each { |icon| assert_path_exists Rails.public_path.join(icon["src"].delete_prefix("/")) }
+    end
   end
 
   test "loads nothing from other sites" do

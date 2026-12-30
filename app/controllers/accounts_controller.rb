@@ -3,10 +3,10 @@ class AccountsController < ApplicationController
   include BankVisits
 
   before_action :find_account, except: [:index, :new, :create]
-  before_action :needs_to_be_open, only: [:edit, :update]
+  before_action :needs_to_be_open, only: [:edit, :update, :star, :unstar]
 
   def index
-    @accounts = Current.user.accounts.money.active.order(:name).to_a
+    @accounts = Current.user.accounts.money.active.starred_first.to_a
     @closed = Current.user.accounts.money.closed.order(:name).to_a
     @balances = Account.balances(@accounts)
     @histories = BalanceHistory.all(@accounts)
@@ -60,6 +60,17 @@ class AccountsController < ApplicationController
     redirect_to account_path(@account), notice: "Reopened #{@account.name}."
   end
 
+  # Favourites come first, and they're on the home page.
+  def star
+    @account.update!(starred: true)
+    redirect_to account_path(@account), status: :see_other, notice: "#{@account.name} is a favourite now. You'll find it on the home page."
+  end
+
+  def unstar
+    @account.update!(starred: false)
+    redirect_to account_path(@account), status: :see_other, notice: "#{@account.name} isn't a favourite any more."
+  end
+
   # Says what will be lost, and asks for the account's name.
   def delete
     count_what_goes
@@ -95,7 +106,7 @@ class AccountsController < ApplicationController
 
   # An account's currency never changes, so it's only allowed when adding one.
   def account_params(*extra)
-    allowed = params.expect(account: [:name, :kind, :opened_on, :starting_balance, *extra])
+    allowed = params.expect(account: [:name, :kind, :emoji, :opened_on, :starting_balance, *extra])
     # The other kinds are the ledger's.
     allowed[:kind] = nil unless Account::MONEY_KINDS.key?(allowed[:kind])
     allowed

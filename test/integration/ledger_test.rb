@@ -28,14 +28,14 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     [["income", "5"], ["spending", "5"]].each { |kind, amount| add_movement(kind, amount, account: empty) }
     empty.close
     get edit_movement_url(empty.movements.first)
-    assert_equal ["Money in and out"], here.call
+    assert_equal ["Money"], here.call
   end
 
   test "the sidebar still says where you are on the pages under a page" do
     category = owner.accounts.categories.first
     movement = add_movement("spending", "30", account: add_account)
     {category_url(category, month: "2026-12") => "Categories", edit_category_url(category) => "Categories", new_rule_url => "Rules",
-     new_unseen_account_url => "Transfers", edit_movement_url(movement) => "Everyday", new_movement_url => "Money in and out"}.each do |url, name|
+     new_unseen_account_url => "Transfers", edit_movement_url(movement) => "Everyday", new_movement_url => "Money"}.each do |url, name|
       get url
       assert_equal [name], css_select("aside a[aria-current=page]").map { |link| link.text.strip }
     end
@@ -44,9 +44,11 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
   test "the sidebar links to the headings that are on the page" do
     get rules_url
     assert_select "aside .klods-toc--sub", 0
-    add_movement("spending", "30", account: add_account, description: "Example Shop")
+    account = add_account
+    add_movement("spending", "30", account:, description: "Example Shop")
+    add_movement("income", "50", account:, description: "Example Work")
 
-    {rules_url => ["Still to sort"], transfers_url => [MoneyHelper::UNSEEN], categories_url(month: "2026-01") => ["Where it went", "Money out", "Money in"]}.each do |url, labels|
+    {movements_url => ["Where it went", "Where it came from", "Payments"], movements_url(month: "2026-01") => [], rules_url => ["Still to sort"], transfers_url => [MoneyHelper::UNSEEN], categories_url(month: "2026-01") => ["Where it went", "Money out", "Money in"]}.each do |url, labels|
       get url
       links = css_select("aside .klods-toc--sub a")
       assert_equal labels, links.map { |link| link.text.strip }
@@ -75,6 +77,55 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     assert_equal ["Accounts"], css_select("aside a[aria-current=page]").map { |link| link.text.strip }
   end
 
+  test "favourite accounts come first, and are on the home page" do
+    account = add_account("Pocket")
+    add_account("Bills")
+    get root_url
+    assert_select "h2", "Your accounts"
+
+    post star_account_url(account)
+    follow_redirect!
+    assert_select "h1 [aria-label=favourite]"
+    get accounts_url
+    assert_equal %w[Pocket Bills], css_select("main .klods-list strong").map(&:text)
+    get root_url
+    assert_select "h2", "Favourite accounts"
+    assert_select "a[href='#{account_path(account)}']", /Pocket/
+    assert_select "main a[href^='/accounts/']", 1
+
+    post unstar_account_url(account)
+    assert_not account.reload.starred?
+    account.close
+    post star_account_url(account)
+    assert_not account.reload.starred?
+  end
+
+  test "a payment that's open on top of a page shows that page again" do
+    movement = add_movement("spending", "30", account: add_account, description: "Milk")
+    top = {"Turbo-Frame" => "modal"}
+
+    get edit_movement_url(movement), headers: top
+    assert_select "turbo-frame#modal h2", "Change Milk"
+    assert_select "aside", 0
+    patch movement_url(movement), params: {movement: {amount: "lots"}}, headers: top
+    assert_response :unprocessable_content
+    assert_select "turbo-frame#modal .klods-error"
+
+    delete movement_url(movement), headers: top
+    assert_equal "text/vnd.turbo-stream.html", response.media_type
+    assert_select "turbo-stream[action=refresh][scroll=preserve]:not([request-id])", 1
+    get movements_url
+    assert_select "[role=status]", "Deleted Milk."
+  end
+
+  test "payments are under the day they happened" do
+    account = add_account
+    [0, 1, 9].each { |days| add_movement("spending", "5", account:, date: days.days.ago.to_date) }
+    days = [Date.current, 1.day.ago, 9.days.ago].map { |day| day.to_fs(:day) }
+    get root_url
+    assert_equal ["Today, #{days[0]}", "Yesterday, #{days[1]}", days[2]], css_select(".day__name").map(&:text)
+  end
+
   test "accounts have a line of how their balance has changed" do
     account = add_account(starting_balance: "100")
     new_one = add_account("New", opened_on: Date.current)
@@ -90,7 +141,7 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     assert_select "linearGradient", 0
     assert_select ".sparkline g[stroke=currentColor]", 1
     assert_equal %w[0kr 20kr 40kr 60kr 80kr 100kr], css_select(".axis text").map(&:text)
-    assert_select ".balance-history p", /Highest:\s+100.00kr\s+on #{8.days.ago.to_date.to_fs(:day)}\s+Lowest:\s+70.00kr/
+    assert_select ".balance-history dl", /Highest\s+100.00kr\s+#{8.days.ago.to_date.to_fs(:day)}\s+Lowest\s+70.00kr/
     add_movement("spending", "80", account:)
     get account_path(account)
     assert_select ".sparkline g[stroke='url(#line)']", 1
@@ -225,6 +276,32 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     end
     get movements_url(month: {a: 1})
     assert_response :success
+  end
+
+  test "a month is always named, even if money only moved between accounts" do
+    from, to = add_account, add_account("Rainy day", kind: "savings")
+    date = Date.current.prev_month
+    add_movement("transfer", "5", account: from, to_account_id: to.id, date:)
+    get movements_url(month: date.strftime("%Y-%m"))
+    assert_select "h2", date.strftime("%B %Y"), 1
+    assert_select "h2", text: "Payments", count: 0
+
+    add_movement("spending", "5", account: from, date:)
+    get movements_url(month: date.strftime("%Y-%m"))
+    assert_select "h2", date.strftime("%B %Y"), 1
+    assert_select "h2", "Payments"
+  end
+
+  test "Tuppence sleeps through a month with nothing in it, but only on the page for all accounts" do
+    account = add_account
+    add_movement("spending", "5", account:)
+    get movements_url
+    assert_select ".mascot--asleep", 0
+    get movements_url(month: "2020-01")
+    assert_select ".feeling .mascot--asleep"
+    assert_select ".feeling", /Nothing in or out this month/
+    get account_url(account, month: "2020-01")
+    assert_select ".mascot--asleep", 0
   end
 
   test "what the owner writes stays out of the logs" do

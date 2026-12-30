@@ -37,10 +37,10 @@ class ConnectControllerTest < ActionDispatch::IntegrationTest
   test "is in the sidebar of every page" do
     [root_url, connect_url].each do |url|
       get url
-      assert_select "aside.klods-sidebar a[href='/connect']", text: "Connect an AI app"
+      assert_select "aside.klods-sidebar a[href='/connect']", text: "AI apps"
     end
 
-    assert_select "aside.klods-sidebar a[aria-current=page]", text: "Connect an AI app"
+    assert_select "aside.klods-sidebar a[aria-current=page]", text: "AI apps"
   end
 
   private

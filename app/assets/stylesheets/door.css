@@ -1,0 +1,128 @@
+/* The way in: signing in, getting back in and claiming a new Tuppence (shared/_door). Signing in opens on top of the front page too. */
+.door {
+  display: grid;
+  gap: var(--klods-space-4);
+  justify-items: center;
+  text-align: center;
+}
+
+.door > * {
+  margin: 0;
+}
+
+.door .mascot {
+  width: 9rem;
+}
+
+.door h1,
+.door h2 {
+  font-size: 2rem;
+  letter-spacing: -0.01em;
+}
+
+.door p {
+  font-size: 1.125rem;
+  text-wrap: balance;
+}
+
+/* What's longer, or typed, is easier to read from the edge. */
+.door .klods-field,
+.door .klods-pre,
+.door .fold {
+  justify-self: stretch;
+  min-width: 0;
+  text-align: start;
+}
+
+.door .klods-pre {
+  background: var(--klods-color-bg);
+}
+
+.door .fold p {
+  margin-block-end: 0;
+  font-size: 1rem;
+}
+
+.door .door__small {
+  font-size: 1rem;
+  color: var(--klods-color-muted);
+}
+
+.door form {
+  display: grid;
+  gap: var(--klods-space-3);
+  width: 100%;
+}
+
+.door form .klods-button {
+  justify-content: center;
+  width: 100%;
+  padding-block: var(--klods-space-4);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .door .mascot {
+    animation: hop 0.5s ease-out 2;
+  }
+}
+
+/* The way to close it is in the corner, so that Tuppence is in the middle. */
+.door-panel {
+  position: relative;
+  padding-block: var(--klods-space-6);
+}
+
+.door-panel > .klods-modal__close {
+  position: absolute;
+  inset: var(--klods-space-4) var(--klods-space-4) auto auto;
+}
+
+/* By itself, it's a card on the same hills as the front page. */
+.door-page {
+  background: var(--hero);
+}
+
+.door-page .klods-page {
+  position: relative;
+  isolation: isolate;
+}
+
+.door-page .klods-header {
+  color: var(--hero-fg);
+}
+
+.door-page .klods-header :focus-visible {
+  outline: 3px solid var(--hero-fg);
+  outline-offset: 2px;
+}
+
+.door-page .klods-content {
+  display: grid;
+  align-content: center;
+  max-width: 32rem;
+  /* As much room below it as the header takes above, so it's in the middle. */
+  padding-block-end: var(--klods-header-height);
+}
+
+.door-card {
+  padding: var(--klods-space-7) var(--klods-space-6);
+}
+
+.door-hills {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  width: 100%;
+  height: 40%;
+  fill: var(--hero-hill);
+}
+
+.door-hills path + path {
+  fill: var(--hero-hill-near);
+}
+
+@media (max-width: 40rem) {
+  .door-card {
+    padding: var(--klods-space-6) var(--klods-space-4);
+  }
+}

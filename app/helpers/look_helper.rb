@@ -1,0 +1,46 @@
+# The little pictures: icons in the menus, and emoji in soft circles beside names.
+module LookHelper
+  ICONS = {
+    home: "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z",
+    plan: "M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM8 3v4M16 3v4M8 13l3 3 5-6",
+    money: "M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4",
+    to_sort: "M4 7h16M4 12h11M4 17h6",
+    accounts: "M6 6h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3zM3 10.5h18M15 15h2",
+    categories: "M12 4H5a1 1 0 0 0-1 1v7l8 8 8-8zM8.5 8.5v.01",
+    more: "M5 12v.01M12 12v.01M19 12v.01"
+  }.freeze
+  TINTS = 4
+
+  # Only for show, as there are always words beside it.
+  def icon(name) = tag.svg(tag.path(d: ICONS.fetch(name)), class: ["icon", "icon--#{name}"], viewBox: "0 0 24 24", "aria-hidden": true)
+
+  # An emoji in a soft circle. The same `tint` always gives the same colour. klods needs telling that it's already HTML.
+  def bubble(emoji, tint: 0) = Klods::Core.raw(tag.span(emoji, class: ["bubble", "bubble--#{tint.to_i % TINTS}"], "aria-hidden": true))
+
+  def account_bubble(account) = bubble(account.money_emoji, tint: account.id)
+
+  def category_bubble(category) = bubble(category.category_emoji, tint: category.id)
+
+  # For an amount in a plan. One that's put aside doesn't have a category, nor does one whose category has been removed.
+  def pot_bubble(line)
+    return category_bubble(line.category) if line.category
+
+    (line.kind == "category") ? bubble("🗓️", tint: 1) : bubble("☂️", tint: 3)
+  end
+
+  def movement_bubble(movement)
+    case movement.kind
+    when "transfer" then bubble(Account::UNSEEN_EMOJI)
+    when "opening" then bubble("🌱")
+    else category_bubble(movement.category)
+    end
+  end
+
+  def star_tag = safe_join([" ", tag.span("⭐", class: "star", role: "img", "aria-label": "favourite")])
+
+  # The heading for a day's payments.
+  def day_words(date)
+    name = {Date.current => "Today", Date.yesterday => "Yesterday"}[date]
+    [name, date.to_fs(:day)].compact.join(", ")
+  end
+end

@@ -9,7 +9,7 @@
 
 .money--big {
   font-size: var(--klods-font-size-2xl);
-  font-weight: 600;
+  font-weight: 800;
 }
 
 /* Names and descriptions can be long, with nowhere to break. */
@@ -53,4 +53,11 @@
 .sorted-note {
   position: sticky;
   bottom: var(--klods-space-4);
+}
+
+/* Above the menu along the bottom. */
+@media (max-width: 48rem) {
+  .sorted-note {
+    bottom: calc(var(--bottom-menu-height) + var(--klods-space-2));
+  }
 }
