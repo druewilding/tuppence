@@ -78,7 +78,9 @@ class WelcomeScreenshots < ApplicationSystemTestCase
     cdp("Emulation.setDeviceMetricsOverride", width:, height:, deviceScaleFactor: 2, mobile:)
   end
 
+  # Nothing should be caught halfway, such as fading from light to dark.
   def capture(file)
+    page.execute_script("document.getAnimations().filter((animation) => animation instanceof CSSTransition).forEach((fade) => fade.finish())")
     page.evaluate_async_script("document.fonts.ready.then(() => requestAnimationFrame(() => arguments[0]()))")
     File.binwrite(FOLDER.join(file), Base64.decode64(cdp("Page.captureScreenshot", format: "webp", quality: 82)["data"]))
   end

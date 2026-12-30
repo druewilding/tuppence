@@ -37,6 +37,22 @@ class PhoneTest < ApplicationSystemTestCase
     end
   end
 
+  test "months are only letters when there isn't room for their names" do
+    travel_to PAYDAY.noon
+    account = add_account("Everyday", opened_on: 2.years.ago.to_date)
+    pay(account, "100", "Example Shop", days { |date| date.day == 5 })
+    sign_in_browser
+    path = shop_path(owner.movements.find_by!(description: "Example Shop"))
+
+    visit path
+    assert_selector ".columns__month", text: /\ANov/
+    on_a_phone do
+      visit path
+      assert_selector ".columns__month", text: /\AN$/
+      assert_no_selector ".columns__month", text: "Nov"
+    end
+  end
+
   test "it follows the light or dark setting" do
     sign_in_browser
     visit root_url

@@ -301,6 +301,10 @@
   list-style: none;
 }
 
+.columns li {
+  container-type: inline-size;
+}
+
 .columns__month {
   position: relative;
   display: block;
@@ -314,6 +318,10 @@
 .columns__month span,
 .columns__month small {
   display: block;
+}
+
+.columns__month .columns__rest {
+  display: inline;
 }
 
 .columns__month small {
@@ -450,20 +458,10 @@
   vector-effect: non-scaling-stroke;
 }
 
-/* Twelve names have to fit beside the amounts on a phone. */
-@media (max-width: 40rem) {
-  .columns__month {
-    font-size: 0.7rem;
-  }
-
-  .columns__month small {
-    font-size: 0.6rem;
-  }
-}
-
-@media (max-width: 25rem) {
-  .columns__month {
-    font-size: 0.6rem;
+/* Without much room, such as for twelve months on a phone, each month is only its first letter. */
+@container (max-width: 2.25rem) {
+  .columns__month .columns__rest {
+    display: none;
   }
 
   .columns__month small {
