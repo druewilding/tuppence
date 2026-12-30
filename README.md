@@ -51,6 +51,8 @@ The Security page is where you:
 - **make recovery codes**, which each get you back in once if you lose your passkeys. Do this straight away
 - **see where you're signed in**, and sign out anywhere else
 
+Everyone else sees a front page, which says what Tuppence is and how to get their own. It never says anything about you or your money.
+
 If you lose your passkeys and your recovery codes, make a new code on the computer Tuppence runs on:
 
 ```sh
@@ -211,6 +213,7 @@ bin/rails test:system    # tests in a browser (needs Chrome)
 bin/standardrb           # code style
 bin/brakeman             # security checks
 bin/update-klods         # get the latest klods CSS and JavaScript
+bin/screenshots          # take the front page's pictures again (needs Chrome)
 ```
 
 The backup tests need [age](https://github.com/FiloSottile/age) 1.4 or later, and are skipped without it.

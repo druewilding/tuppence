@@ -37,6 +37,8 @@ class PasskeysTest < ApplicationSystemTestCase
     assert_selector "h1", text: "AI apps"
 
     click_on "Sign out"
+    assert_text "You're signed out."
+    within("header") { click_on "Sign in" }
     click_on "I can't use my passkey"
     fill_in "Recovery code", with: code
     click_on "Get back in"

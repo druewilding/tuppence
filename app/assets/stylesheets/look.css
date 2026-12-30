@@ -51,6 +51,12 @@
   --field-border: #7a8a78;
   --shadow: 0 2px 10px rgb(75 91 58 / 8%);
   --hero: #28704a;
+  --hero-fg: #ffffff;
+  --hero-button: #fffef8;
+  --hero-button-fg: #1f5a37;
+  --hero-button-quiet: rgb(0 0 0 / 22%);
+  --phone-frame: #1b2d24;
+  --shot-shadow: rgb(18 32 26 / 40%);
   --hero-hill: #2e7a50;
   --hero-hill-near: #368457;
   --badge: #f2b84b;
@@ -99,6 +105,7 @@
     --field-border: #647e6e;
     --shadow: none;
     --hero: #23543a;
+    --phone-frame: #3a5445;
     --hero-hill: #2a6044;
     --hero-hill-near: #336e4f;
     --badge: #f2c063;
@@ -645,7 +652,7 @@ form + .klods-section {
   padding: var(--klods-space-4) 8.5rem var(--klods-space-4) var(--klods-space-5);
   margin-block-end: var(--klods-space-5);
   overflow: hidden;
-  color: #ffffff;
+  color: var(--hero-fg);
   background: var(--hero);
   border-radius: var(--klods-radius-lg);
 }

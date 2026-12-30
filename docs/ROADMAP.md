@@ -45,6 +45,7 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **Favourite accounts:** choose the ones you use most, so they come first and are on the home page
 - [x] **On your home screen:** add Tuppence to your phone or computer like an app, with an icon of its own
 - [x] **A home page that says what matters:** your favourite accounts, how the plan is going, anything that needs you, and your latest payments
+- [x] **A front page:** what visitors see at your address, with pictures of made-up money and how to get their own Tuppence
 - [ ] **More UK banks:** Monzo has its own way in, and files are the backup plan for others
 
 The rest isn't built yet. It's here so that early decisions don't get in its way.
@@ -52,7 +53,6 @@ The rest isn't built yet. It's here so that early decisions don't get in its way
 ### Fairly soon
 
 - **More of its own look:** colours, menus, icon and the main pages are done, in light and dark. The quieter pages could still be friendlier.
-- **A web page about it:** a little page built with klods, on GitHub Pages at druewilding.com/tuppence, that explains the project with small screenshots. This comes once the app looks great.
 
 ### Later on
 

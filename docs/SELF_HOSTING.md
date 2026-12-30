@@ -84,6 +84,8 @@ bin/kamal setup-code
 
 Open your address in a browser, enter the code and make a passkey. The code works once, within an hour, and nobody else can sign up afterwards.
 
+From then on, anyone else who opens your address sees a front page about Tuppence, with a button for you to sign in. It says nothing about you.
+
 Then, on the Security page, make recovery codes and save them somewhere safe. Add a passkey for your phone there too: choose the option for another device and scan the code with your phone.
 
 ## 7. Connect your AI app

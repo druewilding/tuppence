@@ -17,12 +17,13 @@
     %link{ rel: "manifest", href: "/tuppence.webmanifest" }
     = stylesheet_link_tag "klods", "application"
     = javascript_importmap_tags
-  %body
-    = page({ sidebar: signed_in? }) do
+  %body{ class: content_for(:body_class) }
+    = page({ sidebar: signed_in?, sticky_header: content_for?(:header) }) do
       = header do
         = link_to root_path, class: "brand" do
           = render "shared/mascot"
           Tuppence
+        = yield :header
       - if signed_in?
         = sidebar do
           %nav.menu{ "aria-label": "All pages" }
@@ -41,6 +42,9 @@
         = stack({ gap: 4 }) do
           = render "layouts/messages"
           %div= Klods::Core.raw(yield)
+      - if content_for?(:footer)
+        = footer do
+          = yield :footer
       = render "layouts/toast"
       - if signed_in?
         = render "layouts/bottom_menu"

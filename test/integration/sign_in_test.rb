@@ -104,7 +104,7 @@ class SignInTest < ActionDispatch::IntegrationTest
     session = sign_in_as_owner
     delete sign_out_path
 
-    assert_redirected_to sign_in_url
+    assert_redirected_to root_url
     assert_nil Session.find_by_token(session.token)
   end
 
@@ -149,7 +149,8 @@ class SignInTest < ActionDispatch::IntegrationTest
   def assert_refused(credential)
     post sign_in_path, params: {credential:}
     assert_response :unprocessable_content
-    get root_url
+    # Not the front page, as that's there for strangers too.
+    get security_url
     assert_redirected_to sign_in_url
   end
 end

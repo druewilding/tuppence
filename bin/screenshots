@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Takes the pictures for the front page again, in app/assets/images/welcome, with made-up money. Run it after changing how
+# Tuppence looks, and look at them before they're committed. It needs Chrome.
+set -e
+cd "$(dirname "$0")/.."
+bin/rails test test/screenshots/welcome.rb
