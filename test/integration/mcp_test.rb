@@ -36,11 +36,11 @@ class McpTest < ActionDispatch::IntegrationTest
       list_tools.call
 
       assert_response :success
-      assert_equal %w[list_categories summarise_payments safe_to_spend start_plan list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
+      assert_equal %w[list_categories summarise_payments safe_to_spend start_plan show_plan change_plan list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
 
       result["tools"].each do |tool|
-        assert_equal %w[start_plan add_expected_payments tick_off_expected_payment remove_expected_payments add_rules remove_rules].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
-        assert_equal %w[remove_expected_payments remove_rules].include?(tool["name"]), tool.dig("annotations", "destructiveHint")
+        assert_equal %w[start_plan change_plan add_expected_payments tick_off_expected_payment remove_expected_payments add_rules remove_rules].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
+        assert_equal %w[change_plan remove_expected_payments remove_rules].include?(tool["name"]), tool.dig("annotations", "destructiveHint")
         assert_match(/Use it (when|to)/, tool["description"])
       end
     end
@@ -100,6 +100,19 @@ class McpTest < ActionDispatch::IntegrationTest
     [[{accounts: ["Nowhere"]}, /no open account/], [{currency: "EUR"}, /in EUR/], [{accounts: ["Here"], currency: "GBP"}, /in GBP/]].each do |arguments, words|
       use "safe_to_spend", **arguments
       assert_equal true, result["isError"]
+      assert_match words, result.dig("content", 0, "text")
+    end
+  end
+
+  test "part of an account's name is enough if only one has it" do
+    ["Lunar: Spending", "AL: Spending", "AL: Bills", "Bills"].each { |name| add_account(name) }
+    {"lunar" => "Lunar: Spending", "spending AL" => "AL: Spending", "bills" => "Bills"}.each do |part, name|
+      use "safe_to_spend", accounts: [part]
+      assert_equal [name], answer["accounts"].pluck("name")
+    end
+    {"AL" => /more than one.*AL: Bills and AL: Spending/, "Lun" => /no open account/, "!" => /no open account/}.each do |part, words|
+      use "safe_to_spend", accounts: [part]
+      assert_equal true, result["isError"], part
       assert_match words, result.dig("content", 0, "text")
     end
   end
@@ -172,6 +185,169 @@ class McpTest < ActionDispatch::IntegrationTest
       assert_match words, result.dig("content", 0, "text")
     end
     assert_equal 0, Plan.count
+  end
+
+  test "seeing and changing a plan needs a permission of its own" do
+    start_empty_plan
+    allow_plans
+    {"show_plan" => {}, "change_plan" => {add: [{name: "Dentist", minor_units: 100, currency: "DKK"}]}}.each do |tool, arguments|
+      use tool, **arguments
+      assert_equal true, result["isError"], tool
+      assert_match(/box about changing their plan/, result.dig("content", 0, "text"))
+    end
+    assert_equal [0, 0], [PlanLine.count, PlanChange.count]
+  end
+
+  test "there has to be a plan to show or change" do
+    add_account
+    allow_changing_plans
+    [["show_plan", {}], ["change_plan", {remove: [1]}]].each do |tool, arguments|
+      use tool, **arguments
+      assert_match(/no plan until payday/, result.dig("content", 0, "text"))
+    end
+  end
+
+  test "adds, changes and takes out things in a plan, all at once" do
+    plan, account = start_empty_plan
+    food = plan.lines.create!(kind: "category", name: "Eating out", amount: "2000", account:, category: spending("Eating out"))
+    gym = plan.lines.create!(kind: "bill", name: "Gym 12345678", amount: "300", account:)
+    allow_changing_plans
+    use_current "show_plan"
+    assert_equal [["Eating out", "2,000.00kr"], ["Gym [number hidden]", "300.00kr"]], answer["items"].map { |item| [item["name"], item["left"]["formatted"]] }
+    assert_equal "7,700.00kr", answer["accounts"].sole.dig("left", "formatted")
+    assert_no_match(/12345678|1234567/, response.body)
+
+    day = 5.days.from_now.to_date.iso8601
+    use "change_plan", add: [{name: "Dentist", minor_units: 800_00, currency: "DKK", due_on: day}, {everyday_category: "shopping", minor_units: 500_00, currency: "DKK"}],
+      change: [{id: food.id, minor_units: 1500_00}], remove: [gym.id]
+    assert_equal [["Eating out", "category", "1,500.00kr", nil], ["Dentist", "other", "800.00kr", day], ["Shopping", "category", "500.00kr", nil]],
+      answer["items"].map { |item| [*item.values_at("name", "kind"), item["amount"]["formatted"], item["due_on"]] }
+    assert_equal "7,200.00kr", answer["accounts"].sole.dig("left", "formatted")
+    assert_equal answer, JSON.parse(result.dig("content", 0, "text"))
+    assert_equal ["Claude", %w[added added changed removed]], plan.plan_changes.sole.then { |change| [change.app_name, change.parts.map(&:kind)] }
+  end
+
+  test "a change with a problem changes nothing, and says why" do
+    plan, account = start_empty_plan
+    abroad = add_account("Abroad", currency: "GBP")
+    plan.accounts << abroad
+    add_account("Rainy day", kind: "savings")
+    food = plan.lines.create!(kind: "category", name: "Eating out", amount: "2000", account:, category: spending("Eating out"))
+    send = plan.lines.create!(kind: "transfer", name: "Send abroad", amount: "1000", account:, to_account: abroad, arriving_minor_units: 110_00)
+    good = {name: "Dentist", minor_units: 800_00, currency: "DKK"}
+    allow_changing_plans
+    {
+      {} => /say what to add/,
+      {remove: [999]} => /nothing in the plan with the id 999/,
+      {remove: [food.id], change: [{id: food.id, minor_units: 1}]} => /only be there once/,
+      {change: [{id: food.id}]} => /say what to change/,
+      {change: [{id: food.id, times: 2}]} => /one amount/,
+      {change: [{id: food.id, minor_units: -1}]} => /less than zero/,
+      {change: [{id: food.id, arriving_minor_units: 1}]} => /doesn't change currency/,
+      {change: [{id: send.id, minor_units: 2000_00}]} => /how much would arrive too/,
+      {add: [good, {minor_units: 1, currency: "DKK"}]} => /either a name or an everyday_category/,
+      {add: [good, good.merge(minor_units: 0)]} => /needs an amount/,
+      {add: [good, good.merge(name: "  ")]} => /can't be blank/,
+      {add: [good.merge(currency: "EUR")]} => /no account in the plan is in EUR/,
+      {add: [good.merge(account: "Abroad")]} => /in GBP, not DKK/,
+      {add: [good.merge(account: "Rainy day")]} => /isn't in the plan/,
+      {add: [good.merge(account: "Nowhere")]} => /no open account called/,
+      {add: [good.merge(to_account: "Abroad")]} => /how much would arrive/,
+      {add: [good.merge(minor_units: -1, to_account: "Abroad")]} => /less than zero/,
+      {add: [good.merge(due_on: 2.months.from_now.to_date.iso8601)]} => /for the next plan/,
+      {add: [good.merge(due_on: "2027-02-31")]} => /real ones/,
+      {add: [{everyday_category: "Nonsense", minor_units: 1, currency: "DKK"}]} => /no spending category/,
+      {add: [{everyday_category: "Eating out", minor_units: 1, currency: "DKK"}]} => /already has Eating out/,
+      {add: [{everyday_category: "Fun", minor_units: 1, currency: "DKK"}] * 2} => /already has Fun/
+    }.each do |arguments, words|
+      use "change_plan", **arguments
+      assert_equal true, result["isError"], arguments.to_s
+      assert_match words, result.dig("content", 0, "text")
+    end
+    assert_equal [[2000_00, 1000_00], 0], [plan.lines.reload.map(&:minor_units), PlanChange.count]
+
+    # A category can be taken out and added again in one go, and both amounts of a transfer changed together.
+    use "change_plan", remove: [food.id], add: [{everyday_category: "Eating out", minor_units: 5_00, currency: "DKK"}], change: [{id: send.id, minor_units: 2000_00, arriving_minor_units: 225_00}]
+    assert_equal [["Send abroad", "£225.00"], ["Eating out", nil]], answer["items"].map { |item| [item["name"], item.dig("arriving", "formatted")] }
+  end
+
+  test "asks which account when several could be meant" do
+    plan, = start_empty_plan
+    plan.accounts << add_account("Pocket")
+    allow_changing_plans
+    use "change_plan", add: [{name: "Dentist", minor_units: 800_00, currency: "DKK"}]
+    assert_match(/Everyday \[number hidden\] or Pocket/, result.dig("content", 0, "text"))
+    use "change_plan", add: [{name: "Dentist", minor_units: 800_00, currency: "DKK", account: "pocket", times: 2}, {name: "Refund", minor_units: -50_00, currency: "DKK", account: "pocket"}]
+    assert_equal [["Pocket", 2], ["Pocket", 1]], answer["items"].map { |item| item.values_at("account", "times") }
+  end
+
+  test "a plan can't be used to guess who the owner paid" do
+    plan, account = start_empty_plan
+    allow_changing_plans(also: "tuppence:expected")
+    line = {name: "Alex Example", minor_units: 200_00, currency: "DKK"}
+    use "change_plan", add: [line]
+    travel 1.minute
+    add_movement("spending", "200", account:, description: "Alex Example")
+    use "show_plan"
+    assert_equal [false], answer["items"].pluck("done")
+
+    app = ConnectedApp.last
+    app.update!(sees_names: true)
+    use "show_plan"
+    assert_equal [true], answer["items"].pluck("done")
+
+    # One that's gone might be back.
+    app.destroy!
+    assert_not plan.reload.progress.leaving(plan.lines.sole).finished?
+    # The owner saying something about it makes it theirs.
+    assert plan.revise(ends_on: plan.ends_on, lines: {plan.lines.sole.id.to_s => {"amount" => "210"}})
+    assert plan.reload.progress.leaving(plan.lines.sole).finished?
+  end
+
+  test "a transfer in a plan can't be used to guess who the owner expects to pay" do
+    plan, account = start_empty_plan
+    plan.accounts << add_account("Pocket")
+    owner.expected_payments.create!(name: "Alex Example", amount: "200", account:, paid_on: Date.current)
+    allow_changing_plans
+    use "change_plan", add: [{name: "Alex Example", minor_units: 200_00, currency: "DKK", account: "Everyday [number hidden]", to_account: "Pocket"}]
+    assert_equal [["0.00kr", false]], answer["items"].map { |item| [item["used"]["formatted"], item["done"]] }
+  end
+
+  test "a plan can't be used to guess part of a hidden number, even by an app that sees names" do
+    _, account = start_empty_plan
+    allow_changing_plans(also: "tuppence:expected")
+    ConnectedApp.last.update!(sees_names: true)
+    use "change_plan", add: [{name: "1234", minor_units: 200_00, currency: "DKK"}, {name: "4321", minor_units: 90_00, currency: "DKK"}]
+    travel 1.minute
+    add_movement("spending", "200", account:, description: "Alex Example 1234 5678")
+    owner.expected_payments.create!(name: "Sam Example 4321 8765", amount: "90", account:, paid_on: Date.current)
+    use "show_plan"
+    assert_equal [false, false], answer["items"].pluck("done")
+    use "change_plan", add: [{name: "Alex Example", minor_units: 200_00, currency: "DKK"}]
+    assert_equal [false, false, true], answer["items"].pluck("done")
+  end
+
+  test "money moved to the owner's own account ticks off an app's line with its name" do
+    _, account = start_empty_plan
+    savings = add_account("Rainy day", kind: "savings")
+    allow_changing_plans
+    use "change_plan", add: [{name: "Rainy day", minor_units: 500_00, currency: "DKK"}]
+    left = answer["accounts"]
+    travel 1.minute
+    owner.movements.new(kind: "transfer").record(description: "Transfer", date: Date.current, from: account, to: savings, amount: dkk(500_00), arriving: dkk(500_00))
+    use "show_plan"
+    assert_equal [[true], left], [answer["items"].pluck("done"), answer["accounts"]]
+  end
+
+  test "an expected payment only ticks off an app's line if that app may see it" do
+    _, account = start_empty_plan
+    owner.expected_payments.create!(name: "Alex Example", amount: "200", account:, paid_on: Date.current)
+    {nil => false, "tuppence:expected" => true}.each do |also, done|
+      allow_changing_plans(also:)
+      PlanLine.delete_all
+      use "change_plan", add: [{name: "Alex Example", minor_units: 200_00, currency: "DKK"}]
+      assert_equal [done], answer["items"].pluck("done")
+    end
   end
 
   test "expecting payments needs the owner's permission" do
@@ -616,9 +792,22 @@ class McpTest < ActionDispatch::IntegrationTest
 
   def allow_plans = @token = make_token(scopes: "tuppence:read tuppence:plans").plaintext_token
 
+  def allow_changing_plans(also: nil) = @token = make_token(scopes: ["tuppence:read tuppence:change_plans", also].compact.join(" ")).plaintext_token
+
   def allow_expecting = @token = make_token(scopes: "tuppence:read tuppence:expected").plaintext_token
 
   def allow_rules = @token = make_token(scopes: "tuppence:read tuppence:rules").plaintext_token
+
+  def dkk(minor_units) = Money.new(minor_units:, currency: "DKK")
+
+  def start_empty_plan
+    account = add_account("Everyday 1234567", starting_balance: "10000")
+    plan = Plan.start(owner, account_ids: [account.id], ends_on: 20.days.from_now.to_date)
+    plan.lines.destroy_all
+    [plan.reload, account]
+  end
+
+  def spending(name) = owner.accounts.categories.find_by!(kind: "spending", name:)
 
   def add_rule(words, category)
     owner.category_rules.new(words:, category: owner.accounts.categories.find_by!(name: category)).tap { assert it.change({}) }

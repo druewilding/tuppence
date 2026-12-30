@@ -19,7 +19,7 @@ class ExpectedPaymentsSystemTest < ApplicationSystemTestCase
       click_on "Add"
     end
     assert_text "I'm keeping Cecilie's in mind."
-    assert_text "7,500.00kr left"
+    assert_text "7,500.00kr spare"
 
     visit plan_url(plan)
     assert_text "Expected, but not here yet"

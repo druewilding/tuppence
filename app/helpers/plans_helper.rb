@@ -15,6 +15,37 @@ module PlansHelper
     names.to_sentence
   end
 
+  # What the owner typed for these wasn't saved, or nil if all of it was.
+  def plan_kept_words(plan) = ("I kept what an AI app changed while you had this page open: #{plan.kept.map(&:name).to_sentence}." if plan.kept.any?)
+
+  def plan_change_state(change)
+    return "undone" if change.undone_at
+
+    "partly undone" if change.parts.any?(&:undone)
+  end
+
+  # What an AI app did to one line. `accounts` are the owner's, by id.
+  def plan_change_words(item, accounts)
+    line = item.after || item.before
+    account = accounts[line["account_id"]]
+    what = [line["name"], ("in #{account.name}" if account)].compact.join(" ")
+    was, now = [item.before, item.after].map { |some| plan_amount_words(some, accounts) if some }
+    case item.kind
+    when "added" then "Added #{what}: #{now}"
+    when "removed" then "Took out #{what}: #{was}"
+    else "Changed #{what}: #{was} became #{now}"
+    end
+  end
+
+  def plan_amount_words(line, accounts)
+    account, to = accounts.values_at(line["account_id"], line["to_account_id"])
+    return "an amount from an account you've removed" unless account
+
+    money = Money.new(minor_units: line["minor_units"], currency: account.currency)
+    arriving = Money.new(minor_units: line["arriving_minor_units"], currency: to.currency) if to && line["arriving_minor_units"]
+    [("#{line["times"]} × " if line["times"] > 1), money, (" (#{arriving} arriving)" if arriving)].join
+  end
+
   # Its lines under their headings, leaving out empty ones.
   def plan_sections(plan, account)
     PlanLine::KINDS.group_by(&:last).filter_map do |title, kinds|

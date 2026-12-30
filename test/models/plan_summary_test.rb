@@ -22,7 +22,7 @@ class PlanSummaryTest < ActiveSupport::TestCase
   end
 
   test "the slices are everything the money goes to, whatever has been paid so far" do
-    before = {"Regular payments" => 1200_00, "Moving money" => 2000_00, "Everyday spending" => 800_00, "Unexpected" => 600_00, "Buffer" => 400_00, "Left" => 5300_00}
+    before = {"Regular payments" => 1200_00, "Moving money" => 2000_00, "Everyday spending" => 800_00, "Unexpected" => 600_00, "Buffer" => 400_00, "Spare" => 5300_00}
     assert_equal before, slices
     # Everything there is, with what's expected.
     assert_equal 10_300_00, slices.values.sum
@@ -50,14 +50,14 @@ class PlanSummaryTest < ActiveSupport::TestCase
 
   test "going over isn't counted twice" do
     pay(@here, "950", "Example Café", Date.current, category: "Eating out")
-    assert_equal({"Everyday spending" => 950_00, "Unexpected" => 450_00, "Buffer" => 400_00, "Left" => 5300_00}, slices.slice("Everyday spending", "Unexpected", "Buffer", "Left"))
+    assert_equal({"Everyday spending" => 950_00, "Unexpected" => 450_00, "Buffer" => 400_00, "Spare" => 5300_00}, slices.slice("Everyday spending", "Unexpected", "Buffer", "Spare"))
     assert_equal 10_300_00, slices.values.sum
     assert_equal [1.0, 0.25], summary.pots.values.flatten.map(&:share)
   end
 
   test "an amount to spend from that's ticked off is let go, so it isn't counted twice" do
     @plan.lines.where(name: ["Eating out", "Unexpected"]).update_all(paid: true)
-    assert_equal({"Buffer" => 400_00, "Left" => 6700_00}, slices.slice("Everyday spending", "Unexpected", "Buffer", "Left"))
+    assert_equal({"Buffer" => 400_00, "Spare" => 6700_00}, slices.slice("Everyday spending", "Unexpected", "Buffer", "Spare"))
     assert_equal 10_300_00, slices.values.sum
 
     travel_to Date.new(2027, 2, 3).noon
@@ -80,14 +80,14 @@ class PlanSummaryTest < ActiveSupport::TestCase
   test "savings that are ticked off without being seen are let go, so they aren't counted twice" do
     saving = add_account("Rainy day", kind: "savings", opened_on: Date.new(2024, 12, 1))
     savings = line("savings", "Savings", "900")
-    assert_equal({"Savings" => 900_00, "Left" => 4400_00}, slices.slice("Savings", "Left"))
+    assert_equal({"Savings" => 900_00, "Spare" => 4400_00}, slices.slice("Savings", "Spare"))
     savings.update!(paid: true)
-    assert_equal({"Left" => 5300_00}, slices.slice("Savings", "Left"))
+    assert_equal({"Spare" => 5300_00}, slices.slice("Savings", "Spare"))
     assert_equal 10_300_00, slices.values.sum
 
     # What was moved still counts.
     move(@here, saving, "400", Date.current)
-    assert_equal({"Savings" => 400_00, "Left" => 4900_00}, slices.slice("Savings", "Left"))
+    assert_equal({"Savings" => 400_00, "Spare" => 4900_00}, slices.slice("Savings", "Spare"))
     assert_equal 10_300_00, slices.values.sum
   end
 
@@ -96,7 +96,7 @@ class PlanSummaryTest < ActiveSupport::TestCase
     back = line("transfer", "Back from Pocket", "-50", to_account: @pocket)
     assert_equal [["To Here", 50_00]], summary(@pocket).to_pay.map { |row| [row.name, row.still.minor_units] }
     assert_empty summary(@pocket).to_arrive
-    assert_equal({"Moving money" => 50_00, "Left" => 50_00}, slices(@pocket))
+    assert_equal({"Moving money" => 50_00, "Spare" => 50_00}, slices(@pocket))
     assert_equal ["Money back", "Back from Pocket"], summary.to_arrive.map(&:name)
 
     # The same once it's done, whether or not Tuppence has seen it.
@@ -105,7 +105,7 @@ class PlanSummaryTest < ActiveSupport::TestCase
     back.update!(arrived: false)
     move(@pocket, @here, "50", Date.current)
     assert_equal ["To Here"], summary(@pocket).finished.map(&:name)
-    assert_equal({"Moving money" => 50_00, "Left" => 50_00}, slices(@pocket))
+    assert_equal({"Moving money" => 50_00, "Spare" => 50_00}, slices(@pocket))
   end
 
   test "what's still to come is in order, and what's done isn't in it" do
@@ -125,7 +125,7 @@ class PlanSummaryTest < ActiveSupport::TestCase
   test "a plan that doesn't fit has no slice for what's left" do
     line("other", "Example Boat", "9000")
     assert_predicate summary.left, :negative?
-    assert_not_includes slices.keys, "Left"
+    assert_not_includes slices.keys, "Spare"
   end
 
   test "a finished plan only has what was really paid" do

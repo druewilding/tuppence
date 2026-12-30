@@ -13,6 +13,8 @@ class PlansController < ApplicationController
     @summaries = @plan.ordered_accounts.map { |account| PlanSummary.new(@plan, account) }
     @all_paid = !@plan.over? && PlanSummary.all_paid?(@summaries)
     @forgotten = @plan.over? ? [] : PlanSuggestions.new(@plan).forgotten
+    @changes = @plan.plan_changes.newest_first.to_a
+    @accounts = Current.user.accounts.index_by(&:id) if @changes.any?
   end
 
   def new
@@ -37,11 +39,13 @@ class PlansController < ApplicationController
   end
 
   def edit
+    remember_what_was_seen
     show_plan
   end
 
   # Every button on the page saves everything on it, so that nothing that was typed is lost.
   def update
+    remember_what_was_seen
     unless @plan.revise(**changes)
       show_plan
       return render(:edit, status: :unprocessable_content)
@@ -49,7 +53,7 @@ class PlansController < ApplicationController
 
     # Saving is for when they're happy with it. Every other button is part of changing it.
     what = params[:do].to_s
-    redirect_to (what == "save") ? plan_path(@plan) : edit_plan_path(@plan), status: :see_other, notice: finish(what)
+    redirect_to (what == "save") ? plan_path(@plan) : edit_plan_path(@plan), status: :see_other, notice: [finish(what), helpers.plan_kept_words(@plan)].compact.join(" ")
   end
 
   def destroy
@@ -61,6 +65,11 @@ class PlansController < ApplicationController
 
   def find_plan
     @plan = Current.user.plans.find(params[:id])
+  end
+
+  # The latest change by an AI app that will be on the page. It's from before the lines are loaded, so that it can't be newer than them.
+  def remember_what_was_seen
+    @seen = @plan.plan_changes.maximum(:id).to_i
   end
 
   def show_plan
@@ -87,10 +96,10 @@ class PlansController < ApplicationController
   end
 
   def changes
-    details = params.expect(plan: [:ends_on, lines: {}, added: [:name, :amount, :account_id, :to_account_id]])
+    details = params.expect(plan: [:ends_on, :seen, lines: {}, added: [:name, :amount, :account_id, :to_account_id]])
     # One that's being taken out doesn't need to make sense.
     removed = params[:do].to_s.delete_prefix("remove-")
     lines = details[:lines].to_h.except(removed).transform_values { |line| line.is_a?(Hash) ? line.slice("name", "amount", "times", "arriving", "paid", "arrived") : {} }
-    {ends_on: details[:ends_on], lines:, added: details[:added].to_h.symbolize_keys}
+    {ends_on: details[:ends_on], lines:, added: details[:added].to_h.symbolize_keys, seen: details[:seen]&.to_i}
   end
 end

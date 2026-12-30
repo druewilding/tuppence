@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_230000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -283,6 +283,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
     t.index ["plan_id"], name: "index_plan_accounts_on_plan_id"
   end
 
+  create_table "plan_changes", force: :cascade do |t|
+    t.integer "plan_id", null: false
+    t.integer "connected_app_id"
+    t.string "app_name", null: false
+    t.json "items", null: false
+    t.datetime "undone_at"
+    t.datetime "created_at", null: false
+    t.index ["connected_app_id"], name: "index_plan_changes_on_connected_app_id"
+    t.index ["plan_id"], name: "index_plan_changes_on_plan_id"
+  end
+
   create_table "plan_lines", force: :cascade do |t|
     t.integer "plan_id", null: false
     t.integer "account_id", null: false
@@ -300,8 +311,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
     t.datetime "updated_at", null: false
     t.boolean "repeats", default: false, null: false
     t.boolean "arrived", default: false, null: false
+    t.integer "plan_change_id"
     t.index ["account_id"], name: "index_plan_lines_on_account_id"
     t.index ["category_id"], name: "index_plan_lines_on_category_id"
+    t.index ["plan_change_id"], name: "index_plan_lines_on_plan_change_id"
     t.index ["plan_id"], name: "index_plan_lines_on_plan_id"
     t.index ["to_account_id"], name: "index_plan_lines_on_to_account_id"
   end
@@ -393,9 +406,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
   add_foreign_key "passkeys", "users"
   add_foreign_key "plan_accounts", "accounts", on_delete: :cascade
   add_foreign_key "plan_accounts", "plans", on_delete: :cascade
+  add_foreign_key "plan_changes", "connected_apps", on_delete: :nullify
+  add_foreign_key "plan_changes", "plans", on_delete: :cascade
   add_foreign_key "plan_lines", "accounts", column: "category_id", on_delete: :nullify
   add_foreign_key "plan_lines", "accounts", column: "to_account_id", on_delete: :nullify
   add_foreign_key "plan_lines", "accounts", on_delete: :cascade
+  add_foreign_key "plan_lines", "plan_changes", on_delete: :nullify
   add_foreign_key "plan_lines", "plans", on_delete: :cascade
   add_foreign_key "plans", "users"
   add_foreign_key "rule_changes", "users"

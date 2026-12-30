@@ -96,7 +96,7 @@ The **Plan** page helps you decide what to do with your money when you've just b
 - **Everyday spending,** such as groceries, at about what you usually spend. A plan for several months has several months of it.
 - **Putting aside:** savings, something for the unexpected, and a buffer. Your next plan for that account starts with the same amounts.
 
-Change anything until it fits. What's left in each account changes as you type, with each currency side by side. Put a minus in front of money that's coming in, such as from your savings.
+Change anything until it fits. What's spare in each account changes as you type, with each currency side by side. Put a minus in front of money that's coming in, such as from your savings.
 
 As your payments come in, the plan keeps up:
 
@@ -105,7 +105,7 @@ As your payments come in, the plan keeps up:
 - Everyday spending comes off what you planned for its category, once it's sorted.
 - Anything you didn't plan comes off what you kept for the unexpected, and so does everyday spending that goes over.
 
-Opening a plan shows how it's going in each account: a chart of what the money is for, what's left, how much of your everyday spending you've used, and what's still to pay or arrive. Choose **Change the plan** to move things around, or to add another account. Tuppence fills in what it expects in that one and leaves the rest of your plan as it is.
+Opening a plan shows how it's going in each account: a chart of what the money is for, what's spare, how much of your everyday spending you've used, and what's still to pay or arrive. Choose **Change the plan** to move things around, or to add another account. Tuppence fills in what it expects in that one and leaves the rest of your plan as it is.
 
 Open any line to see which payments it counted. You can also tick things off yourself.
 
@@ -139,6 +139,8 @@ It's at `/mcp`, and has these tools:
 | `summarise_payments`        | Gathers your payments by shop, with the most frequent first, so you can work out how to sort them       |
 | `safe_to_spend`             | Says what your plan leaves you to spend until payday, from each account and altogether in each currency |
 | `start_plan`                | Makes a plan until payday, when you don't have one that's still going                                   |
+| `show_plan`                 | Lists what's in your plan, how much of it has been used and what's left                                 |
+| `change_plan`               | Adds things to your plan, changes their amounts or takes them out                                       |
 | `list_expected_payments`    | Lists what you've spent that your bank hasn't said yet, and what has arrived lately                     |
 | `add_expected_payments`     | Allows for something you've just spent, or are about to, until its payment arrives                      |
 | `tick_off_expected_payment` | Says which payment an expected one turned out to be                                                     |
@@ -150,11 +152,13 @@ It's at `/mcp`, and has these tools:
 
 The first three only read. **What's safe to spend** comes from your plan until payday: what's in each account, without what still has to be paid, is for everyday spending, is put aside or is expected to leave. Money that's still on its way doesn't count until it arrives, but you also get what's left once it has. It's never less than zero: if nothing is spare yet, you hear whether the plan is only waiting for money, or really short. You also get what's left for each kind of everyday spending, such as eating out, and what that is per week until payday. You can ask about only one currency or some of your accounts, such as while you're abroad. Without a plan, you only get your balances.
 
-The others each need a permission. They're all ticked when you connect an app, so untick any you don't want it to have. **`start_plan`** makes a plan when you don't have one that's still going, filled in from what you usually pay. Your app should check the accounts and the payday with you first. It can't change a plan or delete one: you do that on the Plan page, which says which app made it.
+The others each need a permission. They're all ticked when you connect an app, so untick any you don't want it to have. **`start_plan`** makes a plan when you don't have one that's still going, filled in from what you usually pay. Your app should check the accounts and the payday with you first. The Plan page says which app made it.
+
+The ones for **changing your plan** are for whatever you think of after that, such as "I have to pay the dentist 800 kr before payday, so take it from eating out". Your app does what you ask straight away, and should check with you first if it has to choose something itself. It can see everything in the plan you're using, even if that's someone's name, but it can't delete the plan, change its payday or add an account. The plan's page lists what each app changed, with a button to undo it.
 
 The ones for **expected payments** are for the days before your bank says what you've spent. Tell your app "I spent about 2,500 kr on dinner at Example Bistro last night", and that comes off your plan straight away. When the payment arrives, Tuppence ticks it off and puts it in the category you said. If it isn't sure, your app or you can say which payment it was. You can do all of this yourself on the Expected page too, and undo what an app did there.
 
-The ones for **rules** have a permission of their own. Plans, expected payments and rules are all an app can ever change: it can't touch payments you've sorted yourself, or move money. With this permission it can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
+The ones for **rules** have a permission of their own. Your plan, expected payments and rules are all an app can ever change: it can't touch payments you've sorted yourself, or move money. With this permission it can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
 
 What the tools answer becomes part of your chat, so the company behind your AI app sees it too. Tuppence **always hides account numbers**, along with anything that could be one. It also **hides who you've paid or been paid by, unless it looks like a business**, going by what your bank says. That can miss someone who takes cards under their own name. Some banks don't say enough to tell, so every name is hidden: if that hides too many shops, choose Show names for that app on the AI apps page. The names of your own categories and accounts are always shared, and so are those of the payments you're expecting, with any app that may look after them.
 

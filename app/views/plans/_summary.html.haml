@@ -16,7 +16,7 @@
         - if plan.over?
           = render "charts/doughnut", doughnut: doughnut, title: "What it went on", amount: doughnut.total, label: "altogether"
         - else
-          = render "charts/doughnut", doughnut: doughnut, title: "Left in #{account.name}", amount: left, label: "left"
+          = render "charts/doughnut", doughnut: doughnut, title: "Spare in #{account.name}", amount: left, label: "spare"
         %ul.chart-list
           - doughnut.parts.each do |part|
             %li.chart-list__row

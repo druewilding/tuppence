@@ -26,7 +26,7 @@ class SafeToSpendTool < MCP::Tool
     type: "object",
     properties: {
       currency: {type: "string", enum: Money::DECIMAL_PLACES.keys, description: "Only answers for accounts in this currency, such as DKK while they're in Denmark. Leave it out for all of them"},
-      accounts: {type: "array", minItems: 1, maxItems: 100, items: {type: "string"}, description: "Only answers for the accounts with these names. Leave it out for all of them"}
+      accounts: {type: "array", minItems: 1, maxItems: 100, items: {type: "string"}, description: "Only answers for the accounts with these names. Part of a name is enough if only one account has it. Leave it out for all of them"}
     },
     additionalProperties: false
   )

@@ -14,7 +14,7 @@ module HomeHelper
   def overview_line_words(line)
     return line.account.kind_name unless line.left
 
-    line.left.negative? ? "#{line.left.abs} short" : "#{line.left} left"
+    line.left.negative? ? "#{line.left.abs} short" : "#{line.left} spare"
   end
 
   private

@@ -9,7 +9,7 @@ module SafeToSpendAnswer
   MAY_PLAN = "Offer to make one with start_plan, after checking the accounts and the payday in suggested_plan with them."
   MAY_NOT_PLAN = "They can make one on Tuppence's Plan page."
 
-  ONCE_IT_ARRIVES = ToolAnswers::AMOUNT.merge(description: "What's safe to spend once still_to_arrive is here, which is what the Plan page says is left. Less than zero if the plan is short").freeze
+  ONCE_IT_ARRIVES = ToolAnswers::AMOUNT.merge(description: "What's safe to spend once still_to_arrive is here, which is what the Plan page says is spare. Less than zero if the plan is short").freeze
 
   OVER = ToolAnswers::AMOUNT.merge(description: "How much more than planned has been spent").freeze
 
@@ -133,7 +133,7 @@ module SafeToSpendAnswer
     safe = SafeToSpend.new(user, only:)
     plan = safe.plan
     answer = {today: Date.current.iso8601}
-    answer[:plan] = {until: plan.ends_on.iso8601, days_left: plan.days_left, page: "#{Rails.configuration.x.root_url}/plans/#{plan.id}"} if plan
+    answer[:plan] = describe_plan(plan) if plan
     if plan.nil? || plan.last_day?
       start = Plan.suggested_start(user)
       answer[:suggested_plan] = {accounts: start.accounts.map { |account| HiddenNumbers.hide(account.name) }, until: start.ends_on.iso8601}
@@ -147,16 +147,24 @@ module SafeToSpendAnswer
     )
   end
 
-  # The open accounts with these names. Compares what apps are shown.
+  def describe_plan(plan) = {until: plan.ends_on.iso8601, days_left: plan.days_left, page: "#{Rails.configuration.x.root_url}/plans/#{plan.id}"}
+
+  # The open accounts with these names, or with part of one if only one account fits, as people say "Lunar" for "Lunar: Spending". Compares
+  # what apps are shown.
   def find_accounts(user, names)
     accounts = user.accounts.money.active.to_a
     names.map do |name|
-      fitting = accounts.select { |account| HiddenNumbers.hide(account.name).casecmp?(name.squish) }
+      fitting = accounts.select { |account| HiddenNumbers.hide(account.name).casecmp?(name.squish) }.presence || accounts.select { |account| part_of_name?(name, HiddenNumbers.hide(account.name)) }
       raise UnknownAccount, "Nothing was done, because there's no open account called “#{name}”." if fitting.empty?
-      raise UnknownAccount, "Nothing was done, because more than one account looks like “#{name}”. The owner can see them on Tuppence's Plan page." if fitting.many?
+      raise UnknownAccount, "Nothing was done, because more than one account looks like “#{name}”: #{fitting.map { |account| HiddenNumbers.hide(account.name) }.sort.to_sentence}. The owner can see them on Tuppence's Plan page." if fitting.many?
 
       fitting.first
     end
+  end
+
+  def part_of_name?(part, name)
+    wanted, there = [part, name].map { |text| text.downcase.scan(/[[:alnum:]]+/) }
+    wanted.any? && (wanted - there).empty?
   end
 
   def waiting_payments(app)

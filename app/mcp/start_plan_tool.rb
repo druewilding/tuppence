@@ -1,5 +1,5 @@
-# Lets AI apps make a plan until payday, if the owner has said they may. Tuppence fills it in, as it does on the website. An app
-# can't change a plan or delete one.
+# Lets AI apps make a plan until payday, if the owner has said they may. Tuppence fills it in, as it does on the website. Changing it
+# is for ChangePlanTool, with a permission of its own.
 class StartPlanTool < MCP::Tool
   extend SafeToSpendAnswer
 
@@ -51,7 +51,7 @@ class StartPlanTool < MCP::Tool
 
     def start(app, names, day)
       current = app.user.current_plan
-      raise CannotStart, "There's already a plan until #{current.ends_on.iso8601}, so nothing was changed. The owner can change it on Tuppence's Plan page." if current && !current.last_day?
+      raise CannotStart, "There's already a plan until #{current.ends_on.iso8601}, so nothing was changed. The owner can change it on Tuppence's Plan page, and so can you with change_plan if they let you." if current && !current.last_day?
 
       plan = Plan.start(app.user, account_ids: find_accounts(app.user, names).map(&:id), ends_on: day, made_by: app.name)
       raise CannotStart, "Nothing was made. The payday #{plan.errors[:ends_on].to_sentence}." if plan.errors[:ends_on].any?

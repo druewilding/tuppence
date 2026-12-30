@@ -141,7 +141,7 @@
 .sparkline {
   display: block;
   flex: none;
-  width: 7.5rem;
+  width: 5.5rem;
   height: 1.25rem;
   overflow: visible;
   color: var(--klods-color-accent);

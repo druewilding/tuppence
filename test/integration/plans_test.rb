@@ -120,6 +120,84 @@ class PlansTest < ActionDispatch::IntegrationTest
     assert_select ".doughnut", false
   end
 
+  test "the owner sees what an app changed, and can undo it" do
+    plan = start
+    line = plan.lines.create!(kind: "bill", name: "Gym", account: plan.accounts.first, amount: "300")
+    line.minor_units = 250_00
+    change = PlanChange.make(plan, app: make_token.connected_app, changed: [line], added: [PlanLine.new(plan:, account: line.account, kind: "other", name: "Dentist", minor_units: 800_00)])
+    get plan_url(plan)
+    assert_select "div", "Changed Gym in Everyday: 300.00kr became 250.00kr"
+    assert_select "div", "Added Dentist in Everyday: 800.00kr"
+
+    delete plan_change_url(change)
+    assert_redirected_to plan_url(plan)
+    follow_redirect!
+    assert_select "small", /Claude · .* · undone/
+    assert_select "form[action='#{plan_change_path(change)}']", 0
+    assert_equal [300_00], plan.lines.reload.map(&:minor_units).reject(&:zero?)
+  end
+
+  test "someone else's changes can't be undone" do
+    other = User.create!(passkey_handle: "other")
+    account = add_account("Theirs", user: other)
+    plan = Plan.start(other, account_ids: [account.id], ends_on: 20.days.from_now.to_date)
+    change = PlanChange.make(plan, app: make_token(user: other).connected_app, removed: [plan.lines.first])
+    delete plan_change_url(change)
+    assert_response :not_found
+    assert_nil change.reload.undone_at
+  end
+
+  test "saving an old page keeps what an app has changed since" do
+    plan = start
+    gym, rent = %w[Gym Rent].map { |name| plan.lines.create!(kind: "bill", name:, account: plan.accounts.first, amount: "300") }
+    get edit_plan_url(plan)
+    seen = css_select("input[name='plan[seen]']").sole["value"]
+    gym.minor_units = 250_00
+    PlanChange.make(plan, app: make_token.connected_app, changed: [gym])
+    lines = {gym.id => {amount: "300.00"}, rent.id => {amount: "400"}}
+    patch plan_url(plan), params: {do: "save", plan: {ends_on: plan.ends_on, seen:, lines:}}
+    assert_equal [250_00, 400_00], [gym, rent].map { |line| line.reload.minor_units }
+    assert_match(/kept what an AI app changed.*Gym/, flash[:notice])
+
+    # Now they've seen it.
+    patch plan_url(plan), params: {do: "save", plan: {ends_on: plan.ends_on, seen: PlanChange.last.id, lines:}}
+    assert_equal [300_00, "Saved."], [gym.reload.minor_units, flash[:notice]]
+  end
+
+  test "a change made while the page is being drawn isn't overwritten" do
+    plan = start
+    gym = plan.lines.create!(kind: "bill", name: "Gym", account: plan.accounts.first, amount: "300")
+    app = make_token.connected_app
+    changed = false
+    # As soon as the page has read its lines.
+    meanwhile = ->(event) do
+      next if changed || event.payload[:name] != "PlanLine Load"
+
+      changed = true
+      line = PlanLine.find(gym.id)
+      line.minor_units = 250_00
+      PlanChange.make(line.plan, app:, changed: [line])
+    end
+    ActiveSupport::Notifications.subscribed(meanwhile, "sql.active_record") { get edit_plan_url(plan) }
+    assert_select "input[name='plan[lines][#{gym.id}][amount]'][value='300.00']"
+    seen = css_select("input[name='plan[seen]']").sole["value"]
+    patch plan_url(plan), params: {do: "save", plan: {ends_on: plan.ends_on, seen:, lines: {gym.id => {amount: "300.00"}}}}
+    assert_equal 250_00, gym.reload.minor_units
+    assert_match(/kept what an AI app changed/, flash[:notice])
+  end
+
+  test "the owner hears what was kept even if something else needs another look" do
+    plan = start
+    gym, rent = %w[Gym Rent].map { |name| plan.lines.create!(kind: "bill", name:, account: plan.accounts.first, amount: "300") }
+    gym.minor_units = 250_00
+    PlanChange.make(plan, app: make_token.connected_app, changed: [gym])
+    patch plan_url(plan), params: {do: "save", plan: {ends_on: plan.ends_on, seen: 0, lines: {gym.id => {amount: "320"}, rent.id => {amount: "abc"}}}}
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /kept what an AI app changed.*Gym/
+    assert_select "input[name='plan[lines][#{gym.id}][amount]'][value='250.00']"
+    assert_equal [250_00, 300_00], [gym, rent].map { |line| line.reload.minor_units }
+  end
+
   test "names and amounts stay out of the logs" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
     params = {"plan" => {"ends_on" => "2027-01-29", "lines" => {"1" => {"amount" => "5", "times" => "2"}}, "added" => {"name" => "Sam's present"}}}

@@ -114,8 +114,8 @@ class PlanProgress
     keyed.select { |line| line.way == "whole" }.each { |line| claim(line) { |payment| payment.for?(line.key) && same_way?(payment.money, line.money) } }
     claim_arrivals
     # An expected payment for a regular payment only has its name to go by.
-    claim_closest(keyed) { |line, payment| payment.expected && named_in?(line.name, payment.name) }
-    claim_closest(named) { |line, payment| named_in?(line.name, payment.name) }
+    claim_closest(keyed) { |line, payment| payment.expected && named?(line, payment) }
+    claim_closest(named) { |line, payment| named?(line, payment) }
     # Its payment may have come in under any name, and mustn't come off something else as well.
     ticked = own.select(&:paid)
     claim_closest(ticked.select { |line| @claimed[line].empty? }, sizes: ALMOST) { |_, payment| !expected?(payment, keyed) }
@@ -190,6 +190,24 @@ class PlanProgress
   # Everyday spending that went over what was planned for it.
   def overspent(account_id, money)
     of_kind("category").select { |line| line.account_id == account_id }.map { |line| leaving(line).over }.sum(nothing(money), &:itself)
+  end
+
+  # Whether a payment has the line's name in it, as far as whoever added the line may know. An app could otherwise find out who the owner
+  # paid, or an account number, by adding lines and seeing which are ticked off.
+  def named?(line, payment)
+    return named_in?(line.name, payment.name) unless line.plan_change
+
+    named_in?(*[line.name, name_for_app(line.plan_change.connected_app, payment)].map { |name| HiddenNumbers.hide(name) })
+  end
+
+  # `app` is nil if it's been disconnected. It gets no more than any other app then, as it may be back.
+  def name_for_app(app, payment)
+    return (app&.expects_payments? ? payment.name : "") if payment.expected
+    # A transfer is called after the owner's own account, which every app may see.
+    return payment.name if app&.sees_names? || payment.movement.kind == "transfer"
+
+    @shown_to_anyone ||= PayeeSummary.new(@plan.user, days: (@plan.starts_on - EARLIEST)..).names
+    @shown_to_anyone[payment.movement.id].to_s
   end
 
   def named_in?(name, payment_name)

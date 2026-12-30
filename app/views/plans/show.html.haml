@@ -29,3 +29,20 @@
     .plan-columns.plan-columns--summary
       - @summaries.each do |summary|
         = render "summary", summary: summary, plan: @plan
+
+- if @changes.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = sidebar_heading("What AI apps have changed", id: "changes")
+      = list do
+        - @changes.each do |change|
+          - what = change.parts.map { |item| plan_change_words(item, @accounts) }
+          = list_item do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                - what.each do |words|
+                  %div= words
+                %small= [change.app_name, change.created_at.to_fs(:day), plan_change_state(change)].compact.join(" · ")
+              - if change.undoable?
+                = button_to "Undo", plan_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{what.to_sentence}", form: { data: { turbo_confirm: "Undo this? Anything you've changed since will stay." } }
