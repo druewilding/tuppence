@@ -5,6 +5,7 @@
     = prose do
       = h1("Rules")
       = p("Tell me once where a shop belongs, and I'll sort its old payments and its new ones. I never change anything you've sorted yourself.")
+    = render "ask_an_app"
     .button-row
       = link_to "Add a rule", new_rule_path, class: "klods-button klods-button--primary"
       = link_to "By type of shop", new_rule_path(shop_type: ""), class: "klods-button", "aria-label": "Add a rule by type of shop"

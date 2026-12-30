@@ -2,6 +2,13 @@ module RulesHelper
   # How many rules the page can show without folding them away.
   FEW = 8
 
+  # Things to say to an AI app about them.
+  ASKS = [
+    "Look at my payments in Tuppence that aren't sorted yet. Suggest some rules for them, and show me what they'd do",
+    "Which shops do I pay most often that don't have a category?",
+    "Always put Example Shop in Groceries"
+  ].freeze
+
   # The currencies a rule's amounts can be in, starting with the one it has.
   def rule_currencies(rule) = [rule&.currency_in_database, *Current.user.accounts.money.distinct.order(:currency).pluck(:currency)].compact.uniq
 

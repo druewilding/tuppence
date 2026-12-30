@@ -1,24 +1,7 @@
 -# An AI app can only make a plan when there isn't one that lasts beyond today. Until then, it can change the one there is.
-- making = @current.nil? || @current.last_day?
-- ready = @connected_apps.any?(&(making ? :makes_plans? : :changes_plans?))
-%details.fold.paper
-  %summary Your AI app can help
-  = stack({ gap: 3 }) do
-    = prose do
-      - if making
-        = p("An AI app, such as Claude, can make a plan for you and then talk it through with you.")
-      - else
-        = p("An AI app, such as Claude, can change the plan you have, so you may not need another one.")
-      - if ready
-        = p("Ask it something like:")
-      - else
-        %p
-          First,
-          = succeed "," do
-            = link_to(@connected_apps.any? ? "disconnect it and connect it again" : "connect it to me", connect_path)
-          = "and leave the box about #{making ? "making a plan" : "changing your plan"} ticked. Then ask it something like:"
-    %ul.asks
-      - PlansHelper::ASKS.fetch(making ? :make : :change).each do |words|
-        %li.chat__line.chat__line--you= "“#{words}”"
-    = prose do
-      = p(making ? "It only makes a first guess from what you usually pay, so check it on the Plan page afterwards." : "You can see what it changed on the plan's page, and undo it.")
+- if @current.nil? || @current.last_day?
+  = render layout: "shared/ask_an_app", locals: { can: "An AI app, such as Claude, can make a plan for you and then talk it through with you.", allowed: :makes_plans?, box: "making a plan", asks: PlansHelper::ASKS[:make] } do
+    = p("It only makes a first guess from what you usually pay, so check it on the Plan page afterwards.")
+- else
+  = render layout: "shared/ask_an_app", locals: { can: "An AI app, such as Claude, can change the plan you have, so you may not need another one.", allowed: :changes_plans?, box: "changing your plan", asks: PlansHelper::ASKS[:change] } do
+    = p("You can see what it changed on the plan's page, and undo it.")

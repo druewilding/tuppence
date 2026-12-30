@@ -17,6 +17,8 @@ class ToSortTest < ActionDispatch::IntegrationTest
 
     assert_select "#to-sort-list strong", 2
     assert_select "details:not([open]) summary", "Your AI app can help"
+    assert_select "details .asks li", RulesHelper::ASKS.size
+    assert_select "details a[href=?]", rules_path
     assert_select ".mascot--happy", 0
     assert_select "#to-sort-list li:first-child", /Found it/
     assert_select "#to-sort-count", "2"

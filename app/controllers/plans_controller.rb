@@ -67,7 +67,6 @@ class PlansController < ApplicationController
     @balances = Account.balances(@accounts)
     @current = Current.user.current_plan
     @earlier = Current.user.plans.newest_first.includes(:accounts).to_a - [@current]
-    @connected_apps = Current.user.connected_apps.active.to_a
   end
 
   def find_plan

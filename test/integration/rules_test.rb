@@ -122,6 +122,15 @@ class RulesTest < ActionDispatch::IntegrationTest
     assert_select ".group[open]", 0
   end
 
+  test "an AI app can help, once it's connected and allowed to" do
+    get rules_url
+    assert_select "details:not([open])", /connect it to me.*box about rules ticked.*Always put Example Shop in Groceries.*undo them\s+on this page/m
+    make_token(scopes: "tuppence:read tuppence:rules")
+    get rules_url
+    assert_select "details .asks li", RulesHelper::ASKS.size
+    assert_select "details a[href=?]", connect_path, 0
+  end
+
   test "only the first few names are shown, with the rest folded away" do
     6.times { |index| add_movement("spending", "12", account: @account, description: "Shop #{index}") }
     get rules_url
