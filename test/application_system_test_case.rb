@@ -71,6 +71,18 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     )
   end
 
+  # Shows pages at the size of a small phone. Chrome's window can't be narrower than 500 pixels, but it can pretend.
+  def on_a_phone
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 360, height: 760, deviceScaleFactor: 1, mobile: true)
+    yield
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  def assert_no_sideways_scrolling
+    assert_equal page.evaluate_script("screen.width"), page.evaluate_script("document.documentElement.scrollWidth")
+  end
+
   def assert_no_browser_problems
     assert_empty page.driver.browser.logs.get(:browser).map(&:message)
   end
