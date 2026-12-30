@@ -88,7 +88,7 @@ Then, on the Security page, make recovery codes and save them somewhere safe. Ad
 
 ## 7. Connect your AI app
 
-Choose **Connect an AI app** in the menu and follow the steps for your app. When it sends you to Tuppence, check that it's the app you're connecting, then choose **Allow**.
+Choose **AI apps** in the menu and follow the steps for your app. When it sends you to Tuppence, check that it's the app you're connecting, then choose **Allow**.
 
 Connecting Claude on the web connects it on your phone too, as long as you use the same account.
 
@@ -123,5 +123,5 @@ The database is in a Docker volume called `tuppence_storage` on the server.
 - **Your passkey isn't offered:** passkeys only work at the address they were made for. If you've changed `TUPPENCE_HOST`, get back in with a recovery code and add a new one.
 - **"I can't connect that app":** the app isn't in `TUPPENCE_ALLOWED_APPS`, or your server couldn't fetch the document that says who it is. `bin/kamal logs` says which.
 - **A backup didn't work:** the Backups page says why. Once you've fixed it, try again with `bin/kamal backup`.
-- **An app stops working:** look for it on the Connected apps page, which only shows apps that can still ask. If it's gone, connect it again from the app. Changing `TUPPENCE_HOST` cuts off every app, and changing `TUPPENCE_ALLOWED_APPS` cuts off any you leave out.
+- **An app stops working:** look for it on the AI apps page, which only shows apps that can still ask. If it's gone, connect it again from the app. Changing `TUPPENCE_HOST` cuts off every app, and changing `TUPPENCE_ALLOWED_APPS` cuts off any you leave out.
 - **"Blocked hosts":** `TUPPENCE_HOST` doesn't match the address in your browser. Fix it in `.env` and deploy again.

@@ -1,21 +1,8 @@
+-# A month's payments. The heading is the month, unless there's a `title`, which the sidebar links to.
 = section do
   = stack({ gap: 4 }) do
     = prose do
-      = h2(month.start.strftime("%B %Y"))
-    - if month.account.nil? && month.category.nil? && month.totals.any?
-      = table_wrap do
-        = table({ dense: true }) do
-          = thead do
-            = tr do
-              = th({ scope: "col" }, "Currency")
-              = th({ scope: "col" }, "In")
-              = th({ scope: "col" }, "Out")
-          = tbody do
-            - month.totals.each do |currency, total|
-              = tr do
-                = th({ scope: "row" }, currency)
-                = td { money_tag(total[:in]) }
-                = td { money_tag(total[:out]) }
+      = local_assigns[:title] ? sidebar_heading(title, id: title.parameterize) : h2(month.start.strftime("%B %Y"))
     - if month.category&.category? && month.movements.any?
       = render "accounts/totals", totals: month.by_category(month.category.kind).map(&:last)
     - if month.movements.any?

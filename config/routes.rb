@@ -11,7 +11,7 @@ Rails.application.routes.draw do
     controllers authorizations: "oauth/authorizations", tokens: "oauth/tokens"
     skip_controllers :applications, :authorized_applications, :token_info
   end
-  resources :connected_apps, only: [:index, :update, :destroy], path: "connected-apps"
+  resources :connected_apps, only: [:update, :destroy], path: "connected-apps"
 
   get "connect", to: "connect#show"
 

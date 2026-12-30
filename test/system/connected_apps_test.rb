@@ -50,7 +50,7 @@ class ConnectedAppsTest < ApplicationSystemTestCase
     # The app would swap the code for a token now.
     OauthAccessToken.create!(OauthAccessGrant.last.slice(:connected_app, :application, :resource_owner_id, :scopes, :resource).merge(expires_in: 60))
     visit root_url
-    within("aside") { click_on "Connected apps" }
+    within("aside") { click_on "AI apps" }
     assert_text "Claude Code from claude.ai"
     assert_text "Can add and remove your rules"
     accept_confirm { click_on "Show everyone's names to Claude Code" }

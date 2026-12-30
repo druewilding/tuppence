@@ -13,13 +13,11 @@
         %small= history.days.first.date.to_fs(:day)
         %small Today
   - if history.changed?
-    %p
-      Highest:
-      = money_tag(history.highest.money)
-      = "on #{history.highest.date.to_fs(:day)}"
-      %br
-      Lowest:
-      = money_tag(history.lowest.money)
-      = "on #{history.lowest.date.to_fs(:day)}"
+    %dl.balance-history__extremes
+      - { "Highest" => history.highest, "Lowest" => history.lowest }.each do |word, day|
+        %div
+          %dt= word
+          %dd= money_tag(day.money)
+          %dd= day.date.to_fs(:day)
   - else
     %p It hasn't changed in this time.

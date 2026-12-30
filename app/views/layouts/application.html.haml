@@ -41,6 +41,7 @@
         = stack({ gap: 4 }) do
           = render "layouts/messages"
           %div= Klods::Core.raw(yield)
+      = render "layouts/toast"
       - if signed_in?
         = render "layouts/bottom_menu"
         = render "layouts/modal"

@@ -1,0 +1,38 @@
+-# A month in all accounts together, above its payments.
+- address = month.start.strftime("%Y-%m")
+- if month.totals.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = h2(month.start.strftime("%B %Y"))
+      = table_wrap do
+        = table({ dense: true }) do
+          = thead do
+            = tr do
+              = th({ scope: "col" }, "Currency")
+              = th({ scope: "col" }, "In")
+              = th({ scope: "col" }, "Out")
+          = tbody do
+            - month.totals.each do |currency, total|
+              = tr do
+                = th({ scope: "row" }, currency)
+                = td { money_tag(total[:in]) }
+                = td { money_tag(total[:out]) }
+      .overview
+        - { "spending" => ["Where it went", "where"], "income" => ["Where it came from", "from"] }.each do |kind, (title, id)|
+          - rows = month.by_category(kind)
+          - if rows.any?
+            %section
+              = stack({ gap: 3 }) do
+                = spread do
+                  = sidebar_heading(title, id: id)
+                  - if kind == "spending"
+                    = link_to "See them all", categories_path(month: address)
+                = list do
+                  -# Only the biggest in each currency, so that the payments aren't far down the page.
+                  - rows.group_by { |_, money| money.currency }.each_value do |some|
+                    - some.first(MoneyHelper::BIGGEST_CATEGORIES).each do |category, money|
+                      = list_item({ href: category_path(category, month: address), lead: category_bubble(category) }) do
+                        = spread({ class: "klods-fill" }) do
+                          %strong.money-row__what= category_name(category)
+                          .money-row__amount= money_tag(money)

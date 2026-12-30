@@ -18,7 +18,7 @@ class PhoneTest < ApplicationSystemTestCase
     on_a_phone do
       [root_path, plan_path(plan), edit_plan_path(plan), new_plan_path, movements_path, new_movement_path, edit_movement_path(owner.movements.last), to_sort_index_path,
         accounts_path, account_path(account), edit_account_path(account), new_account_path, categories_path, category_path(owner.accounts.categories.find_by!(name: "Bills")),
-        rules_path, new_rule_path, transfers_path, connect_path, connected_apps_path, backups_path, security_path, new_file_import_path].each do |path|
+        rules_path, new_rule_path, transfers_path, connect_path, backups_path, security_path, new_file_import_path].each do |path|
         visit path
         assert_selector "h1"
         assert_equal 360, page.evaluate_script("document.documentElement.scrollWidth"), "#{path} is too wide"

@@ -51,9 +51,9 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "Can Claude talk to me?"
     assert_select "header", /Tuppence/
-    assert_select "main li", /Claude, from claude\.ai/
-    assert_select "main li", /can't change anything/
-    assert_select "main li", /Back to claude\.ai/
+    assert_select "main .klods-list li", /Claude, from claude\.ai/
+    assert_select "main .klods-list li", /can't change anything/
+    assert_select "main .klods-list li", /Back to claude\.ai/
     assert_no_match(/form-action/, response.headers["Content-Security-Policy"])
     assert_match(/script-src 'self' 'nonce-/, response.headers["Content-Security-Policy"])
     assert_equal 0, ConnectedApp.count
@@ -87,14 +87,14 @@ class OauthTest < ActionDispatch::IntegrationTest
 
     assert_equal "tuppence:read", connect_app(scope: both)["scope"]
     assert_equal "tuppence:read", connect_app(scope: both, also: ["tuppence:write"])["scope"]
-    get connected_apps_path
-    assert_select "main li", text: /Can add and remove your rules/, count: 0
+    get connect_path
+    assert_select "main .klods-list li", text: /Can add and remove your rules/, count: 0
 
     tokens = connect_app(scope: both, also: ["tuppence:rules"])
     assert_equal both, tokens["scope"]
     assert_equal both, refresh(tokens["refresh_token"])["scope"]
-    get connected_apps_path
-    assert_select "main li", text: /Can add and remove your rules/, count: 1
+    get connect_path
+    assert_select "main .klods-list li", text: /Can add and remove your rules/, count: 1
   end
 
   test "ticking the box gives nothing the app didn't ask for" do
@@ -115,7 +115,7 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_equal 1, ConnectedApp.count
 
     # The looser security policy is only for that page.
-    get connected_apps_path
+    get connect_path
     assert_includes response.headers["Content-Security-Policy"], "form-action 'self'"
   end
 

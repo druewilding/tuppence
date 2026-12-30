@@ -6,6 +6,8 @@ module MoneyHelper
   }.freeze
 
   UNSEEN = "Accounts I can't see"
+  # How many the Money page shows for each currency.
+  BIGGEST_CATEGORIES = 3
 
   # An amount that stays on one line and lines up with others.
   def money_tag(money, change: false)

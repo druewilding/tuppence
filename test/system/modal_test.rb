@@ -86,6 +86,27 @@ class ModalTest < ApplicationSystemTestCase
     open_payment "Harbour Café"
   end
 
+  test "the news about it stays in sight for a moment, wherever the page is scrolled to" do
+    30.times { |day| add_movement("spending", "5", account: @account, description: "Tea #{day}", date: Date.current) }
+    in_sight = -> { page.evaluate_script("(() => { const box = document.querySelector('.klods-toast').getBoundingClientRect(); return box.top >= 0 && box.bottom <= document.querySelector('.bottom-menu').getBoundingClientRect().top })()") }
+    on_a_phone do
+      visit account_url(@account)
+      open_payment "Tea 9"
+      place = page.evaluate_script("scrollY")
+      assert_operator place, :>, 500
+      within("dialog") { click_on "Save" }
+      assert_selector ".klods-toast", text: "Saved Tea 9."
+      assert in_sight.call
+      assert_in_delta place, page.evaluate_script("scrollY"), 5
+      assert_no_selector ".klods-toast", wait: 8
+      open_payment "Tea 9"
+      within("dialog") { click_on "Save" }
+      click_on "Dismiss"
+      assert_no_selector ".klods-toast", wait: 1
+    end
+    assert_no_browser_problems
+  end
+
   test "a tap beside it closes it, unless something was typed" do
     visit movements_url
     open_payment "Harbour Café"

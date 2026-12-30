@@ -1,4 +1,4 @@
-= stack({ gap: 2, data: { controller: "copy" } }) do
+= stack({ gap: 2, class: "copyable", data: { controller: "copy" } }) do
   = code_block({ "data-copy-target": "text" }, text)
   = cluster({ gap: 2 }) do
     = button({ size: "small", "data-action": "copy#copy", "data-copy-target": "button" }, label)

@@ -9,7 +9,8 @@
           = @account.name
           - if @account.starred?
             = star_tag
-      = p("#{@account.kind_name} in #{@account.currency}, since #{@account.opened_on.to_fs(:day)}")
+      %p
+        %small.muted-note= "#{@account.kind_name} in #{@account.currency}, since #{@account.opened_on.to_fs(:day)}"
     - if @account.closed?
       .klods-alert.klods-alert--info{ role: "note" }= "You closed this account on #{@account.closed_on.to_fs(:day)}. Its history is still here."
       = cluster({ gap: 2 }) do

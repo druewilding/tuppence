@@ -16,19 +16,6 @@
       %div= link_to "Add an account", new_account_path, class: "klods-button klods-button--primary"
 
 - if @any_accounts
-  = render "month", month: @month, address: ->(month) { movements_path(month:) }
-  - { "spending" => ["Where it went", "where"], "income" => ["Where it came from", "from"] }.each do |kind, (title, id)|
-    - rows = @month.by_category(kind)
-    - if rows.any?
-      = section do
-        = stack({ gap: 4 }) do
-          = prose do
-            = sidebar_heading(title, id: id)
-            - if kind == "spending"
-              = p(link({ href: categories_path(month: @month.start.strftime("%Y-%m")) }, "See this as a chart"))
-          = list do
-            - rows.each do |category, money|
-              = list_item({ href: category_path(category, month: @month.start.strftime("%Y-%m")), lead: category_bubble(category) }) do
-                = spread({ class: "klods-fill" }) do
-                  %strong.money-row__what= category_name(category)
-                  .money-row__amount= money_tag(money)
+  - if @month.movements.any?
+    = render "summary", month: @month
+  = render "month", month: @month, address: ->(month) { movements_path(month:) }, title: ("Payments" if @month.movements.any?)

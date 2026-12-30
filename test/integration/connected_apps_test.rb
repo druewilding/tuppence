@@ -4,7 +4,7 @@ class ConnectedAppsTest < ActionDispatch::IntegrationTest
   setup { sign_in_as_owner }
 
   test "shows each app, and when it was last used" do
-    get connected_apps_url
+    get connect_url
     assert_select "main", /Nothing's connected yet/
 
     travel_to 3.days.ago do
@@ -13,8 +13,8 @@ class ConnectedAppsTest < ActionDispatch::IntegrationTest
     end
     assert_equal 200, try_mcp(make_fresh(ConnectedApp.last))
 
-    get connected_apps_url
-    apps = css_select("main li").map { it.text.squish }
+    get connect_url
+    apps = css_select("main .klods-list li").map { it.text.squish }
     assert_equal 2, apps.size
     assert_match(/Claude Code from claude\.ai Connected 3 days ago, last used less than a minute ago/, apps.first)
     assert_match(/Claude from claude\.ai Connected 3 days ago, last used 3 days ago/, apps.last)
@@ -23,7 +23,7 @@ class ConnectedAppsTest < ActionDispatch::IntegrationTest
   test "disconnecting an app cuts it off at once" do
     tokens = connect_app
     delete connected_app_path(ConnectedApp.first)
-    assert_redirected_to connected_apps_url
+    assert_redirected_to connect_url
     follow_redirect!
     assert_select "[role=status]", "Disconnected Claude."
 
@@ -35,20 +35,20 @@ class ConnectedAppsTest < ActionDispatch::IntegrationTest
   test "choosing whether an app sees people's names" do
     connect_app
     app = ConnectedApp.first
-    get connected_apps_url
-    assert_select "main li", /Only sees the names of businesses/
+    get connect_url
+    assert_select "main .klods-list li", /Only sees the names of businesses/
 
     patch connected_app_path(app), params: {connected_app: {sees_names: true}}
     assert app.reload.sees_names?
     follow_redirect!
-    assert_select "main li", /Sees everyone's names/
+    assert_select "main .klods-list li", /Sees everyone's names/
     patch connected_app_path(app), params: {connected_app: {sees_names: false}}
     assert_not app.reload.sees_names?
   end
 
   test "an app that was allowed but never finished connecting isn't shown, and is cleared away" do
     allow_app
-    get connected_apps_url
+    get connect_url
     assert_select "main", /Nothing's connected yet/
 
     travel 2.hours
@@ -79,7 +79,7 @@ class ConnectedAppsTest < ActionDispatch::IntegrationTest
   private
 
   def assert_not_shown
-    get connected_apps_url
+    get connect_url
     assert_select "main", /Nothing's connected yet/
   end
 

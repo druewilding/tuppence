@@ -48,7 +48,7 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     add_movement("spending", "30", account:, description: "Example Shop")
     add_movement("income", "50", account:, description: "Example Work")
 
-    {movements_url => ["Where it went", "Where it came from"], movements_url(month: "2026-01") => [], rules_url => ["Still to sort"], transfers_url => [MoneyHelper::UNSEEN], categories_url(month: "2026-01") => ["Where it went", "Money out", "Money in"]}.each do |url, labels|
+    {movements_url => ["Where it went", "Where it came from", "Payments"], movements_url(month: "2026-01") => [], rules_url => ["Still to sort"], transfers_url => [MoneyHelper::UNSEEN], categories_url(month: "2026-01") => ["Where it went", "Money out", "Money in"]}.each do |url, labels|
       get url
       links = css_select("aside .klods-toc--sub a")
       assert_equal labels, links.map { |link| link.text.strip }
@@ -141,7 +141,7 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     assert_select "linearGradient", 0
     assert_select ".sparkline g[stroke=currentColor]", 1
     assert_equal %w[0kr 20kr 40kr 60kr 80kr 100kr], css_select(".axis text").map(&:text)
-    assert_select ".balance-history p", /Highest:\s+100.00kr\s+on #{8.days.ago.to_date.to_fs(:day)}\s+Lowest:\s+70.00kr/
+    assert_select ".balance-history dl", /Highest\s+100.00kr\s+#{8.days.ago.to_date.to_fs(:day)}\s+Lowest\s+70.00kr/
     add_movement("spending", "80", account:)
     get account_path(account)
     assert_select ".sparkline g[stroke='url(#line)']", 1

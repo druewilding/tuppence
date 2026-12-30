@@ -115,7 +115,7 @@ class McpTest < ActionDispatch::IntegrationTest
     use "summarise_payments"
     assert_equal [nil, nil], answer["payees"].pluck("name")
     assert_equal 2, answer["hidden_names"]
-    assert_includes answer["note"], "Connected apps"
+    assert_includes answer["note"], "AI apps"
     assert_no_match(/Alex|Sam|1234567/, response.body)
 
     ConnectedApp.last.update!(sees_names: true)

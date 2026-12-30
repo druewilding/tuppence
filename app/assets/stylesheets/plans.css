@@ -71,6 +71,11 @@
   overflow-wrap: anywhere;
 }
 
+/* Under the name, rather than under its tick box. */
+.plan-line__what:has(.plan-check) > :not(.plan-check) {
+  padding-inline-start: calc(var(--tick-size) + var(--klods-space-2));
+}
+
 .plan-line--paid .plan-check span {
   text-decoration: line-through;
   color: var(--klods-color-muted);
@@ -109,7 +114,7 @@
 .plan-check {
   display: flex;
   gap: var(--klods-space-2);
-  align-items: baseline;
+  align-items: flex-start;
 }
 
 .plan-accounts {
@@ -223,6 +228,35 @@
 
 /* What's left in each account fits beside the button on a phone. */
 @media (max-width: 40rem) {
+  /* The name beside its amount, with everything else underneath at full width. */
+  .plan-line:has(.plan-line__amounts) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .plan-line:has(.plan-line__amounts) .plan-line__what {
+    display: contents;
+  }
+
+  .plan-line:has(.plan-line__amounts) .plan-line__what > :not(.plan-check) {
+    grid-column: 1 / -1;
+  }
+
+  .plan-line__amounts {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  /* Two amounts need a row of their own. */
+  .plan-line--wide .plan-check {
+    grid-column: 1 / -1;
+  }
+
+  .plan-line--wide .plan-line__amounts {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+
   .plan-left {
     column-gap: var(--klods-space-4);
     padding: var(--klods-space-3);

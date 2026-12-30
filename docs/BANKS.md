@@ -64,7 +64,7 @@ The home page tells you a week before, and again if your bank stops letting Tupp
 - **Moving money to or from an account that isn't connected** only has one side, so there's nothing to join up. Add the other account under "Accounts I can't see" on the Transfers page, with a rule for its payments. If you connect it later, the Transfers page can still join up what the rule sorted.
 - **Deleting a payment** keeps it away: it doesn't come back with the next fetch.
 - **Stop fetching** and **Disconnect** both leave everything that has already arrived.
-- **Tuppence keeps what the bank said about each payment** in its database, including any account numbers at the other end. That's in your encrypted backups too. AI apps you've connected see shops, amounts and dates, but never account numbers. Who you paid is hidden unless it looks like a business, or you choose to show them on the Connected apps page.
+- **Tuppence keeps what the bank said about each payment** in its database, including any account numbers at the other end. That's in your encrypted backups too. AI apps you've connected see shops, amounts and dates, but never account numbers. Who you paid is hidden unless it looks like a business, or you choose to show them on the AI apps page.
 - When you press Fetch now, your bank is told your IP address and which browser you use. That's how it knows you're there, and banks limit how often apps can ask without you.
 
 ## Files from NatWest

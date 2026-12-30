@@ -180,6 +180,8 @@ The layout's sidebar lists every page, so add new ones to `SidebarHelper`. `:sid
 - `LookHelper` has the menus' icons, and `bubble`, an emoji in a soft circle, for a list item's `lead:`.
 - Payments are listed with `movements/_days`, under the day they happened.
 - **A payment opens on top of the page it was clicked on, and so does adding one** (`layouts/_modal`, `modal_controller.js`). Put `data: { modal: true }` on the link, or on the list item around it. The page it leads to needs a `modal` frame when `turbo_frame_request?`, and once something is saved, it answers with a refresh, as `MovementsController#finish` does. The same address still works as a page by itself.
+- **Good news pops up near the bottom of the screen** (`layouts/_toast`), so set `notice:`. Problems stay at the top of the page, so set `alert:` for those.
+- Keep pages short: one line at the top, and any longer explanation in `%details.fold.paper`.
 - Tuppence is a copper coin with a sprout: `shared/_mascot`, and `public/icon.svg`. The PNGs are made from that, with square corners and more room in `icon-square.png`, as phones cut it to their own shape.
 - The font is Nunito, in `app/assets/fonts` with its licence.
 

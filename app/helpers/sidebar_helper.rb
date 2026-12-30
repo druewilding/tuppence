@@ -6,7 +6,7 @@ module SidebarHelper
   }.freeze
   # What keeps it all going.
   OTHER_PAGES = {
-    "Rules" => :rules_path, "Transfers" => :transfers_path, "Connect an AI app" => :connect_path, "Connected apps" => :connected_apps_path,
+    "Rules" => :rules_path, "Transfers" => :transfers_path, "AI apps" => :connect_path,
     "Backups" => :backups_path, "Security" => :security_path
   }.freeze
 

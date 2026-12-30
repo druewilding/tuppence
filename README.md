@@ -143,13 +143,13 @@ It's at `/mcp`, and has these tools:
 
 The first three only read. The ones for **rules** only work if you tick the box about them when you connect the app, and that's all an app can ever change: it can't touch payments you've sorted yourself, or move money. It can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
 
-What the tools answer becomes part of your chat, so the company behind your AI app sees it too. Tuppence **always hides account numbers**, along with anything that could be one. It also **hides who you've paid or been paid by, unless it looks like a business**, going by what your bank says. That can miss someone who takes cards under their own name. Some banks don't say enough to tell, so every name is hidden: if that hides too many shops, choose Show names for that app on the Connected apps page. The names of your own categories and accounts are always shared.
+What the tools answer becomes part of your chat, so the company behind your AI app sees it too. Tuppence **always hides account numbers**, along with anything that could be one. It also **hides who you've paid or been paid by, unless it looks like a business**, going by what your bank says. That can miss someone who takes cards under their own name. Some banks don't say enough to tell, so every name is hidden: if that hides too many shops, choose Show names for that app on the AI apps page. The names of your own categories and accounts are always shared.
 
 ### From your phone or the web
 
-[Put Tuppence online](docs/SELF_HOSTING.md), then add `https://tuppence.example.com/mcp`, with your own address, to your AI app. In Claude, that's a custom connector on [claude.ai](https://claude.ai/customize/connectors). Your copy's "Connect an AI app" page, at `/connect`, has your address ready to copy and goes through each step.
+[Put Tuppence online](docs/SELF_HOSTING.md), then add `https://tuppence.example.com/mcp`, with your own address, to your AI app. In Claude, that's a custom connector on [claude.ai](https://claude.ai/customize/connectors). Your copy's "AI apps" page, at `/connect`, has your address ready to copy and goes through each step.
 
-The first time, your app sends you to Tuppence. Sign in with your passkey, check which app is asking and where you'll be sent back to, and choose Allow. From then on it can ask by itself, but it can't change anything unless you tick the box about rules. To change your mind about that, disconnect it and connect it again. The Connected apps page shows what's connected and when each app was last used, and disconnects any of them at once.
+The first time, your app sends you to Tuppence. Sign in with your passkey, check which app is asking and where you'll be sent back to, and choose Allow. From then on it can ask by itself, but it can't change anything unless you tick the box about rules. To change your mind about that, disconnect it and connect it again. The AI apps page shows what's connected and when each app was last used, and disconnects any of them at once.
 
 ### On your own computer
 

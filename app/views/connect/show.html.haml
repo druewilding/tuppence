@@ -1,91 +1,103 @@
-- content_for :title, "Connect an AI app · Tuppence"
-- content_for :sidebar do
-  = toc({ sub: true }) do
-    = toc_item(toc_link({ href: "#address" }, "My address"))
-    = toc_item(toc_link({ href: "#claude" }, "Claude"))
-    = toc_item(toc_link({ href: "#claude-code" }, "Claude Code"))
-    = toc_item(toc_link({ href: "#other-apps" }, "Other apps"))
-    = toc_item(toc_link({ href: "#ask" }, "What to ask"))
+- content_for :title, "AI apps · Tuppence"
 
 = section do
   = stack({ gap: 4 }) do
     = prose do
-      = h1("Connect an AI app")
-      = p("I have a remote MCP server, which is how AI apps like Claude talk to me. Connect one, then ask it about your money from anywhere.")
+      = h1("AI apps")
+      = p("Connect Claude, or another AI app, and you can ask it about your money from anywhere.")
+    - if @connected_apps.any?
+      = prose do
+        = sidebar_heading("Connected", id: "connected")
+      = list do
+        - @connected_apps.each do |app|
+          = render "app", app: app
+    - else
+      = prose do
+        = p("Nothing's connected yet.")
+    %details.fold.paper
+      %summary What they can see and do
+      = prose do
+        %p
+          They can ask me about your categories and payments, and always see what you've called your categories and accounts. They can't change anything, unless you ticked the box about rules when you connected one. Then it can add and remove your rules, and the
+          = link_to "Rules page", rules_path
+          shows what it did and lets you undo it.
+        = p("I never tell them account numbers. I also hide who you've paid or been paid by, unless it looks like a business. I can get that wrong if someone takes cards under their own name. You can let an app see everyone's names, which helps if I'm hiding shops too.")
+        = p("What I tell an app becomes part of your chat, so the company behind it sees that too.")
+        = p("An app is disconnected by itself after #{ConnectedApp::IDLE_LIMIT.in_days.to_i} days without asking me anything.")
 
-      = h2({ id: "address" }, "My address")
-      = p("This is what an app needs to find me:")
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = sidebar_heading("Connect an app", id: "connect")
+      = p("This is my address, which every app needs:")
     = render "copyable", text: @address, label: "Copy address"
     - if @wrong_port
       .klods-alert.klods-alert--warning{ role: "note" }= "Apps can't connect yet. You've opened me on port #{request.port}, but my settings say #{URI.parse(@address).port}. Start me again with PORT=#{request.port}. With Docker, that's -p #{request.port}:#{request.port} -e PORT=#{request.port}."
     - if @only_on_this_computer
       .klods-alert.klods-alert--info{ role: "note" } This address only works on the computer I'm running on, so your phone and apps on the web can't reach it. Use an app on that computer, such as Claude Code, or put me online first.
 
+    %details.fold.paper{ open: @connected_apps.none? }
+      %summary Claude
+      = prose do
+        = p("Do this part in a browser. Once I'm connected, I'm in the Claude apps on your phone and computer too.")
+        %ol
+          %li
+            Open
+            = succeed "." do
+              = link({ href: "https://claude.ai/customize/connectors", target: "_blank", rel: "noopener" }, "Claude's connectors page")
+          %li
+            Choose
+            %strong Add
+            and then
+            = succeed "." do
+              %strong Add custom connector
+          %li
+            Paste my address, including the
+            = inline_code("/mcp")
+            at the end, and choose
+            = succeed "." do
+              %strong Continue
+          %li
+            Name me Tuppence and choose
+            = succeed "." do
+              %strong Add
+          %li
+            Choose
+            = succeed "," do
+              %strong Connect
+            and I'll open. Sign in with your passkey, check that it's Claude asking, tick the box if it may look after your rules, and choose
+            = succeed "." do
+              %strong Allow
+        = p("If Claude doesn't seem to know me in a chat, press the + button, choose Connectors and check I'm turned on.")
+
+    %details.fold.paper
+      %summary Claude Code
+      = stack({ gap: 4 }) do
+        = prose do
+          = p("Run these in a terminal:")
+        = render "copyable", text: "claude mcp add --transport http tuppence #{@address}\nclaude mcp login tuppence", label: "Copy commands"
+        = prose do
+          = p("The second one opens me in your browser. Sign in with your passkey, check that it's Claude Code asking, tick the box if it may look after your rules, and choose Allow.")
+
+    %details.fold.paper
+      %summary Another app
+      = stack({ gap: 4 }) do
+        = prose do
+          = p("I only let in the apps in my settings, which are Claude and Claude Code unless you've changed them. Another app can join them if it can use a remote MCP server and publishes who it is, with something called a Client ID Metadata Document.")
+          %p
+            Put the address of that document in
+            = succeed "," do
+              = inline_code("TUPPENCE_ALLOWED_APPS")
+            after the apps I already let in. Any you leave out are cut off, so to keep them all, only change the last address:
+        = render "copyable", text: %(TUPPENCE_ALLOWED_APPS="#{[*@allowed_apps, "https://app.example.com/client.json"].join(" ")}"), label: "Copy setting"
+        = prose do
+          = p("Restart me, then add my address in the app's settings, under MCP servers or connectors. If it asks, my transport is Streamable HTTP and I sign people in with OAuth.")
+
 = section do
   = prose do
-    = h2({ id: "claude" }, "Claude")
-    = p("Do this part in a browser. Once I'm connected, I'm in the Claude apps on your phone and computer too.")
-    %ol
-      %li
-        Open
-        = succeed "." do
-          = link({ href: "https://claude.ai/customize/connectors", target: "_blank", rel: "noopener" }, "Claude's connectors page")
-      %li
-        Choose
-        %strong Add
-        and then
-        = succeed "." do
-          %strong Add custom connector
-      %li
-        Paste my address, including the
-        = inline_code("/mcp")
-        at the end, and choose
-        = succeed "." do
-          %strong Continue
-      %li
-        Name me Tuppence and choose
-        = succeed "." do
-          %strong Add
-      %li
-        Choose
-        = succeed "," do
-          %strong Connect
-        and I'll open. Sign in with your passkey, check that it's Claude asking, tick the box if it may look after your rules, and choose
-        = succeed "." do
-          %strong Allow
-    = p("If Claude doesn't seem to know me in a chat, press the + button, choose Connectors and check I'm turned on.")
-
-= section do
-  = stack({ gap: 4 }) do
-    = prose do
-      = h2({ id: "claude-code" }, "Claude Code")
-      = p("Run these in a terminal:")
-    = render "copyable", text: "claude mcp add --transport http tuppence #{@address}\nclaude mcp login tuppence", label: "Copy commands"
-    = prose do
-      = p("The second one opens me in your browser. Sign in with your passkey, check that it's Claude Code asking, tick the box if it may look after your rules, and choose Allow.")
-
-= section do
-  = stack({ gap: 4 }) do
-    = prose do
-      = h2({ id: "other-apps" }, "Other apps")
-      = p("I only let in the apps in my settings, which are Claude and Claude Code unless you've changed them. Another app can join them if it can use a remote MCP server and publishes who it is, with something called a Client ID Metadata Document.")
-      %p
-        Put the address of that document in
-        = succeed "," do
-          = inline_code("TUPPENCE_ALLOWED_APPS")
-        after the apps I already let in. Any you leave out are cut off, so to keep them all, only change the last address:
-    = render "copyable", text: %(TUPPENCE_ALLOWED_APPS="#{[*@allowed_apps, "https://app.example.com/client.json"].join(" ")}"), label: "Copy setting"
-    = prose do
-      = p("Restart me, then add my address in the app's settings, under MCP servers or connectors. If it asks, my transport is Streamable HTTP and I sign people in with OAuth.")
-
-= section do
-  = prose do
-    = h2({ id: "ask" }, "What to ask")
-    = p("Try “which shops do I pay most often?”, or “help me choose some categories for my payments”. The first time, your app may ask if it can use me.")
-    = p("If you ticked the box about rules, try “suggest some rules for my payments, and show me what they'd do”. Anything it adds is on the Rules page, where you can undo it.")
-    = p("What I tell an app becomes part of your chat, so the company behind it sees that too. I leave out account numbers, and who you've paid unless it looks like a business. The names of your categories and accounts are always shared.")
+    = sidebar_heading("What to ask", id: "ask")
+    %ul
+      %li “Which shops do I pay most often?”
+      %li “Help me choose some categories for my payments.”
+      %li “Suggest some rules for my payments, and show me what they'd do”, if you ticked the box about rules.
     = p("You can also ask “what's safe to spend?”, but I still make that answer up, so please don't buy a sofa on my say-so.")
-    %p
-      Only apps you've allowed can ask me anything. See them, choose whether they see people's names, or disconnect one, on the
-      = link({ href: connected_apps_path }, "Connected apps")
-      page.
