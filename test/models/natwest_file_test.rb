@@ -30,6 +30,16 @@ class NatwestFileTest < ActiveSupport::TestCase
     assert_no_match(/12345678|EXAMPLE A/, file.payments.to_json)
   end
 
+  test "shortens account numbers, wherever they are" do
+    {"To A/C 12345678" => "To A/C ending 5678", "TO A/C12345678 , RENT" => "TO A/C ending 5678", "FROM 00-00-00 12345678" => "FROM ending 5678",
+     "12345678" => "Number ending 5678", "A PERSON , 000000 12345678" => "A PERSON", "IMAGINARY TEA 0042" => "IMAGINARY TEA 0042",
+     "TO GB00EXMP00000012345678" => "TO ending 5678"}.each do |text, name|
+      details = NatwestFile.new(natwest_file([DAY, "DPC", text, "-1.00"], number: "000000-99999999")).payments.sole
+      assert_equal name, BankPayment.new(details, "GBP").description, text
+      assert_no_match(/12345678/, details.to_json)
+    end
+  end
+
   test "works out the order from the balances" do
     payments = [[DAY, "POS", "FIRST", "-10.00"], [DAY, "POS", "SECOND", "-20.00"], [DAY, "POS", "THIRD", "-30.00"]]
     [true, false].each do |newest_first|
@@ -48,7 +58,8 @@ class NatwestFileTest < ActiveSupport::TestCase
 
   test "only calls card payments and direct debits businesses" do
     {["POS", "IMAGINARY TEA"] => true, ["D/D", "PRETEND POWER"] => true, ["DPC", "A PERSON"] => false,
-     ["BAC", "A PERSON"] => false, ["DPC", "EXAMPLE LTD"] => true, ["POS", "SUMUP *A PERSON"] => false}.each do |(type, name), business|
+     ["BAC", "A PERSON"] => false, ["DPC", "EXAMPLE LTD"] => true, ["POS", "SUMUP *A PERSON"] => false,
+     ["POS", "Zettle_*A PERSON"] => false, ["POS", "IZ *A PERSON"] => false, ["POS", "PAYPAL *A PERSON"] => false, ["POS", "SQUARE PIE SHOP"] => false, ["POS", "IZAKAYA"] => true, ["POS", "WISEMAN BOOKS"] => true}.each do |(type, name), business|
       payment = BankPayment.new(NatwestFile.new(natwest_file([DAY, type, name, "-1.00"])).payments.sole, "GBP")
       assert_equal business, payment.nobody_private?, "#{type} #{name}"
     end

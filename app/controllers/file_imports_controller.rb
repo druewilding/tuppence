@@ -28,17 +28,18 @@ class FileImportsController < ApplicationController
       details[:kind] = nil unless Account::MONEY_KINDS.key?(details[:kind])
       @account = @import.open_account(name: details[:name], kind: details[:kind])
     elsif !@import.use_account(params[:account_id])
-      flash.now[:alert] = "I can't use that account, so choose another."
+      flash.now[:alert] = "I can't use that account right now. If I'm still adding another file to it, wait until that's done."
     end
-    return finished if @import.imported?
+    # Or it already was, if they pressed the button twice.
+    return redirect_to(account_path(@import.account), status: :see_other) if under_way?
 
     render :show, status: :unprocessable_content
-  rescue AddsPayments::Failed => error
-    redirect_to file_import_path(@import), status: :see_other, alert: "I couldn't add those payments, so I haven't changed anything. #{error.message}"
   end
 
   def destroy
     @import.destroy!
+    return redirect_to(account_path(@import.account), status: :see_other, notice: "I've forgotten that file. Any payments I'd already added stay.") if @import.account
+
     redirect_to accounts_path, status: :see_other, notice: "I've forgotten that file. Nothing has changed."
   end
 
@@ -49,13 +50,10 @@ class FileImportsController < ApplicationController
   end
 
   def needs_to_be_waiting
-    redirect_to account_path(@import.account), status: :see_other if @import.imported?
+    redirect_to account_path(@import.account), status: :see_other if under_way?
   end
 
-  def finished
-    added = @import.added.zero? ? "Nothing new in that file" : "Added #{helpers.pluralize(@import.added, "payment")}"
-    redirect_to account_path(@import.account), status: :see_other, notice: "#{added}."
-  end
+  def under_way? = @import.imported? || @import.importing?
 
   def try_again(problem)
     flash.now[:alert] = problem

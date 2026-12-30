@@ -3,6 +3,7 @@ require "application_system_test_case"
 class FileImportsSystemTest < ApplicationSystemTestCase
   include LedgerHelpers
   include NatwestHelpers
+  include ActiveJob::TestHelper
 
   setup { sign_in_browser }
 
@@ -21,7 +22,11 @@ class FileImportsSystemTest < ApplicationSystemTestCase
 
     fill_in "Name", with: "UK"
     click_on "Add it to Tuppence"
-    assert_text "Added 2 payments."
+    assert_text "Adding 2 payments from your file."
+
+    # The page shows the result by itself.
+    perform_enqueued_jobs
+    assert_text "I added 2 payments from the last file"
     assert_text "146.50 GBP"
     assert_text "The balance matches the bank's"
     assert_no_browser_problems

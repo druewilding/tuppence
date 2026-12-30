@@ -1,12 +1,16 @@
 # A file of payments from the owner's bank. It waits here until they've seen what's in it and said where it goes, and then
 # its payments go into the ledger. After that, it remembers which days it covered and what the bank said was in the account.
 class FileImport < ApplicationRecord
+  # Adding a file takes less than this, so one that's still going has been interrupted.
+  IMPORT_LIMIT = 15.minutes
+
   CURRENCY = NatwestFile::CURRENCY
 
   belongs_to :user
   belongs_to :account, optional: true
 
-  scope :waiting, -> { where(imported_at: nil) }
+  # Nobody has said where these go yet.
+  scope :waiting, -> { where(account_id: nil) }
   scope :done, -> { where.not(imported_at: nil) }
 
   # Reads a file, and keeps it instead of any other that was waiting. Raises NatwestFile::Unreadable if it can't.
@@ -27,16 +31,22 @@ class FileImport < ApplicationRecord
 
   def imported? = imported_at.present?
 
+  def importing? = importing_since.present? && importing_since > IMPORT_LIMIT.ago
+
+  # Whether it went wrong or was interrupted, so the owner has to try again.
+  def stuck? = account_id.present? && !imported? && !importing?
+
   # Where files for the same account at the bank have gone before.
   def known_account
-    @known_account ||= user.accounts.money.find_by(id: user.file_imports.done.where(fingerprint:).select(:account_id))
+    @known_account ||= user.accounts.money.find_by(id: user.file_imports.where(fingerprint:).where.not(account_id: nil).order(id: :desc).limit(1).select(:account_id))
   end
 
   # The owner's accounts that this could be, if it hasn't been here before.
-  def possible_accounts
-    user.accounts.money.active.where(currency: CURRENCY).where.missing(:bank_account)
-      .where.not(id: user.file_imports.done.select(:account_id)).order(:name)
-  end
+  def possible_accounts = usable_accounts.where.not(id: with_files)
+
+  # Ones that have had files for what looks like another account. It could still be the same one, if SECRET_KEY_BASE has
+  # changed since.
+  def doubtful_accounts = usable_accounts.where(id: with_files)
 
   def opening = Money.new(minor_units: opening_minor_units, currency: CURRENCY)
 
@@ -55,41 +65,41 @@ class FileImport < ApplicationRecord
     known_account ? FileAdder.new(self, known_account).count_new : bank_payments.size
   end
 
-  # Puts its payments in a new account. Gives the account, which has errors if it isn't valid.
+  # Starts putting its payments in a new account. Gives the account, which has errors if it isn't valid.
   def open_account(name:, kind:)
-    # Its real start is worked out from the file.
-    new_account = user.accounts.new(name:, kind:, currency: CURRENCY, opened_on: [first_on, Date.current].min)
-    import { new_account if !known_account && new_account.save }
+    new_account = user.accounts.new(name:, kind:, currency: CURRENCY, opened_on: [first_on, Date.current].min, starting_balance: opening.to_plain_s)
+    import_later { new_account if !known_account && new_account.save }
     new_account
   end
 
-  # Puts its payments in an account that's already here. Returns false if that isn't possible any more.
-  def use_account(id)
-    import { (known_account || possible_accounts.find_by(id:)).then { |chosen| chosen if chosen && !chosen.closed? && chosen.bank_account.nil? } }
+  # Starts putting its payments in an account that's already here. Returns false if that isn't possible.
+  def use_account(id = nil)
+    import_later { known_account ? usable_accounts.find_by(id: known_account) : usable_accounts.find_by(id:) }
   end
 
-  # How much more the bank said was in the account when this file starts than Tuppence makes it. If it isn't zero, payments
-  # are probably missing between this file and the one before.
-  def difference_before = opening - account.balance_on(first_on - 1)
-
-  # The same, for when it ends.
-  def difference_after = closing - account.balance_on(last_on)
+  # How much more the bank said was in the account when this file ends than Tuppence makes it.
+  def difference = closing - account.balance_on(last_on)
 
   private
 
-  # All or nothing, so a file that's sent twice, or that goes wrong halfway, can't leave a mess.
-  def import
-    adder = transaction do
+  def usable_accounts = user.accounts.money.active.where(currency: CURRENCY).where.missing(:bank_account).order(:name)
+
+  def with_files = user.file_imports.where.not(account_id: nil).select(:account_id)
+
+  # Only one file at a time goes into an account, as each one has to know what's there already.
+  def import_later
+    token = SecureRandom.hex
+    claimed = transaction do
       reload(lock: true)
       @known_account = nil
-      next if imported?
+      next false if imported? || importing?
 
       chosen = yield
-      next unless chosen
+      next false if chosen.nil? || user.file_imports.where(account: chosen).any?(&:importing?)
 
-      FileAdder.new(self, chosen).tap { |adder| update!(account: chosen, added: adder.call, payments: [], imported_at: Time.current) }
+      update!(account: chosen, importing_since: Time.current, import_token: token, problem: nil)
     end
-    adder&.sort
-    adder.present?
+    FileImportJob.perform_later(id, token) if claimed
+    claimed
   end
 end

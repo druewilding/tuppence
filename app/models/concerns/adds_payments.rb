@@ -1,42 +1,16 @@
 # Adds payments from a bank to an account, whether they were fetched or came in a file, without adding any twice.
 #
 # Whatever includes this needs @account, `source_name`, which says where the payments came from, and `write`, which
-# everything is written through.
+# everything is written through. It also works out which payments are new, as how to tell depends on where they're from.
 module AddsPayments
   class Failed < StandardError; end
 
   # How many days apart the bank and the owner can be about when something happened.
   NEARBY = 4
-  # How many days a payment can move by, if the bank changes its mind.
-  MOVED = 5
   # Written a few at a time, so that the rest of Tuppence isn't kept waiting for the database.
   AT_ONCE = 50
 
   private
-
-  # The payments that weren't in an earlier fetch. Banks' own references can be missing, repeated or changed, so this
-  # pairs each payment with one that's stored, the surest ways first. As a fetch has everything from its first day on,
-  # anything that's really new is left over: a second coffee on the same day has nothing to pair with.
-  def new_ones(payments)
-    return [] if payments.empty?
-
-    first_day = payments.first.date
-    stored = @account.bank_transactions.where(date: (first_day - MOVED)..).order(:id).to_a
-    from_here, from_elsewhere = stored.partition { |row| row.source == source_name }
-    # The earlier ones aren't in this fetch, unless the bank has moved them into it.
-    earlier, from_here = from_here.partition { |row| row.date < first_day }
-
-    left = pair(payments, from_here) { |payment| payment.reference && [payment.reference, payment.date, payment.money] }
-    left = pair(left, from_here) { |payment| [payment.text, payment.date, payment.money] }
-    left = pair(left, from_here) { |payment| [payment.date, payment.money] }
-    left = left.reject do |payment|
-      rows = [from_here, earlier].find { |some| some.any? { |row| moved?(row.payment, payment) } }
-      rows&.delete_at(rows.index { |row| moved?(row.payment, payment) })
-    end
-    # The account here may have followed another one at a bank before. That could be the same one with a new identity,
-    # such as after two banks merge, or a different one. So it has to say the same thing too.
-    pair(left, from_elsewhere) { |payment| payment.text.presence && [payment.text, payment.date, payment.money] }
-  end
 
   # Takes out the payments that are the same as a stored one, and the stored ones they're the same as.
   def pair(payments, rows, &same)
@@ -46,10 +20,6 @@ module AddsPayments
       match = by_key[key]&.shift if key
       rows.delete(match) if match
     end
-  end
-
-  def moved?(before, after)
-    after.reference && before.reference == after.reference && before.money == after.money && (before.date - after.date).abs <= MOVED
   end
 
   # The payments are safely here by now, so a problem with this isn't a problem with the fetch.

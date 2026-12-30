@@ -8,6 +8,9 @@ class BankFetch
   # Looks this far back each time, as banks can be late with things.
   OVERLAP = 30.days
 
+  # How many days a payment can move by, if the bank changes its mind.
+  MOVED = 5
+
   # The bank's balance without payments that are still on their way comes first, then the best of the rest.
   BALANCES = %w[ITBD CLBD XPCD ITAV CLAV].freeze
 
@@ -69,6 +72,34 @@ class BankFetch
     return if @account.change(opened_on:, starting_balance: start.to_plain_s)
 
     raise Failed, "I couldn't work out what was in it to begin with."
+  end
+
+  # The payments that weren't in an earlier fetch. Banks' own references can be missing, repeated or changed, so this
+  # pairs each payment with one that's stored, the surest ways first. As a fetch has everything from its first day on,
+  # anything that's really new is left over: a second coffee on the same day has nothing to pair with.
+  def new_ones(payments)
+    return [] if payments.empty?
+
+    first_day = payments.first.date
+    stored = @account.bank_transactions.where(date: (first_day - MOVED)..).order(:id).to_a
+    from_here, from_elsewhere = stored.partition { |row| row.source == source_name }
+    # The earlier ones aren't in this fetch, unless the bank has moved them into it.
+    earlier, from_here = from_here.partition { |row| row.date < first_day }
+
+    left = pair(payments, from_here) { |payment| payment.reference && [payment.reference, payment.date, payment.money] }
+    left = pair(left, from_here) { |payment| [payment.text, payment.date, payment.money] }
+    left = pair(left, from_here) { |payment| [payment.date, payment.money] }
+    left = left.reject do |payment|
+      rows = [from_here, earlier].find { |some| some.any? { |row| moved?(row.payment, payment) } }
+      rows&.delete_at(rows.index { |row| moved?(row.payment, payment) })
+    end
+    # The account here may have followed another one at a bank before. That could be the same one with a new identity,
+    # such as after two banks merge, or a different one. So it has to say the same thing too.
+    pair(left, from_elsewhere) { |payment| payment.text.presence && [payment.text, payment.date, payment.money] }
+  end
+
+  def moved?(before, after)
+    after.reference && before.reference == after.reference && before.money == after.money && (before.date - after.date).abs <= MOVED
   end
 
   def source_name = @bank_account.identification_hash

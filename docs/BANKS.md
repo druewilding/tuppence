@@ -75,12 +75,12 @@ Enable Banking doesn't cover the UK, so for a NatWest account you download your 
 3. Check what's in it, and say which account it's for. Nothing is added until you do. Tuppence recognises the account next time.
 
 - **Files can overlap, and come in any order.** Payments that are already there aren't added twice. A few days of overlap is a good idea.
-- **Each payment comes with the balance after it,** so Tuppence can tell if any are missing, within a file or between two.
-- **An older file moves the account's start back.** What's in the account now stays the same.
+- **Each payment comes with the balance after it,** so Tuppence can tell if any are missing, within a file or between two. The account's page says which days to download again, and until then its balance is out by whatever is missing.
+- **An older file moves the account's start back,** to the first day in the file and what the bank says was in it then. That replaces a starting balance you typed yourself.
 - **It reads current accounts and savings, but not credit cards.**
 - **Your rules sort these payments too.** NatWest doesn't say what type of shop a card payment was to, so rules for a type of shop don't fit, apart from cash machines.
 - **Money you send between countries,** such as through Wise, leaves in one currency and arrives in another, so the Transfers page can't match it up. Add an account called Wise under "Accounts I can't see", with rules for both sides. Then it doesn't count as spending or income.
-- **Tuppence doesn't keep the file,** or your account number. It keeps what the file said about each payment, and a scrambled fingerprint that recognises the account. The fingerprint depends on `SECRET_KEY_BASE`, so if you change that, Tuppence won't recognise accounts from earlier files.
+- **Tuppence doesn't keep the file,** or your account number. It keeps what the file said about each payment, and a scrambled fingerprint that recognises the account. Long numbers inside payments, such as the other account's, are cut down to their last four digits. The fingerprint depends on `SECRET_KEY_BASE`, so if you change that, Tuppence asks which account the next file is for.
 
 ## If something isn't right
 

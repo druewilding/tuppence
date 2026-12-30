@@ -1,20 +1,31 @@
-- imports = account.file_imports.sort_by { |import| [import.last_on, import.imported_at] }
-- latest = imports.last
-- after = latest.difference_after
+- imports = account.file_imports.to_a
+- latest = imports.select(&:imported?).max_by { |import| [import.last_on, import.imported_at] }
+- newest = imports.select(&:imported?).max_by(&:imported_at)
+- importing = imports.find(&:importing?)
+- gaps = importing ? [] : MissingPayments.new(account).gaps
 
 = section do
   = stack({ gap: 4 }) do
     = prose do
       = h2("From NatWest files")
-      = p("The latest payments I have are from #{long_date(latest.last_on)}.")
-      - if after.zero?
-        = p("The balance matches the bank's for that day.")
-      - else
-        = p("The bank had #{latest.closing} that day, which is #{after.abs} #{after.positive? ? "more" : "less"} than I make it. Payments you've added or changed by hand could be why.")
-    - imports.each do |import|
-      - before = import.difference_before
-      - if import.gaps.any?
-        .klods-alert.klods-alert--warning{ role: "note" }= "The file for #{long_date(import.first_on)} to #{long_date(import.last_on)} has balances that don't follow on from each other, so some payments may be missing. Downloading those days again could fix that."
-      - elsif !before.zero?
-        .klods-alert.klods-alert--warning{ role: "note" }= "Some payments from before #{long_date(import.first_on)} may be missing. The bank had #{import.opening} then, which is #{before.abs} #{before.positive? ? "more" : "less"} than I make it. A file that covers the days before it could fix that."
-    %div= link_to "Bring in another file", new_file_import_path, class: "klods-button"
+      - if importing
+        %p{ role: "status", data: { controller: "refresh" } }= "Adding #{pluralize(importing.payments.size, "payment")} from your file. This can take a minute…"
+      - elsif latest
+        = p("#{newest.added.zero? ? "There was nothing new" : "I added #{pluralize(newest.added, "payment")}"} from the last file you gave me. The latest payments I have are from #{long_date(latest.last_on)}.")
+        - if latest.difference.zero?
+          = p("The balance matches the bank's for that day.")
+        - else
+          = p("The bank had #{latest.closing} that day, which is #{latest.difference.abs} #{latest.difference.positive? ? "more" : "less"} than I make it. #{gaps.any? ? "The missing payments below could be why." : "Payments you've added, changed or deleted by hand could be why."}")
+    - if gaps.any?
+      .klods-alert.klods-alert--warning{ role: "note" }
+        The bank's balances don't follow on from each other, so some payments may be missing:
+        %ul
+          - gaps.first(10).each do |gap|
+            %li= (gap.after == gap.before) ? "on #{long_date(gap.before)}" : "between #{long_date(gap.after)} and #{long_date(gap.before)}"
+        A file that covers those days could fix that.
+    - imports.select(&:stuck?).each do |import|
+      .klods-alert.klods-alert--danger{ role: "alert" }
+        = "I didn't finish adding your file for #{long_date(import.first_on)} to #{long_date(import.last_on)}. #{import.problem || "I was interrupted."}"
+        = link_to "Try again", file_import_path(import), "aria-label": "Try again with the file for #{long_date(import.first_on)} to #{long_date(import.last_on)}"
+    - unless importing
+      %div= link_to "Bring in another file", new_file_import_path, class: "klods-button"

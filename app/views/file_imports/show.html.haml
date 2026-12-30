@@ -1,6 +1,7 @@
 - content_for :title, "What's in your file · Tuppence"
 - known = @import.known_account
 - others = known ? [] : @import.possible_accounts.to_a
+- doubtful = known ? [] : @import.doubtful_accounts.to_a
 - payments = @import.bank_payments
 - fresh = @import.count_new
 
@@ -52,11 +53,19 @@
       - if others.any?
         = prose do
           = h2("Or into one that's already here")
-          = p("If you've already added some of these payments by hand, I'll match them up rather than add them twice. If the file goes back further than the account does, I'll move the account's start back too.")
+          = p("If you've already added some of these payments by hand, I'll match them up rather than add them twice. If the file goes back further than the account does, the account will start with the file instead, with what the bank says was in it then.")
         = form_with url: file_import_path(@import), method: :patch do |f|
           = stack({ gap: 4 }) do
             = f.klods_select :account_id, [["Choose an account", ""], *account_choices(others)], label: "Which account?", required: true
             %div= f.submit "Use this account", class: "klods-button", data: { turbo_submits_with: "Adding…" }
+      - if doubtful.any?
+        = prose do
+          = h2("Or one I don't recognise it from")
+          = p("These have had files before, but this one looks like it's for a different account. Only choose one if you're sure it's the same, such as after setting me up again with a new secret key.")
+        = form_with url: file_import_path(@import), method: :patch, data: { turbo_confirm: "Are you sure this file is for that account?" } do |f|
+          = stack({ gap: 4 }) do
+            = f.klods_select :account_id, [["Choose an account", ""], *account_choices(doubtful)], label: "Which one is it really?", required: true, id: "doubtful_account_id"
+            %div= f.submit "It's this one", class: "klods-button", data: { turbo_submits_with: "Adding…" }
       = button_to "Forget this file", file_import_path(@import), method: :delete, class: "klods-button"
 
 = section do

@@ -3,6 +3,7 @@ require "test_helper"
 class FileImportsTest < ActionDispatch::IntegrationTest
   include LedgerHelpers
   include NatwestHelpers
+  include ActiveJob::TestHelper
 
   setup { sign_in_as_owner }
 
@@ -18,8 +19,15 @@ class FileImportsTest < ActionDispatch::IntegrationTest
     patch file_import_url(import), params: {account: {name: "UK", kind: "current"}}
     account = owner.accounts.money.sole
     assert_redirected_to account_url(account)
+    # Pressing the button twice does nothing more.
+    patch file_import_url(import), params: {account: {name: "UK again", kind: "current"}}
+    assert_redirected_to account_url(account)
     follow_redirect!
-    assert_select "[role=status]", "Added 2 payments."
+    assert_select "[role=status]", /Adding 2 payments/
+
+    perform_enqueued_jobs
+    get account_url(account)
+    assert_select "p", /I added 2 payments/
     assert_select "p", /balance matches the bank's/
     assert_select ".klods-alert--warning", count: 0
 
@@ -29,15 +37,15 @@ class FileImportsTest < ActionDispatch::IntegrationTest
 
   test "a file for an account that's been here before" do
     payment = [2.days.ago.to_date, "POS", "IMAGINARY TEA", "-3.50"]
-    start_import(payment).open_account(name: "UK", kind: "current")
+    perform_enqueued_jobs { start_import(payment).open_account(name: "UK", kind: "current") }
     upload natwest_file(payment)
     follow_redirect!
     assert_select "h2", "It's for UK"
     assert_select "li", /already have all of them/
 
-    patch file_import_url(owner.file_imports.waiting.sole)
+    perform_enqueued_jobs { patch file_import_url(owner.file_imports.waiting.sole) }
     follow_redirect!
-    assert_select "[role=status]", "Nothing new in that file."
+    assert_select "p", /nothing new/
   end
 
   test "problems are explained, and nothing is kept" do
@@ -56,9 +64,37 @@ class FileImportsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select ".klods-alert--warning li", /2.00 GBP less/
 
-    patch file_import_url(owner.file_imports.sole), params: {account: {name: "UK", kind: "current"}}
-    follow_redirect!
-    assert_select ".klods-alert--warning", /don't follow on/
+    perform_enqueued_jobs { patch file_import_url(owner.file_imports.sole), params: {account: {name: "UK", kind: "current"}} }
+    account = owner.accounts.money.sole
+    get account_url(account)
+    assert_select ".klods-alert--warning li", /between/
+    assert_select "p", /missing payments below/
+
+    perform_enqueued_jobs { FileImport.start(user: owner, contents:).use_account }
+    get account_url(account)
+    assert_select ".klods-alert--warning", count: 0
+    assert_select "p", /balance matches the bank's/
+  end
+
+  test "a file that wasn't finished can be tried again or forgotten" do
+    import = start_import([2.days.ago.to_date, "POS", "IMAGINARY TEA", "-3.50"])
+    account = import.open_account(name: "UK", kind: "current")
+    import.update!(importing_since: nil, import_token: nil, problem: "Something went wrong at my end.")
+
+    get account_url(account)
+    assert_select "[role=alert]", /didn't finish/
+    get file_import_url(import)
+    assert_select "button", "Add to UK"
+    delete file_import_url(import)
+    assert_redirected_to account_url(account)
+  end
+
+  test "an account that isn't recognised can still be chosen" do
+    payment = [2.days.ago.to_date, "POS", "IMAGINARY TEA", "-3.50"]
+    start_import(payment, number: "1").open_account(name: "UK", kind: "current")
+    get file_import_url(start_import(payment, number: "2"))
+    assert_select "h2", /don't recognise/
+    assert_select "form[data-turbo-confirm] option", /UK/
   end
 
   test "problems with the account, and forgetting the file" do
