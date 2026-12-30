@@ -83,6 +83,11 @@ class PlanProgress
   # Whether something like this, for about as much, has been paid since the plan was made.
   def paid?(account_id, key, money) = payments.any? { |payment| payment.account_id == account_id && payment.for?(key) && FITS.cover?(payment.money.minor_units.fdiv(money.minor_units)) }
 
+  # Spending from this account that no line wanted, which is only possible if nothing's kept for the unexpected.
+  def unplanned(account)
+    @waiting.select { |payment| payment.account_id == account.id && spending?(payment) }.sum(Money.new(minor_units: 0, currency: account.currency), &:money)
+  end
+
   private
 
   def enough(line) = line.exchange? ? ENOUGH : 1
@@ -103,8 +108,10 @@ class PlanProgress
     claim_closest(ticked.select { |line| @claimed[line].empty? }) { |_, payment| !expected?(payment, keyed) && !in_a_pot?(payment) }
 
     [*of_kind("category"), *of_kind("savings")].each { |line| claim(line) { |payment| for_pot?(line, payment) } }
-    of_kind("unexpected").each { |line| claim(line) { |payment| payment.money.positive? || payment.movement.refund? } }
+    of_kind("unexpected").each { |line| claim(line) { |payment| spending?(payment) } }
   end
+
+  def spending?(payment) = payment.money.positive? || payment.movement.refund?
 
   def of_kind(kind) = @lines.select { |line| line.kind == kind }
 

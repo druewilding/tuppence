@@ -25,8 +25,9 @@ class PlanSummary
     # What it takes out of this account by payday, or has taken so far if the plan's over. It leaves out everyday spending
     # that went over, as that's already in its own category.
     def cost(over:)
-      money = if done.ticked && done.payments.empty? && line.way != "pot"
-        # The owner said it's done, but Tuppence hasn't seen how much it was.
+      money = if done.ticked && done.payments.empty? && !used_bit_by_bit?
+        # The owner said it's done, but Tuppence hasn't seen how much it was. Anything used or put aside a bit at a time is
+        # let go instead, so it's already in what's left.
         done.planned.with(minor_units: done.planned.minor_units * done.times)
       else
         spent = done.used - done.extra
@@ -53,14 +54,14 @@ class PlanSummary
   def left = @plan.left(account)
 
   # Everything the money goes to by payday: what's been paid, what's still to be paid, and what's left. Money that comes in
-  # makes the whole bigger, so it isn't a slice.
+  # makes the whole bigger, so it isn't a slice. Once the plan's over, spending that nothing in it was for is a slice too.
   def doughnut
     names = GROUPS.values.uniq
     costs = all.map { |row| [GROUPS.fetch(row.line.kind), row.cost(over: @plan.over?)] }.select { |_, money| money.positive? }.group_by(&:first)
     parts = names.each.with_index(1).filter_map do |name, colour|
       Doughnut::Part.new(name:, money: costs[name].map(&:last).reduce(:+), colour:) if costs[name]
     end
-    parts << Doughnut::Part.new(name: "Left", money: left) unless @plan.over?
+    parts << (@plan.over? ? Doughnut::Part.new(name: "Everything else", money: @plan.progress.unplanned(account)) : Doughnut::Part.new(name: "Left", money: left))
     Doughnut.new(parts)
   end
 

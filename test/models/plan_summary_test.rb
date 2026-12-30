@@ -62,6 +62,20 @@ class PlanSummaryTest < ActiveSupport::TestCase
     assert_equal before, slices
   end
 
+  test "savings that are ticked off without being seen are let go, so they aren't counted twice" do
+    saving = add_account("Rainy day", kind: "savings", opened_on: Date.new(2024, 12, 1))
+    savings = line("savings", "Savings", "900")
+    assert_equal({"Savings" => 900_00, "Left" => 4400_00}, slices.slice("Savings", "Left"))
+    savings.update!(paid: true)
+    assert_equal({"Left" => 5300_00}, slices.slice("Savings", "Left"))
+    assert_equal 10_300_00, slices.values.sum
+
+    # What was moved still counts.
+    move(@here, saving, "400", Date.current)
+    assert_equal({"Savings" => 400_00, "Left" => 4900_00}, slices.slice("Savings", "Left"))
+    assert_equal 10_300_00, slices.values.sum
+  end
+
   test "a transfer with a minus leaves the account it's to" do
     @plan.lines.find_by!(name: "To Pocket").destroy!
     back = line("transfer", "Back from Pocket", "-50", to_account: @pocket)
@@ -103,6 +117,24 @@ class PlanSummaryTest < ActiveSupport::TestCase
     pay(@here, "990", "Example Union", Date.current)
     travel_to Date.new(2027, 2, 3).noon
     assert_equal({"Regular payments" => 990_00}, slices)
+  end
+
+  test "a finished plan has spending that nothing in it was for" do
+    @plan.lines.find_by!(name: "Unexpected").destroy!
+    pay(@here, "990", "Example Union", Date.current)
+    pay(@here, "2000", "Example Shop", Date.current)
+    pay(@pocket, "30", "Example Kiosk", Date.current)
+    assert_not_includes slices.keys, "Everything else"
+
+    travel_to Date.new(2027, 2, 3).noon
+    assert_equal({"Regular payments" => 990_00, "Everything else" => 2000_00}, slices)
+    assert_equal({"Everything else" => 30_00}, slices(@pocket))
+  end
+
+  test "a finished plan puts other spending under what was kept for the unexpected" do
+    pay(@here, "2000", "Example Shop", Date.current)
+    travel_to Date.new(2027, 2, 3).noon
+    assert_equal({"Unexpected" => 2000_00}, slices)
   end
 
   private
