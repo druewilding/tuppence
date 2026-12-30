@@ -1,0 +1,98 @@
+require "test_helper"
+
+class ToSortTest < ActionDispatch::IntegrationTest
+  include LedgerHelpers
+
+  setup do
+    sign_in_as_owner
+    @account = add_account
+    @fun = category("Fun")
+  end
+
+  test "lists everything without a category, from any month" do
+    old = add_movement("spending", "10", account: @account, description: "Old snack", date: 5.months.ago.to_date)
+    new = add_movement("income", "20", account: @account, description: "Found it")
+    add_movement("spending", "30", account: @account, description: "Cinema", category_id: @fun.id)
+    get to_sort_index_url
+
+    assert_select "#to-sort-list strong", 2
+    assert_select "#to-sort-list li:first-child", /Found it/
+    assert_select "#to-sort-count", "2"
+    assert_select "#to-sort-#{old.id} optgroup", 0
+    assert_select "#to-sort-#{new.id} optgroup[label=Refunds]"
+  end
+
+  test "sorting one makes no rule, and rules leave it alone" do
+    movement = add_movement("spending", "10", account: @account, description: "Example Shop")
+    sort movement, @fun
+    assert_equal [@fun, 10_00, "Example Shop"], [movement.reload.category, movement.money_entries.sole.money.abs.minor_units, movement.description]
+    assert_select "turbo-stream[action=remove][target=to-sort-#{movement.id}]"
+    assert_select "turbo-stream[target=to-sort-count]", "0"
+    assert_match "Nothing left to sort", response.body
+    assert_equal 0, CategoryRule.count
+
+    owner.category_rules.new(words: "example", category: category("Groceries")).change({})
+    assert_equal @fun, movement.reload.category
+    assert_ledger_balances
+  end
+
+  test "money in can be a refund, or from an account that Tuppence can't see" do
+    unseen = owner.accounts.create!(kind: "unseen", name: "Elsewhere")
+    refund, transfer = %w[Refund Transfer].map { |description| add_movement("income", "10", account: @account, description:) }
+    sort refund, @fun
+    assert_predicate refund.reload, :refund?
+    assert_match "Put Refund in Fun as a refund.", response.body
+    sort transfer, unseen
+    assert_equal unseen, transfer.reload.category
+    assert_ledger_balances
+  end
+
+  test "it works without Turbo, and in a closed account" do
+    movement = add_movement("spending", "10", account: @account, description: "Snack")
+    add_movement("income", "10", account: @account, category_id: category("Salary").id)
+    assert @account.reload.close
+    patch to_sort_url(movement), params: {category_id: @fun.id}
+    assert_redirected_to to_sort_index_url
+    assert_equal "Put Snack in Fun.", flash[:notice]
+    assert_equal @fun, movement.reload.category
+  end
+
+  test "choices that can't work change nothing, and say why" do
+    movement = add_movement("spending", "10", account: @account, description: "Snack")
+    stranger = User.create!(passkey_handle: "someone-else")
+    ["", category("Salary").id, @account.id, stranger.accounts.categories.first.id, 0].each do |id|
+      patch to_sort_url(movement), params: {category_id: id}, as: :turbo_stream
+      assert_redirected_to to_sort_index_url
+      assert_predicate flash[:alert], :present?
+      assert_predicate movement.reload.category, :uncategorised?
+    end
+
+    theirs = add_movement("spending", "5", account: add_account(user: stranger), user: stranger)
+    patch to_sort_url(theirs), params: {category_id: @fun.id}
+    assert_match(/isn't here/, flash[:alert])
+    moved = add_movement("transfer", "5", account: @account, to_account_id: add_account("Savings").id)
+    patch to_sort_url(moved), params: {category_id: @fun.id}
+    assert_match(/transfer now/, flash[:alert])
+  end
+
+  test "a long list only shows the newest, and fills up as it's sorted" do
+    most = ToSortController::MOST
+    movements = Array.new(most + 1) { |index| add_movement("spending", "1", account: @account, description: "Snack #{index}") }
+    get to_sort_index_url
+    assert_select "#to-sort-list strong", most
+    assert_select "#to-sort-#{movements.first.id}", 0
+    sort movements.last, @fun
+    assert_select "turbo-stream[action=append][target=to-sort-list]", /Snack 0/
+    sort movements[-2], @fun
+    assert_select "turbo-stream[action=append]", 0
+  end
+
+  private
+
+  def category(name) = owner.accounts.categories.find_by!(name:)
+
+  def sort(movement, category)
+    patch to_sort_url(movement), params: {category_id: category.id}, headers: {"Accept" => "text/vnd.turbo-stream.html"}
+    assert_response :success
+  end
+end

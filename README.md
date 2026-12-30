@@ -69,6 +69,8 @@ Give what you spend and receive a **category**, such as 🛒 Groceries or 💼 S
 
 **Rules** sort payments for you, such as "anything from Example Supermarket is Groceries". You can see what a rule fits before you add it, and limit it to some amounts. Rules sort old payments and new ones, but never change one you've sorted yourself. If two fit, the one with the longest words wins. A rule can also be for a **type of shop**, such as "any restaurant, café or bar is Eating out", if your bank says what type a card payment was to. A rule with the shop's own name always wins over that. Remove a rule, and what it sorted becomes uncategorised again, unless another rule fits.
 
+For one-offs that aren't worth a rule, the **To sort** page lists every payment without a category, from all your months and accounts. Choose a category there and the payment leaves the list, and your rules never change it.
+
 For a **refund**, add money in and choose what you'd bought, such as Shopping. It comes off what you've spent in the month it arrives, and doesn't count as income.
 
 When you stop using an account, close it: it's put away, but its history stays. You can also delete one along with everything in it. Transfers to your other accounts then become money in or out, so those balances don't change.

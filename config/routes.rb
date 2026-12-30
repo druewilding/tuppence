@@ -57,6 +57,7 @@ Rails.application.routes.draw do
   resources :movements, except: [:show], path: "money" do
     post :split, on: :member
   end
+  resources :to_sort, only: [:index, :update], path: "to-sort"
   resources :transfers, only: [:index, :create, :destroy]
   resources :unseen_accounts, except: [:index], path: "unseen-accounts"
 

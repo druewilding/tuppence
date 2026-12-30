@@ -25,3 +25,32 @@
 .money-row__amount {
   text-align: end;
 }
+
+/* The whole width of the list, so that the amounts line up. */
+.to-sort__payment {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A category menu with its button, on one line even on a phone. */
+.sort-form {
+  display: flex;
+  gap: var(--klods-space-2);
+  flex: 0 1 22rem;
+  min-width: 0;
+}
+
+.sort-form .klods-select-wrapper {
+  flex: 0 1 16rem;
+  min-width: 0;
+}
+
+.sort-form .klods-select {
+  width: 100%;
+}
+
+/* Stays in sight at the bottom of the window, however far down the list the payment was. */
+.sorted-note {
+  position: sticky;
+  bottom: var(--klods-space-4);
+}

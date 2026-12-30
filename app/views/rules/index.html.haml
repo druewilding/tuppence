@@ -66,4 +66,7 @@
           The names I see most often without a category. If any are you moving money between your own accounts,
           = succeed "." do
             = link_to "tell me about those first", transfers_path
+          If you won't go back to a shop,
+          = succeed "." do
+            = link_to "sort it without a rule", to_sort_index_path
       = render "unsorted", payees: @unsorted

@@ -7,6 +7,7 @@
         = category_label(@category)
       - if @category.uncategorised?
         = p("Money #{(@category.kind == "spending") ? "out" : "in"} without a category. Choose any of it to give it one.")
+        %p= link_to "Sort every month in one list", to_sort_index_path
       - else
         = p((@category.kind == "spending") ? "Money out from all your accounts, minus refunds" : "Money in, to all your accounts")
     = cluster({ gap: 2 }) do
