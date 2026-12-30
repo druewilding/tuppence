@@ -385,7 +385,8 @@ strong, b { font-weight: 700; }
   border-radius: var(--klods-radius-lg);
 }
 
-.klods-section + .klods-section {
+.klods-section + .klods-section,
+form + .klods-section {
   padding-block-start: 0;
   margin-block-start: var(--klods-space-6);
   border: 0;
@@ -467,8 +468,7 @@ strong, b { font-weight: 700; }
   /* On their own, rather than in a sentence. */
   .klods-spread > a,
   .klods-spread > div > a,
-  .klods-cluster > a:not(.klods-button),
-  .plan-pot__top a {
+  .klods-cluster > a:not(.klods-button) {
     padding-block: var(--klods-space-2);
   }
 
