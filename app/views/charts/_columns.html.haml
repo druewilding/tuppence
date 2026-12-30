@@ -6,7 +6,7 @@
     - history.months.zip(history.chart.columns).each_with_index do |(month, column), place|
       - words = "#{month_words(month)}: #{month.money}"
       %li
-        = link_to address.call(month.start.strftime("%Y-%m")), class: "columns__month", title: words, "aria-label": words, "aria-current": ("true" if month.start == showing) do
+        = link_to address.call(month.start.strftime("%Y-%m")), class: "columns__month", "aria-label": words, "aria-current": ("true" if month.start == showing) do
           %svg{ viewBox: "0 0 100 #{ColumnChart::HEIGHT}", preserveAspectRatio: "none", "aria-hidden": "true" }
             - ticks.reject(&:zero).each do |tick|
               %path.chart-line{ d: "M 0 #{tick.down * ColumnChart::HEIGHT / 100} H 100" }
@@ -15,3 +15,4 @@
           %span= month.start.strftime("%b")
           - if place.zero? || month.start.month == 1
             %small= month.start.year
+          %span.columns__note.money{ "aria-hidden": "true" }= words

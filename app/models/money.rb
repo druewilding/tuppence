@@ -57,6 +57,14 @@ class Money
   # What goes before and after an amount. Other currencies have their code after it, as "kr" and "$" could be several.
   SYMBOLS = {"GBP" => ["£", ""], "EUR" => ["€", ""], "DKK" => ["", "kr"]}.freeze
 
+  # For a heading, such as "In Danish kroner".
+  NAMES = {
+    "AUD" => "Australian dollars", "CAD" => "Canadian dollars", "CHF" => "Swiss francs", "CZK" => "Czech koruna",
+    "DKK" => "Danish kroner", "EUR" => "euros", "GBP" => "British pounds", "HUF" => "Hungarian forints", "INR" => "Indian rupees",
+    "ISK" => "Icelandic krónur", "JPY" => "Japanese yen", "NOK" => "Norwegian kroner", "NZD" => "New Zealand dollars",
+    "PLN" => "Polish złoty", "RON" => "Romanian lei", "SEK" => "Swedish kronor", "USD" => "US dollars", "ZAR" => "South African rand"
+  }.freeze
+
   def self.symbols(currency) = SYMBOLS.fetch(currency) { ["", " #{currency}"] }
 
   # Adds the currency to an amount that's already text.

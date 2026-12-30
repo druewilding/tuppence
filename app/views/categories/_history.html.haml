@@ -5,6 +5,9 @@
       = h2("Month by month")
     - histories.each do |history|
       .category-history
+        - if histories.many?
+          = prose do
+            = h3("In #{Money::NAMES.fetch(history.currency)}")
         = render "charts/columns", history: history, showing: month.start, address: ->(start) { category_path(category, month: start) }
         %p
           - if history.average
@@ -16,12 +19,3 @@
             Most:
             = money_tag(history.most.money)
             = "in #{month_words(history.most)}"
-        = details do
-          %summary See every month
-          = table_wrap do
-            = table({ dense: true }) do
-              = tbody do
-                - history.months.reverse_each do |one|
-                  = tr do
-                    = th({ scope: "row" }, month_words(one))
-                    = td { money_tag(one.money) }
