@@ -40,8 +40,9 @@ Everything else below can come later.
 - [x] **Rules for a type of shop:** such as "any restaurant or bar is Eating out", for banks that say what type of shop a payment was to. A rule with the shop's name in it still wins
 - [x] **Sorting by hand:** every payment without a category in one list, whichever month it's from, so you can sort one-offs without making a rule
 - [ ] **AI apps can manage categories:** adding and renaming them, with the same history and undo
-- [ ] **A page for each shop:** choose a shop anywhere you see its name, and see every payment to it, from all your accounts, with refunds
-- [ ] **Charts for each shop:** what you've spent there over time, month by month, with each currency kept apart
+- [x] **A page for each shop:** list everyone you've paid, by how often or how much, find one by name, and see every payment to it, from all your accounts, with refunds
+- [x] **Charts for each shop:** what you've spent there over time, month by month, with each currency kept apart
+- [x] **Search:** find any payment, shop, category or account by its name, or a payment by its amount
 - [x] **Where the money goes:** a chart of each month's spending by category, with each currency kept apart
 - [x] **Balances over time:** a line for each account, day by day, for the last three months
 - [x] **Categories over time:** a chart of each category, month by month, with each currency kept apart

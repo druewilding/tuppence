@@ -16,7 +16,19 @@
       %div= link_to "Add an account", new_account_path, class: "klods-button klods-button--primary"
 
 - if @any_accounts
-  - if @month.movements.any?
-    = render "summary", month: @month
-  -# The summary names the month, but there isn't one if money only moved between accounts.
-  = render "month", month: @month, address: ->(month) { movements_path(month:) }, title: ("Payments" if @month.totals.any?), asleep: true
+  = section do
+    = stack({ gap: 4 }) do
+      %div
+        -# It stays as it is when the page is refreshed, such as after changing a payment that was found.
+        #money-find{ data: { turbo_permanent: true, controller: "search", action: "turbo:click@document->search#leave turbo:visit@document->search#stop" } }
+          = form_with url: find_movements_path, data: { search_target: "form" } do
+            %input.klods-input{ type: "search", name: "looking_for", value: @search&.text, maxlength: MoneySearch::LONGEST, placeholder: "Find a name or an amount", "aria-label": "Find a name or an amount", autocomplete: "off", data: { search_target: "box", action: "search#type" } }
+        %p#money-said.muted-note{ role: "status" }= search_words(@search)
+      #money-found
+        - if @search
+          = render "found", search: @search
+  #money-month
+    - if @month.movements.any?
+      = render "summary", month: @month
+    -# The summary names the month, but there isn't one if money only moved between accounts.
+    = render "month", month: @month, address: ->(month) { movements_path(month:) }, title: ("Payments" if @month.totals.any?), asleep: true

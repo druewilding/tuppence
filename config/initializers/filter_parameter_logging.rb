@@ -11,6 +11,8 @@ Rails.application.config.filter_parameters += [
   /\Astate\z/,
   # What the owner writes about their money.
   "account.name", "bank_account.name", "category.name", "unseen_account.name", "movement.description", "expected_payment.name", :amount, :arriving, :starting_balance, :typed_name,
+  # What they're looking for.
+  /\Alooking_for\z/,
   # A file from the owner's bank, whose name could have an account number in it, and what's in it.
   :statement, :payments,
   :leaving_words, :arriving_words, "rule.words", :at_least, :at_most,

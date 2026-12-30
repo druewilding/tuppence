@@ -27,12 +27,29 @@ class PhoneTest < ApplicationSystemTestCase
     on_a_phone do
       [root_path, plan_path(plan), edit_plan_path(plan), new_plan_path, movements_path, expected_payments_path, new_expected_payment_path, movements_path, new_movement_path, edit_movement_path(owner.movements.last), to_sort_index_path,
         accounts_path, account_path(account), edit_account_path(account), new_account_path, categories_path, category_path(owner.accounts.categories.find_by!(name: "Bills")),
+        shops_path, shops_path(order: "spent", period: "always"), shop_path(owner.movements.find_by!(description: "ImaginaryShopWithoutAnySpacesInItsName")),
         rules_path, new_rule_path, edit_rule_path(owner.category_rules.sole), transfers_path, unseen_account_path(unseen), connect_path, backups_path, security_path, new_file_import_path].each do |path|
         visit path
         assert_selector "h1"
         assert_equal 360, page.evaluate_script("document.documentElement.scrollWidth"), "#{path} is too wide"
         assert_selector ".bottom-menu [aria-current]", count: 1 unless path == root_path
       end
+    end
+  end
+
+  test "months are only letters when there isn't room for their names" do
+    travel_to PAYDAY.noon
+    account = add_account("Everyday", opened_on: 2.years.ago.to_date)
+    pay(account, "100", "Example Shop", days { |date| date.day == 5 })
+    sign_in_browser
+    path = shop_path(owner.movements.find_by!(description: "Example Shop"))
+
+    visit path
+    assert_selector ".columns__month", text: /\ANov/
+    on_a_phone do
+      visit path
+      assert_selector ".columns__month", text: /\AN$/
+      assert_no_selector ".columns__month", text: "Nov"
     end
   end
 

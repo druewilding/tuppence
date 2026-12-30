@@ -102,3 +102,77 @@
     bottom: calc(var(--bottom-menu-height) + var(--klods-space-2));
   }
 }
+
+/* A few ways to look at the same page, beside each other, with the one in use on paper. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--klods-space-2) var(--klods-space-4);
+}
+
+.choice {
+  display: inline-flex;
+  gap: var(--klods-space-1);
+  padding: var(--klods-space-1);
+  background: var(--klods-button-bg);
+  border-radius: var(--klods-button-radius);
+}
+
+.choice a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding-inline: var(--klods-space-3);
+  font-size: var(--klods-font-size-sm);
+  font-weight: 700;
+  color: var(--klods-button-fg);
+  text-decoration: none;
+  border-radius: var(--klods-button-radius);
+}
+
+.choice a[aria-current] {
+  color: var(--klods-color-fg);
+  background: var(--klods-color-surface);
+}
+
+.shops > h2 {
+  margin-block: 0 var(--klods-space-3);
+}
+
+/* Between the first few and the button for the others. */
+.shops > .more:not(.more--finding) {
+  margin-block-start: var(--klods-space-3);
+}
+
+/* What's found is shown in full, so there's nothing to unfold. */
+.shops [hidden],
+.shops[hidden],
+.more--finding > summary {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .choice a {
+    min-height: 2.75rem;
+  }
+}
+
+/* What the owner is looking for takes the place of the month, and of the links to its parts. */
+#money-found:not(:has(> *)),
+body:has(#money-found > *) #money-month,
+body:has(#money-found > *) .menu a[href^="#"] {
+  display: none;
+}
+
+#money-said {
+  margin: 0;
+}
+
+#money-said:not(:empty) {
+  margin-block-start: var(--klods-space-2);
+}
+
+/* The sections in here are apart from each other, but the first one has nothing before it. */
+#money-month {
+  margin-block-start: var(--klods-space-6);
+}

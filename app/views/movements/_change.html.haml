@@ -1,4 +1,7 @@
 = render "form"
+- if @movement.category&.kind == "spending"
+  = prose do
+    %p= link_to "See every payment to this shop or person", shop_path(@movement), data: { turbo_frame: "_top" }
 - if @movement.category_rule
   = prose do
     %p

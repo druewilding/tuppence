@@ -21,6 +21,12 @@ module ChartsHelper
 
   def month_words(month) = "#{month.start.strftime("%B %Y")}#{" so far" if month.current?}"
 
+  # "Jan", or only "J" under a narrow column.
+  def short_month(month)
+    name = month.start.strftime("%b")
+    safe_join([name.first, tag.span(name[1..], class: "columns__rest")])
+  end
+
   # What went to each category in one currency, which come with the biggest first.
   def spending_doughnut(rows, month)
     parts = rows.map { |category, money| Doughnut::Part.new(name: category_name(category), money:, href: category_path(category, month:)) }

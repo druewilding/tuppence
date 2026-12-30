@@ -52,6 +52,12 @@ class WelcomeScreenshots < ApplicationSystemTestCase
     shoot "account", account_url(@everyday)
     shoot "category", category_url(groceries), sizes: ["phone"]
     shoot "to-sort", to_sort_index_url, sizes: ["phone"]
+    shoot "shop", shop_url(owner.movements.find_by!(description: "The Yarn Basket")), sizes: ["phone"]
+    shoot("search", movements_url, sizes: ["phone"]) do
+      fill_in "Find a name or an amount", with: "yarn"
+      assert_selector "#money-found strong", text: "The Yarn Basket", minimum: 2
+      page.execute_script("document.activeElement.blur()")
+    end
     shoot "rules", rules_url(anchor: "yours"), sizes: ["phone"]
   end
 
@@ -62,6 +68,7 @@ class WelcomeScreenshots < ApplicationSystemTestCase
       width, height = (name == "plan" && size == "wide") ? PLAN_SIZE : SIZES.fetch(size)
       look(width, height, mode, mobile: size == "phone")
       visit url
+      yield if block_given?
       capture "#{name}-#{size}-#{mode}.webp"
     end
   end
@@ -71,7 +78,9 @@ class WelcomeScreenshots < ApplicationSystemTestCase
     cdp("Emulation.setDeviceMetricsOverride", width:, height:, deviceScaleFactor: 2, mobile:)
   end
 
+  # Nothing should be caught halfway, such as fading from light to dark.
   def capture(file)
+    page.execute_script("document.getAnimations().filter((animation) => animation instanceof CSSTransition).forEach((fade) => fade.finish())")
     page.evaluate_async_script("document.fonts.ready.then(() => requestAnimationFrame(() => arguments[0]()))")
     File.binwrite(FOLDER.join(file), Base64.decode64(cdp("Page.captureScreenshot", format: "webp", quality: 82)["data"]))
   end

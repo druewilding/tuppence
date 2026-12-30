@@ -12,7 +12,7 @@
               %path.chart-line{ d: "M 0 #{tick.down * ColumnChart::HEIGHT / 100} H 100" }
             %rect{ x: 14, y: column.top, width: 72, height: column.height }
             %path{ d: "M 0 #{history.chart.zero} H 100" }
-          %span= month.start.strftime("%b")
+          %span= short_month(month)
           - if place.zero? || month.start.month == 1
             %small= month.start.year
           %span.columns__note.money{ "aria-hidden": "true" }= words

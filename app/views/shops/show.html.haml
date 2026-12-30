@@ -1,0 +1,47 @@
+- content_for :title, "#{@shop.name} · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      %h1.title
+        = category_bubble(@shop.category)
+        = @shop.name
+      = p(shop_summary(@shop))
+      - if @shop.came_in.any?
+        = p("I've left out #{@shop.came_in.to_sentence} that came in, as it isn't marked as a refund.")
+    = cluster({ gap: 2 }) do
+      = link({ href: shops_path }, "All shops")
+    = render "accounts/totals", totals: @shop.spent
+
+- if @histories.any?
+  = render "charts/history", histories: @histories, showing: @month, address: ->(month) { shop_path(@shop.id, month:, anchor: "payments") }
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      %h2#payments= @month ? "Payments in #{@month.strftime("%B %Y")}" : "Payments"
+      - if @month
+        %p= link_to "See every month", shop_path(@shop.id, anchor: "payments")
+      - if @movements.empty?
+        = p("Nothing in or out this month.")
+    -# They all have the same name, so each starts with its day. Any other name is one that the owner chose, or another branch.
+    - @movements.group_by { |movement| movement.date.beginning_of_month }.each do |month, some|
+      .day
+        - unless @month
+          %h3.day__name= month.strftime("%B %Y")
+        = list do
+          - some.each do |movement|
+            = list_item({ href: edit_movement_path(movement), lead: movement_bubble(movement), data: { modal: true } }) do
+              = spread({ class: "klods-fill" }) do
+                .money-row__what
+                  %strong= day_words(movement.date)
+                  %small= [(movement.description unless movement.description.casecmp?(@shop.name)), movement_details(movement)].compact.join(" · ")
+                .money-row__amount= movement_amount(movement)
+    - if @last_page > 1
+      - address = ->(page) { shop_path(@shop.id, month: @month&.strftime("%Y-%m"), page: (page if page > 1), anchor: "payments") }
+      %nav.pages{ "aria-label": "Pages" }
+        - if @page > 1
+          = link_to "← Newer", address.call(@page - 1), rel: "prev", class: "klods-button klods-button--sm"
+        %span.pages__here= "Page #{@page} of #{@last_page}"
+        - if @page < @last_page
+          = link_to "Older →", address.call(@page + 1), rel: "next", class: "klods-button klods-button--sm"

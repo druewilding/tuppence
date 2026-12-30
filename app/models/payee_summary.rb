@@ -10,6 +10,26 @@ class PayeeSummary
     def direction = money.positive? ? "in" : "out"
   end
 
+  # What makes two payments the same payee. It can have an account number in it, so it must never leave Tuppence.
+  #
+  # Shops often come with a branch or receipt number, which differs each time. For anyone else, a number may be all that
+  # tells one from another. Without `dates`, the rent for December is to the same payee as the rent for November.
+  def self.key(movement, bank_payment, dates: true)
+    words = (bank_payment&.words || movement.description).downcase
+    return words.gsub(/[^[:alnum:]]/, "") if bank_payment&.only_a_number?
+
+    unless bank_payment&.business?
+      return dates ? words : BankPayment.without_dates(words).presence || words
+    end
+
+    business_key(bank_payment.description) || words
+  end
+
+  # Without its numbers, or nil if there's nothing else.
+  def self.business_key(name)
+    HiddenNumbers.hide(name).downcase.gsub(HiddenNumbers::HIDDEN, " ").gsub(/(?<![[:alnum:]])\d{3,}(?![[:alnum:]])/, " ").squish.presence
+  end
+
   # What the owner's rules could still sort, for the owner.
   def self.unsorted(user) = new(user, among: user.movements.merge(Movement.waiting_for_rules(user)), show_names: true).payees
 
@@ -72,19 +92,7 @@ class PayeeSummary
     # The bank's words rather than the owner's, who may have added who they were with.
     name = HiddenNumbers.hide(bank_payment&.description || movement.description)
     entry = movement.money_entries.first
-    Payment.new(movement_id: movement.id, name:, key: key(name, movement, bank_payment), showable: !!bank_payment&.nobody_private?, date: movement.date, money: entry.money,
+    Payment.new(movement_id: movement.id, name:, key: PayeeSummary.key(movement, bank_payment), showable: !!bank_payment&.nobody_private?, date: movement.date, money: entry.money,
       account: entry.account, category: movement.category, shop_kind: bank_payment&.shop_kind)
-  end
-
-  # What makes two payments the same payee. It can have an account number in it, so it must never leave here.
-  #
-  # Shops often come with a branch or receipt number, which differs each time. For anyone else, a number may be all that
-  # tells one from another.
-  def key(name, movement, bank_payment)
-    words = (bank_payment&.words || movement.description).downcase
-    return words.gsub(/[^[:alnum:]]/, "") if bank_payment&.only_a_number?
-    return words unless bank_payment&.business?
-
-    name.downcase.gsub(HiddenNumbers::HIDDEN, " ").gsub(/(?<![[:alnum:]])\d{3,}(?![[:alnum:]])/, " ").squish.presence || words
   end
 end

@@ -1,0 +1,23 @@
+-# What a MoneySearch found. The page hides its month while there's anything in here.
+- if search.any?
+  = stack({ gap: 4 }) do
+    - if search.nothing?
+      .feeling.paper
+        = render "shared/mascot", mood: :asleep
+        %p Try fewer words, or only part of a name.
+    - places = search.categories.map { |category| [category, category_path(category), "Category"] }
+    - places += search.accounts.map { |account| [account, account_path(account), "Account"] }
+    - places += search.unseen_accounts.map { |account| [account, unseen_account_path(account), "An account I can't see"] }
+    - if places.any? || search.shops.any?
+      = list do
+        - places.each do |account, address, words|
+          = list_item({ href: address, lead: (account.money? ? account_bubble(account) : category_bubble(account)) }) do
+            .money-row__what
+              %strong= account.name
+              %small= words
+        - search.shops.first(5).each do |shop|
+          = list_item({ href: shop_path(shop.id), lead: category_bubble(shop.category) }) do
+            .money-row__what
+              %strong= shop.name
+              %small See every payment
+    = render "movements/days", movements: search.movements

@@ -1,0 +1,36 @@
+module ShopsHelper
+  # What to ask an AI app, which can tell what kind of shop each one is.
+  ASKS = ["What do I subscribe to?", "Where do I eat out most?", "Where did I spend more than last month?"].freeze
+
+  # Under a shop's name in the list.
+  def shop_details(shop) = shop_count(shop).upcase_first
+
+  # The line at the top of its page.
+  def shop_summary(shop)
+    return "Only refunds, since #{shop.first_on.to_fs(:day)}." if shop.count.zero?
+    return "You've paid once, on #{shop.last_on.to_fs(:day)}." if shop.count == 1 && shop.first_on == shop.last_on
+
+    "You've paid #{shop_count(shop)} since #{shop.first_on.to_fs(:day)}, and it's usually about #{shop.usual.to_sentence(two_words_connector: " or ", last_word_connector: " or ")}."
+  end
+
+  # Each list of shops, with its heading if there are several. Amounts in different currencies can't be compared, so the
+  # biggest are listed for each one. Its amounts are what to show beside each shop.
+  def shop_lists(shops, order)
+    return {nil => shops.map { |shop| [shop, shop.spent] }} if order == "often"
+
+    lists = shops.flat_map { |shop| shop.spent.map { |money| [shop, [money]] } }.group_by { |_, (money)| money.currency }
+    lists.sort_by { |currency, some| [-some.size, currency] }.to_h do |currency, some|
+      [("In #{Money::NAMES.fetch(currency)}" if lists.many?), some.sort_by.with_index { |(_, (money)), index| [-money.minor_units, index] }]
+    end
+  end
+
+  private
+
+  def shop_count(shop)
+    case shop.count
+    when 0 then "only refunds"
+    when 1 then "once"
+    else "#{shop.count} times"
+    end
+  end
+end

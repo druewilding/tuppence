@@ -17,9 +17,18 @@ class BankPayment
   NATWEST_DIRECT_DEBIT = "D/D"
 
   MONTHS = /(?<![[:alpha:]])(januar[iy]?|februar[iy]?|mars|marts|march|märz|april|maj|mai|may|jun[ei]|jul[iy]|augusti?|september|o[ck]tober|november|de[cs]ember|dezember)(?![[:alpha:]])/i
+  MONTH_OR_NAME = /\A(april|may|maj|mai|june|juni|juli)\z/i
+  # What people pay for by the month, right before the month's name.
+  MONTHLY = /(?<![[:alpha:]])(rent|[[:alpha:]]*leje|husleie|hyra|miete|salary|wages|løn|allowance|pocket money|lommepenge|invoice|faktura|bills|regning|fees?|subs|subscription|abonnement|kontingent|membership|medlemskab)([[:punct:][:space:]]+(for|til|i|of))?[[:punct:][:space:]]+\z/i
+  # A day or a year beside a month's name.
+  DAY_OR_YEAR = /(\d{1,2}|20\d\d)/
+  DAY_BEFORE = /(?<![[:alnum:]])#{DAY_OR_YEAR}[\s.\/-]*\z/
+  DAY_AFTER = /\A[\s.\/-]*#{DAY_OR_YEAR}(?![[:alnum:]])/
   # Some of these are names too, so they're only months beside a number.
   SHORT_MONTH = /jan|feb|mar|apr|jun|jul|aug|sept?|o[ck]t|nov|de[csz]/i
   SHORT_DATE = /(?<![[:alnum:]])(\d+[\s.\/-]*#{SHORT_MONTH}|#{SHORT_MONTH}[\s.\/-]*\d+)(?![[:alnum:]])/i
+  # Such as 2026-12-30, 30/12/2026, 30.12 or only the year.
+  FULL_DATE = %r{(?<![[:alnum:]./-])(20\d\d([./-]\d{1,2}){0,2}|\d{1,2}[./-]\d{1,2}([./-](20)?\d\d)?|\d{1,2}[./-]20\d\d)(?![[:alnum:]/-]|\.\d)}
   # Any word with a digit in it, such as 2026 or A1B2-C3.
   NUMBERED = /(?<![[:alnum:]-])(?=[[:alnum:]-]*\d)[[:alnum:]-]+/
 
@@ -39,6 +48,20 @@ class BankPayment
   rescue ArgumentError
     nil
   end
+
+  # Takes out the dates and months, but leaves other numbers, as those may say who it was to.
+  def self.without_dates(text)
+    # Kim April and Kim June are two people, but "Rent April" and "Rent June" aren't two landlords. The months come first,
+    # while the numbers beside them are still there.
+    rest = text.gsub(MONTHS) { |month| maybe_a_name?(month, $~.pre_match, $~.post_match) ? month : " " }
+    rest = [SHORT_DATE, FULL_DATE].reduce(rest) { |some, pattern| some.gsub(pattern, " ") }
+    rest.gsub(/(?<![[:alnum:]])[[:punct:]]+(?![[:alnum:]])/, " ").squish
+  end
+
+  def self.maybe_a_name?(month, before, after)
+    month.match?(MONTH_OR_NAME) && !before.match?(MONTHLY) && !before.match?(DAY_BEFORE) && !after.match?(DAY_AFTER)
+  end
+  private_class_method :maybe_a_name?
 
   # Payments that haven't settled can still change or disappear.
   def settled? = details["status"] == "BOOK"

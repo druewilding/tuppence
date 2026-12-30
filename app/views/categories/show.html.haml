@@ -17,6 +17,6 @@
       = link({ href: categories_path }, "All categories")
 
 - if @histories.any?
-  = render "history", histories: @histories, category: @category, month: @month
+  = render "charts/history", histories: @histories, showing: @month.start, address: ->(month) { category_path(@category, month:) }
 
 = render "movements/month", month: @month, address: ->(month) { category_path(@category, month:) }
