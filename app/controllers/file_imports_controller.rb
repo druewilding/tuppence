@@ -3,6 +3,7 @@
 class FileImportsController < ApplicationController
   before_action :find_import, only: [:show, :update, :destroy]
   before_action :needs_to_be_waiting, only: [:show, :update, :destroy]
+  before_action :find_next_files, only: [:new, :create]
 
   def new
   end
@@ -47,6 +48,10 @@ class FileImportsController < ApplicationController
 
   def find_import
     @import = Current.user.file_imports.find(params[:id])
+  end
+
+  def find_next_files
+    @next_files = NextFile.all(Current.user)
   end
 
   def needs_to_be_waiting

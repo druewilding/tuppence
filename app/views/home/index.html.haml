@@ -24,6 +24,17 @@
             = bank_account.last_fetched_at ? "I haven't managed to fetch payments for #{bank_account.account.name} since #{bank_account.last_fetched_at.to_date.to_fs(:day)}." : "I haven't managed to fetch any payments for #{bank_account.account.name} yet."
           = link_to "See what's going on", account_path(bank_account.account), "aria-label": "See what's going on with #{bank_account.account.name}"
 
+- if @files_due.any?
+  = section do
+    .klods-alert.klods-alert--info{ role: "note" }
+      = stack({ gap: 3 }) do
+        %div
+          = "It's been a week or more since you gave me #{(@files_due.one?) ? "a file" : "files"} from NatWest. Time to download your latest payments:"
+          = render "file_imports/next", files: @files_due
+        = cluster({ gap: 2 }) do
+          = render "file_imports/log_in", class: "klods-button--primary"
+          = link_to "Bring in a file", new_file_import_path, class: "klods-button"
+
 = section do
   = stack({ gap: 4 }) do
     = prose do

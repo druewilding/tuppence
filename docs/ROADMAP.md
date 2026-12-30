@@ -38,7 +38,7 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [ ] **Expected payments:** one-offs, ticked off when they arrive. You can tell your AI app "I just spent about this much here, and it's a present"
 - [ ] **A real "safe to spend":** your balance, without what's still expected or set aside, for each account and altogether
 - [ ] **Guessing categories:** from how you've sorted earlier payments
-- [x] **Files from NatWest:** Enable Banking doesn't cover the UK, so you download your payments and bring in the file. Overlapping files don't make duplicates, and the balances show if anything is missing
+- [x] **Files from NatWest:** Enable Banking doesn't offer UK banks to free applications, so you download your payments and bring in the file. Overlapping files don't make duplicates, and the balances show if anything is missing. The home page reminds you when it's time for another
 - [x] **Transfers that change currency:** money sent abroad, such as through Wise, is joined up even though a different amount arrives, and you see what it cost
 - [ ] **Accounts in the sidebar:** all your accounts are listed there whenever you're under Accounts, and you can star the ones you use most, so they come first
 - [ ] **More UK banks:** Monzo has its own way in, and files are the backup plan for others

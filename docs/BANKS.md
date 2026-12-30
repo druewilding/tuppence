@@ -1,6 +1,6 @@
 # Connecting your bank
 
-Tuppence can fetch your payments and balances from your bank, so you don't have to type them in. It does this through [Enable Banking](https://enablebanking.com), a licensed company that talks to banks in most of Europe. It doesn't cover the UK. It's free for reading your own accounts.
+Tuppence can fetch your payments and balances from your bank, so you don't have to type them in. It does this through [Enable Banking](https://enablebanking.com), a licensed company that talks to banks in most of Europe. Free applications can't use UK banks, but you can bring in [files from NatWest](#files-from-natwest). It's free for reading your own accounts.
 
 - **It can only look.** Tuppence never asks for permission to make payments, and you sign in at your bank, not in Tuppence.
 - **You use your own Enable Banking account.** Your payments pass through Enable Banking on their way to your server, and nobody else's.
@@ -69,12 +69,13 @@ The home page tells you a week before, and again if your bank stops letting Tupp
 
 ## Files from NatWest
 
-Enable Banking doesn't cover the UK, so for a NatWest account you download your payments and give Tuppence the file.
+Enable Banking lists NatWest, but doesn't let you link UK accounts to a free application (checked in December 2026). So for a NatWest account you download your payments and give Tuppence the file.
 
 1. In NatWest's online banking, download the payments for **one account** as a CSV file. If it won't give you your whole history at once, make several files.
 2. In Tuppence, choose **Accounts → Add an account → Choose a file**. For later files, use **Bring in another file** on the account's page.
 3. Check what's in it, and say which account it's for. Nothing is added until you do. Tuppence recognises the account next time.
 
+- **Tuppence reminds you** on the home page a week after your last file, with the day to download each account from.
 - **Files can overlap, and come in any order.** Payments that are already there aren't added twice. A few days of overlap is a good idea.
 - **Each payment comes with the balance after it,** so Tuppence can tell if any are missing, within a file or between two. The account's page says which days to download again, and until then its balance is out by whatever is missing.
 - **An older file moves the account's start back,** to the first day in the file and what the bank says was in it then. That replaces a starting balance you typed yourself.

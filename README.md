@@ -119,7 +119,7 @@ On your own computer, there's a pretend bank to try first.
 
 ### From a NatWest file
 
-Tuppence can't connect to banks in the UK yet, but it can read the **CSV files you download from NatWest**. Choose Accounts, then Add an account, and give it a file. You see what's in it before anything is added, and Tuppence uses the balances to check that no payments are missing. Files can overlap and come in any order. [Files from NatWest](docs/BANKS.md#files-from-natwest) has the details.
+Tuppence can't connect to banks in the UK yet, but it can read the **CSV files you download from NatWest**. Choose Accounts, then Add an account, and give it a file. You see what's in it before anything is added, and Tuppence uses the balances to check that no payments are missing. Files can overlap and come in any order. [Files from NatWest](docs/BANKS.md#files-from-natwest) has the details. The home page reminds you when it's time for another file, and says which day to start from.
 
 ## Ask your AI app about it
 
