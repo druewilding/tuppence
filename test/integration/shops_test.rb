@@ -42,16 +42,20 @@ class ShopsTest < ActionDispatch::IntegrationTest
   test "a shop's page has every payment, or one month of them" do
     first = spend "10", "Corner Shop", on: Date.new(2026, 11, 3)
     second = spend "30", "Corner Shop"
+    second.update!(description: "Corner shop")
     [first, second].each do |movement|
       get shop_url(movement)
-      assert_select "h1", /Corner Shop/
+      assert_select "h1", /Corner shop/i
       assert_select "p", "You've paid 2 times since Tue 3 Nov 2026, and it's usually about 10.00kr."
       assert_select ".day .klods-list > li", 2
+      assert_equal ["December 2026", "November 2026"], css_select(".day__name").map(&:text)
+      assert_equal ["Today, Wed 30 Dec 2026", "Tue 3 Nov 2026"], css_select(".day strong").map(&:text)
     end
     assert_select ".columns a[href=?]", shop_path(first, month: "2026-11", anchor: "payments")
 
     get shop_url(first, month: "2026-11")
     assert_select "#payments", "Payments in November 2026"
+    assert_select ".day__name", 0
     assert_select ".day .klods-list > li", 1
     get shop_url(first, month: "2026-10")
     assert_select "p", "Nothing in or out this month."

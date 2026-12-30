@@ -50,6 +50,15 @@ module MoneyHelper
     "Arrived #{pluralize(pair.days.abs, "day")} #{pair.days.positive? ? "later" : "earlier"}"
   end
 
+  # What a search came to, which screen readers say.
+  def search_words(search)
+    return "" unless search&.any?
+    return "I can't find anything like that." if search.nothing?
+    return "The latest #{MoneySearch::MOST} of #{search.count} payments. Another word would find fewer." if search.count > MoneySearch::MOST
+
+    search.count.zero? ? "No payments, but here's what else I found." : pluralize(search.count, "payment")
+  end
+
   def category_name(category) = category.uncategorised? ? "Uncategorised" : category.name
 
   # With its emoji, which screen readers skip, as the name says it all.

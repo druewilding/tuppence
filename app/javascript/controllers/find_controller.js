@@ -32,8 +32,8 @@ export default class extends Controller {
     this.nothingTarget.textContent = found ? "" : `I can't find “${typed}” here.`
   }
 
-  // Banks often garble letters that aren't in English, so "føtex" can arrive as "FOETEX" or "F?TEX". CategoryRule does the
-  // same for rules.
+  // Banks often garble letters that aren't in English, so "føtex" can arrive as "FOETEX" or "F?TEX". Spelling does the
+  // same on the server.
   pattern(typed) {
     const letters = this.plain(typed).replaceAll("?", "")
     return new RegExp(letters.replace(/aa|ae|oe|ue|[aou]/g, (some) => `(?:${some[0]}[ae]?|\\?)`))

@@ -3,8 +3,24 @@ class MovementsController < ApplicationController
   before_action :find_movement, only: [:edit, :update, :destroy, :split]
 
   def index
-    @month = MoneyMonth.new(Current.user, start: MoneyMonth.parse_start(params[:month]))
-    @any_accounts = Current.user.accounts.money.exists?
+    show_month
+  end
+
+  # What the owner is looking for, from any month. Without Turbo, it's the whole page again.
+  def find
+    @search = MoneySearch.new(Current.user, params[:looking_for])
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          turbo_stream.update("money-found", partial: "movements/found", locals: {search: @search}),
+          turbo_stream.update("money-said", helpers.search_words(@search))
+        ]
+      end
+      format.html do
+        show_month
+        render :index
+      end
+    end
   end
 
   def new
@@ -56,6 +72,11 @@ class MovementsController < ApplicationController
   end
 
   private
+
+  def show_month
+    @month = MoneyMonth.new(Current.user, start: MoneyMonth.parse_start(params[:month]))
+    @any_accounts = Current.user.accounts.money.exists?
+  end
 
   # If the form was open on top of another page, that one is shown again, in the same place. It wouldn't be without
   # `request_id`, as Turbo takes no notice of a page's own changes.

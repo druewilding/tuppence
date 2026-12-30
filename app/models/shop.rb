@@ -14,22 +14,22 @@ class Shop
   attr_reader :id
 
   # Everyone the owner has paid since then, with the ones paid most often first.
-  def self.all(user, days: nil..)
-    described(user).group_by(&:key).values.map { |payments| new(user, payments).during(days) }.select(&:any?)
+  def self.all(user, days: nil.., among: user.movements)
+    described(among).group_by(&:key).values.map { |payments| new(user, payments).during(days) }.select(&:any?)
       .sort_by.with_index { |shop, index| [-shop.count, index] }
   end
 
   # The one that this payment belongs to, or nil if it wasn't spending.
   def self.of(movement)
-    payments = described(movement.user)
+    payments = described(movement.user.movements)
     key = payments.find { |payment| payment.movement == movement }&.key
     shop = new(movement.user, payments.select { |payment| payment.key == key })
     shop if shop.any?
   end
 
   # The newest first. Transfers and starting balances aren't to a shop.
-  def self.described(user)
-    user.movements.where(kind: %w[spending income]).newest_first.includes(entries: :account, bank_transactions: :account).map do |movement|
+  def self.described(movements)
+    movements.where(kind: %w[spending income]).newest_first.includes(entries: :account, bank_transactions: :account).map do |movement|
       bank_payment = movement.bank_transactions.first&.payment
       # The bank's words rather than the owner's, who may have added who they were with.
       Payment.new(movement:, key: PayeeSummary.key(movement, bank_payment, dates: false), name: bank_payment&.description || movement.description,

@@ -151,3 +151,23 @@
     min-height: 2.75rem;
   }
 }
+
+/* What the owner is looking for takes the place of the month, and of the links to its parts. */
+#money-found:not(:has(> *)),
+body:has(#money-found > *) #money-month,
+body:has(#money-found > *) .menu a[href^="#"] {
+  display: none;
+}
+
+#money-said {
+  margin: 0;
+}
+
+#money-said:not(:empty) {
+  margin-block-start: var(--klods-space-2);
+}
+
+/* The sections in here are apart from each other, but the first one has nothing before it. */
+#money-month {
+  margin-block-start: var(--klods-space-6);
+}

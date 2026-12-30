@@ -61,6 +61,8 @@ Rails.application.routes.draw do
   resources :rules, except: [:show]
   resources :rule_changes, only: [:destroy], path: "rule-changes"
   resources :movements, except: [:show], path: "money" do
+    # It isn't a GET, as what the owner looks for would be in the address, and those end up in logs.
+    post :find, on: :collection
     post :split, on: :member
   end
   resources :to_sort, only: [:index, :update], path: "to-sort"

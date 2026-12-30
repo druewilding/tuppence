@@ -6,14 +6,6 @@
 #
 # Instead of words, it can be for a ShopType, such as "any restaurant or bar is Eating out". Its words are then empty.
 class CategoryRule < ApplicationRecord
-  # Banks often garble letters that aren't in English, so "føtex" can arrive as "FOETEX" or "F?TEX".
-  SPELLINGS = {"ø" => "oe", "ö" => "oe", "å" => "aa", "æ" => "ae", "ä" => "ae", "ü" => "ue"}.freeze
-  # The other way around, such as "oe" for "ø" or "ö".
-  PAIRS = SPELLINGS.group_by(&:last).transform_values { |some| some.map(&:first) }.freeze
-  GARBLED = "[^[:alnum:][:space:]]"
-  # A question mark stands for any letter, so that words copied from a bank work too.
-  ANY_LETTER = "(?:ae|oe|aa|[^[:space:]])"
-
   belongs_to :user
   belongs_to :category, class_name: "Account", optional: true
   # When an AI app added it, unless the owner has changed it since.
@@ -91,21 +83,12 @@ class CategoryRule < ApplicationRecord
     money.currency == currency && (at_least_minor_units || 0) <= money.minor_units && money.minor_units <= (at_most_minor_units || Float::INFINITY)
   end
 
-  def letters = words.to_s.downcase.scan(/[[:alnum:]?]+/)
+  def letters = Spelling.words(words)
 
-  # Its words, from the start of a word. Spaces and punctuation don't matter, so "7-eleven" finds "7 ELEVEN" too.
+  # Its words, from the start of a word.
   def pattern
     @patterns ||= {}
-    @patterns[words] ||= /(?<![[:alnum:]])#{letters.map { |word| word.scan(/#{PAIRS.keys.join("|")}|./o).map { |letter| spelled(letter) }.join }.join("[^[:alnum:]]*")}/i
-  end
-
-  def spelled(letter)
-    return ANY_LETTER if letter == "?"
-    return "(?:#{[letter, *PAIRS[letter], GARBLED].join("|")})" if PAIRS.key?(letter)
-    return letter if letter.ascii_only?
-
-    ways = [letter, SPELLINGS[letter], ActiveSupport::Inflector.transliterate(letter, "")].compact_blank.uniq
-    "(?:#{[*ways, GARBLED].join("|")})"
+    @patterns[words] ||= /(?<![[:alnum:]])#{Spelling.pattern(words)}/i
   end
 
   def category_is_the_owners
