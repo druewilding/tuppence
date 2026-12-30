@@ -16,7 +16,7 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal HANDSHAKE_VERSION, result["protocolVersion"]
     assert_equal "Tuppence", result.dig("serverInfo", "title")
-    assert_includes result["instructions"], "demo data"
+    assert_includes result["instructions"], "real money"
     assert_nil response.headers["Mcp-Session-Id"]
 
     post_message({jsonrpc: "2.0", method: "notifications/initialized"})
@@ -28,7 +28,7 @@ class McpTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes result["supportedVersions"], CURRENT_VERSION
-    assert_includes result["instructions"], "demo data"
+    assert_includes result["instructions"], "real money"
   end
 
   test "has tools, which say whether they change anything" do
@@ -46,27 +46,37 @@ class McpTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "says what's safe to spend, and that it's made up" do
-    call = {name: "safe_to_spend", arguments: {}}
+  test "says what's safe to spend, going by the plan" do
+    account = add_account("Everyday 1234567", starting_balance: "1000")
+    add_account("Rainy day", kind: "savings", starting_balance: "50")
+    plan = Plan.start(owner, account_ids: [account.id], ends_on: 10.days.from_now.to_date)
+    plan.lines.destroy_all
+    plan.lines.create!(kind: "bill", name: "Alex Example", amount: "200", account:)
+    plan.lines.create!(kind: "category", name: "Eating out", amount: "100", account:, category: owner.accounts.categories.find_by!(name: "Eating out"))
 
-    [-> { ask "tools/call", call }, -> { ask_current "tools/call", call, "Mcp-Name" => "safe_to_spend" }].each do |call_tool|
-      call_tool.call
-
-      assert_response :success
-      assert_equal false, result["isError"]
-
-      answer = result["structuredContent"]
-      assert_equal true, answer["demo"]
-      assert_includes answer["note"], "made-up"
-      assert_equal(
-        [
-          {"minor_units" => 5_249_50, "currency" => "DKK", "formatted" => "5,249.50kr"},
-          {"minor_units" => 247_31, "currency" => "GBP", "formatted" => "£247.31"}
-        ],
-        answer["currencies"].pluck("safe_to_spend")
-      )
+    [method(:use), method(:use_current)].each do |use|
+      use.call "safe_to_spend"
+      assert_equal({"until" => 10.days.from_now.to_date.iso8601, "days_left" => 11}, answer["plan"])
+      assert_equal [["700.00kr", "0.00kr"]], answer["totals"].map { |total| total.values_at("safe_to_spend", "still_to_arrive").pluck("formatted") }
+      everyday, rainy = answer["accounts"]
+      assert_equal "Everyday [number hidden]", everyday["name"]
+      assert_equal %w[1,000.00kr 700.00kr 200.00kr 100.00kr 0.00kr],
+        everyday.values_at("balance", "safe_to_spend", "still_to_pay", "for_everyday_spending", "put_aside").pluck("formatted")
+      assert_equal [["Eating out", "100.00kr"]], everyday["everyday_categories"].map { |category| [category["name"], category["left"]["formatted"]] }
+      assert_equal %w[name kind balance], rainy.keys
+      # A line in the plan could have someone's name.
+      assert_no_match(/Alex|1234567/, response.body)
       assert_equal answer, JSON.parse(result.dig("content", 0, "text"))
     end
+  end
+
+  test "doesn't guess what's safe to spend without a plan" do
+    add_account(starting_balance: "1000")
+    use "safe_to_spend"
+    assert_nil answer["plan"]
+    assert_empty answer["totals"]
+    assert_includes answer["note"], "no plan"
+    assert_equal %w[name kind balance], answer["accounts"].sole.keys
   end
 
   test "lists categories, with what's in them" do
@@ -392,8 +402,7 @@ class McpTest < ActionDispatch::IntegrationTest
   test "logs what went wrong, but not to the person asking" do
     log = StringIO.new
     Rails.logger.broadcast_to(logger = Logger.new(log))
-    demo = SafeToSpend.method(:demo)
-    SafeToSpend.define_singleton_method(:demo) { raise "secret details" }
+    SafeToSpend.define_singleton_method(:new) { |*| raise "secret details" }
 
     ask "tools/call", {name: "safe_to_spend", arguments: {}}
 
@@ -401,7 +410,7 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_match "MCP error: RuntimeError", log.string
     assert_no_match "secret details", log.string
   ensure
-    SafeToSpend.define_singleton_method(:demo, demo)
+    SafeToSpend.singleton_class.remove_method(:new)
     Rails.logger.stop_broadcasting_to(logger)
   end
 

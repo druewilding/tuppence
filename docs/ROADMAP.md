@@ -37,7 +37,7 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **Plans that tick themselves off:** regular payments are ticked off when they arrive, everyday spending comes off its category, and anything unplanned comes off what you kept for the unexpected. Each side of a transfer is ticked off by itself
 - [x] **A summary of your plan:** what the money is for, what's left, and what's still to come. Changing the plan has its own page
 - [ ] **Expected payments:** one-offs, ticked off when they arrive. You can tell your AI app "I just spent about this much here, and it's a present"
-- [ ] **A real "safe to spend":** your balance, without what's still expected or set aside, for each account and altogether
+- [x] **A real "safe to spend":** ask your AI app, and it says what your plan leaves you, for each account in it and altogether in each currency
 - [ ] **Guessing categories:** from how you've sorted earlier payments
 - [x] **Files from NatWest:** Enable Banking doesn't offer UK banks to free applications, so you download your payments and bring in the file. Overlapping files don't make duplicates, and the balances show if anything is missing. The home page reminds you when it's time for another
 - [x] **Transfers that change currency:** money sent abroad, such as through Wise, is joined up even though a different amount arrives, and you see what it cost

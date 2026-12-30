@@ -31,7 +31,7 @@ class Overview
   def totals = @totals ||= @user.accounts.money.active.many? ? @user.balances : []
 
   # The same one that the Plan page opens.
-  def plan = @plan ||= @user.plans.current.newest_first.first
+  def plan = @plan ||= @user.current_plan
 
   # The accounts whose plan doesn't fit any more, with how much they're short.
   def short = summaries.select { |summary| summary.left.negative? }.map { |summary| [summary.account, summary.left.abs] }

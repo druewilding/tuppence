@@ -4,7 +4,7 @@
 
 Tuppence is a Rails web app that will keep track of your spending, bills and savings. It has its own remote [MCP](https://modelcontextprotocol.io) server, so you can ask Claude, or another AI app that supports MCP, "what's safe to spend?" from your phone and get an answer from your own server.
 
-**Tuppence is just getting started.** You can connect your bank, or add your accounts and keep a list of money in and out by hand. Your AI app can ask it what's safe to spend, but that answer is still made up. Only you can open its website, and only AI apps you've let in can ask it anything. [The roadmap](docs/ROADMAP.md) says what's coming.
+**Tuppence is just getting started.** You can connect your bank, or add your accounts and keep a list of money in and out by hand. Make a plan until payday, and your AI app can ask what's safe to spend. Only you can open its website, and only AI apps you've let in can ask it anything. [The roadmap](docs/ROADMAP.md) says what's coming.
 
 ## Try it on your own computer
 
@@ -137,13 +137,13 @@ It's at `/mcp`, and has these tools:
 | -------------------- | -------------------------------------------------------------------------------------------------------- |
 | `list_categories`    | Lists your categories, with how many payments are in each and what they add up to                        |
 | `summarise_payments` | Gathers your payments by shop, with the most frequent first, so you can work out how to sort them        |
-| `safe_to_spend`      | Says what you can spend in each currency, after bills and money set aside. For now, the money is made up |
+| `safe_to_spend`      | Says what your plan leaves you to spend until payday, from each account and altogether in each currency |
 | `list_rules`         | Lists your rules for sorting payments                                                                    |
 | `preview_rules`      | Shows which payments some new rules would sort, without changing anything                                |
 | `add_rules`          | Adds rules, and sorts your payments with them                                                            |
 | `remove_rules`       | Removes rules                                                                                            |
 
-The first three only read. The ones for **rules** only work if you tick the box about them when you connect the app, and that's all an app can ever change: it can't touch payments you've sorted yourself, or move money. It can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
+The first three only read. **What's safe to spend** comes from your plan until payday: what's in each account, without what still has to be paid, is for everyday spending or is put aside. Money that's still on its way doesn't count until it arrives. Without a plan, you only get your balances. The ones for **rules** only work if you tick the box about them when you connect the app, and that's all an app can ever change: it can't touch payments you've sorted yourself, or move money. It can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
 
 What the tools answer becomes part of your chat, so the company behind your AI app sees it too. Tuppence **always hides account numbers**, along with anything that could be one. It also **hides who you've paid or been paid by, unless it looks like a business**, going by what your bank says. That can miss someone who takes cards under their own name. Some banks don't say enough to tell, so every name is hidden: if that hides too many shops, choose Show names for that app on the AI apps page. The names of your own categories and accounts are always shared.
 

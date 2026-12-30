@@ -68,7 +68,7 @@ Double entry: every `Movement` has `Entry` rows that add up to zero in each curr
 
 `/mcp` is for AI apps, not browsers. It's a remote MCP server: apps reach it over HTTP, on the owner's computer in development and over the internet once deployed. `app/mcp/mcp_endpoint.rb` sets it up with the official `mcp` gem and `config/routes.rb` serves it directly, without a controller. Tools are in `app/mcp/` too, and only turn answers into JSON: the sums belong in `app/models/`, where the website can use them.
 
-- `safe_to_spend` still returns demo data, and says that it's made up. The others are real.
+- `safe_to_spend` gets its sums from the plan, through `SafeToSpend`. Money that's still on its way doesn't count until it arrives, so it can be less than `Plan#left`. Without a plan it only gives balances: never guess. It leaves out what the owner has called the things in their plan, as those can be people's names.
 - **Account numbers never reach an app.** Put any text from a bank or the owner through `HiddenNumbers.hide`.
 - **Who the owner paid is hidden unless it looks like a business** (`BankPayment#nobody_private?`), or the owner lets that app see them (`ConnectedApp#sees_names`). If in doubt, hide it, and never send a movement's description by itself. Category and account names are always shared, and the pages say so.
 - A tool finds who's asking with `ToolAnswers#connected_app`, and only reads through that app's `user`.

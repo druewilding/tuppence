@@ -4,7 +4,7 @@ class PlansController < ApplicationController
 
   # Straight to the current one, as that's nearly always what they're here for.
   def index
-    current = Current.user.plans.current.newest_first.first
+    current = Current.user.current_plan
     redirect_to current ? plan_path(current) : new_plan_path
   end
 

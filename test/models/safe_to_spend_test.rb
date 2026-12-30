@@ -1,19 +1,105 @@
 require "test_helper"
 
 class SafeToSpendTest < ActiveSupport::TestCase
-  test "is what's left after bills and money set aside" do
-    assert_equal dkk(65_00), SafeToSpend.new(balance: dkk(100_00), upcoming_bills: dkk(25_00), set_aside: dkk(10_00)).amount
+  include SignInHelpers
+  include LedgerHelpers
+  include PlanHelpers
+
+  setup do
+    travel_to PAYDAY.noon
+    @here = add_account("Here", opened_on: Date.new(2024, 12, 1), starting_balance: "10000")
+    @pocket = add_account("Pocket", opened_on: Date.new(2024, 12, 1), starting_balance: "100")
+    @abroad = add_account("Abroad", currency: "GBP", opened_on: Date.new(2024, 12, 1), starting_balance: "500")
+    @rainy = add_account("Rainy day", kind: "savings", opened_on: Date.new(2024, 12, 1), starting_balance: "7000")
+    @plan = Plan.start(owner, account_ids: [@here.id, @pocket.id, @abroad.id], ends_on: Date.new(2027, 1, 29))
+    @plan.lines.destroy_all
+    line("bill", "Example Union", "1000")
+    line("transfer", "To Pocket", "500", to_account: @pocket)
+    line("category", "Eating out", "800", category: owner.accounts.categories.find_by!(name: "Eating out"))
+    line("unexpected", "Unexpected", "600")
+    line("buffer", "Buffer", "400")
+    line("savings", "Savings", "700")
+    line("other", "Money back", "-300")
+    travel_to Date.new(2027, 1, 3).noon
   end
 
-  test "goes below zero when there isn't enough" do
-    assert_equal dkk(-5_00), SafeToSpend.new(balance: dkk(20_00), upcoming_bills: dkk(25_00), set_aside: dkk(0)).amount
+  test "is the balance without everything the plan needs, and without what hasn't arrived" do
+    here = safe(@here)
+    assert_equal [10_000_00, 1500_00, 800_00, 1700_00, 300_00, 6000_00], [here.balance, here.pay, here.everyday, here.aside, here.arriving, here.amount].map(&:minor_units)
+    assert_equal [100_00, 500_00], [safe(@pocket).amount, safe(@pocket).arriving].map(&:minor_units)
+    assert_matches_the_plan
   end
 
-  test "keeps each currency in the demo apart" do
-    assert_equal ["5,249.50kr", "£247.31"], SafeToSpend.demo.map { |safe| safe.amount.to_s }
+  test "keeps up with payments" do
+    pay(@here, "1000", "Example Union", Date.current)
+    move(@here, @pocket, "500", Date.current)
+    pay(@here, "300", "Example Café", Date.current, category: "Eating out")
+    assert_equal [0, 500_00, 6000_00], [safe(@here).pay, safe(@here).everyday, safe(@here).amount].map(&:minor_units)
+    assert_equal [600_00, 0], [safe(@pocket).amount, safe(@pocket).arriving].map(&:minor_units)
+    assert_equal [["Eating out", 500_00, 0]], pots
+
+    # What went over comes off what was kept for the unexpected.
+    pay(@here, "650", "Example Café", Date.current, category: "Eating out")
+    assert_equal [["Eating out", 0, 150_00]], pots
+    assert_equal 6000_00, safe(@here).amount.minor_units
+    assert_matches_the_plan
+  end
+
+  test "goes below zero when the plan doesn't fit" do
+    line("other", "Example Boat", "9000")
+    assert_equal(-3000_00, safe(@here).amount.minor_units)
+  end
+
+  test "a transfer with a minus leaves the account it's to" do
+    @plan.lines.find_by!(name: "To Pocket").destroy!
+    line("transfer", "Back from Pocket", "-40", to_account: @pocket)
+    assert_equal [40_00, 60_00], [safe(@pocket).pay, safe(@pocket).amount].map(&:minor_units)
+    assert_equal 340_00, safe(@here).arriving.minor_units
+    assert_matches_the_plan
+  end
+
+  test "adds up the accounts in the plan, with each currency apart" do
+    assert_equal [["DKK", 6100_00, 800_00], ["GBP", 500_00, 0]],
+      SafeToSpend.new(owner).totals.map { |total| [total.amount.currency, total.amount.minor_units, total.arriving.minor_units] }
+  end
+
+  test "an account outside the plan only has a balance" do
+    rainy = safe(@rainy)
+    assert_equal [7000_00, false, nil], [rainy.balance.minor_units, rainy.planned?, rainy.amount]
+    assert_equal @rainy, SafeToSpend.new(owner).lines.last.account
+  end
+
+  test "without a plan, or once it's over, there are only balances" do
+    travel_to Date.new(2027, 1, 29).noon
+    assert_predicate SafeToSpend.new(owner), :plan
+    travel_to Date.new(2027, 1, 30).noon
+    after = SafeToSpend.new(owner)
+    assert_nil after.plan
+    assert_empty after.totals
+    assert_equal 4, after.lines.size
+    assert after.lines.none?(&:planned?)
+  end
+
+  test "says how much it knows, and leaves out closed accounts" do
+    assert_nil safe(@abroad).known_until
+    owner.file_imports.create!(account: @abroad, fingerprint: "example", payments: [], first_on: Date.new(2026, 12, 1), last_on: Date.new(2026, 12, 31),
+      opening_minor_units: 0, closing_minor_units: 0, gaps: [], imported_at: Time.current)
+    assert_equal Date.new(2026, 12, 31), safe(@abroad).known_until
+
+    add_account("Old").close
+    assert_not_includes SafeToSpend.new(owner).lines.map { |some| some.account.name }, "Old"
   end
 
   private
 
-  def dkk(minor_units) = Money.new(minor_units:, currency: "DKK")
+  def line(kind, name, amount, account: @here, **) = @plan.lines.create!(kind:, name:, amount:, account:, **)
+
+  def safe(account) = SafeToSpend.new(owner.reload).lines.find { |line| line.account == account }
+
+  def pots = safe(@here).pots.map { |pot| [pot.name, pot.left.minor_units, pot.over.minor_units] }
+
+  # The Plan page counts what's still to arrive as well.
+  def assert_matches_the_plan
+    [@here, @pocket, @abroad].each { |account| assert_equal @plan.reload.left(account), safe(account).amount + safe(account).arriving }
+  end
 end

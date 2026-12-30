@@ -2,5 +2,5 @@ en:
   doorkeeper:
     # What the consent page says about each scope.
     scopes:
-      "tuppence:read": "See your payments, and what you've called your categories and accounts. I hide account numbers, and who you've paid unless it looks like a business or you say otherwise."
+      "tuppence:read": "See your payments, how much is in each account, what your plan leaves you to spend, and what you've called your categories and accounts. I hide account numbers, and who you've paid unless it looks like a business or you say otherwise."
       "tuppence:rules": "Add and remove your rules for sorting payments. That changes which category payments are in, but never ones you've sorted yourself. It also sees the words in your rules, even if they're someone's name, and could work out names I hide from which payments its rules sort. You can undo what it does."
