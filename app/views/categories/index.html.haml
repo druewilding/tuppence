@@ -24,10 +24,17 @@
     = stack({ gap: 4 }) do
       = prose do
         = sidebar_heading(title, id: title.parameterize)
-        - unless @categories.key?(kind)
+        - if @categories.key?(kind)
+          = p("What each category came to in #{@month.start.strftime("%B %Y")}.")
+        - else
           = p("No categories here yet.")
       - if @categories.key?(kind)
-        = list do
+        %ul.tiles
           - @categories[kind].each do |category|
-            = list_item({ href: category_path(category), lead: category_bubble(category) }) do
-              %strong= category_name(category)
+            %li
+              = link_to category_path(category, month: @month.start.strftime("%Y-%m")), class: "tile" do
+                = category_bubble(category)
+                %span.tile__words
+                  %strong= category_name(category)
+                  - @amounts.fetch(category, []).each do |money|
+                    %small= money_tag(money)

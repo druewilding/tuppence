@@ -93,12 +93,41 @@ class ToSortTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[action=append]", 0
   end
 
+  test "a long list has pages, and each one fills up as it's sorted" do
+    most = ToSortController::MOST
+    movements = Array.new(most * 2 + 1) { |index| add_movement("spending", "1", account: @account, description: "Snack #{index}") }
+    get to_sort_index_url
+    assert_select ".pages__here", "Page 1 of 3"
+    assert_select ".pages a[rel=prev]", 0
+    assert_select ".pages a[rel=next][href=?]", to_sort_index_path(page: 2)
+
+    get to_sort_index_url(page: 2)
+    assert_select "#to-sort-list li:first-child", /Snack #{most}/
+    assert_select ".pages a[rel=prev][href=?]", to_sort_index_path
+    assert_select "#to-sort-list input[name=page][value='2']", most
+    sort movements[most], @fun, page: 2
+    assert_select "turbo-stream[action=append][target=to-sort-list]", /Snack 0/
+
+    # The last page has gone by now, so its address shows the one before.
+    get to_sort_index_url(page: 99)
+    assert_select ".pages__here", "Page 2 of 2"
+    movements.first(most - 1).each { |movement| assert movement.destroy }
+    sort movements[most - 1], @fun, page: 2
+    assert_select "turbo-stream[action=update][target=to-sort] a[href=?]", to_sort_index_path, text: "See the rest"
+    patch to_sort_url(movements.last), params: {category_id: "", page: 2}
+    assert_redirected_to to_sort_index_url(page: 2)
+    ["-3", "x", "9" * 30].each do |page|
+      get to_sort_index_url(page:)
+      assert_response :success
+    end
+  end
+
   private
 
   def category(name) = owner.accounts.categories.find_by!(name:)
 
-  def sort(movement, category)
-    patch to_sort_url(movement), params: {category_id: category.id}, headers: {"Accept" => "text/vnd.turbo-stream.html"}
+  def sort(movement, category, page: nil)
+    patch to_sort_url(movement), params: {category_id: category.id, page:}.compact, headers: {"Accept" => "text/vnd.turbo-stream.html"}
     assert_response :success
   end
 end

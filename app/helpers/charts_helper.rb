@@ -13,7 +13,11 @@ module ChartsHelper
   # Its colour is in look.css. Without one, it's grey.
   def chart_colour(number) = number ? "chart-colour-#{number}" : "chart-colour-rest"
 
-  def share_words(share) = (share < 0.01) ? "less than 1%" : "#{(share * 100).round}%"
+  def share_words(share, short: false)
+    return "#{(share * 100).round}%" if share >= 0.01
+
+    short ? "<1%" : "less than 1%"
+  end
 
   def month_words(month) = "#{month.start.strftime("%B %Y")}#{" so far" if month.current?}"
 

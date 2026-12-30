@@ -3,8 +3,9 @@
 = section do
   = stack({ gap: 4 }) do
     = prose do
-      = h1 do
-        = category_label(@account)
+      %h1.title
+        = category_bubble(@account)
+        = @account.name
       = p("I can't see this account, so I don't know what's in it. Money to and from it doesn't count as spending or income.")
     - if @flows.any?
       = table_wrap do

@@ -1,0 +1,16 @@
+module ConnectHelper
+  # Things to say to an AI app, and what it has to be allowed to do first, if anything.
+  ASKS = [
+    ["What's safe to spend?", nil],
+    ["Can I afford to eat out tonight?", nil],
+    ["I just spent about €30 on dinner", :expects_payments?],
+    ["I've spent too much on fun. Can you move things around in my plan?", :changes_plans?],
+    ["Which shops do I pay most often?", nil],
+    ["Suggest some rules for my payments, and show me what they'd do", :manages_rules?]
+  ].freeze
+
+  # The ones that work with these apps, or all of them if there aren't any yet.
+  def things_to_ask(apps)
+    ASKS.select { |_, allowed| allowed.nil? || apps.none? || apps.any?(&allowed) }.map(&:first)
+  end
+end

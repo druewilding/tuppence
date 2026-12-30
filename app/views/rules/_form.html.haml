@@ -8,10 +8,16 @@
       = f.klods_field :words, label: "When the bank says", required: true, maxlength: 100, autocomplete: "off", help: "Part of the name is enough, from the start of a word. Capitals, spaces and punctuation don't matter, and I know that føtex, FOETEX and F?TEX are the same."
     = f.klods_select :category_id, rule_category_choices(@rule), label: "Put it in", required: true, help: ("A rule for an account I can't see works for money out and money in." if !@rule.for_shop_type? && Current.user.accounts.unseen.any?)
     - if currencies.any?
-      = f.klods_field :at_least_text, label: "Only if it's at least", inputmode: "decimal", autocomplete: "off", help: "Leave both amounts empty for any amount."
-      = f.klods_field :at_most_text, label: "Only if it's at most", inputmode: "decimal", autocomplete: "off"
-      - if currencies.many?
-        = f.klods_select :currency, currencies, label: "Currency of those amounts"
+      %details.fold.paper{ open: rule_about_amounts?(@rule) }
+        %summary Only for some amounts
+        = stack({ gap: 4 }) do
+          = prose do
+            = p("This tells apart things you pay for in the same place. Fill in one of these, or both.")
+          .field-pair
+            = f.klods_field :at_least_text, label: "At least", inputmode: "decimal", autocomplete: "off"
+            = f.klods_field :at_most_text, label: "At most", inputmode: "decimal", autocomplete: "off"
+          - if currencies.many?
+            = f.klods_select :currency, currencies, label: "Currency"
     = cluster({ gap: 2 }) do
       = f.submit "See what fits", name: "preview", class: "klods-button", formaction: "#{address}#fits", data: { turbo: false }
       = f.klods_submit @rule.new_record? ? "Add rule" : "Save"

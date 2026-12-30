@@ -5,61 +5,9 @@
     = prose do
       = h1("Rules")
       = p("Tell me once where a shop belongs, and I'll sort its old payments and its new ones. I never change anything you've sorted yourself.")
-    %details.fold.paper
-      %summary What if two rules fit?
-      = prose do
-        = p("The one with the longest words wins, and a rule for a type of shop comes last.")
-    = cluster({ gap: 2 }) do
+    .button-row
       = link_to "Add a rule", new_rule_path, class: "klods-button klods-button--primary"
-      = link_to "Add a rule for a type of shop", new_rule_path(shop_type: ""), class: "klods-button"
-
-- if @rules.any?
-  = section do
-    = stack({ gap: 4 }) do
-      = prose do
-        = sidebar_heading("Your rules", id: "yours")
-      = render "list", rules: @rules, counts: @counts
-
-- if @changes.any?
-  = section do
-    = stack({ gap: 4 }) do
-      = prose do
-        = sidebar_heading("What AI apps have changed", id: "changes")
-        = p("If you undo something, I sort your payments again without it.")
-      = list do
-        - @changes.each do |change|
-          - count = pluralize(change.rules.size, "rule")
-          = list_item do
-            = spread({ class: "klods-fill" }) do
-              .money-row__what
-                %strong= "#{change.app_name} #{change.kind} #{count}"
-                %br
-                %small= [change.created_at.to_fs(:day), ("undone" if change.undone_at)].compact.join(" · ")
-                = details do
-                  %summary See #{change.rules.one? ? "it" : "them"}
-                  = stack({ gap: 1 }) do
-                    - change.rules.each do |rule|
-                      - category = @categories[rule["category_id"]]
-                      - amounts = rule_amounts(CategoryRule.new(rule))
-                      %div= safe_join(["#{CategoryRule.new(rule).title.upcase_first} in ", category ? category_label(category) : "a category you've removed", (", #{amounts}" if amounts)].compact)
-              - if change.undoable?
-                = button_to "Undo", rule_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{change.app_name} #{change.kind} #{count}", form: { data: { turbo_confirm: change.added? ? "Take away the rules #{change.app_name} added? Any you've changed since will stay." : "Put back what #{change.app_name} removed?" } }
-
-- if @unsorted_types.any?
-  = section do
-    = stack({ gap: 4 }) do
-      = prose do
-        = sidebar_heading("Types of shop without a category", id: "types")
-        = p("One rule can sort every shop of the same type, which is handy for places you rarely go back to.")
-      = list do
-        - @unsorted_types.each do |type, count|
-          = list_item do
-            = spread({ class: "klods-fill" }) do
-              .money-row__what
-                %strong= type.name
-                %br
-                %small= pluralize(count, "payment")
-              = button_to "Make a rule", rules_path, params: { start: true, rule: { shop_type: type.key } }, class: "klods-button klods-button--sm", "aria-label": "Make a rule for #{type.name.downcase_first}", form: { data: { turbo: false } }
+      = link_to "By type of shop", new_rule_path(shop_type: ""), class: "klods-button", "aria-label": "Add a rule by type of shop"
 
 - if @unsorted.any?
   = section do
@@ -74,3 +22,59 @@
           = succeed "." do
             = link_to "sort it without a rule", to_sort_index_path
       = render "unsorted", payees: @unsorted
+
+- if @unsorted_types.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = sidebar_heading("Types of shop without a category", id: "types")
+        = p("One rule can sort every shop of the same type, which is handy for places you rarely go back to.")
+      = render layout: "shared/first_few", locals: { items: @unsorted_types.to_a, few: 3 } do |(type, count)|
+        = list_item do
+          = spread({ class: "klods-fill" }) do
+            .money-row__what
+              %strong= type.name
+              %small= pluralize(count, "payment")
+            = button_to "Make a rule", rules_path, params: { start: true, rule: { shop_type: type.key } }, class: "klods-button klods-button--sm", "aria-label": "Make a rule for #{type.name.downcase_first}", form: { data: { turbo: false } }
+
+- if @rules.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = sidebar_heading("Your rules", id: "yours")
+      -# Folded once there are a lot, or this would be a very long page.
+      - @rules.group_by(&:category).each do |category, rules|
+        %details.group.paper{ open: @rules.size <= RulesHelper::FEW }
+          %summary
+            = category_bubble(category)
+            .money-row__what
+              %strong= category_name(category)
+              %small= "#{pluralize(rules.size, "rule")}, #{pluralize(rules.sum { |rule| @counts.fetch(rule.id, 0) }, "payment")}"
+          = render "list", rules: rules, counts: @counts
+      %details.fold.paper
+        %summary What if two rules fit?
+        = prose do
+          = p("The one with the longest words wins, and a rule for a type of shop comes last.")
+
+- if @changes.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = sidebar_heading("What AI apps have changed", id: "changes")
+        = p("If you undo something, I sort your payments again without it.")
+      = render layout: "shared/first_few", locals: { items: @changes.to_a, few: 3 } do |change|
+        - count = pluralize(change.rules.size, "rule")
+        = list_item do
+          = spread({ class: "klods-fill" }) do
+            .money-row__what
+              %strong= "#{change.app_name} #{change.kind} #{count}"
+              %small= [change.created_at.to_fs(:day), ("undone" if change.undone_at)].compact.join(" · ")
+              %details.peek
+                %summary See #{change.rules.one? ? "it" : "them"}
+                = stack({ gap: 1 }) do
+                  - change.rules.each do |rule|
+                    - category = @categories[rule["category_id"]]
+                    - amounts = rule_amounts(CategoryRule.new(rule))
+                    %div= safe_join(["#{CategoryRule.new(rule).title.upcase_first} in ", category ? category_label(category) : "a category you've removed", (", #{amounts}" if amounts)].compact)
+            - if change.undoable?
+              = button_to "Undo", rule_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{change.app_name} #{change.kind} #{count}", form: { data: { turbo_confirm: change.added? ? "Take away the rules #{change.app_name} added? Any you've changed since will stay." : "Put back what #{change.app_name} removed?" } }

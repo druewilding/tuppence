@@ -18,15 +18,20 @@ class PhoneTest < ApplicationSystemTestCase
     line = plan.lines.create!(kind: "other", name: "ImaginaryShopWithoutAnySpacesInItsName", minor_units: 98765_43, account:)
     line.minor_units = 1234567_89
     PlanChange.make(plan, app: make_token.connected_app, changed: [line])
+    owner.accounts.create!(kind: "spending", name: "Somethingveryspecificwithoutanyspaces")
+    unseen = owner.accounts.create!(kind: "unseen", name: "ImaginarySavingsWithoutAnySpacesInTheirName")
+    owner.category_rules.new(words: "ImaginaryShopWithoutAnySpacesInItsName", category: owner.accounts.categories.find_by!(name: "Fun"), currency: "DKK", at_least_text: "1234567").change({})
+    make_token(client_id: CLAUDE_CODE, scopes: "tuppence:read tuppence:rules tuppence:expected")
     sign_in_browser
 
     on_a_phone do
       [root_path, plan_path(plan), edit_plan_path(plan), new_plan_path, movements_path, expected_payments_path, new_expected_payment_path, movements_path, new_movement_path, edit_movement_path(owner.movements.last), to_sort_index_path,
         accounts_path, account_path(account), edit_account_path(account), new_account_path, categories_path, category_path(owner.accounts.categories.find_by!(name: "Bills")),
-        rules_path, new_rule_path, transfers_path, connect_path, backups_path, security_path, new_file_import_path].each do |path|
+        rules_path, new_rule_path, edit_rule_path(owner.category_rules.sole), transfers_path, unseen_account_path(unseen), connect_path, backups_path, security_path, new_file_import_path].each do |path|
         visit path
         assert_selector "h1"
         assert_equal 360, page.evaluate_script("document.documentElement.scrollWidth"), "#{path} is too wide"
+        assert_selector ".bottom-menu [aria-current]", count: 1 unless path == root_path
       end
     end
   end

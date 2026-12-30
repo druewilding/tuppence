@@ -1,9 +1,6 @@
 = list do
   - rules.each do |rule|
     = list_item({ href: edit_rule_path(rule) }) do
-      = spread({ class: "klods-fill" }) do
-        .money-row__what
-          %strong= rule.title.upcase_first
-          %br
-          %small= [rule_amounts(rule), pluralize(counts.fetch(rule.id, 0), "payment"), ("added by #{rule.rule_change.app_name}" if rule.rule_change)].compact.join(" · ")
-        .money-row__amount= category_label(rule.category)
+      .money-row__what
+        %strong= rule.title.upcase_first
+        %small= [rule_amounts(rule), pluralize(counts.fetch(rule.id, 0), "payment"), ("added by #{rule.rule_change.app_name}" if rule.rule_change)].compact.join(" · ")

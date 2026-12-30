@@ -20,6 +20,20 @@ class ConnectedAppsTest < ActionDispatch::IntegrationTest
     assert_match(/Claude from claude\.ai Connected 3 days ago, last used 3 days ago/, apps.last)
   end
 
+  test "it suggests what the connected apps can do, and hides the steps once there's one" do
+    get connect_url
+    assert_select ".asks li", ConnectHelper::ASKS.size
+    assert_select "details.more", 0
+    assert_equal ["Connect an app", "What to ask"], css_select("main h2").map(&:text)
+
+    make_token(scopes: "tuppence:read tuppence:rules")
+    get connect_url
+    assert_select ".asks li", /Suggest some rules/
+    assert_select ".asks li", text: /in my plan|just spent/, count: 0
+    assert_equal ["Connected", "What to ask", "Connect another app"], css_select("main h2").map(&:text)
+    assert_select "details.more:not([open]) pre", /mcp/
+  end
+
   test "disconnecting an app cuts it off at once" do
     tokens = connect_app
     delete connected_app_path(ConnectedApp.first)

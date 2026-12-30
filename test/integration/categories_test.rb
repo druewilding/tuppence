@@ -97,6 +97,8 @@ class CategoriesTest < ActionDispatch::IntegrationTest
       assert_select ".chart-rows .klods-list__link[href=?]", category_path(groceries, month: "2026-12"), text: /Groceries.*300\.00kr.*75%/m
       assert_select "li", /Fun\s*-20\.00kr\s*Refunded/
     end
+    assert_select ".tile[href=?]", category_path(groceries, month: "2026-12"), text: /Groceries\s+300\.00kr\s+£7\.00/
+    assert_select ".tile", text: /\S+\s+Bills\s*\z/, count: 1
     assert_select "[data-currency=GBP] .doughnut a[href='#{category_path(groceries, month: "2026-12")}']"
 
     get categories_url(month: "2026-11")

@@ -1,8 +1,7 @@
 - here = here_in_sidebar?(path)
 = toc_item do
   = toc_link({ href: path, active: here, "aria-current": (here ? "page" : nil) }) do
-    - if local_assigns[:picture]
-      = icon(picture)
+    = icon(picture)
     = name
     - if path == to_sort_index_path
       %span#to-sort-count.menu-count= to_sort_count unless to_sort_count.zero?

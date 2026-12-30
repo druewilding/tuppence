@@ -10,6 +10,7 @@
         .money-row__amount= money_tag(entry.money, change: true)
       = cluster({ gap: 2 }) do
         = form_with url: to_sort_path(movement), method: :patch, class: "sort-form" do
+          = hidden_field_tag :page, @page, id: nil
           .klods-select-wrapper
             = select_tag :category_id, sorting_choices(movement), id: nil, class: "klods-select", required: true, "aria-label": "Category for #{movement.description}"
           = button_tag "Save", class: "klods-button klods-button--primary", "aria-label": "Save #{movement.description}"

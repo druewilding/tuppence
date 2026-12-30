@@ -247,22 +247,6 @@ html:has(.welcome) {
   box-shadow: var(--shadow);
 }
 
-.chat__line {
-  justify-self: start;
-  max-width: 85%;
-  padding: var(--klods-space-3) var(--klods-space-4);
-  margin: 0;
-  background: var(--klods-color-surface-2);
-  border-radius: 1.25rem 1.25rem 1.25rem 0.375rem;
-}
-
-.chat__line--you {
-  justify-self: end;
-  color: var(--klods-button-fg);
-  background: var(--klods-button-bg);
-  border-radius: 1.25rem 1.25rem 0.375rem;
-}
-
 .chat figcaption {
   margin-block-start: var(--klods-space-3);
   font-size: var(--klods-font-size-sm);

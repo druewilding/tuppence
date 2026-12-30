@@ -43,10 +43,11 @@ module MoneyHelper
     [("Refund" if movement.refund?), what, place].compact.join(" · ")
   end
 
-  # When both ends of a possible transfer happened.
-  def transfer_days(pair)
-    left, arrived = [pair.leaving, pair.arriving].map { |payment| payment.date.to_fs(:day) }
-    (pair.days == 0) ? "Left and arrived on #{left}" : "Left on #{left}, arrived on #{arrived}"
+  # How long the other end of a possible transfer took. Some banks write it down before it has left.
+  def transfer_wait(pair)
+    return "Arrived the same day" if pair.days.zero?
+
+    "Arrived #{pluralize(pair.days.abs, "day")} #{pair.days.positive? ? "later" : "earlier"}"
   end
 
   def category_name(category) = category.uncategorised? ? "Uncategorised" : category.name

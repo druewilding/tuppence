@@ -8,9 +8,9 @@
   = list({ class: "chart-rows" }) do
     - rows.each.with_index(1) do |(category, money), place|
       = list_item({ href: category_path(category, month: address), lead: category_bubble(category) }) do
-        .bar-row.klods-fill
+        .bar-row.bar-row--share.klods-fill
           .bar-row__words
             %strong.money-row__what= category_name(category)
             = money_tag(money)
-            %small.bar-row__share= money.positive? ? share_words(doughnut.share(money)) : "Refunded"
+            %small.bar-row__share= money.positive? ? share_words(doughnut.share(money), short: true) : "Refunded"
           = render "charts/bar", share: doughnut.any? ? doughnut.share(money) : 0, colour: chart_colour((place if place <= Doughnut::BIGGEST))

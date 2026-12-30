@@ -1,9 +1,11 @@
 = list_item do
   .connected-app
-    %div
-      %strong= app.name
-      = "from #{app.site}"
-      %small= "Connected #{time_ago_in_words(app.created_at)} ago, last used #{time_ago_in_words(app.last_used_at)} ago"
+    .connected-app__name
+      = bubble("💬", tint: app.id)
+      %div
+        %strong= app.name
+        = "from #{app.site}"
+        %small= "Connected #{time_ago_in_words(app.created_at)} ago, last used #{time_ago_in_words(app.last_used_at)} ago"
     %ul.connected-app__can
       %li Can see your payments, balances and what's safe to spend
       %li= app.sees_names? ? "Sees everyone's names" : "Only sees the names of businesses"

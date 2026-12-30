@@ -1,11 +1,16 @@
 # Every payment without a category, from any month, so that the owner can sort them one at a time without making rules.
 class ToSortController < ApplicationController
-  # How many to show at once. As each one is sorted, the next one takes its place.
-  MOST = 100
+  # How many are on a page. As each one is sorted, the next one takes its place.
+  MOST = 25
+
+  before_action :find_page
 
   def index
-    @movements = waiting.limit(MOST).to_a
     @count = waiting.count
+    # There are fewer pages as they're sorted, so an old address may be past the end.
+    @last_page = [(@count / MOST.to_f).ceil, 1].max
+    @page = [@page, @last_page].min
+    @movements = waiting.offset((@page - 1) * MOST).limit(MOST).to_a
   end
 
   def update
@@ -20,27 +25,35 @@ class ToSortController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream { render turbo_stream: changes(form.movement) }
-      format.html { redirect_to to_sort_index_path, status: :see_other, notice: helpers.sorted_message(form.movement) }
+      format.html { redirect_to here, status: :see_other, notice: helpers.sorted_message(form.movement) }
     end
   end
 
   private
+
+  def find_page
+    @page = params[:page].to_i.clamp(1, 1_000_000)
+  end
+
+  def here = to_sort_index_path(page: (@page if @page > 1))
 
   def waiting = Current.user.movements.merge(Movement.uncategorised(Current.user)).newest_first.includes(entries: :account, bank_transactions: :account)
 
   # Takes the payment off the list without loading the page again, so that the owner keeps their place.
   def changes(movement)
     count = waiting.count
-    following = waiting.offset(MOST - 1).first
+    following = waiting.offset(@page * MOST - 1).first
     [
       turbo_stream.remove("to-sort-#{movement.id}"),
       # If it's on the page already, Turbo doesn't add it twice.
       (turbo_stream.append("to-sort-list", partial: "to_sort/payment", locals: {movement: following}) if following),
       (turbo_stream.update("to-sort", partial: "to_sort/nothing") if count.zero?),
+      # The last one on the last page, with others before it.
+      (turbo_stream.update("to-sort", partial: "to_sort/more") if count.positive? && count == (@page - 1) * MOST),
       turbo_stream.update("to-sort-count", count.zero? ? "" : count.to_s),
       turbo_stream.update("to-sort-said", partial: "to_sort/sorted", locals: {movement:})
     ].compact
   end
 
-  def start_again(problem) = redirect_to(to_sort_index_path, status: :see_other, alert: problem)
+  def start_again(problem) = redirect_to(here, status: :see_other, alert: problem)
 end

@@ -6,8 +6,6 @@
       = h1("To sort")
       - if @movements.any?
         = p("Tell me what each one was. This doesn't make a rule, and my rules won't change what you choose.")
-      - if @count > @movements.size
-        = p("Here are the newest #{@movements.size}. As you sort them, I'll add older ones.")
     - if @movements.any?
       %details.fold.paper
         %summary Your AI app can help
@@ -31,6 +29,13 @@
         = list({ id: "to-sort-list" }) do
           - @movements.each do |movement|
             = render "payment", movement:
+        - if @last_page > 1
+          %nav.pages{ "aria-label": "Pages" }
+            - if @page > 1
+              = link_to "← Newer", to_sort_index_path(page: (@page - 1 if @page > 2)), rel: "prev", class: "klods-button klods-button--sm"
+            %span.pages__here= "Page #{@page} of #{@last_page}"
+            - if @page < @last_page
+              = link_to "Older →", to_sort_index_path(page: @page + 1), rel: "next", class: "klods-button klods-button--sm"
       - else
         = render "nothing"
     #to-sort-said.sorted-note{ role: "status" }

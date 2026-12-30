@@ -1,0 +1,13 @@
+-# A list that starts with the first few of its `items`, with the rest folded away. Use it as a layout, with a block that shows one.
+- few = local_assigns.fetch(:few, 5)
+-# One more takes no more room than the words to show it.
+- few = items.size if items.size == few + 1
+= list do
+  - items.first(few).each do |item|
+    = yield item
+- if items.size > few
+  %details.more
+    %summary Show the other #{items.size - few}
+    = list do
+      - items.drop(few).each do |item|
+        = yield item
