@@ -83,6 +83,8 @@ The **Accounts** page has a small line beside each account, showing how its bala
 
 The **Categories** page has a chart for each month of what went to each category, with a separate one for each currency. The list beside it has every amount and its share, and choosing a category shows its payments. Refunds come off what you spent.
 
+A category's own page shows it **month by month** for a year, with the average and the month with the most. Months that aren't whole, such as this one, are left out of the average. Choose a month to see its payments.
+
 ### Planning until payday
 
 The **Plan** page helps you decide what to do with your money when you've just been paid. Choose which accounts to plan with and when your next payday is, and Tuppence fills in what it expects:

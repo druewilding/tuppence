@@ -12,6 +12,7 @@ class CategoriesController < ApplicationController
   def show
     @category = Current.user.accounts.any_category.find(params[:id])
     @month = MoneyMonth.new(Current.user, category: @category, start: MoneyMonth.parse_start(params[:month]))
+    @histories = CategoryHistory.all(@category, showing: @month.start).select(&:any?)
   end
 
   def new

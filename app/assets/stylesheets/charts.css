@@ -198,3 +198,67 @@ a.chart-list__row:hover .money-row__what {
 .muted-note {
   color: var(--klods-color-muted);
 }
+
+/* A column for each month, sharing the width, with its name underneath. */
+.columns {
+  display: grid;
+  grid-auto-columns: minmax(0, 5rem);
+  grid-auto-flow: column;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.columns__month {
+  display: block;
+  font-size: var(--klods-font-size-sm);
+  line-height: 1.3;
+  color: var(--klods-color-muted);
+  text-align: center;
+  text-decoration: none;
+}
+
+.columns__month span,
+.columns__month small {
+  display: block;
+}
+
+.columns__month small {
+  font-size: 0.7rem;
+}
+
+.columns__month svg {
+  display: block;
+  width: 100%;
+  height: 9rem;
+  margin-block-end: var(--klods-space-1);
+  overflow: visible;
+}
+
+.columns__month rect {
+  fill: var(--klods-color-accent);
+  opacity: 0.5;
+}
+
+.columns__month path {
+  stroke: var(--klods-color-muted);
+  vector-effect: non-scaling-stroke;
+}
+
+.columns__month:hover rect,
+.columns__month[aria-current] rect {
+  opacity: 1;
+}
+
+.columns__month:hover,
+.columns__month[aria-current] {
+  color: var(--klods-color-fg);
+}
+
+.columns__month[aria-current] span {
+  font-weight: 600;
+}
+
+.category-history p {
+  margin-block: var(--klods-space-3);
+}

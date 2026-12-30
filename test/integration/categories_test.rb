@@ -5,6 +5,23 @@ class CategoriesTest < ActionDispatch::IntegrationTest
 
   setup { sign_in_as_owner }
 
+  test "a category's page shows it month by month, with a link to each" do
+    travel_to Time.zone.local(2026, 12, 30, 12)
+    groceries = owner.accounts.categories.find_by!(name: "Groceries")
+    account = add_account
+    get category_url(groceries)
+    assert_select ".columns", 0
+    add_movement("spending", "300", account:, category_id: groceries.id, date: Date.new(2026, 11, 3))
+    add_movement("spending", "7", account:, category_id: groceries.id)
+
+    get category_url(groceries, month: "2026-11")
+    assert_select ".columns a", 12
+    assert_select ".columns a[aria-current][aria-label='November 2026: 300.00kr'][href=?]", category_path(groceries, month: "2026-11"), 1
+    assert_select ".columns a[aria-current]", 1
+    assert_select ".category-history", /Average:\s+27.27kr\s+a month, over 11 whole months\s+Most:\s+300.00kr\s+in November 2026/
+    assert_select ".category-history th", "December 2026 so far"
+  end
+
   test "adding, renaming and removing one" do
     post categories_url, params: {category: {name: "Yarn", kind: "spending", emoji: "🧶"}}
     assert_redirected_to categories_url

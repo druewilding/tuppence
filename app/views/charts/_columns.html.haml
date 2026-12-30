@@ -1,0 +1,12 @@
+-# Every column is a link to its month, which says the same in words.
+%ul.columns{ data: { currency: history.currency } }
+  - history.months.zip(history.columns).each_with_index do |(month, column), place|
+    - words = "#{month_words(month)}: #{month.money}"
+    %li
+      = link_to address.call(month.start.strftime("%Y-%m")), class: "columns__month", title: words, "aria-label": words, "aria-current": ("true" if month.start == showing) do
+        %svg{ viewBox: "0 0 100 #{ColumnChart::HEIGHT}", preserveAspectRatio: "none", "aria-hidden": "true" }
+          %rect{ x: 14, y: column.top, width: 72, height: column.height }
+          %path{ d: "M 0 #{history.zero} H 100" }
+        %span= month.start.strftime("%b")
+        - if place.zero? || month.start.month == 1
+          %small= month.start.year
