@@ -60,19 +60,14 @@ It should print your server's address and nothing else.
 
 ## 4. Fill in your settings
 
-Start from the newest release rather than whatever was changed last. The [releases page](https://github.com/druewilding/tuppence/releases) says which one that is:
+Start from the newest release rather than whatever was changed last. The [releases page](https://github.com/druewilding/tuppence/releases) says which one that is. Put its number in place of `v0.0.0`, which isn't a real one:
 
 ```sh
 git fetch --tags
-git checkout v1.0.0
-bundle install
+git checkout v0.0.0 && bin/setup && cp .env.example .env
 ```
 
-Git says you're in a "detached HEAD" state, which is fine if you don't plan to change the code. Then make a file for your settings:
-
-```sh
-cp .env.example .env
-```
+Git says you're in a "detached HEAD" state, which is fine if you don't plan to change the code.
 
 In `.env`, set `TUPPENCE_HOST`, `TUPPENCE_TIME_ZONE`, `SECRET_KEY_BASE`, `TUPPENCE_SERVER_IP` and `TUPPENCE_SERVER_ARCH`. The file explains each one. Git ignores it, so keep a copy of `SECRET_KEY_BASE` in your password manager.
 
@@ -118,13 +113,11 @@ Your menu says which version you have, next to **Sign out**, and links to the [r
 
 1. Read the notes of every release since yours. If there's anything for you to do, it's under **BREAKING CHANGES**.
 2. Back up, with `bin/kamal backup`, as going back to an older version doesn't undo changes to the database.
-3. Get the new version and deploy it, with its number in place of `v1.0.0`:
+3. Get the new version and deploy it, with its number in place of `v0.0.0`:
 
 ```sh
 git fetch --tags
-git checkout v1.0.0
-bundle install
-bin/kamal deploy
+git checkout v0.0.0 && bundle install && bin/kamal deploy
 ```
 
 When it's done, the bottom of your front page says the new version, even if you're signed out.

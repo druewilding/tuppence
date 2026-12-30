@@ -37,7 +37,8 @@ module WelcomeHelper
     "  -e SECRET_KEY_BASE=$(openssl rand -hex 64) --name tuppence tuppence"
   ].freeze
   CLAIM = "docker exec tuppence bin/rails tuppence:setup_code"
-  PREPARE = [*TRY.first(2), "bin/setup", "cp .env.example .env"].freeze
+  # There's never a v0.0.0, so nothing is set up until it's been changed to a real one.
+  PREPARE = [*TRY.first(2), "git fetch --tags", "git checkout v0.0.0 && bin/setup && cp .env.example .env"].freeze
 
   # How big the pictures from bin/screenshots are, as they're shown.
   WIDE = {width: 1180, height: 760}.freeze

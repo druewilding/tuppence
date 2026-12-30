@@ -35,14 +35,11 @@
         = succeed "." do
           = link_to "MIT licence", "#{WelcomeHelper::CODE}/blob/main/LICENSE"
         Every name and amount in the pictures is made up.
-      -# So that whoever hosts it can tell that a new version is there.
-      %p
-        This is
-        = succeed "." do
-          = link_to "version #{Rails.configuration.x.version}", SidebarHelper::RELEASES
     %nav{ "aria-label": "More about Tuppence" }
       = link_to "Code", WelcomeHelper::CODE
       = link_to "What's coming", "#{WelcomeHelper::CODE}/blob/main/docs/ROADMAP.md"
+      -# So that whoever hosts it can tell that a new version is there.
+      = link_to "v#{Rails.configuration.x.version}", SidebarHelper::RELEASES
       = link_to "Sign in", sign_in_path, data: { modal: true }
 
 .welcome-hero
@@ -187,6 +184,12 @@
         = step do
           %strong Get my code ready on your own computer
           %p You'll need Ruby and Docker there. If you've already tried me, leave out the first line.
+          %p
+            Put the number of
+            = link_to "my newest release", SidebarHelper::RELEASES
+            in place of
+            = succeed "." do
+              = inline_code("v0.0.0")
           = render "connect/copyable", text: WelcomeHelper::PREPARE.join("\n"), label: "Copy commands"
           %p
             Then fill in
