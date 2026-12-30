@@ -1,0 +1,4 @@
+- title = "Change #{@expected.name_in_database}"
+- content_for :title, "#{title} · Tuppence"
+
+= render "movements/page", title: title, body: "expected_payments/change"

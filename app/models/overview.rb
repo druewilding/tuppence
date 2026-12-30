@@ -46,6 +46,9 @@ class Overview
       .sort_by { |row| row.line.due_on }.first(MOST_LATE)
   end
 
+  # What the owner has spent, or is about to, that hasn't arrived. The newest first, so that they see what they've just added.
+  def expected_payments = @expected_payments ||= @user.expected_payments.waiting.includes(:account, :category).order(id: :desc).limit(LATEST).to_a
+
   # From whichever days they were, as banks are often a day or more behind.
   def latest = @latest ||= @user.movements.by_hand.includes(entries: :account).newest_first.limit(LATEST).to_a
 

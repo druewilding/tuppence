@@ -1,0 +1,7 @@
+-# One that's still waiting. It opens to be changed.
+= list_item({ href: edit_expected_payment_path(expected), lead: expected_bubble(expected), data: { modal: true } }) do
+  = spread({ class: "klods-fill" }) do
+    .money-row__what
+      %strong= expected.name
+      %small= expected_details(expected)
+    .money-row__amount= money_tag(expected.money)

@@ -13,6 +13,8 @@ module SafeToSpendAnswer
 
   OVER = ToolAnswers::AMOUNT.merge(description: "How much more than planned has been spent").freeze
 
+  SPENT = ToolAnswers::AMOUNT.merge(description: "What the owner has spent, or is about to, that hasn't left yet. The other amounts allow for it. Left out if there's nothing, or the owner hasn't let you see it").freeze
+
   SCHEMA = {
     type: "object",
     properties: {
@@ -39,6 +41,16 @@ module SafeToSpendAnswer
         additionalProperties: false
       },
       note: {type: "string"},
+      expected_payments: {
+        type: "object",
+        description: "Payments the owner has said are coming, in every account. Left out if there aren't any",
+        properties: {
+          waiting: {type: "integer"},
+          may_have_arrived: {type: "integer", description: "How many could be a payment that's here, so they need checking"}
+        },
+        required: %w[waiting may_have_arrived],
+        additionalProperties: false
+      },
       totals: {
         type: "array",
         description: "The accounts in the plan together, one for each currency",
@@ -46,6 +58,7 @@ module SafeToSpendAnswer
           type: "object",
           properties: {
             safe_to_spend: ToolAnswers::AMOUNT,
+            spent_but_not_arrived: SPENT,
             still_to_arrive: ToolAnswers::AMOUNT,
             once_it_arrives: ONCE_IT_ARRIVES,
             everyday_categories: {
@@ -76,6 +89,7 @@ module SafeToSpendAnswer
             name: {type: "string"},
             kind: {type: "string", enum: Account::MONEY_KINDS.keys},
             balance: ToolAnswers::AMOUNT,
+            spent_but_not_arrived: SPENT,
             checked_on: {type: "string", format: "date", description: "When Tuppence last asked its bank, or was given the newest file from it. Left out if the owner adds its payments by hand"},
             latest_payment_on: {type: "string", format: "date", description: "The latest payment from its bank. It can be long ago in a quiet account that's up to date"},
             safe_to_spend: ToolAnswers::AMOUNT.merge(description: "What's spare now, before still_to_arrive is here. Never less than zero"),
@@ -113,8 +127,9 @@ module SafeToSpendAnswer
 
   private
 
-  # `may_plan` is whether the owner lets the app make plans, and `only` the accounts to answer for, if not all of them.
-  def safe_to_spend_answer(user, may_plan:, only: nil)
+  # `may_plan` is whether the owner lets the app make plans, `may_expect` whether it may see the payments they're expecting, and `only` the accounts to answer for, if not all of them.
+  def safe_to_spend_answer(app, may_plan:, may_expect:, only: nil)
+    user = app.user
     safe = SafeToSpend.new(user, only:)
     plan = safe.plan
     answer = {today: Date.current.iso8601}
@@ -126,8 +141,9 @@ module SafeToSpendAnswer
     end
     answer_with(
       **answer,
-      totals: safe.totals.map { |total| describe_total(total) },
-      accounts: safe.lines.map { |line| describe(line) }
+      **(may_expect ? waiting_payments(app) : {}),
+      totals: safe.totals.map { |total| describe_total(total, may_expect:) },
+      accounts: safe.lines.map { |line| describe(line, may_expect:) }
     )
   end
 
@@ -143,15 +159,25 @@ module SafeToSpendAnswer
     end
   end
 
-  def describe_total(total)
+  def waiting_payments(app)
+    waiting = app.user.expected_payments.waiting.includes(:account).to_a
+    return {} if waiting.empty?
+
+    finder = ExpectedPaymentFinder.new(app.user)
+    {expected_payments: {waiting: waiting.size, may_have_arrived: waiting.count { |expected| finder.maybe(expected, app:).any? }}}
+  end
+
+  def spent(money, may_expect:) = (money.zero? || !may_expect) ? {} : {spent_but_not_arrived: amount(money)}
+
+  def describe_total(total, may_expect:)
     {
-      safe_to_spend: amount(total.amount), still_to_arrive: amount(total.arriving), once_it_arrives: amount(total.once_arrived),
+      safe_to_spend: amount(total.amount), **spent(total.expected, may_expect:), still_to_arrive: amount(total.arriving), once_it_arrives: amount(total.once_arrived),
       everyday_categories: total.pots.map { |pot| {name: HiddenNumbers.hide(pot.name), left: amount(pot.left), over: amount(pot.over), per_week: amount(pot.per_week)} }
     }
   end
 
-  def describe(line)
-    about = {name: HiddenNumbers.hide(line.account.name), kind: line.account.kind, balance: amount(line.balance), checked_on: line.checked_on&.iso8601, latest_payment_on: line.latest_payment_on&.iso8601}.compact
+  def describe(line, may_expect:)
+    about = {name: HiddenNumbers.hide(line.account.name), kind: line.account.kind, balance: amount(line.balance), **spent(line.expected, may_expect:), checked_on: line.checked_on&.iso8601, latest_payment_on: line.latest_payment_on&.iso8601}.compact
     return about unless line.planned?
 
     about.merge(

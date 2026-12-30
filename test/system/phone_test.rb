@@ -13,10 +13,12 @@ class PhoneTest < ApplicationSystemTestCase
     pay(account, "4321", "ImaginaryShopWithoutAnySpacesInItsName", [Date.yesterday, Date.current], category: nil)
     move(account, abroad, "9000", [40.days.ago.to_date, 10.days.ago.to_date], arriving: "1000")
     plan = Plan.start(owner, account_ids: [account.id, abroad.id], ends_on: Date.new(2027, 1, 29))
+    %w[4321 98765.43].each { |amount| owner.expected_payments.create!(name: "ImaginaryShopWithoutAnySpacesInItsName", amount:, account:, paid_on: Date.yesterday, made_by: "Claude") }
+    owner.expected_payments.create!(name: "The Example Parcel Shop And Post Office", amount: "12000", account:, paid_on: Date.current).remove
     sign_in_browser
 
     on_a_phone do
-      [root_path, plan_path(plan), edit_plan_path(plan), new_plan_path, movements_path, new_movement_path, edit_movement_path(owner.movements.last), to_sort_index_path,
+      [root_path, plan_path(plan), edit_plan_path(plan), new_plan_path, movements_path, expected_payments_path, new_expected_payment_path, movements_path, new_movement_path, edit_movement_path(owner.movements.last), to_sort_index_path,
         accounts_path, account_path(account), edit_account_path(account), new_account_path, categories_path, category_path(owner.accounts.categories.find_by!(name: "Bills")),
         rules_path, new_rule_path, transfers_path, connect_path, backups_path, security_path, new_file_import_path].each do |path|
         visit path

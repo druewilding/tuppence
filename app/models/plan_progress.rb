@@ -4,6 +4,9 @@
 # Each payment counts once, for the first of these that wants it: a regular payment or transfer it belongs to, something
 # the owner added with its name in it, something they ticked off themselves, its category, and savings. Any other spending
 # comes off what was kept for the unexpected.
+#
+# An expected payment counts as if its payment were already here, so nothing changes when it arrives. As its money is still in the
+# account, Plan#left takes it off the balance.
 class PlanProgress
   # A payment can be from this many days before the plan and still be new, as banks take a while.
   EARLIEST = 7
@@ -16,8 +19,14 @@ class PlanProgress
   ENOUGH = 0.9
 
   # `money` is what left the account, so it's negative if it arrived. `other` is the owner's account at the other end. `keys`
-  # are what a line for it could have. `sent_before` is whether it left the other account before the plan was made.
-  Payment = Data.define(:account_id, :date, :money, :name, :keys, :movement, :other, :sent_before) do
+  # are what a line for it could have. It has an `expected` instead of a `movement` if it hasn't arrived. `sent_before` is whether it left the other account before the plan was made.
+  Payment = Data.define(:account_id, :date, :money, :name, :keys, :movement, :other, :sent_before, :expected) do
+    def initialize(expected: nil, **) = super
+
+    def category_id = expected ? expected.category_id : movement.category&.id
+
+    def refund? = !!movement&.refund?
+
     def for?(key) = keys.any?(key)
   end
 
@@ -64,7 +73,7 @@ class PlanProgress
     @lines = plan.saved_lines
     @claimed = Hash.new { |claimed, line| claimed[line] = [] }
     @arrived = Hash.new { |arrived, line| arrived[line] = [] }
-    @waiting = payments
+    @waiting = [*payments, *expected]
     match
   end
 
@@ -84,7 +93,7 @@ class PlanProgress
   def paid?(account_id, key, money) = payments.any? { |payment| payment.account_id == account_id && payment.for?(key) && FITS.cover?(payment.money.minor_units.fdiv(money.minor_units)) }
 
   # The payments that count as new in this account, whether or not a line wanted them.
-  def movement_ids(account) = payments.select { |payment| payment.account_id == account.id }.map { |payment| payment.movement.id }
+  def movement_ids(account) = payments.select { |payment| payment.movement && payment.account_id == account.id }.map { |payment| payment.movement.id }
 
   # Spending from this account that no line wanted, which is only possible if nothing's kept for the unexpected.
   def unplanned(account)
@@ -104,6 +113,8 @@ class PlanProgress
     # Someone may send it a bit at a time.
     keyed.select { |line| line.way == "whole" }.each { |line| claim(line) { |payment| payment.for?(line.key) && same_way?(payment.money, line.money) } }
     claim_arrivals
+    # An expected payment for a regular payment only has its name to go by.
+    claim_closest(keyed) { |line, payment| payment.expected && named_in?(line.name, payment.name) }
     claim_closest(named) { |line, payment| named_in?(line.name, payment.name) }
     # Its payment may have come in under any name, and mustn't come off something else as well.
     ticked = own.select(&:paid)
@@ -114,7 +125,7 @@ class PlanProgress
     of_kind("unexpected").each { |line| claim(line) { |payment| spending?(payment) } }
   end
 
-  def spending?(payment) = payment.money.positive? || payment.movement.refund?
+  def spending?(payment) = payment.money.positive? || payment.refund?
 
   def of_kind(kind) = @lines.select { |line| line.kind == kind }
 
@@ -126,7 +137,7 @@ class PlanProgress
   def for_pot?(line, payment)
     return payment.other&.kind == "savings" if line.kind == "savings"
 
-    !line.category_id.nil? && payment.movement.category&.id == line.category_id
+    !line.category_id.nil? && payment.category_id == line.category_id
   end
 
   def same_way?(money, other) = (money.minor_units * other.minor_units).positive?
@@ -192,6 +203,13 @@ class PlanProgress
       .where(account: @plan.accounts, movements: {user_id: @plan.user_id, kind: %w[spending income transfer], date: (@plan.starts_on - EARLIEST)..@plan.ends_on_in_database})
       .includes(:account, movement: [{bank_transactions: :account}, {entries: :account}])
       .filter_map { |entry| describe(entry) }.sort_by { |payment| [payment.date, payment.movement.id] }
+  end
+
+  # The same days count as for real payments, or a line would change when one arrives.
+  def expected
+    @plan.expected_payments.select { |expected| expected.paid_on >= [@plan.starts_on - EARLIEST, started_on(expected.account_id)].max }.map do |expected|
+      Payment.new(account_id: expected.account_id, date: expected.paid_on, money: expected.money, name: expected.name, keys: [], movement: nil, other: nil, sent_before: false, expected:)
+    end
   end
 
   def describe(entry)

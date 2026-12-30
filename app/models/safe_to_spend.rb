@@ -1,11 +1,11 @@
 # What the owner can spend from each account until payday, going by their plan: what's in it, without what still has to be
-# paid, is for everyday spending or is put aside. It's careful, so money that's on its way doesn't count until it arrives.
+# paid, is for everyday spending, is put aside or is expected to leave. It's careful, so money that's on its way doesn't count until it arrives.
 # That makes it less than Plan#left while something is. Without a plan there are only balances, as anything else is a guess.
 class SafeToSpend
   # `pay`, `everyday`, `aside`, `arriving` and `pots` are nil for an account that isn't in the plan. `checked_on` is when
   # Tuppence last asked its bank, or was given its newest file, and `latest_payment_on` is the latest payment it has from them. A quiet account can be
-  # up to date even if that was a while ago.
-  Line = Data.define(:account, :balance, :checked_on, :latest_payment_on, :pay, :everyday, :aside, :arriving, :pots) do
+  # up to date even if that was a while ago. `expected` has been spent, but is still in the balance.
+  Line = Data.define(:account, :balance, :expected, :checked_on, :latest_payment_on, :pay, :everyday, :aside, :arriving, :pots) do
     def planned? = !pay.nil?
 
     # Never less than nothing. `status` says why there's nothing.
@@ -31,7 +31,7 @@ class SafeToSpend
     private
 
     # What's here now, without everything the plan needs.
-    def spare = balance - pay - everyday - aside
+    def spare = balance - expected - pay - everyday - aside
 
     def at_least_nothing(money) = money.with(minor_units: [money.minor_units, 0].max)
   end
@@ -42,7 +42,7 @@ class SafeToSpend
   # The same category in every account with one currency. `per_week` is what's left, spread evenly until payday.
   SharedPot = Data.define(:name, :left, :over, :per_week)
 
-  Total = Data.define(:amount, :arriving, :once_arrived, :pots)
+  Total = Data.define(:amount, :expected, :arriving, :once_arrived, :pots)
 
   # `only` is the accounts to say it for, or every open one if it's left out.
   def initialize(user, only: nil)
@@ -68,7 +68,7 @@ class SafeToSpend
   def totals
     lines.select(&:planned?).group_by { |line| line.account.currency }.sort.map do |currency, some|
       together = sum(some.map(&:towards_total), currency)
-      Total.new(amount: together.with(minor_units: [together.minor_units, 0].max), arriving: sum(some.map(&:arriving), currency), once_arrived: sum(some.map(&:once_arrived), currency), pots: shared_pots(some.flat_map(&:pots), currency))
+      Total.new(amount: together.with(minor_units: [together.minor_units, 0].max), expected: sum(some.map(&:expected), currency), arriving: sum(some.map(&:arriving), currency), once_arrived: sum(some.map(&:once_arrived), currency), pots: shared_pots(some.flat_map(&:pots), currency))
     end
   end
 
@@ -76,7 +76,7 @@ class SafeToSpend
 
   def line(account, balance, planned:)
     checked_on = account.bank_account&.last_fetched_at&.to_date || FileImport.newest(account.file_imports.select(&:imported?))&.imported_at&.to_date
-    known = {account:, balance:, checked_on:, latest_payment_on: latest_payments[account.id]}
+    known = {account:, balance:, expected: expected.fetch(account.id) { sum([], account.currency) }, checked_on:, latest_payment_on: latest_payments[account.id]}
     return Line.new(**known, pay: nil, everyday: nil, aside: nil, arriving: nil, pots: nil) unless planned
 
     coming, going = PlanSummary.new(plan, account).rows.partition(&:coming_in?)
@@ -96,6 +96,14 @@ class SafeToSpend
 
   # Rounded down, so that it lasts. In the plan's last week it's everything that's left.
   def per_week(left) = left.with(minor_units: left.minor_units * 7 / [plan.days_left, 7].max)
+
+  # Up to payday, like Plan#expected_payments.
+  def expected
+    @expected ||= begin
+      waiting = @user.expected_payments.waiting.includes(:account)
+      ExpectedPayment.totals(plan ? waiting.where(paid_on: ..plan.ends_on) : waiting)
+    end
+  end
 
   def latest_payments = @latest_payments ||= BankTransaction.where(account: @user.accounts.money).group(:account_id).maximum(:date)
 

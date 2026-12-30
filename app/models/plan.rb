@@ -36,7 +36,7 @@ class Plan < ApplicationRecord
   end
 
   def reload(...)
-    @progress = @balances = @ordered_accounts = @latest_payments = nil
+    @progress = @balances = @expected_payments = @ordered_accounts = @latest_payments = nil
     super
   end
 
@@ -95,8 +95,19 @@ class Plan < ApplicationRecord
   def left(account)
     going = lines_for(account).map { |line| progress.leaving(line).still }
     coming = arriving_in(account).map { |line| progress.arriving(line).still }
-    coming.reduce(going.reduce(balance(account), :-), :+)
+    coming.reduce(going.reduce(spare_balance(account), :-), :+)
   end
+
+  # What's in the account and hasn't been spent, as far as Tuppence has been told.
+  def spare_balance(account) = balance(account) - expected(account)
+
+  # What the owner has spent, or is about to, that hasn't left these accounts yet. Anything after payday is for the next plan, and
+  # one that's over only has real payments.
+  def expected_payments = @expected_payments ||= over? ? [] : user.expected_payments.waiting.where(account: ordered_accounts, paid_on: ..ends_on_in_database).includes(:account, :category).oldest_first.to_a
+
+  def expected_from(account) = expected_payments.select { |expected| expected.account_id == account.id }
+
+  def expected(account) = expected_from(account).sum(Money.new(minor_units: 0, currency: account.currency), &:money)
 
   # What has happened since it was made.
   def progress = @progress ||= PlanProgress.new(self)

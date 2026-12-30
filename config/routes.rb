@@ -62,6 +62,14 @@ Rails.application.routes.draw do
     post :split, on: :member
   end
   resources :to_sort, only: [:index, :update], path: "to-sort"
+  # Money that has been spent, or is about to be, but hasn't left an account yet.
+  resources :expected_payments, except: [:show], path: "expected" do
+    member do
+      post :tick
+      post :untick
+      post :restore
+    end
+  end
   resources :transfers, only: [:index, :create, :destroy]
   # From one payday to the next.
   resources :plans

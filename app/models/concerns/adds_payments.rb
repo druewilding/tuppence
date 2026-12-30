@@ -35,6 +35,13 @@ module AddsPayments
     Rails.logger.error("Sorting into categories failed: #{error.class}")
   end
 
+  # After sorting, as what the owner said an expected payment was for matters more than a rule.
+  def tick_off_expected_payments
+    ExpectedPaymentFinder.new(user).call
+  rescue => error
+    Rails.logger.error("Ticking off expected payments failed: #{error.class}")
+  end
+
   # Along with any from before the account started, if the owner has moved its start back since. Gives how many there are
   # to see.
   def add(payments)

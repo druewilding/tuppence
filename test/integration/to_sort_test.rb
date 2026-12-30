@@ -16,6 +16,7 @@ class ToSortTest < ActionDispatch::IntegrationTest
     get to_sort_index_url
 
     assert_select "#to-sort-list strong", 2
+    assert_select "details:not([open]) summary", "Your AI app can help"
     assert_select ".mascot--happy", 0
     assert_select "#to-sort-list li:first-child", /Found it/
     assert_select "#to-sort-count", "2"
@@ -33,6 +34,7 @@ class ToSortTest < ActionDispatch::IntegrationTest
     assert_match "mascot--happy", response.body
     get to_sort_index_url
     assert_select "#to-sort .mascot--happy"
+    assert_select "summary", text: "Your AI app can help", count: 0
     assert_equal 0, CategoryRule.count
 
     owner.category_rules.new(words: "example", category: category("Groceries")).change({})

@@ -2,7 +2,7 @@ module SidebarHelper
   # What the owner comes here for. On a phone, the first few are along the bottom of the screen too.
   MAIN_PAGES = {
     "Home" => [:root_path, :home], "Plan" => [:plans_path, :plan], "Accounts" => [:accounts_path, :accounts],
-    "Money" => [:movements_path, :money], "Categories" => [:categories_path, :categories], "To sort" => [:to_sort_index_path, :to_sort]
+    "Money" => [:movements_path, :money], "Expected" => [:expected_payments_path, :expected], "Categories" => [:categories_path, :categories], "To sort" => [:to_sort_index_path, :to_sort]
   }.freeze
   # What keeps it all going.
   OTHER_PAGES = {
@@ -45,6 +45,7 @@ module SidebarHelper
   def here_in_sidebar?(path)
     case path
     when accounts_path then under_accounts? && !sidebar_account
+    when expected_payments_path then controller_name == "expected_payments"
     when plans_path then controller_name == "plans"
     when categories_path then controller_name == "categories"
     when rules_path then controller_name == "rules"

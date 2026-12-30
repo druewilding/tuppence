@@ -41,6 +41,7 @@ class BankFetch
     join_transfers
     # After the transfers, as only payments without a category can be joined.
     sort_into_categories
+    tick_off_expected_payments
   end
 
   private

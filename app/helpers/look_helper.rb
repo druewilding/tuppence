@@ -5,6 +5,7 @@ module LookHelper
     plan: "M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM8 3v4M16 3v4M8 13l3 3 5-6",
     money: "M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4",
     to_sort: "M4 7h16M4 12h11M4 17h6",
+    expected: "M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 8v4l3 2",
     accounts: "M6 6h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3zM3 10.5h18M15 15h2",
     categories: "M12 4H5a1 1 0 0 0-1 1v7l8 8 8-8zM8.5 8.5v.01",
     more: "M5 12v.01M12 12v.01M19 12v.01"

@@ -80,6 +80,7 @@ class MovementForm
 
     if movement.record(description: description.presence || Movement::DEFAULT_TRANSFER, date:, keep_category: category_untouched?, **sides)
       CategorySorter.new(movement.user, only: movement).call
+      ExpectedPaymentFinder.new(movement.user).call
       movement.reload
       return true
     end

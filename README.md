@@ -133,24 +133,30 @@ MCP is an open standard for how AI apps, such as Claude, talk to other programs.
 
 It's at `/mcp`, and has these tools:
 
-| Tool                 | What it does                                                                                             |
-| -------------------- | -------------------------------------------------------------------------------------------------------- |
-| `list_categories`    | Lists your categories, with how many payments are in each and what they add up to                        |
-| `summarise_payments` | Gathers your payments by shop, with the most frequent first, so you can work out how to sort them        |
-| `safe_to_spend`      | Says what your plan leaves you to spend until payday, from each account and altogether in each currency |
-| `start_plan`         | Makes a plan until payday, when you don't have one that's still going                                    |
-| `list_rules`         | Lists your rules for sorting payments                                                                    |
-| `preview_rules`      | Shows which payments some new rules would sort, without changing anything                                |
-| `add_rules`          | Adds rules, and sorts your payments with them                                                            |
-| `remove_rules`       | Removes rules                                                                                            |
+| Tool                        | What it does                                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `list_categories`           | Lists your categories, with how many payments are in each and what they add up to                       |
+| `summarise_payments`        | Gathers your payments by shop, with the most frequent first, so you can work out how to sort them       |
+| `safe_to_spend`             | Says what your plan leaves you to spend until payday, from each account and altogether in each currency |
+| `start_plan`                | Makes a plan until payday, when you don't have one that's still going                                   |
+| `list_expected_payments`    | Lists what you've spent that your bank hasn't said yet, and what has arrived lately                     |
+| `add_expected_payments`     | Allows for something you've just spent, or are about to, until its payment arrives                      |
+| `tick_off_expected_payment` | Says which payment an expected one turned out to be                                                     |
+| `remove_expected_payments`  | Stops waiting for payments that aren't coming                                                           |
+| `list_rules`                | Lists your rules for sorting payments                                                                   |
+| `preview_rules`             | Shows which payments some new rules would sort, without changing anything                               |
+| `add_rules`                 | Adds rules, and sorts your payments with them                                                           |
+| `remove_rules`              | Removes rules                                                                                           |
 
-The first three only read. **What's safe to spend** comes from your plan until payday: what's in each account, without what still has to be paid, is for everyday spending or is put aside. Money that's still on its way doesn't count until it arrives, but you also get what's left once it has. It's never less than zero: if nothing is spare yet, you hear whether the plan is only waiting for money, or really short. You also get what's left for each kind of everyday spending, such as eating out, and what that is per week until payday. You can ask about only one currency or some of your accounts, such as while you're abroad. Without a plan, you only get your balances.
+The first three only read. **What's safe to spend** comes from your plan until payday: what's in each account, without what still has to be paid, is for everyday spending, is put aside or is expected to leave. Money that's still on its way doesn't count until it arrives, but you also get what's left once it has. It's never less than zero: if nothing is spare yet, you hear whether the plan is only waiting for money, or really short. You also get what's left for each kind of everyday spending, such as eating out, and what that is per week until payday. You can ask about only one currency or some of your accounts, such as while you're abroad. Without a plan, you only get your balances.
 
 The others each need a permission. They're all ticked when you connect an app, so untick any you don't want it to have. **`start_plan`** makes a plan when you don't have one that's still going, filled in from what you usually pay. Your app should check the accounts and the payday with you first. It can't change a plan or delete one: you do that on the Plan page, which says which app made it.
 
-The ones for **rules** have a permission of their own. Plans and rules are all an app can ever change: it can't touch payments you've sorted yourself, or move money. It can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
+The ones for **expected payments** are for the days before your bank says what you've spent. Tell your app "I spent about 2,500 kr on dinner at Example Bistro last night", and that comes off your plan straight away. When the payment arrives, Tuppence ticks it off and puts it in the category you said. If it isn't sure, your app or you can say which payment it was. You can do all of this yourself on the Expected page too, and undo what an app did there.
 
-What the tools answer becomes part of your chat, so the company behind your AI app sees it too. Tuppence **always hides account numbers**, along with anything that could be one. It also **hides who you've paid or been paid by, unless it looks like a business**, going by what your bank says. That can miss someone who takes cards under their own name. Some banks don't say enough to tell, so every name is hidden: if that hides too many shops, choose Show names for that app on the AI apps page. The names of your own categories and accounts are always shared.
+The ones for **rules** have a permission of their own. Plans, expected payments and rules are all an app can ever change: it can't touch payments you've sorted yourself, or move money. With this permission it can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
+
+What the tools answer becomes part of your chat, so the company behind your AI app sees it too. Tuppence **always hides account numbers**, along with anything that could be one. It also **hides who you've paid or been paid by, unless it looks like a business**, going by what your bank says. That can miss someone who takes cards under their own name. Some banks don't say enough to tell, so every name is hidden: if that hides too many shops, choose Show names for that app on the AI apps page. The names of your own categories and accounts are always shared, and so are those of the payments you're expecting, with any app that may look after them.
 
 ### From your phone or the web
 

@@ -39,6 +39,8 @@ module PlansHelper
       safe_join(["#{done.used} so far, ", tag.span(rest, data: {plan_target: "rest", **currency_data(done.used.currency)})])
     elsif done.times > 1
       "#{done.payments.size} of #{done.times} done, the last on #{last}"
+    elsif done.payments.last&.expected
+      "Expected, but not here yet"
     else
       "Done on #{last}#{", #{done.used}" if done.used != done.planned}"
     end

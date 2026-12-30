@@ -36,11 +36,11 @@ class McpTest < ActionDispatch::IntegrationTest
       list_tools.call
 
       assert_response :success
-      assert_equal %w[list_categories summarise_payments safe_to_spend start_plan list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
+      assert_equal %w[list_categories summarise_payments safe_to_spend start_plan list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
 
       result["tools"].each do |tool|
-        assert_equal %w[start_plan add_rules remove_rules].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
-        assert_equal tool["name"] == "remove_rules", tool.dig("annotations", "destructiveHint")
+        assert_equal %w[start_plan add_expected_payments tick_off_expected_payment remove_expected_payments add_rules remove_rules].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
+        assert_equal %w[remove_expected_payments remove_rules].include?(tool["name"]), tool.dig("annotations", "destructiveHint")
         assert_match(/Use it (when|to)/, tool["description"])
       end
     end
@@ -172,6 +172,105 @@ class McpTest < ActionDispatch::IntegrationTest
       assert_match words, result.dig("content", 0, "text")
     end
     assert_equal 0, Plan.count
+  end
+
+  test "expecting payments needs the owner's permission" do
+    add_account
+    allow_plans
+    {"list_expected_payments" => {}, "add_expected_payments" => {payments: [{name: "Example", minor_units: 100, currency: "DKK"}]},
+     "tick_off_expected_payment" => {id: 1, payment_id: 1}, "remove_expected_payments" => {ids: [1]}}.each do |tool, arguments|
+      use tool, **arguments
+      assert_equal true, result["isError"], tool
+      assert_match(/box about payments/, result.dig("content", 0, "text"))
+    end
+    assert_equal 0, ExpectedPayment.count
+  end
+
+  test "keeps money back for what the owner says they've spent, and ticks it off" do
+    allow_expecting
+    account = add_account("Everyday 1234567", starting_balance: "10000")
+    plan = Plan.start(owner, account_ids: [account.id], ends_on: 20.days.from_now.to_date)
+    plan.lines.destroy_all
+    add_account("Rainy day", kind: "savings")
+    use_current "add_expected_payments", payments: [
+      {name: "Cecilie's", minor_units: 2500_00, currency: "DKK", category: "eating out", paid_on: Date.yesterday.iso8601},
+      {name: "Cinema", minor_units: 192_00, currency: "DKK"}
+    ]
+    # The one in the plan, as they didn't say.
+    assert_equal [["Cecilie's", "2,500.00kr", "Eating out", "Everyday [number hidden]", []], ["Cinema", "192.00kr", nil, "Everyday [number hidden]", []]],
+      answer["waiting"].map { |some| [some["name"], some["amount"]["formatted"], *some.values_at("category", "account", "might_be")] }
+    assert_equal ["Claude"], owner.expected_payments.distinct.pluck(:made_by)
+
+    use "safe_to_spend"
+    assert_equal ["7,308.00kr", "2,692.00kr"], answer["totals"].sole.values_at("safe_to_spend", "spent_but_not_arrived").pluck("formatted")
+    assert_equal({"waiting" => 2, "may_have_arrived" => 0}, answer["expected_payments"])
+
+    # Only an app that may see them hears about them, but it still gets the right amount.
+    allowed = @token
+    allow_plans
+    use "safe_to_spend"
+    assert_equal "7,308.00kr", answer["totals"].sole.dig("safe_to_spend", "formatted")
+    assert_no_match(/spent_but_not_arrived|expected_payments/, response.body)
+    @token = allowed
+
+    add_movement("spending", "2450", account:, description: "Cecilie's")
+    payment = add_movement("spending", "192", account:, description: "Alex Example")
+    use "safe_to_spend"
+    assert_equal({"waiting" => 2, "may_have_arrived" => 2}, answer["expected_payments"])
+    use "list_expected_payments"
+    # Neither payment is from a bank, so nothing says that they aren't to a person, and they aren't ticked off by themselves.
+    assert_equal [], answer["arrived"]
+    cinema = answer["waiting"].find { |some| some["name"] == "Cinema" }
+    assert_equal [[payment.id, nil]], cinema["might_be"].map { |some| some.values_at("payment_id", "name") }
+    assert_no_match(/Alex|1234567/, response.body)
+
+    use "tick_off_expected_payment", id: cinema["id"], payment_id: payment.id
+    assert_equal "Cinema", answer.dig("arrived", "name")
+    assert_equal "Claude", ExpectedPayment.find(cinema["id"]).ticked_by
+    use "tick_off_expected_payment", id: cinema["id"], payment_id: payment.id
+    assert_equal true, result["isError"]
+
+    use "remove_expected_payments", ids: owner.expected_payments.waiting.ids
+    assert_equal ["Cecilie's"], answer["removed"]
+    use "safe_to_spend"
+    assert_nil answer["expected_payments"]
+  end
+
+  test "uses the account that the owner usually pays from" do
+    allow_expecting
+    bills, spending = add_account("Bills"), add_account("Spending")
+    eating = owner.accounts.categories.find_by!(name: "Eating out")
+    3.times { add_movement("spending", "50", account: spending, category_id: eating.id) }
+    5.times { add_movement("spending", "90", account: bills) }
+    dinner = {name: "Example Bistro", minor_units: 100_00, currency: "DKK", category: "Eating out"}
+    use "add_expected_payments", payments: [dinner]
+    assert_equal ["Spending"], answer["waiting"].pluck("account")
+    # They've said something else, or it varies.
+    use "add_expected_payments", payments: [dinner.merge(account: "Bills")]
+    assert_equal ["Bills"], answer["waiting"].pluck("account")
+    use "add_expected_payments", payments: [dinner.except(:category)]
+    assert_match(/could be Bills or Spending/, result.dig("content", 0, "text"))
+    2.times { add_movement("spending", "50", account: bills, category_id: eating.id) }
+    use "add_expected_payments", payments: [dinner]
+    assert_match(/could be Bills or Spending/, result.dig("content", 0, "text"))
+    # Long ago doesn't count.
+    owner.movements.where(id: Entry.where(account: bills).select(:movement_id)).update_all(date: 100.days.ago.to_date)
+    use "add_expected_payments", payments: [dinner.except(:category)]
+    assert_equal ["Spending"], answer["waiting"].pluck("account")
+  end
+
+  test "asks when it isn't clear where a payment comes from" do
+    allow_expecting
+    add_account("One")
+    add_account("Two")
+    good = {name: "Example", minor_units: 100, currency: "DKK", account: "One"}
+    {good.except(:account) => /could be One or Two/, good.merge(currency: "GBP") => /One is in DKK/, good.merge(currency: "EUR").except(:account) => /in EUR/,
+     good.merge(account: "Nowhere") => /no open account/, good.merge(category: "Nonsense") => /no spending category/, good.merge(paid_on: "2027-02-31") => /real ones/}.each do |wrong, words|
+      use "add_expected_payments", payments: [good, wrong]
+      assert_equal true, result["isError"], wrong.inspect
+      assert_match words, result.dig("content", 0, "text")
+    end
+    assert_equal 0, ExpectedPayment.count
   end
 
   test "lists categories, with what's in them" do
@@ -516,6 +615,8 @@ class McpTest < ActionDispatch::IntegrationTest
   def use_current(tool, **arguments) = ask_current("tools/call", {name: tool, arguments:}, "Mcp-Name" => tool)
 
   def allow_plans = @token = make_token(scopes: "tuppence:read tuppence:plans").plaintext_token
+
+  def allow_expecting = @token = make_token(scopes: "tuppence:read tuppence:expected").plaintext_token
 
   def allow_rules = @token = make_token(scopes: "tuppence:read tuppence:rules").plaintext_token
 
