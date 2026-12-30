@@ -3,6 +3,8 @@
   = turbo_refreshes_with method: :morph, scroll: :preserve
 
 = form_with model: @plan, class: "plan", data: { controller: "plan", plan_unsaved_value: @plan.errors.any? || @plan.lines.any? { |line| line.errors.any? }, action: "input->plan#change turbo:submit-start@document->plan#send turbo:submit-end@document->plan#sent turbo:morph@document->plan#redraw" } do |f|
+  -# So that saving doesn't put back what an AI app has changed since.
+  = hidden_field_tag "plan[seen]", @plan.plan_changes.maximum(:id).to_i, id: nil
   = stack({ gap: 4 }) do
     = prose do
       = h1("Change your plan until #{@plan.ends_on_in_database.to_fs(:day)}")

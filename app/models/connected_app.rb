@@ -8,6 +8,7 @@ class ConnectedApp < ApplicationRecord
   belongs_to :application, class_name: "Doorkeeper::Application"
   has_many :access_grants, class_name: "OauthAccessGrant", dependent: :delete_all
   has_many :access_tokens, class_name: "OauthAccessToken", dependent: :delete_all
+  has_many :plan_changes, dependent: :nullify
 
   # The ones that work. That leaves out any that never finished connecting, whose app has been taken out of the
   # settings, or that connected when Tuppence was at another address.
@@ -37,6 +38,9 @@ class ConnectedApp < ApplicationRecord
 
   # Whether the owner let it make plans.
   def makes_plans? = allowed?(McpEndpoint::PLANS_SCOPE)
+
+  # Whether the owner let it change the plan they're using.
+  def changes_plans? = allowed?(McpEndpoint::CHANGE_PLANS_SCOPE)
 
   # Whether the owner let it look after the payments they expect.
   def expects_payments? = allowed?(McpEndpoint::EXPECTED_SCOPE)

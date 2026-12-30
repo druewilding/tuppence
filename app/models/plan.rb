@@ -7,6 +7,8 @@ class Plan < ApplicationRecord
   has_many :plan_accounts, dependent: :destroy
   has_many :accounts, through: :plan_accounts
   has_many :lines, -> { order(:id) }, class_name: "PlanLine", dependent: :destroy, inverse_of: :plan
+  # What AI apps have changed in it.
+  has_many :plan_changes, dependent: :delete_all
 
   scope :newest_first, -> { order(starts_on: :desc, id: :desc) }
   scope :current, -> { where(ends_on: Date.current..) }
@@ -41,15 +43,21 @@ class Plan < ApplicationRecord
   end
 
   # Saves changes to its lines, which are given by id, and adds a new one if anything was typed for it. Everything's saved, or
-  # nothing is. Anything that has gone since the page was loaded is left out.
-  def revise(ends_on:, lines: {}, added: {})
+  # nothing is. Anything that has gone since the page was loaded is left out. `seen` is the latest change by an AI app that was on
+  # the page: lines that one has changed since then stay as they are, as the owner was looking at the old ones.
+  def revise(ends_on:, lines: {}, added: {}, seen: nil)
     self.ends_on = ends_on
-    self.lines.each { |line| line.assign_attributes(lines[line.id.to_s]) if lines[line.id.to_s] }
+    newer = seen ? plan_changes.where(id: (seen + 1).., undone_at: nil).flat_map(&:parts).map(&:line_id) : []
+    old, typed = self.lines.select { |line| lines[line.id.to_s] }.partition { |line| newer.include?(line.id) }
+    typed.each { |line| line.assign_attributes(lines[line.id.to_s]) }
     @added = self.lines.build(kind: "other", **added) if added.values_at(:name, :amount).any?(&:present?)
     return false unless [self, *self.lines].map(&:valid?).all?
 
+    # A line that the owner has changed is no longer the app's.
+    typed.each { |line| line.plan_change = nil if line.changed? }
     transaction { [self, *self.lines].each(&:save!) }
     @added = @progress = nil
+    @kept = old
     true
   end
 
@@ -70,6 +78,9 @@ class Plan < ApplicationRecord
 
   # A new line that couldn't be saved, so that it can be put right.
   attr_reader :added
+
+  # Lines that were left alone, as an AI app had changed them since the owner opened the page.
+  def kept = @kept || []
 
   def saved_lines = lines.select(&:persisted?)
 

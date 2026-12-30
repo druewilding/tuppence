@@ -147,6 +147,19 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_left plan.left(@here), plan.left(@abroad)
   end
 
+  test "undoing what an app did to the plan" do
+    plan = Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29))
+    before = plan.reload.left(@here)
+    PlanChange.make(plan, app: make_token.connected_app, added: [PlanLine.new(plan:, account: @here, kind: "other", name: "Dentist", minor_units: 800_00)])
+    visit plan_url(plan)
+    assert_text "Added Dentist in Here: 800.00kr"
+    assert_text "#{before - dkk(800_00)}\nleft"
+    accept_confirm { click_on "Undo: Added Dentist" }
+    assert_text "Undone."
+    assert_text "#{before}\nleft"
+    assert_no_button "Undo: Added Dentist"
+  end
+
   test "a payment changed from the plan leaves the plan ready to use" do
     plan = Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29))
     travel_to Date.new(2027, 1, 5).noon

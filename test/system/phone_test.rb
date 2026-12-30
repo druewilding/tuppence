@@ -15,6 +15,9 @@ class PhoneTest < ApplicationSystemTestCase
     plan = Plan.start(owner, account_ids: [account.id, abroad.id], ends_on: Date.new(2027, 1, 29))
     %w[4321 98765.43].each { |amount| owner.expected_payments.create!(name: "ImaginaryShopWithoutAnySpacesInItsName", amount:, account:, paid_on: Date.yesterday, made_by: "Claude") }
     owner.expected_payments.create!(name: "The Example Parcel Shop And Post Office", amount: "12000", account:, paid_on: Date.current).remove
+    line = plan.lines.create!(kind: "other", name: "ImaginaryShopWithoutAnySpacesInItsName", minor_units: 98765_43, account:)
+    line.minor_units = 1234567_89
+    PlanChange.make(plan, app: make_token.connected_app, changed: [line])
     sign_in_browser
 
     on_a_phone do

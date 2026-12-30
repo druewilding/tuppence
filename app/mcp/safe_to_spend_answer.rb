@@ -133,7 +133,7 @@ module SafeToSpendAnswer
     safe = SafeToSpend.new(user, only:)
     plan = safe.plan
     answer = {today: Date.current.iso8601}
-    answer[:plan] = {until: plan.ends_on.iso8601, days_left: plan.days_left, page: "#{Rails.configuration.x.root_url}/plans/#{plan.id}"} if plan
+    answer[:plan] = describe_plan(plan) if plan
     if plan.nil? || plan.last_day?
       start = Plan.suggested_start(user)
       answer[:suggested_plan] = {accounts: start.accounts.map { |account| HiddenNumbers.hide(account.name) }, until: start.ends_on.iso8601}
@@ -146,6 +146,8 @@ module SafeToSpendAnswer
       accounts: safe.lines.map { |line| describe(line, may_expect:) }
     )
   end
+
+  def describe_plan(plan) = {until: plan.ends_on.iso8601, days_left: plan.days_left, page: "#{Rails.configuration.x.root_url}/plans/#{plan.id}"}
 
   # The open accounts with these names. Compares what apps are shown.
   def find_accounts(user, names)

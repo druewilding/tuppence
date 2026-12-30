@@ -73,6 +73,7 @@ Rails.application.routes.draw do
   resources :transfers, only: [:index, :create, :destroy]
   # From one payday to the next.
   resources :plans
+  resources :plan_changes, only: [:destroy], path: "plan-changes"
   resources :unseen_accounts, except: [:index], path: "unseen-accounts"
 
   root "home#index"

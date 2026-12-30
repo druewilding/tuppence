@@ -10,7 +10,20 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **Sign-in:** passkeys, for one owner
 - [x] **Locking the remote MCP server:** OAuth, so only the apps you connect can use it
 
-## After that
+## Version 1
+
+It's done when Tuppence has replaced a spreadsheet for a whole month, and someone else could host their own by following the guide.
+
+- [x] **Getting your data back:** a backup has been restored by following [the guide](BACKUPS.md)
+- [x] **AI apps can change a plan:** the last big thing missing from planning
+- [ ] **Hosting, from the beginning:** follow [the guide](SELF_HOSTING.md) on a new server, and fix whatever isn't clear
+- [ ] **The quieter pages:** such as Transfers and AI apps, as friendly as the rest, and easy to use on a small phone
+- [ ] **Releases:** version numbers, and notes that say what's new and what to do when updating
+- [ ] **A whole month, payday to payday:** ending with a new plan, and with expected payments that carry over into it
+
+Everything else below can come later.
+
+## After the first milestone
 
 ### Real money
 
@@ -40,7 +53,7 @@ It's done when you can ask Claude on your phone "what's safe to spend?", get a m
 - [x] **A real "safe to spend":** ask your AI app, and it says what your plan leaves you, for each account in it and altogether in each currency
 - [x] **AI apps can start a plan:** when there isn't one, they offer to make it, with a separate permission
 - [x] **Adding an account to a plan:** without starting again, with what Tuppence expects there filled in
-- [ ] **AI apps can change a plan:** such as adding something you've just thought of, with a history and undo
+- [x] **AI apps can change a plan:** such as adding something you've just thought of, with a permission of its own, a history and undo
 - [ ] **Guessing categories:** from how you've sorted earlier payments
 - [x] **Files from NatWest:** Enable Banking doesn't offer UK banks to free applications, so you download your payments and bring in the file. Overlapping files don't make duplicates, and the balances show if anything is missing. The home page reminds you when it's time for another
 - [x] **Transfers that change currency:** money sent abroad, such as through Wise, is joined up even though a different amount arrives, and you see what it cost

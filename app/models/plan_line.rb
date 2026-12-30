@@ -17,6 +17,8 @@ class PlanLine < ApplicationRecord
   belongs_to :account
   belongs_to :to_account, class_name: "Account", optional: true
   belongs_to :category, class_name: "Account", optional: true
+  # What added it, if an AI app did and the owner hasn't changed it since.
+  belongs_to :plan_change, optional: true
 
   normalizes :name, with: ->(name) { name.squish }
 

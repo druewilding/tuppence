@@ -115,7 +115,7 @@ class PlanProgress
     claim_arrivals
     # An expected payment for a regular payment only has its name to go by.
     claim_closest(keyed) { |line, payment| payment.expected && named_in?(line.name, payment.name) }
-    claim_closest(named) { |line, payment| named_in?(line.name, payment.name) }
+    claim_closest(named) { |line, payment| named_in?(line.name, name_for(line, payment)) }
     # Its payment may have come in under any name, and mustn't come off something else as well.
     ticked = own.select(&:paid)
     claim_closest(ticked.select { |line| @claimed[line].empty? }, sizes: ALMOST) { |_, payment| !expected?(payment, keyed) }
@@ -190,6 +190,19 @@ class PlanProgress
   # Everyday spending that went over what was planned for it.
   def overspent(account_id, money)
     of_kind("category").select { |line| line.account_id == account_id }.map { |line| leaving(line).over }.sum(nothing(money), &:itself)
+  end
+
+  # What a payment is called, as far as whoever added the line may know. An app could otherwise find out who the owner paid, by adding
+  # a line with their name and seeing whether it's ticked off. That goes for one that's been disconnected too, as it may be back.
+  def name_for(line, payment)
+    return payment.name unless line.plan_change
+
+    app = line.plan_change.connected_app
+    return (app&.expects_payments? ? payment.name : "") if payment.expected
+    return payment.name if app&.sees_names?
+
+    @shown_to_anyone ||= PayeeSummary.new(@plan.user, days: (@plan.starts_on - EARLIEST)..).names
+    @shown_to_anyone[payment.movement.id].to_s
   end
 
   def named_in?(name, payment_name)

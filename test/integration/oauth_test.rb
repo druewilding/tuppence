@@ -9,7 +9,7 @@ class OauthTest < ActionDispatch::IntegrationTest
     challenge = response.headers["WWW-Authenticate"]
     assert challenge.start_with?("Bearer ")
     assert_includes challenge, %(resource_metadata="#{METADATA_ADDRESS}")
-    assert_includes challenge, %(scope="tuppence:read tuppence:rules tuppence:plans tuppence:expected")
+    assert_includes challenge, %(scope="tuppence:read tuppence:rules tuppence:plans tuppence:change_plans tuppence:expected")
     assert_nil response.parsed_body["result"]
   end
 
@@ -18,7 +18,7 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal mcp_address, response.parsed_body["resource"]
     assert_equal "http://localhost:3000", response.parsed_body["authorization_servers"].first
-    assert_equal ["tuppence:read", "tuppence:rules", "tuppence:plans", "tuppence:expected"], response.parsed_body["scopes_supported"]
+    assert_equal ["tuppence:read", "tuppence:rules", "tuppence:plans", "tuppence:change_plans", "tuppence:expected"], response.parsed_body["scopes_supported"]
 
     get "/.well-known/oauth-authorization-server"
     assert_response :success
@@ -107,6 +107,14 @@ class OauthTest < ActionDispatch::IntegrationTest
     get connect_path
     assert_select "main .connected-app", text: /Can make plans until payday/, count: 1
     assert_select "main .connected-app", text: /Can add and remove your rules/, count: 0
+  end
+
+  test "making plans and changing them are separate" do
+    sign_in_as_owner
+    assert_equal "tuppence:read tuppence:change_plans", connect_app(scope: "tuppence:read tuppence:plans tuppence:change_plans", also: ["tuppence:change_plans"])["scope"]
+    get connect_path
+    assert_select "main .connected-app", text: /Can see and change what's in your plan/, count: 1
+    assert_select "main .connected-app", text: /Can make plans until payday/, count: 0
   end
 
   test "ticking the box gives nothing the app didn't ask for" do
