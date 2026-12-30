@@ -1,0 +1,5 @@
+= toc({ sub: true }) do
+  - sidebar_accounts.each do |account|
+    - here = account == sidebar_account
+    = toc_item do
+      = toc_link({ href: account_path(account), active: here, "aria-current": (here ? "page" : nil) }, account.name)

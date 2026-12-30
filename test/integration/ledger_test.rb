@@ -5,6 +5,27 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
 
   setup { sign_in_as_owner }
 
+  test "the sidebar lists the accounts under Accounts, and says which one this is" do
+    account = add_account("Everyday")
+    add_account("Bills")
+    old = add_account("Old")
+    old.close
+
+    get root_url
+    assert_select "aside .klods-toc--sub a[href^='/accounts/']", 0
+    get accounts_url
+    assert_equal %w[Bills Everyday], css_select("aside .klods-toc--sub a").map { |link| link.text.strip }
+    assert_equal ["Accounts"], css_select("aside a[aria-current=page]").map { |link| link.text.strip }
+    [account_url(account), edit_account_url(account)].each do |url|
+      get url
+      assert_equal ["Everyday"], css_select("aside a[aria-current=page]").map { |link| link.text.strip }
+    end
+    get new_file_import_url
+    assert_select "aside .klods-toc--sub a", 2
+    get account_url(old)
+    assert_equal ["Accounts"], css_select("aside a[aria-current=page]").map { |link| link.text.strip }
+  end
+
   test "accounts have a line of how their balance has changed" do
     account = add_account(starting_balance: "100")
     new_one = add_account("New", opened_on: Date.current)
