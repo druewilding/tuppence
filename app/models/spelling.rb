@@ -14,6 +14,23 @@ module Spelling
     words(text).map { |word| word.scan(/#{PAIRS.keys.join("|")}|./o).map { |letter| spelled(letter) }.join }.join("[^[:alnum:]]*")
   end
 
+  # A pattern for each word, for `says?`. A number has to be a whole one, or it would be found in the middle of every long
+  # reference. That goes for "24.95" and "£249" too.
+  def self.patterns(text)
+    text.to_s.unicode_normalize.split.filter_map do |word|
+      next unless (pattern = pattern(word).presence)
+
+      letters = word.scan(/[[:alnum:]?]/)
+      /#{"(?<!\\d)" if letters.first.match?(/\d/)}#{pattern}#{"(?!\\d)" if letters.last.match?(/\d/)}/i
+    end
+  end
+
+  # Whether every word is somewhere in there, in any order.
+  def self.says?(name, patterns)
+    ways = [name, ActiveSupport::Inflector.transliterate(name)]
+    patterns.any? && patterns.all? { |pattern| ways.any? { |way| way.match?(pattern) } }
+  end
+
   def self.words(text) = text.to_s.downcase.scan(/[[:alnum:]?]+/)
 
   def self.spelled(letter)

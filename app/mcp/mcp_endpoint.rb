@@ -61,7 +61,7 @@ module McpEndpoint
       title: "Tuppence",
       version: "0.1.0",
       instructions: INSTRUCTIONS,
-      tools: [ListCategoriesTool, SummarisePaymentsTool, SafeToSpendTool, StartPlanTool, ShowPlanTool, ChangePlanTool, ListExpectedPaymentsTool, AddExpectedPaymentsTool, TickOffExpectedPaymentTool, RemoveExpectedPaymentsTool,
+      tools: [ListCategoriesTool, SummarisePaymentsTool, FindPaymentsTool, SafeToSpendTool, StartPlanTool, ShowPlanTool, ChangePlanTool, ListExpectedPaymentsTool, AddExpectedPaymentsTool, TickOffExpectedPaymentTool, RemoveExpectedPaymentsTool,
         ListRulesTool, PreviewRulesTool, AddRulesTool, RemoveRulesTool],
       configuration: MCP::Configuration.new(
         validate_tool_call_results: true,

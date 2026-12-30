@@ -36,7 +36,7 @@ class McpTest < ActionDispatch::IntegrationTest
       list_tools.call
 
       assert_response :success
-      assert_equal %w[list_categories summarise_payments safe_to_spend start_plan show_plan change_plan list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
+      assert_equal %w[list_categories summarise_payments find_payments safe_to_spend start_plan show_plan change_plan list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
 
       result["tools"].each do |tool|
         assert_equal %w[start_plan change_plan add_expected_payments tick_off_expected_payment remove_expected_payments add_rules remove_rules].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
@@ -489,6 +489,93 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal ["Example Phones A/S", nil], [answer["payees"].sole["name"], answer["next_offset"]]
   end
 
+  test "finds single payments, with a link to change each one" do
+    fetch_payments(
+      bank_payment("-100", "FOETEX City", merchant_category_code: "5411", on: 3.days.ago.to_date),
+      bank_payment("-300", "FOETEX Harbour", merchant_category_code: "5411"),
+      bank_payment("-50", "Example Phones A/S")
+    )
+    phones = owner.movements.find_by!(description: "Example Phones A/S")
+    phones.update!(description: "My phone")
+
+    [method(:use), method(:use_current)].each do |use|
+      use.call "find_payments", words: "phones"
+      assert_equal [1, nil], answer.values_at("payments_in_all", "next_offset")
+      assert_equal({
+        "payment_id" => phones.id, "name" => "Example Phones A/S", "direction" => "out", "date" => Date.current.iso8601, "account" => "Everyday",
+        "amount" => {"minor_units" => 5000, "currency" => "DKK", "formatted" => "50.00kr"}, "category" => "Uncategorised spending", "kind" => "spending",
+        "uncategorised" => true, "shop_type" => nil, "page" => "http://localhost:3000/money/#{phones.id}/edit"
+      }, answer["payments"].sole)
+    end
+
+    use "find_payments", words: "føtex", limit: 1
+    assert_equal [["FOETEX Harbour"], 2, 1], [answer["payments"].pluck("name"), *answer.values_at("payments_in_all", "next_offset")]
+    use "find_payments", words: "føtex", limit: 1, offset: 1
+    assert_equal [["FOETEX City"], nil], [answer["payments"].pluck("name"), answer["next_offset"]]
+    assert_empty found(words: "!")
+
+    sign_in_as_owner
+    get edit_movement_path(phones)
+    assert_response :success
+  end
+
+  test "everything asked for has to fit a payment" do
+    @token = make_token.tap { |token| token.connected_app.update!(sees_names: true) }.plaintext_token
+    everyday, pounds = add_account, add_account("Pounds 1234567", currency: "GBP")
+    fun = spending("Fun")
+    add_movement("spending", "100", account: everyday, description: "Cinema", category_id: fun.id)
+    add_movement("income", "40", account: everyday, description: "Cinema refund", category_id: fun.id)
+    add_movement("spending", "100", account: pounds, description: "Zoo", category_id: fun.id, date: 2.months.ago.to_date)
+    add_movement("spending", "700", account: everyday, description: "Shoes")
+    add_movement("transfer", "5", account: everyday, to_account_id: add_account("Savings").id)
+    pounds.update!(closed_on: Date.current)
+
+    {
+      {category: "fun"} => ["Cinema", "Cinema refund", "Zoo"], {category: "Fun", direction: "in"} => ["Cinema refund"], {account: "pounds"} => ["Zoo"],
+      {uncategorised_only: true} => ["Shoes"], {category: "uncategorised spending"} => ["Shoes"], {currency: "DKK", at_least_minor_units: 10000} => ["Cinema", "Shoes"],
+      {currency: "DKK", at_least_minor_units: 4000, at_most_minor_units: 4000} => ["Cinema refund"], {from: 1.month.ago.to_date.iso8601, words: "CINE"} => ["Cinema", "Cinema refund"],
+      {category: "Fun", words: "shoes"} => [], {} => ["Cinema", "Cinema refund", "Shoes", "Zoo"]
+    }.each { |wanted, names| assert_equal names, found(**wanted).sort, wanted.inspect }
+    assert_no_match "1234567", response.body
+
+    {{category: "Nowhere"} => /no category called “Nowhere”/, {account: "Nowhere"} => /no account called/, {at_least_minor_units: 5} => /which currency/}.each do |wanted, words|
+      use "find_payments", **wanted
+      assert_equal true, result["isError"]
+      assert_match words, result.dig("content", 0, "text")
+    end
+  end
+
+  test "a refund is known by its shop, even if only the refund is from those days" do
+    fetch_payments(bank_payment("-100", "Example Shop", merchant_category_code: "5411", on: 40.days.ago.to_date), bank_payment("30", "Example Shop"))
+    from = 5.days.ago.to_date.iso8601
+    assert_equal ["Example Shop"], found(from:)
+    assert_equal [nil, "in"], [answer["note"], answer["payments"].sole["direction"]]
+    assert_equal ["Example Shop"], found(from:, words: "example shop")
+    assert_equal ["Example Shop"], found(to: 6.days.ago.to_date.iso8601)
+  end
+
+  test "finding payments can't be used to guess hidden names or numbers" do
+    other = owner.accounts.create!(kind: "unseen", name: "Zelda")
+    fetch_payments(bank_payment("-75", "Alex Example"), bank_payment("-20", "Sam Sample 1234 0001234567"), bank_payment("-30", "Zelda Bank A/S"))
+    owner.category_rules.new(words: "zelda bank", category: other).tap { assert it.change({}) }
+
+    answers = ["alex", "nobody"].map { |words| use("find_payments", words:).then { answer } }
+    assert_equal answers.first, answers.last
+    assert_equal [0, FindPaymentsTool::HIDDEN_NOTE], answers.first.values_at("payments_in_all", "note")
+    assert_equal ["Zelda Bank A/S", nil, nil], found
+    assert_includes answer["payments"].pluck("category"), ToolAnswers::UNSEEN_NAME
+    assert_no_match(/Alex|Sam|1234567|"Zelda"/, response.body)
+    use "find_payments", category: "Zelda"
+    assert_match(/no category/, result.dig("content", 0, "text"))
+
+    ConnectedApp.last.update!(sees_names: true)
+    assert_equal ["Alex Example"], found(words: "alex")
+    assert_nil answer["note"]
+    assert_equal ["Zelda Bank A/S"], found(category: "zelda")
+    assert_equal ["Sam Sample [number hidden]"], found(words: "sam")
+    assert_empty found(words: "0001234567")
+  end
+
   test "people's names are only shown to apps that may see them, and account numbers never are" do
     fetch_payments(bank_payment("-75", "Alex Example"), bank_payment("-20", "Sam Sample 1234 0001234567"))
 
@@ -681,12 +768,14 @@ class McpTest < ActionDispatch::IntegrationTest
 
     use "summarise_payments"
     assert_empty answer["payees"]
+    use "find_payments"
+    assert_empty answer["payments"]
     use "list_categories"
     assert_equal 0, answer["categories"].sum { |category| category["payments"] }
   end
 
   test "explains dates it can't read" do
-    %w[list_categories summarise_payments].each do |tool|
+    %w[list_categories summarise_payments find_payments].each do |tool|
       use tool, from: "2026-02-31"
       assert_equal true, result["isError"]
       assert_match(/date/i, result.dig("content", 0, "text"))
@@ -811,6 +900,12 @@ class McpTest < ActionDispatch::IntegrationTest
 
   def add_rule(words, category)
     owner.category_rules.new(words:, category: owner.accounts.categories.find_by!(name: category)).tap { assert it.change({}) }
+  end
+
+  # The names of the payments that fit.
+  def found(**wanted)
+    use "find_payments", **wanted
+    answer["payments"].pluck("name")
   end
 
   def answer

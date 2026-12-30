@@ -154,17 +154,12 @@ module SafeToSpendAnswer
   def find_accounts(user, names)
     accounts = user.accounts.money.active.to_a
     names.map do |name|
-      fitting = accounts.select { |account| HiddenNumbers.hide(account.name).casecmp?(name.squish) }.presence || accounts.select { |account| part_of_name?(name, HiddenNumbers.hide(account.name)) }
+      fitting = called(name, accounts) { |account| HiddenNumbers.hide(account.name) }
       raise UnknownAccount, "Nothing was done, because there's no open account called “#{name}”." if fitting.empty?
       raise UnknownAccount, "Nothing was done, because more than one account looks like “#{name}”: #{fitting.map { |account| HiddenNumbers.hide(account.name) }.sort.to_sentence}. The owner can see them on Tuppence's Plan page." if fitting.many?
 
       fitting.first
     end
-  end
-
-  def part_of_name?(part, name)
-    wanted, there = [part, name].map { |text| text.downcase.scan(/[[:alnum:]]+/) }
-    wanted.any? && (wanted - there).empty?
   end
 
   def waiting_payments(app)

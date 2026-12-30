@@ -6,7 +6,7 @@ class PayeeSummary
   Payee = Data.define(:name, :direction, :count, :total, :smallest, :typical, :largest, :first_on, :last_on, :shop_kind, :shop_kinds,
     :accounts, :categories)
 
-  Payment = Data.define(:movement_id, :name, :key, :showable, :date, :money, :account, :category, :shop_kind) do
+  Payment = Data.define(:movement_id, :name, :key, :date, :money, :account, :category, :shop_kind) do
     def direction = money.positive? ? "in" : "out"
   end
 
@@ -47,8 +47,11 @@ class PayeeSummary
   # The same, for only these movements.
   def payees_of(movement_ids) = gather_all(everything.select { |payment| movement_ids.include?(payment.movement_id) })
 
+  # Each one by itself. Those whose name is hidden have none.
+  def payments = wanted.map { |payment| showable?(payment.key) ? payment : payment.with(name: nil) }
+
   # What each movement is called, by its id, leaving out the ones whose name is hidden.
-  def names = everything.select { |payment| @show_names || known.include?(payment.key) }.to_h { |payment| [payment.movement_id, payment.name] }
+  def names = everything.select { |payment| showable?(payment.key) }.to_h { |payment| [payment.movement_id, payment.name] }
 
   private
 
@@ -70,19 +73,27 @@ class PayeeSummary
     )
   end
 
-  def name(key, payments) = (most_common(payments.map(&:name)) if @show_names || known.include?(key))
+  def name(key, payments) = (most_common(payments.map(&:name)) if showable?(key))
+
+  def showable?(key) = @show_names || known.include?(key)
 
   def most_common(things) = things.tally.max_by(&:last)&.first
 
-  # A refund may not say it's from a shop, but it's the same name as when the owner paid there.
-  def known = @known ||= everything.select(&:showable).to_set(&:key)
+  # The keys of everyone that isn't a person. A refund may not say it's from a shop, but it's the same name as when the owner
+  # paid there, which could have been before these days.
+  def known
+    @known ||= BankTransaction.where(movement_id: sortable.select(:id)).includes(:account, :movement)
+      .filter_map { |row| PayeeSummary.key(row.movement, row.payment) if row.payment.nobody_private? }.to_set
+  end
 
   def wanted = @uncategorised_only ? everything.select { |payment| payment.category.uncategorised? } : everything
 
   # Transfers and starting balances have no category, so there's nothing to sort.
+  def sortable = @among.where(kind: %w[spending income])
+
   def everything
     @everything ||= begin
-      movements = @among.where(kind: %w[spending income], date: @days)
+      movements = sortable.where(date: @days)
       from_bank = BankTransaction.where(movement_id: movements.select(:id)).includes(:account).index_by(&:movement_id)
       movements.includes(entries: :account).order(:date, :id).map { |movement| describe(movement, from_bank[movement.id]&.payment) }
     end
@@ -92,7 +103,7 @@ class PayeeSummary
     # The bank's words rather than the owner's, who may have added who they were with.
     name = HiddenNumbers.hide(bank_payment&.description || movement.description)
     entry = movement.money_entries.first
-    Payment.new(movement_id: movement.id, name:, key: PayeeSummary.key(movement, bank_payment), showable: !!bank_payment&.nobody_private?, date: movement.date, money: entry.money,
+    Payment.new(movement_id: movement.id, name:, key: PayeeSummary.key(movement, bank_payment), date: movement.date, money: entry.money,
       account: entry.account, category: movement.category, shop_kind: bank_payment&.shop_kind)
   end
 end

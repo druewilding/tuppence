@@ -32,6 +32,12 @@ module ToolAnswers
   # What an app may call something that payments are sorted into. An account that Tuppence can't see may have a person's name.
   def sorted_name(account, app) = (account.unseen? && !app.sees_names?) ? UNSEEN_NAME : HiddenNumbers.hide(account.name)
 
+  # The ones with this name, or with part of it if there aren't any, as people say "Lunar" for "Lunar: Spending". The block
+  # gives the name that the app is shown.
+  def called(name, things)
+    things.select { |thing| yield(thing).casecmp?(name.squish) }.presence || things.select { |thing| part_of_name?(name, yield(thing)) }
+  end
+
   # Something the app can put right.
   def problem(text) = MCP::Tool::Response.new([{type: "text", text:}], error: true)
 
@@ -40,6 +46,11 @@ module ToolAnswers
   def days(from, to) = read_day(from)..read_day(to)
 
   private
+
+  def part_of_name?(part, name)
+    wanted, there = [part, name].map { |text| text.downcase.scan(/[[:alnum:]]+/) }
+    wanted.any? && (wanted - there).empty?
+  end
 
   def read_day(text)
     Date.strptime(text, "%Y-%m-%d") if text
