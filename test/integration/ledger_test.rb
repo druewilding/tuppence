@@ -5,11 +5,37 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
 
   setup { sign_in_as_owner }
 
+  test "a payment's page has its account in the sidebar, and a transfer has the one it was opened from" do
+    from, to = add_account("From"), add_account("To")
+    transfer = add_movement("transfer", "40", account: from, to_account_id: to.id)
+    here = -> { css_select("aside a[aria-current=page]").map { |link| link.text.strip } }
+
+    get account_url(to)
+    assert_select "a[href=?]", edit_movement_path(transfer, account: to)
+    {edit_movement_url(transfer, account: to) => "To", edit_movement_url(transfer) => "From", edit_movement_url(transfer, account: 0) => "From",
+     new_movement_url(kind: "income", account: to) => "To"}.each do |url, name|
+      get url
+      assert_equal [name], here.call
+    end
+
+    # It isn't there until it's saved.
+    spending = add_movement("spending", "5", account: from)
+    patch movement_url(spending), params: {movement: {description: "", date: Date.current, account_id: to.id, amount: "5"}}
+    assert_response :unprocessable_content
+    assert_equal ["From"], here.call
+
+    empty = add_account("Old")
+    [["income", "5"], ["spending", "5"]].each { |kind, amount| add_movement(kind, amount, account: empty) }
+    empty.close
+    get edit_movement_url(empty.movements.first)
+    assert_equal ["Money in and out"], here.call
+  end
+
   test "the sidebar still says where you are on the pages under a page" do
     category = owner.accounts.categories.first
     movement = add_movement("spending", "30", account: add_account)
     {category_url(category, month: "2026-12") => "Categories", edit_category_url(category) => "Categories", new_rule_url => "Rules",
-     new_unseen_account_url => "Transfers", edit_movement_url(movement) => "Money in and out"}.each do |url, name|
+     new_unseen_account_url => "Transfers", edit_movement_url(movement) => "Everyday", new_movement_url => "Money in and out"}.each do |url, name|
       get url
       assert_equal [name], css_select("aside a[aria-current=page]").map { |link| link.text.strip }
     end
