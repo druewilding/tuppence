@@ -1,5 +1,5 @@
 -# What to say to an AI app, folded away. It takes `can`, which says what an app can do here, `allowed`, the question for a ConnectedApp about
--# whether it may, `box`, what its box is about when connecting, and `asks`. A block can add something at the end.
+-# whether it may, `box`, what its box is about when connecting, and `asks`. Leave out `allowed` and `box` for what every app may do. A block can add something at the end.
 %details.fold.paper
   %summary
     = icon(:ai_apps)
@@ -7,8 +7,14 @@
   = stack({ gap: 3 }) do
     = prose do
       = p(can)
-      - if connected_apps.any?(&allowed)
+      - if connected_apps.any?(&local_assigns.fetch(:allowed, :itself))
         = p("Ask it something like:")
+      - elsif local_assigns[:box].nil?
+        %p
+          First,
+          = succeed "." do
+            = link_to "connect it to me", connect_path
+          Then ask it something like:
       - else
         %p
           First,

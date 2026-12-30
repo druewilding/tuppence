@@ -1,4 +1,7 @@
 module ShopsHelper
+  # What to ask an AI app, which can tell what kind of shop each one is.
+  ASKS = ["What do I subscribe to?", "Where do I eat out most?", "Where did I spend more than last month?"].freeze
+
   # Under a shop's name in the list.
   def shop_details(shop) = shop_count(shop).upcase_first
 

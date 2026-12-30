@@ -5,6 +5,11 @@
     = prose do
       = h1("Shops")
       = p("Every shop, company and person you've paid, from all your accounts, minus refunds.")
+    = render layout: "shared/ask_an_app", locals: { can: "An AI app, such as Claude, can look through your shops and answer questions about them.", asks: ShopsHelper::ASKS } do
+      %p
+        It can't see people's names, or shops it can't tell apart from people, unless you let it on the
+        = succeed "." do
+          = link_to "AI apps page", connect_path
     .choices
       - { order: ["Put first", ShopsController::ORDERS], period: ["How far back", ShopsController::PERIODS.transform_values(&:first)] }.each do |name, (label, choices)|
         %nav.choice{ "aria-label": label }

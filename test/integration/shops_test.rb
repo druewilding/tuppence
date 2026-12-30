@@ -2,6 +2,7 @@ require "test_helper"
 
 class ShopsTest < ActionDispatch::IntegrationTest
   include LedgerHelpers
+  include ConnectedAppHelpers
 
   setup do
     sign_in_as_owner
@@ -83,6 +84,16 @@ class ShopsTest < ActionDispatch::IntegrationTest
       get shop_url(id)
       assert_redirected_to shops_url
     end
+  end
+
+  test "it says what to ask an AI app, and to connect one first" do
+    get shops_url
+    assert_select "details.fold .asks li", ShopsHelper::ASKS.size
+    assert_select "details.fold a", "connect it to me"
+    make_token(scopes: "tuppence:read")
+    get shops_url
+    assert_select "details.fold a", text: "connect it to me", count: 0
+    assert_select "details.fold p", "Ask it something like:"
   end
 
   test "without any payments, it says so" do
