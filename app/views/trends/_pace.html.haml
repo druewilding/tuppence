@@ -1,0 +1,40 @@
+-# This month's spending day by day, as a line that climbs, with a dashed one for what's usual.
+- ticks = chart_ticks(pace.chart, pace.currency)
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = sidebar_heading("This month so far", id: "so-far")
+      = p(pace_words(pace))
+    .pace.paper
+      %ul.chart-legend
+        %li
+          %span.pace__key
+          = pace.now.date.strftime("%B %Y")
+        %li
+          %span.pace__key.pace__key--usual
+          Usually
+      .chart-with-axis
+        = render "charts/axis", ticks: ticks
+        .chart-with-axis__chart
+          .sparkline-days{ data: { controller: "sparkline", sparkline_points_value: pace_points(pace).to_json, action: "pointermove->sparkline#show pointerdown->sparkline#show pointerleave->sparkline#hide" } }
+            %svg.pace__chart{ viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" }
+              - ticks.each do |tick|
+                %path.chart-line{ d: "M 0 #{tick.down} H 100" }
+              %path.pace__usual{ d: pace.usual_line }
+              %path.pace__spent{ d: pace.spent_line }
+              %path.pace__now{ d: "M #{pace.across(pace.now.date.day - 1)} #{pace.chart.down(pace.now.spent.minor_units)} h 0" }
+            .sparkline-days__mark{ hidden: true, data: { sparkline_target: "mark" } }
+            .sparkline-days__note.money{ hidden: true, data: { sparkline_target: "note" } }
+          .balance-history__ends
+            %small= pace.days.first.date.to_fs(:day)
+            %small= pace.days.last.date.to_fs(:day)
+      %dl.chart-facts
+        %div
+          %dt So far
+          %dd= money_tag(pace.now.spent)
+        %div
+          %dt Usually by now
+          %dd= money_tag(pace.now.usual)
+        %div
+          %dt Usually by the end
+          %dd= money_tag(pace.days.last.usual)

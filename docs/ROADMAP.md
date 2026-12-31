@@ -50,7 +50,7 @@ Everything else below can come later.
 - [x] **Where the money goes:** a chart of each month's spending by category, with each currency kept apart
 - [x] **Balances over time:** a line for each account, day by day, for the last three months
 - [x] **Categories over time:** a chart of each category, month by month, with each currency kept apart
-- [ ] **Charts and trends:** what goes to each category compared with what's usual, what's gone up, and bills that have become more expensive
+- [x] **Charts and trends:** this month beside a usual one, what goes to each category compared with what's usual, bills with a new price, and money in and out month by month
 - [x] **A plan until payday:** what you expect to pay from each account, filled in from what you usually pay, with room for savings and surprises. You see what's left as you change things, with each currency side by side, and get a reminder of what you paid this time last year
 - [x] **Plans that tick themselves off:** regular payments are ticked off when they arrive, everyday spending comes off its category, and anything unplanned comes off what you kept for the unexpected. Each side of a transfer is ticked off by itself
 - [x] **A summary of your plan:** what the money is for, what's left, and what's still to come. Changing the plan has its own page

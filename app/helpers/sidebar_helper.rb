@@ -1,10 +1,13 @@
 module SidebarHelper
-  # What the owner comes here for. On a phone, the first few are along the bottom of the screen too.
+  # What the owner comes here for.
   MAIN_PAGES = {
     "Home" => [:root_path, :home], "Plan" => [:plans_path, :plan], "Accounts" => [:accounts_path, :accounts],
     "Money" => [:movements_path, :money], "Expected" => [:expected_payments_path, :expected], "To sort" => [:to_sort_index_path, :to_sort],
-    "Categories" => [:categories_path, :categories], "Shops" => [:shops_path, :shops]
+    "Categories" => [:categories_path, :categories], "Shops" => [:shops_path, :shops],
+    "Trends" => [:trends_path, :trends]
   }.freeze
+  # The ones along the bottom of the screen on a phone. Money isn't, as the home page has the latest payments and leads there.
+  BOTTOM_PAGES = MAIN_PAGES.slice("Home", "Plan", "Accounts", "Trends").freeze
   # What keeps it all going.
   OTHER_PAGES = {
     "Rules" => [:rules_path, :rules], "Transfers" => [:transfers_path, :transfers], "AI apps" => [:connect_path, :ai_apps],
@@ -17,10 +20,10 @@ module SidebarHelper
   # The owner can turn AI features off.
   def other_pages = Current.user.ai_features? ? OTHER_PAGES : OTHER_PAGES.except("AI apps")
 
-  def bottom_pages = MAIN_PAGES.first(4).map { |name, (path, icon)| [name, public_send(path), icon] }
+  def bottom_pages = BOTTOM_PAGES.map { |name, (path, icon)| [name, public_send(path), icon] }
 
   # Whether this page is one of the others, which a phone only shows in the sidebar.
-  def here_in_more? = current_page?(settings_path) || [*MAIN_PAGES.drop(4), *other_pages].any? { |_, (path, _)| here_in_sidebar?(public_send(path)) }
+  def here_in_more? = current_page?(settings_path) || [*MAIN_PAGES.except(*BOTTOM_PAGES.keys), *other_pages].any? { |_, (path, _)| here_in_sidebar?(public_send(path)) }
 
   # Everything that's reached from the Accounts page, where the sidebar lists the accounts too. It also does for a payment
   # that's in one of them.

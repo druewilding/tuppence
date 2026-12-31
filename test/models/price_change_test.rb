@@ -1,0 +1,82 @@
+require "test_helper"
+
+class PriceChangeTest < ActiveSupport::TestCase
+  include SignInHelpers
+  include LedgerHelpers
+  include PlanHelpers
+
+  setup do
+    travel_to PAYDAY.noon
+    add_example_accounts
+  end
+
+  test "a bill that went up says from when, and what it comes to in a year" do
+    monthly "149", *["149"] * 5, "169", "169"
+    change = changes.sole
+    assert_equal ["149.00kr", "169.00kr", "240.00kr", Date.new(2026, 11, 5)], [change.before.to_s, change.now.to_s, change.extra_a_year.to_s, change.since]
+    assert change.more?
+    assert_includes owner.movements.pluck(:id), change.movement_id
+  end
+
+  test "one that went down costs less a year" do
+    monthly "169", "169", "169", "149", "149"
+    assert_equal ["-240.00kr", false], changes.sole.then { |change| [change.extra_a_year.to_s, change.more?] }
+  end
+
+  test "something extra once isn't a new price once it's back to normal" do
+    monthly "149", "149", "149", "180", "149"
+    assert_empty changes
+  end
+
+  test "something that was only paid once so far isn't a new price yet" do
+    monthly "149", "149", "149", "300"
+    assert_empty changes
+  end
+
+  test "something extra in between doesn't hide a new price" do
+    monthly "149", "149", "149", "169", "180", "169"
+    assert_equal ["149.00kr", Date.new(2026, 10, 5)], changes.sole.then { |change| [change.before.to_s, change.since] }
+  end
+
+  test "a bill that's different every time doesn't have a price" do
+    monthly "900", "940", "890", "910", "930", "920", "905"
+    assert_empty changes
+  end
+
+  test "a bill that varies doesn't have a price because it was the same twice" do
+    monthly "500", "500", "620", "480", "550", "610"
+    assert_empty changes
+  end
+
+  test "a change that's only the exchange rate isn't a new price" do
+    monthly "169.88", "169.88", "169.88", "169.89"
+    assert_empty changes
+  end
+
+  test "a change that's only the exchange rate doesn't hide a new price from before it" do
+    monthly "149", "149", "149", "169.88", "169.88", "169.89"
+    assert_equal ["149.00kr", Date.new(2026, 10, 5)], changes.sole.then { |change| [change.before.to_s, change.since] }
+  end
+
+  test "something yearly only has to be paid once at each price" do
+    pay(@abroad, "345", "Example Car Tax", Date.new(2025, 2, 3))
+    pay(@abroad, "360", "Example Car Tax", Date.new(2026, 2, 3))
+    assert_empty changes
+    assert_equal "£15.00", changes("GBP").sole.extra_a_year.to_s
+  end
+
+  test "transfers aren't bills" do
+    move(@here, @pocket, "100", months_back(6..9))
+    move(@here, @pocket, "120", months_back(0..5))
+    assert_empty changes
+  end
+
+  private
+
+  def changes(currency = "DKK") = PriceChange.all(owner, currency:)
+
+  # Paid on the 5th of each month, with the latest last.
+  def monthly(*amounts) = amounts.reverse.each_with_index { |amount, back| pay(@here, amount, "Example Phones", Date.new(2026, 12, 5) << back) }
+
+  def months_back(range) = range.map { |back| Date.new(2026, 12, 5) << back }
+end

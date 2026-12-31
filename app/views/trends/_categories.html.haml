@@ -1,0 +1,33 @@
+-# A small chart for each category. They aren't on one scale, or the small ones couldn't be seen.
+- shown = ->(some) do
+  - capture do
+    %ul.tiles.tiles--charts
+      - some.each do |category, history|
+        %li
+          = link_to category_path(category), class: "tile tile--chart" do
+            %span.tile__name
+              = category_bubble(category)
+              %strong= category_name(category)
+            %svg.small-columns{ viewBox: "0 0 #{history.months.size * 10} #{ColumnChart::HEIGHT}", preserveAspectRatio: "none", "aria-hidden": "true" }
+              - history.months.zip(history.chart.columns).each_with_index do |(month, column), place|
+                %rect{ class: ("small-columns__now" if month.current?), x: place * 10 + 1, y: column.top, width: 8, height: column.height }
+                -# All the way up, so that it's easy to point at.
+                %rect.small-columns__whole{ x: place * 10, y: 0, width: 10, height: ColumnChart::HEIGHT }
+                  %title= "#{month_words(month)}: #{month.money}"
+              %path{ d: "M 0 #{history.chart.zero} H #{history.months.size * 10}" }
+            - unless history.average.nil? || history.average.zero?
+              %small= "#{about(history.average)} a month on average"
+            - unless history.average && about(history.average) == about(history.most.money)
+              %small= "Most: #{about(history.most.money)} in #{month_words(history.most)}"
+-# One more takes no more room than the words to show it.
+- few = (histories.size == TrendsHelper::FEW + 1) ? histories.size : TrendsHelper::FEW
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = sidebar_heading("Each category", id: "each-category")
+      = p("The last year, month by month. Each chart has a scale of its own, so only compare a category with itself.")
+    = shown.call(histories.first(few))
+    - if histories.size > few
+      %details.more
+        %summary= "Show the other #{histories.size - few}"
+        = shown.call(histories.drop(few))
