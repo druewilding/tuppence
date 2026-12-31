@@ -17,6 +17,12 @@ class SettingsTest < ActiveSupport::TestCase
     end
   end
 
+  test "quotes around the list of AI apps come off, as Docker keeps them" do
+    settings = settings_with("TUPPENCE_ALLOWED_APPS" => %("https://one.example.com/app https://two.example.com/app"))
+
+    assert_equal ["https://one.example.com/app", "https://two.example.com/app"], settings.allowed_apps
+  end
+
   private
 
   def settings_with(values)
