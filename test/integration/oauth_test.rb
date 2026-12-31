@@ -127,6 +127,21 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_nil response.parsed_body["access_token"]
   end
 
+  test "seeing people's names is a box that isn't ticked to start with" do
+    sign_in_as_owner
+    get oauth_authorization_path(request_to_connect(sees_names: "1"))
+    assert_select "input[type=checkbox][name=sees_names][value='1'][form=allow]:not([checked]):not([disabled])", 1
+
+    connect_app
+    assert_not ConnectedApp.last.sees_names?
+    # It's for this connection only, and lasts when the app gets its next token.
+    tokens = connect_app(sees_names: "1")
+    refresh(tokens["refresh_token"])
+    assert_equal [false, true], ConnectedApp.order(:id).map(&:sees_names?)
+    get connect_path
+    assert_select "main .connected-app", text: /Sees everyone's names/, count: 1
+  end
+
   test "the owner is asked every time" do
     sign_in_as_owner
     connect_app

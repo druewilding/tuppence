@@ -44,6 +44,8 @@ class ConnectedAppsTest < ApplicationSystemTestCase
     assert_field "See your payments", checked: true, disabled: true
     assert_field "Make a plan until payday", checked: true
     uncheck "Add and remove your rules", allow_label_click: true
+    assert_field "See everyone's names", checked: false
+    check "See everyone's names", allow_label_click: true
     on_a_phone { assert_no_sideways_scrolling }
     click_on "Allow"
     assert_text "Back at the app"
@@ -58,10 +60,11 @@ class ConnectedAppsTest < ApplicationSystemTestCase
     assert_text "Claude Code from claude.ai"
     assert_no_text "Can add and remove your rules"
     assert_text "Can make plans until payday"
-    accept_confirm { click_on "Show everyone's names to Claude Code" }
-    assert_text "Claude Code can see everyone's names now."
+    assert_text "Sees everyone's names"
     click_on "Hide people's names from Claude Code"
     assert_text "Claude Code only sees the names of businesses now."
+    accept_confirm { click_on "Show everyone's names to Claude Code" }
+    assert_text "Claude Code can see everyone's names now."
     accept_confirm { click_on "Disconnect Claude Code" }
     assert_text "Disconnected Claude Code."
     assert_text "Nothing's connected yet."

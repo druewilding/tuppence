@@ -28,6 +28,12 @@
             = checkbox({ class: "permission", name: ("also[]" if optional), value: (scope if optional), form: ("allow" if optional), checked: true, disabled: (true unless optional), label: t(scope, scope: "doorkeeper.scopes") })
           %small= optional_scopes.any? ? "It always needs the first one. Untick anything else you don't want #{name} to be able to do." : "It can't change anything."
       = list_item do
+        .permissions
+          %strong People's names
+          -# Never ticked to start with, whatever the app's link says.
+          = checkbox({ class: "permission", name: "sees_names", value: "1", form: "allow", label: "See everyone's names, including people you've paid or who've paid you." })
+          %small= "If you leave this unticked, #{name} only sees names that look like a business, which can hide some shops too. You can change it whenever you like, on the AI apps page."
+      = list_item do
         %div
           %strong Where you'll go next
           %br

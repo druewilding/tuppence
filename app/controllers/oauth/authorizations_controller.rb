@@ -30,6 +30,13 @@ class Oauth::AuthorizationsController < Doorkeeper::AuthorizationsController
     params[:scope] = (params[:scope].split - left_out).join(" ") if left_out.any?
   end
 
+  # Doorkeeper calls this once the owner has said yes, before the app hears about it. Seeing names isn't a scope, as the
+  # owner can change it later without connecting the app again.
+  def after_successful_authorization(context)
+    context.issued_token.connected_app.update!(sees_names: true) if params[:sees_names] == "1"
+    super
+  end
+
   # Answering sends the browser back to the app, which may send it on again, such as to a phone app. The security
   # policy counts all of that as sending a form, so this page can't say where its forms may go.
   def allow_return_to_app
