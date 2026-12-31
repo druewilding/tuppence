@@ -46,9 +46,9 @@ module TrendsHelper
 
   def flow_words(flow) = "#{month_words(flow)}: #{flow.in} in, #{flow.out} out"
 
-  # Such as "Was €19.00 until 8 Oct 2026. That's €24.00 more a year".
+  # Such as "Was €19.00, went up to €21.00 on Thu 8 Oct 2026. That's €24.00 more a year".
   def price_words(change)
-    "Was #{change.before}, and new since #{change.since.to_fs(:day)}. That's #{change.extra_a_year.abs} #{change.more? ? "more" : "less"} a year"
+    "Was #{change.before}, went #{change.more? ? "up" : "down"} to #{change.now} on #{change.since.to_fs(:day)}. That's #{change.extra_a_year.abs} #{change.more? ? "more" : "less"} a year"
   end
 
   # How wide a bar for each amount is, from 0 to 1, when they're all on one scale.
