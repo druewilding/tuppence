@@ -244,7 +244,7 @@ class PlansTest < ActionDispatch::IntegrationTest
     mine, theirs = [plan.accounts.first, pocket].map { |account| plan.lines.find_by!(account:, kind: "buffer") }
     patch plan_url(plan), params: {do: "exclude-#{pocket.id}", plan: {ends_on: plan.ends_on, lines: {mine.id => {amount: "20"}, theirs.id => {amount: "lots"}}}}
     assert_redirected_to edit_plan_url(plan)
-    assert_equal "Took Pocket out of this plan.", flash[:notice]
+    assert_equal "Removed Pocket from this plan.", flash[:notice]
     assert_equal [1, 20_00], [plan.plan_accounts.count, mine.reload.minor_units]
     # The last one stays.
     patch plan_url(plan), params: {do: "exclude-#{mine.account_id}", plan: {ends_on: plan.ends_on}}

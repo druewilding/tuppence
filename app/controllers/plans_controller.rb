@@ -111,7 +111,7 @@ class PlansController < ApplicationController
       account ? "Added #{account.name}, with what I expect there. Change anything you like." : "Saved."
     when "exclude"
       account = @plan.remove_account(key) unless @plan.over?
-      account ? "Took #{account.name} out of this plan." : "Saved."
+      account ? "Removed #{account.name} from this plan." : "Saved."
     else
       "Saved."
     end

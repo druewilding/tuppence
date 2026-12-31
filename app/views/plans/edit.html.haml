@@ -69,7 +69,7 @@
                     %button.klods-button.klods-button--sm{ type: "submit", name: "do", value: "remember-#{suggestion.key}", "aria-label": "Add #{suggestion.name}" } Add
             - if @plan.ordered_accounts.many? && !@plan.over?
               %div
-                %button.klods-button.klods-button--sm{ type: "submit", name: "do", value: "exclude-#{account.id}", "aria-label": "Take #{account.name} out of this plan…", data: { turbo_confirm: "Take #{account.name} out of this plan? What you planned there goes, including any money it sends to your other accounts. Money they send to #{account.name} stays in the plan." } } Take out of this plan…
+                %button.klods-button.klods-button--sm{ type: "submit", name: "do", value: "exclude-#{account.id}", data: { turbo_confirm: "Remove #{account.name} from this plan? What you planned there goes, including any money it sends to your other accounts. Money they send to #{account.name} stays in the plan." } }= "Remove #{account.name} from this plan…"
 
     = card do
       = stack({ gap: 4 }) do

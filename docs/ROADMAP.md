@@ -57,7 +57,7 @@ Everything else below can come later.
 - [x] **Expected payments:** what you've spent, or are about to, comes off your plan before your bank says so, and is ticked off when it arrives. You can tell your AI app "I just spent about this much here, and it's a present"
 - [x] **A real "safe to spend":** ask your AI app, and it says what your plan leaves you, for each account in it and altogether in each currency
 - [x] **AI apps can start a plan:** when there isn't one, they offer to make it, with a separate permission
-- [x] **Adding an account to a plan:** without starting again, with a look at what Tuppence would fill in there first. You can take one out again too
+- [x] **Adding an account to a plan:** without starting again, with a look at what Tuppence would fill in there first. You can remove one again too
 - [x] **AI apps can change a plan:** such as adding something you've just thought of, with a permission of its own, a history and undo
 - [ ] **Guessing categories:** from how you've sorted earlier payments
 - [x] **Files from NatWest:** Enable Banking doesn't offer UK banks to free applications, so you download your payments and bring in the file. Overlapping files don't make duplicates, and the balances show if anything is missing. The home page reminds you when it's time for another

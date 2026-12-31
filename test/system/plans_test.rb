@@ -218,10 +218,10 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_equal 2, plan.reload.accounts.size
     fill_in "Amount in DKK: Unexpected", with: "0", match: :first
 
-    dismiss_confirm { click_on "Take Pocket out of this plan…" }
+    dismiss_confirm { click_on "Remove Pocket from this plan…" }
     assert_equal 2, plan.reload.accounts.size
-    accept_confirm { click_on "Take Pocket out of this plan…" }
-    assert_text "Took Pocket out of this plan."
+    accept_confirm { click_on "Remove Pocket from this plan…" }
+    assert_text "Removed Pocket from this plan."
     assert_no_css ".plan-left__account", text: "Spare in Pocket"
     assert_equal plan.reload.left(@here).to_s, find(".plan-left__amount").text
     assert_no_browser_problems(except: /422/)
