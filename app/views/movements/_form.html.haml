@@ -2,6 +2,8 @@
 - choices = [["Choose an account", ""], *account_choices(@form.accounts)]
 = form_with model: @form do |f|
   = hidden_field_tag :kind, @form.kind, id: nil
+  - unless @form.persisted?
+    = render "shared/sent_once"
   = stack({ gap: 4 }) do
     - @form.errors[:base].each do |problem|
       .klods-alert.klods-alert--danger{ role: "alert" }= problem

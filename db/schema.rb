@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_130000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -339,6 +339,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_120000) do
     t.index ["user_id"], name: "index_rule_changes_on_user_id"
   end
 
+  create_table "sent_forms", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "key", null: false
+    t.string "digest", null: false
+    t.datetime "created_at", null: false
+    t.index ["user_id", "key"], name: "index_sent_forms_on_user_id_and_key", unique: true
+    t.index ["user_id"], name: "index_sent_forms_on_user_id"
+  end
+
   create_table "sessions", force: :cascade do |t|
     t.integer "user_id", null: false
     t.integer "passkey_id"
@@ -417,6 +426,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_120000) do
   add_foreign_key "plan_lines", "plans", on_delete: :cascade
   add_foreign_key "plans", "users"
   add_foreign_key "rule_changes", "users"
+  add_foreign_key "sent_forms", "users"
   add_foreign_key "sessions", "passkeys", on_delete: :nullify
   add_foreign_key "sessions", "users"
   add_foreign_key "transfer_rules", "accounts", column: "from_account_id", on_delete: :cascade

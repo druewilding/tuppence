@@ -106,6 +106,26 @@ class OfflineTest < ApplicationSystemTestCase
     assert_no_selector ".klods-toast--problem"
   end
 
+  test "a payment that was saved without an answer isn't added twice" do
+    visit new_movement_url(kind: "spending")
+    fill_in "How much?", with: "12"
+    fill_in "What was it?", with: "Example Yarn"
+    lose_the_answer
+    click_on "Add"
+    assert_unsent
+    assert_equal 1, Movement.where(description: "Example Yarn").count
+
+    connect
+    click_on "Add"
+    assert_text SentForm::AGAIN
+    assert_equal 1, Movement.where(description: "Example Yarn").count
+
+    # Going back is for adding another.
+    go_back
+    assert_field "How much?", with: ""
+    assert_ledger_balances
+  end
+
   test "it only keeps the offline page, never anything about the owner's money" do
     visit account_url(@account)
     kept = page.evaluate_async_script(<<~JS)
@@ -135,6 +155,15 @@ class OfflineTest < ApplicationSystemTestCase
   # What the proxy says when Tuppence isn't running.
   def stop_running
     answer { |_env| [502, {"content-type" => "text/html"}, ["<h1>Bad gateway</h1>"]] }
+  end
+
+  # Tuppence does what it's asked, but the connection goes before it can say so.
+  def lose_the_answer
+    app = Rails.application.method(:call).unbind.bind(Rails.application)
+    answer do |env|
+      app.call(env)
+      env["rack.hijack"].call.close && [200, {}, []]
+    end
   end
 
   def answer(&) = Rails.application.define_singleton_method(:call, &)

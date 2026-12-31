@@ -2,6 +2,7 @@
 class User < ApplicationRecord
   has_many :passkeys, dependent: :destroy
   has_many :sessions, dependent: :destroy
+  has_many :sent_forms, dependent: :delete_all
   has_many :connected_apps, dependent: :destroy
   has_many :expected_payments, dependent: :delete_all
   # In this order, as an account can't go while money has moved through it.

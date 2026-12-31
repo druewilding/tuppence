@@ -32,8 +32,15 @@ class MovementsController < ApplicationController
   def create
     @movement = new_movement
     @form = MovementForm.new(movement: @movement, **form_params)
-    if @form.save
+    case SentForm.once(Current.user, key: params[:sent_key], contents: [@movement.kind, form_params]) { @form.save }
+    when :saved
       finish "Added #{@movement.description}."
+    when :again
+      @movement.date = @form.date
+      finish SentForm::AGAIN
+    when :changed
+      @form.errors.add(:base, SentForm::CHANGED)
+      render :new, status: :unprocessable_content
     else
       render :new, status: :unprocessable_content
     end
