@@ -68,6 +68,17 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the bar at the bottom of an Android phone is left to follow light or dark" do
+    # Chrome paints it with the manifest's theme_color, which can only be one colour. Without one,
+    # it follows the phone. The page's own theme-color tags still colour the bar at the top.
+    manifest = JSON.parse(Rails.public_path.join("tuppence.webmanifest").read)
+    assert_not_includes manifest, "theme_color"
+
+    get root_url
+    assert_select "meta[name=theme-color][media*=light]"
+    assert_select "meta[name=theme-color][media*=dark]"
+  end
+
   test "loads nothing from other sites" do
     # Links only load something once the owner follows them.
     get root_url
