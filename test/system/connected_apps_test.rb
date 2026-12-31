@@ -62,7 +62,7 @@ class ConnectedAppsTest < ApplicationSystemTestCase
     assert_text "Can make plans until payday"
     assert_text "Sees everyone's names"
     click_on "Hide people's names from Claude Code"
-    assert_text "Claude Code only sees the names of businesses now."
+    assert_text "I'm hiding who you've paid or been paid by from Claude Code now, unless it looks like a business."
     accept_confirm { click_on "Show everyone's names to Claude Code" }
     assert_text "Claude Code can see everyone's names now."
     accept_confirm { click_on "Disconnect Claude Code" }

@@ -50,7 +50,7 @@ class ConnectedAppsTest < ActionDispatch::IntegrationTest
     connect_app
     app = ConnectedApp.first
     get connect_url
-    assert_select "main .connected-app", /Only sees the names of businesses/
+    assert_select "main .connected-app", /Doesn't see who you've paid or been paid by, unless it looks like a business/
 
     patch connected_app_path(app), params: {connected_app: {sees_names: true}}
     assert app.reload.sees_names?

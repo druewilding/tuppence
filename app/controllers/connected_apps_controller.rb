@@ -5,7 +5,7 @@ class ConnectedAppsController < ApplicationController
     connected_app = Current.user.connected_apps.find(params[:id])
     connected_app.update!(params.expect(connected_app: [:sees_names]))
     redirect_to connect_path, status: :see_other,
-      notice: connected_app.sees_names? ? "#{connected_app.name} can see everyone's names now." : "#{connected_app.name} only sees the names of businesses now."
+      notice: connected_app.sees_names? ? "#{connected_app.name} can see everyone's names now." : "I'm hiding who you've paid or been paid by from #{connected_app.name} now, unless it looks like a business."
   end
 
   def destroy
