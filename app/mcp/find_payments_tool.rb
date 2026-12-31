@@ -29,7 +29,7 @@ class FindPaymentsTool < MCP::Tool
       words: {type: "string", minLength: 1, maxLength: 100, description: "Words, or parts of them, that are all in the payment's name, such as part of a shop's name. Don't put amounts here"},
       **ToolAnswers::DAYS,
       category: {type: "string", description: "The name of a category, from list_categories"},
-      uncategorised_only: {type: "boolean", description: "Only payments without a category. False if left out"},
+      uncategorised_only: {type: "boolean", description: "Only payments without a category. Leaves out one side of a transfer between the owner's accounts, as Tuppence is waiting for the other. False if left out"},
       account: {type: "string", description: "The name of one of the owner's accounts, or part of it"},
       direction: {type: "string", enum: %w[in out], description: "Only money that came in, or only money that went out"},
       at_least_minor_units: {type: "integer", minimum: 0, maximum: 10**15, description: "Only payments of at least this much, in the currency's smallest unit, such as øre or pence"},

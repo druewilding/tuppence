@@ -1,4 +1,4 @@
-# Every payment without a category, from any month, so that the owner can sort them one at a time without making rules.
+# Every payment that needs a category, from any month, so that the owner can sort them one at a time without making rules.
 class ToSortController < ApplicationController
   # How many are on a page. As each one is sorted, the next one takes its place.
   MOST = 25
@@ -37,7 +37,7 @@ class ToSortController < ApplicationController
 
   def here = to_sort_index_path(page: (@page if @page > 1))
 
-  def waiting = Current.user.movements.merge(Movement.uncategorised(Current.user)).newest_first.includes(entries: :account, bank_transactions: :account)
+  def waiting = Current.user.movements.merge(Movement.to_sort(Current.user)).newest_first.includes(entries: :account, bank_transactions: :account)
 
   # Takes the payment off the list without loading the page again, so that the owner keeps their place.
   def changes(movement)

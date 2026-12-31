@@ -27,6 +27,9 @@ class Movement < ApplicationRecord
       .or(where(kind: "income", id: ids.where(account_id: user.ledger_account("income").id)))
   }
 
+  # What the owner still has to sort. One side of a transfer isn't, as Tuppence knows what it is.
+  scope :to_sort, ->(user) { uncategorised(user).where.not(id: TransferFinder.waiting_for_other_side(user)) }
+
   # What Tuppence may still sort or join up: everything but what the owner has chosen a category for.
   scope :not_sorted_by_owner, ->(user) { uncategorised(user).or(where.not(category_rule_id: nil)) }
 

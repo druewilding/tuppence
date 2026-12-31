@@ -61,8 +61,13 @@ class TransferFinder
     end
   end
 
-  def initialize(user)
+  # The movements without a category that are one side of a transfer. The other side may still turn up, so they don't need sorting.
+  def self.waiting_for_other_side(user) = new(user, among: Movement.uncategorised(user)).one_sided.map(&:movement_id)
+
+  # `among` is for looking at fewer payments, when only some of them matter.
+  def initialize(user, among: Movement.not_sorted_by_owner(user))
     @user = user
+    @among = among
   end
 
   # Kinds of transfer that the owner hasn't said anything about yet, with the most frequent first.
@@ -80,6 +85,9 @@ class TransferFinder
   # that a rule says are to or from an account that Tuppence can't see.
   def one_sided
     accepted = rules.select(&:accepted)
+    # The menu needs this on every page.
+    return [] if accepted.empty?
+
     leaving = accepted.map { |rule| [rule.from_account_id, rule.leaving_words] }.to_set
     arriving = accepted.map { |rule| [rule.to_account_id, rule.arriving_words] }.to_set
     unseen = Entry.where(account: @user.accounts.unseen).pluck(:movement_id).to_set
@@ -178,7 +186,7 @@ class TransferFinder
       sorted = Entry.where(account: @user.accounts.categories).pluck(:movement_id).to_set
       BankTransaction.where(account: @user.accounts.money.active)
         .joins(movement: :entries).where("entries.account_id = bank_transactions.account_id AND entries.minor_units = bank_transactions.minor_units")
-        .merge(Movement.not_sorted_by_owner(@user)).includes(:account).order(:id)
+        .merge(@among).includes(:account).order(:id)
         .reject { |row| row.payment.shop? }
         .map { |row| Payment.new(id: row.id, movement_id: row.movement_id, account_id: row.account_id, date: row.date, money: row.payment.money, words: row.payment.kind_of_words, name: row.payment.description, kept_apart_from: row.kept_apart_from, sorted: sorted.include?(row.movement_id)) }
         .uniq(&:movement_id)

@@ -30,8 +30,11 @@ class PayeeSummary
     HiddenNumbers.hide(name).downcase.gsub(HiddenNumbers::HIDDEN, " ").gsub(/(?<![[:alnum:]])\d{3,}(?![[:alnum:]])/, " ").squish.presence
   end
 
-  # What the owner's rules could still sort, for the owner.
-  def self.unsorted(user) = new(user, among: user.movements.merge(Movement.waiting_for_rules(user)), show_names: true).payees
+  # What the owner's rules could still sort, for the owner. One side of a transfer doesn't need a category, but it may be to or
+  # from an account that Tuppence can't see.
+  def self.unsorted(user, one_sided: false)
+    new(user, among: user.movements.merge(Movement.waiting_for_rules(user)), uncategorised_only: !one_sided, show_names: true).payees
+  end
 
   def initialize(user, days: nil.., uncategorised_only: false, show_names: false, among: user.movements)
     @user = user
@@ -86,7 +89,13 @@ class PayeeSummary
       .filter_map { |row| PayeeSummary.key(row.movement, row.payment) if row.payment.nobody_private? }.to_set
   end
 
-  def wanted = @uncategorised_only ? everything.select { |payment| payment.category.uncategorised? } : everything
+  # The same as on the To sort page, if it's only those without a category.
+  def wanted
+    return everything unless @uncategorised_only
+
+    waiting = TransferFinder.waiting_for_other_side(@user).to_set
+    everything.select { |payment| payment.category.uncategorised? && !waiting.include?(payment.movement_id) }
+  end
 
   # Transfers and starting balances have no category, so there's nothing to sort.
   def sortable = @among.where(kind: %w[spending income])

@@ -26,7 +26,7 @@ class SummarisePaymentsTool < MCP::Tool
     type: "object",
     properties: {
       **ToolAnswers::DAYS,
-      uncategorised_only: {type: "boolean", description: "Only include payments without a category. False if left out"},
+      uncategorised_only: {type: "boolean", description: "Only include payments without a category. Leaves out one side of a transfer between the owner's accounts, as Tuppence is waiting for the other. False if left out"},
       limit: {type: "integer", minimum: 1, maximum: MOST, description: "How many shops to list. 50 if left out"},
       offset: {type: "integer", minimum: 0, description: "How many shops to skip, to carry on from an earlier answer"}
     },
