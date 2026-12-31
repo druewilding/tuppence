@@ -127,6 +127,28 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_nil response.parsed_body["access_token"]
   end
 
+  test "seeing people's names is a box that isn't ticked to start with" do
+    sign_in_as_owner
+    get oauth_authorization_path(request_to_connect(sees_names: "1"))
+    assert_select "input[type=checkbox][name=sees_names][value='1'][form=allow]:not([checked]):not([disabled])", 1
+    assert_select "main small", text: /can still show it names/, count: 0
+
+    # Leaving it unticked doesn't hide the names that the other boxes say they show.
+    %w[tuppence:rules tuppence:change_plans tuppence:expected].each do |scope|
+      get oauth_authorization_path(request_to_connect(scope: "tuppence:read #{scope}"))
+      assert_select "main small", text: /can still show it names that are in your rules, your plan or the payments you're expecting/, count: 1
+    end
+
+    connect_app
+    assert_not ConnectedApp.last.sees_names?
+    # It's for this connection only, and lasts when the app gets its next token.
+    tokens = connect_app(sees_names: "1")
+    refresh(tokens["refresh_token"])
+    assert_equal [false, true], ConnectedApp.order(:id).map(&:sees_names?)
+    get connect_path
+    assert_select "main .connected-app", text: /Sees everyone's names/, count: 1
+  end
+
   test "the owner is asked every time" do
     sign_in_as_owner
     connect_app
