@@ -100,6 +100,9 @@
           %div= link_to "Expect a payment", new_expected_payment_path, class: "klods-button", data: { modal: true }
 
     .overview__column
+      - if @overview.pace || @overview.price_change
+        = render "trends", pace: @overview.pace, price_change: @overview.price_change
+
       - if @overview.pots.any?
         = section do
           = stack({ gap: 3 }) do
@@ -109,9 +112,6 @@
             = list do
               - @overview.pots.each do |row|
                 = render "pot", row: row, plan: @overview.plan
-
-      - if @overview.highlight
-        = render "highlight", highlight: @overview.highlight
 
       - if @overview.latest.any?
         = section do

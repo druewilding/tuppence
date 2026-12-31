@@ -19,9 +19,6 @@ class SpendingPace
 
   def now = days.find { |day| day.date == @today }
 
-  # Whether what's spent by now isn't about the same as usual.
-  def different? = (now.spent - now.usual).abs.then { |gap| gap.minor_units.positive? && gap.minor_units >= now.usual.abs.minor_units * Trends::DIFFERENT }
-
   def chart = @chart ||= ColumnChart.new(days.flat_map { |day| [day.spent, day.usual] }.compact.map(&:minor_units))
 
   # Both lines, for a box that's 100 wide and 100 high.

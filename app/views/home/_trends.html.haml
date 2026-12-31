@@ -1,0 +1,19 @@
+-# This month's spending beside what's usual, and a bill with a new price while that's news. Both look as they do on the Trends page.
+- currency = (pace || price_change.now).currency
+= section do
+  = stack({ gap: 3 }) do
+    = spread do
+      %h2 Trends
+      = link_to "See more trends", trends_path(currency:)
+    = list do
+      - if pace
+        = list_item({ href: trends_path(currency:, anchor: "so-far"), lead: bubble("📈", tint: 1) }) do
+          .bar-row.klods-fill
+            %strong This month so far
+            %small= pace_words(pace)
+            %svg.pace__chart.pace__chart--small{ viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" }
+              %path.chart-line{ d: "M 0 #{pace.chart.down(0)} H 100" }
+              = render "trends/pace_lines", pace: pace
+            %small The dashed line is what's usual.
+      - if price_change
+        = render "trends/price", change: price_change

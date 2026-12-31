@@ -6,6 +6,8 @@ class PriceChange
   IN_A_ROW = 2
   # How different it has to be. Less than that is only the exchange rate, for something priced in another currency.
   DIFFERENT = 0.01
+  # How many days a new price is news for, once it's been paid often enough to be one.
+  NEWS = 14
   # How many times each is paid per year.
   PER_YEAR = {"week" => 52, "month" => 12, "quarter" => 4, "year" => 1}.freeze
 
@@ -41,6 +43,8 @@ class PriceChange
   delegate :name, :category, to: :regular
 
   def now = regular.latest.money
+
+  def news?(today = Date.current) = sure_since > today - NEWS
 
   def more? = extra_per_year.positive?
 
