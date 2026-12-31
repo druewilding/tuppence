@@ -3,9 +3,9 @@
   = toc_link({ href: path, active: here, "aria-current": (here ? "page" : nil) }) do
     = icon(picture)
     = name
-    - if path == to_sort_index_path
+    - if path == to_sort_index_path && Current.user.number_labels?
       %span#to-sort-count.menu-count= to_sort_count unless to_sort_count.zero?
-    - if path == expected_payments_path && expected_count.positive?
+    - if path == expected_payments_path && Current.user.number_labels? && expected_count.positive?
       %span#expected-count.menu-count= expected_count
   - if path == accounts_path && under_accounts? && sidebar_accounts.any?
     = render "layouts/sidebar_accounts"

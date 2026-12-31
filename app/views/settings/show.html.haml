@@ -1,0 +1,15 @@
+- content_for :title, "Settings · Tuppence"
+- content_for :head do
+  -# So that the switch you've just used keeps the keyboard's place.
+  = turbo_refreshes_with method: :morph, scroll: :preserve
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Settings")
+      = p("Choose what you'd like to see. It's the same everywhere you sign in.")
+    = list do
+      = render "switch", name: "ai_features", title: "Show AI features", question: ai_features_question, apps: connected_apps do
+        The AI apps page, and tips about what an app can help with. No app can connect to me while this is off.
+      = render "switch", name: "number_labels", title: "Show number labels", question: nil, apps: [] do
+        How many payments are waiting, beside To sort and Expected in the menu, and on the home page.

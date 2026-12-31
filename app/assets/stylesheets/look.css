@@ -314,6 +314,20 @@ strong, b { font-weight: 700; }
   padding: var(--klods-space-4) var(--klods-space-3) 0;
 }
 
+/* Beside signing out, with the version at the other end. */
+.menu__cog {
+  display: flex;
+  padding: var(--klods-space-1);
+  margin-inline-end: auto;
+  color: var(--klods-color-muted);
+  border-radius: var(--klods-button-radius);
+}
+
+.menu__cog:hover,
+.menu__cog[aria-current] {
+  color: var(--klods-color-accent);
+}
+
 .menu__version {
   font-size: var(--klods-font-size-sm);
   color: var(--klods-color-muted);
@@ -582,6 +596,39 @@ input[type="checkbox"]:focus-visible {
 .permission input {
   margin-block-start: calc((1lh - var(--tick-size)) / 2);
   font: inherit;
+}
+
+/* A switch that's a button, so that it can save itself and ask first. klods' own is a checkbox. */
+.setting {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+}
+
+.setting__about {
+  display: block;
+}
+
+.setting[aria-checked="true"] .klods-switch__track {
+  background: var(--klods-color-accent);
+}
+
+.setting[aria-checked="true"] .klods-switch__track::after {
+  transform: translateX(1rem);
+}
+
+@media (forced-colors: active) {
+  .setting[aria-checked="true"] .klods-switch__track {
+    background: Highlight;
+    box-shadow: inset 0 0 0 1px Highlight;
+  }
+
+  .setting[aria-checked="true"] .klods-switch__track::after {
+    background: HighlightText;
+  }
 }
 
 /* More about something, for whoever wants it. */

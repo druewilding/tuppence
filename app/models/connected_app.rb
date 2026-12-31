@@ -11,10 +11,11 @@ class ConnectedApp < ApplicationRecord
   has_many :plan_changes, dependent: :nullify
 
   # The ones that work. That leaves out any that never finished connecting, whose app has been taken out of the
-  # settings, or that connected when Tuppence was at another address.
+  # settings, or that connected when Tuppence was at another address. None do while the owner has AI features turned off.
   scope :active, -> {
     where(
       last_used_at: IDLE_LIMIT.ago..,
+      user: User.where(ai_features: true),
       application: Doorkeeper::Application.where(uid: Rails.configuration.x.tuppence.allowed_apps),
       id: OauthAccessToken.where(revoked_at: nil, resource: Rails.configuration.x.mcp_url).select(:connected_app_id)
     )

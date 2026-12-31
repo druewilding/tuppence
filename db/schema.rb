@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_120000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -371,6 +371,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_230000) do
     t.string "passkey_handle", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "ai_features", default: true, null: false
+    t.boolean "number_labels", default: true, null: false
     t.index ["passkey_handle"], name: "index_users_on_passkey_handle", unique: true
   end
 

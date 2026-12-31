@@ -15,6 +15,8 @@ class User < ApplicationRecord
   has_many :file_imports, dependent: :destroy
 
   after_create :add_basic_categories
+  # Turning AI features off cuts every app off. Turning them on does too, in case one was being let in at the same moment.
+  before_update -> { connected_apps.destroy_all }, if: :will_save_change_to_ai_features?
 
   class AlreadyClaimed < StandardError; end
   class WrongCode < StandardError; end

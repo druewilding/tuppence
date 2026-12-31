@@ -14,10 +14,13 @@ module SidebarHelper
   # What's new in each version, and whether there's a newer one.
   RELEASES = "https://github.com/druewilding/tuppence/releases"
 
+  # The owner can turn AI features off.
+  def other_pages = Current.user.ai_features? ? OTHER_PAGES : OTHER_PAGES.except("AI apps")
+
   def bottom_pages = MAIN_PAGES.first(4).map { |name, (path, icon)| [name, public_send(path), icon] }
 
   # Whether this page is one of the others, which a phone only shows in the sidebar.
-  def here_in_more? = [*MAIN_PAGES.drop(4), *OTHER_PAGES].any? { |_, (path, _)| here_in_sidebar?(public_send(path)) }
+  def here_in_more? = current_page?(settings_path) || [*MAIN_PAGES.drop(4), *other_pages].any? { |_, (path, _)| here_in_sidebar?(public_send(path)) }
 
   # Everything that's reached from the Accounts page, where the sidebar lists the accounts too. It also does for a payment
   # that's in one of them.

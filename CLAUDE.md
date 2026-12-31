@@ -99,6 +99,7 @@ One owner, signing in with passkeys. The `webauthn` gem does the cryptography: n
 - **Only hashes are stored** of session tokens and one-time codes. Keep codes, tokens and what passkeys send out of the logs (`config/initializers/filter_parameter_logging.rb`).
 - Anything a stranger can send a guess to needs `limit_attempts`.
 - Turbo ignores a failed form response that isn't an HTML page, so always render one.
+- Turbo loads a page early when the pointer rests on its link. Those requests never save the session cookie (`leave_session_alone`), as they could wipe out the message from a save that's happening at the same time. So nothing a page puts in the session may matter until it's really opened.
 - A page showing a secret once needs Turbo's `no-cache` tag in `content_for :head`, as `recovery_codes/create.html.haml` has.
 - In tests, use `sign_in_as_owner`, or `sign_in_browser` in system tests (`test/sign_in_helpers.rb`). Passkeys need `localhost`, not `127.0.0.1`.
 - To claim your development copy: `bin/rails tuppence:setup_code`. `tuppence:recovery_code` gets you back in.
@@ -190,6 +191,7 @@ The layout's sidebar lists every page, so add new ones to `SidebarHelper`. `:sid
 - Lists, cards and charts sit on "paper": `.klods-list`, `.klods-card`, or `.paper` for anything else.
 - `LookHelper` has the menus' icons, and `bubble`, an emoji in a soft circle, for a list item's `lead:`.
 - Payments are listed with `movements/_days`, under the day they happened.
+- **The owner can turn off AI features and number labels** on the settings page (`User#ai_features`, `User#number_labels`). Anything new about AI apps has to check `Current.user.ai_features?`, or use `shared/_ask_an_app`, which does, and a page about them needs `require_ai_features`. While it's off, `ConnectedApp.active` has none, so nothing gets in at `/mcp`. What an app has already changed stays visible, so that it can be undone. Counts of what's waiting have to check `number_labels?`.
 - **A payment opens on top of the page it was clicked on, and so does adding one** (`layouts/_modal`, `modal_controller.js`). Put `data: { modal: true }` on the link, or on the list item around it. The page it leads to needs a `modal` frame when `turbo_frame_request?`, and once something is saved, it answers with a refresh, as `MovementsController#finish` does. The same address still works as a page by itself. Signing in does this on the front page, with a frame of its own (`sign_ins/new`), so that it never opens on top of someone's money.
 - Pages for whoever isn't signed in yet are a card on green hills: put them in `render "shared/door"`.
 - **Good news pops up near the bottom of the screen** (`layouts/_toast`), so set `notice:`. Problems stay at the top of the page, so set `alert:` for those.

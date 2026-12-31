@@ -6,6 +6,7 @@ class Oauth::AuthorizationsController < Doorkeeper::AuthorizationsController
   layout "application"
 
   rate_limit to: 20, within: 3.minutes, store: STORE, with: :too_many_requests
+  before_action :require_ai_features
   before_action :allow_return_to_app, only: :new
   before_action :leave_out_what_was_not_ticked, only: :create
   helper_method :optional_scopes

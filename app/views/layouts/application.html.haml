@@ -34,11 +34,13 @@
               = toc do
                 - SidebarHelper::MAIN_PAGES.each do |name, (path, picture)|
                   = render "layouts/menu_item", name: name, path: public_send(path), picture: picture
-              = toc({ class: "menu__settings", "aria-label": "Settings" }) do
-                - SidebarHelper::OTHER_PAGES.each do |name, (path, picture)|
+              = toc({ class: "menu__settings", "aria-label": "Other pages" }) do
+                - other_pages.each do |name, (path, picture)|
                   = render "layouts/menu_item", name: name, path: public_send(path), picture: picture
             .menu__end
               = button_to "Sign out", sign_out_path, method: :delete, class: "klods-button klods-button--sm"
+              = link_to settings_path, class: "menu__cog", "aria-label": "Settings", title: "Settings", "aria-current": ("page" if current_page?(settings_path)) do
+                = icon(:settings)
               = link_to "v#{Rails.configuration.x.version}", SidebarHelper::RELEASES, class: "menu__version"
       = content do
         = stack({ gap: 4 }) do
