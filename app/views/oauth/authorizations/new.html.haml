@@ -32,7 +32,11 @@
           %strong People's names
           -# Never ticked to start with, whatever the app's link says.
           = checkbox({ class: "permission", name: "sees_names", value: "1", form: "allow", label: "See everyone's names, including people you've paid or who've paid you." })
-          %small= "If you leave this unticked, #{name} only sees names that look like a business, which can hide some shops too. You can change it whenever you like, on the AI apps page."
+          %small
+            If you leave this unticked, I hide who you've paid or been paid by, unless it looks like a business. That can hide some shops too.
+            - if (optional_scopes - [McpEndpoint::PLANS_SCOPE]).any?
+              What you leave ticked above can still show it names that are in your rules, your plan or the payments you're expecting.
+            You can change this whenever you like, on the AI apps page.
       = list_item do
         %div
           %strong Where you'll go next
