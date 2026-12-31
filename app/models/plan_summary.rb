@@ -30,6 +30,12 @@ class PlanSummary
       done.planned.with(minor_units: done.planned.minor_units * done.times)
     end
 
+    # The payments for it that haven't left the account yet. They count towards the plan, but nobody has been paid.
+    def expected = done.payments.select(&:expected)
+
+    # Whether all of it has really been paid, or the owner says so.
+    def paid? = done.finished? && expected.empty?
+
     # What it takes out of this account by payday, or has taken so far if the plan's over. It leaves out everyday spending
     # that went over, as that's already in its own category.
     def cost(over:)

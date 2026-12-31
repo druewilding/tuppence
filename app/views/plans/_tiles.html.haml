@@ -23,7 +23,7 @@
           %dt Next to pay
           %dd
             %strong= upcoming.name
-            %small= "#{upcoming.done.way == "each" ? upcoming.done.planned.abs : upcoming.still}, about #{upcoming.line.due_on.to_fs(:day)}"
+            %small= "#{upcoming.money}, about #{upcoming.date.to_fs(:day)}"
     - if walk.savings.any?
       .plan-tile.paper
         = bubble("🪴", tint: 0)

@@ -74,6 +74,31 @@ class PlanWalkTest < ActiveSupport::TestCase
     assert_equal [[400_00, 600_00, 1000_00]], amounts(walk.savings)
   end
 
+  test "something that's only expected hasn't been paid yet" do
+    @plan.lines.where.not(name: "Dentist").destroy_all
+    travel_to Date.new(2027, 1, 5).noon
+    expected = expect("Dentist", "320", Date.new(2027, 1, 12))
+    assert_equal [[["Dentist"], 1]], flags
+    assert_equal Date.new(2027, 1, 12), walk.flags.sole.stops.sole.date
+    assert_equal [0, 1], [walk.payments_done, walk.payments.size]
+    assert_not walk.all_paid?
+    assert_equal ["Dentist", 320_00, Date.new(2027, 1, 12)], walk.next_payment.then { |some| [some.name, some.money.minor_units, some.date] }
+
+    # Its payment has arrived.
+    expected.destroy!
+    pay(@here, "320", "Dentist", Date.current)
+    assert_equal [[["Dentist"], 0]], flags
+    assert_equal [1, 1], [walk.payments_done, walk.payments.size]
+    assert_nil walk.next_payment
+  end
+
+  test "savings that are only expected haven't moved" do
+    line("transfer", "To Rainy day", "400", regular_key: "to:#{@saving.id}", repeats: true)
+    travel_to Date.new(2027, 1, 5).noon
+    expect("Rainy day", "400", Date.new(2027, 1, 7))
+    assert_equal [[0, 400_00, 400_00]], amounts(walk.savings)
+  end
+
   test "the ground is under everyone's feet" do
     assert_match(/\AM0 [\d.]+L.*L100 [\d.]+\z/, walk.ground)
     assert_includes walk.ground(PlanWalk::FROM, 33.3), "L33.3 #{walk.down(33.3)}"
@@ -82,6 +107,8 @@ class PlanWalkTest < ActiveSupport::TestCase
   private
 
   def line(kind, name, amount, **) = @plan.lines.create!(kind:, name:, amount:, account: @here, **)
+
+  def expect(name, amount, paid_on) = owner.expected_payments.create!(account: @here, name:, amount:, paid_on:)
 
   def walk
     @plan.reload

@@ -18,6 +18,9 @@ class PlanWalk
     def done? = waiting.zero?
   end
 
+  # What's to be paid first. `money` is for one time.
+  Upcoming = Data.define(:name, :money, :date)
+
   # What's left of everyday spending in one currency, or what's been put aside.
   Pot = Data.define(:used, :left, :planned)
 
@@ -49,20 +52,26 @@ class PlanWalk
   # Everything that has to be paid or moved, whichever account it's from. Something that's paid several times is one.
   def payments = @payments ||= @summaries.flat_map(&:payments)
 
-  def payments_done = payments.count { |row| row.done.finished? }
+  def payments_done = payments.count(&:paid?)
 
   def all_paid? = !@plan.over? && PlanSummary.all_paid?(@summaries)
 
   # The accounts that the plan doesn't fit, with how much they're short.
   def short = @plan.over? ? [] : @summaries.select { |summary| summary.left.negative? }.map { |summary| [summary.account, summary.left.abs] }
 
-  # What's still to be paid first. Something that's paid several times only says when it starts, so it's only next until then.
-  def next_payment = payments.reject { |row| row.done.finished? }.select { |row| due(row) }.min_by { |row| [due(row), row.line.id] }
+  # Something that's paid several times only says when it starts, so it's only next until then, or if another is expected.
+  def next_payment
+    row = payments.reject(&:paid?).select { |some| next_on(some) }.min_by { |some| [next_on(some), some.line.id] }
+    return unless row
+
+    money = row.expected.first&.money || ((row.done.way == "each") ? row.done.planned : row.still)
+    Upcoming.new(name: row.name, money: money.abs, date: next_on(row))
+  end
 
   def everyday = pots(leaving.select { |row| row.line.kind == "category" })
 
-  # What the plan puts aside, and regular transfers to a savings account.
-  def savings = pots(leaving.select { |row| row.line.kind == "savings" || savings_keys.include?(row.line.key) })
+  # What the plan puts aside, and regular transfers to a savings account. It hasn't moved while it's only expected.
+  def savings = pots(leaving.select { |row| row.line.kind == "savings" || savings_keys.include?(row.line.key) }) { |row| row.expected.map(&:money) }
 
   private
 
@@ -73,10 +82,12 @@ class PlanWalk
 
   def due(row) = (row.line.due_on unless row.line.times > 1 && row.done.payments.any?)
 
-  # What has been paid is on the day it was, and anything else is on the day it's due, if that's known.
+  def next_on(row) = row.expected.first&.date || due(row)
+
+  # What has been paid is on the day it was, what's expected is on the day the owner said, and anything else is on the day it's due, if that's known.
   def stops
     payments.flat_map do |row|
-      paid = row.done.payments.map { |payment| Stop.new(date: payment.date, name: row.name, done: true) }
+      paid = row.done.payments.map { |payment| Stop.new(date: payment.date, name: row.name, done: !payment.expected) }
       waiting = Stop.new(date: due(row), name: row.name, done: row.done.finished?) if due(row) && !(row.done.finished? && paid.any?)
       [*paid, *waiting]
     end
@@ -86,10 +97,12 @@ class PlanWalk
 
   def savings_keys = @savings_keys ||= @plan.user.accounts.money.where(kind: "savings").ids.map { |id| "to:#{id}" }
 
-  # One for each currency.
+  # One for each currency. A block gives the amounts of a row that count as left, though the plan has used them.
   def pots(rows)
     rows.group_by { |row| row.done.planned.currency }.sort.filter_map do |currency, some|
-      used, left, planned = [some.map(&:gone), some.map(&:still), some.map { |row| row.line.total }].map { |amounts| amounts.sum(Money.new(minor_units: 0, currency:)) }
+      waiting = block_given? ? some.flat_map { |row| yield(row) } : []
+      used, left, planned, waiting = [some.map(&:gone), some.map(&:still), some.map { |row| row.line.total }, waiting].map { |amounts| amounts.sum(Money.new(minor_units: 0, currency:)) }
+      used, left = used - waiting, left + waiting
       Pot.new(used:, left:, planned:) unless used.zero? && planned.zero?
     end
   end
