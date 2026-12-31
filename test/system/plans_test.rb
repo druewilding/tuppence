@@ -9,13 +9,13 @@ class PlansSystemTest < ApplicationSystemTestCase
     add_example_accounts
     @here.change(starting_balance: "360000")
     @abroad.change(starting_balance: "900")
-    pay(@here, "979", "Example Union", days { |date| date.day == 1 })
+    pay(@here, "900", "Example Union", days { |date| date.day == 1 })
     move(@here, @pocket, "1500", days(&:friday?))
     pay(@here, "210", "Example Café", days { |date| date.day % 10 == 0 }, category: "Eating out")
-    pay(@abroad, "511.89", "Example Storage", days { |date| date.day == 2 })
+    pay(@abroad, "480", "Example Storage", days { |date| date.day == 2 })
     move(@here, @abroad, "12000", days { |date| date.day == 3 && date.month.odd? }, arriving: "1370")
-    [2025, 2026].each { |year| pay(@abroad, "350", "Example Car Tax", Date.new(year, 2, 3), category: "Transport") }
-    pay(@abroad, "218", "Example Campsite", [Date.new(2026, 1, 8), Date.new(2026, 2, 5)], category: "Travel")
+    [2025, 2026].each { |year| pay(@abroad, "250", "Example Car Tax", Date.new(year, 2, 9), category: "Transport") }
+    pay(@abroad, "200", "Example Campsite", [Date.new(2026, 1, 9), Date.new(2026, 2, 6)], category: "Travel")
     sign_in_browser
   end
 
@@ -39,7 +39,7 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_left here, abroad
     assert_text "Not saved yet"
     check "Done: Example Union"
-    assert_left here + dkk(979_00), abroad
+    assert_left here + dkk(900_00), abroad
     fill_in "Amount in DKK: Buffer", with: "lots"
     assert_css ".plan-left__amount", text: "?"
     fill_in "Amount in DKK: Buffer", with: "100"
@@ -49,7 +49,7 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_text "Added Example Campsite."
     assert_no_text "Not saved yet"
     assert_no_button "Add Example Campsite"
-    assert_left here + dkk(979_00) - dkk(100_00), abroad - gbp(436_00)
+    assert_left here + dkk(900_00) - dkk(100_00), abroad - gbp(400_00)
     plan.reload
     assert_left plan.left(@here), plan.left(@abroad)
 
@@ -106,7 +106,7 @@ class PlansSystemTest < ApplicationSystemTestCase
     plan.lines.find_by!(account: @here, kind: "savings").update!(minor_units: 600_00)
     travel_to Date.new(2027, 1, 5).noon
     move(@here, add_account("Rainy day", kind: "savings", opened_on: Date.new(2024, 12, 1)), "600", Date.new(2027, 1, 4))
-    pay(@here, "985", "Example Union", Date.new(2027, 1, 1))
+    pay(@here, "910", "Example Union", Date.new(2027, 1, 1))
     move(@here, @pocket, "1500", Date.new(2027, 1, 1))
     pay(@here, "700", "Example Café", Date.new(2027, 1, 4), category: "Eating out")
     move(@here, @abroad, "12000", Date.new(2027, 1, 4), arriving: "1360")
@@ -118,7 +118,7 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_field "Arrived: Send to Abroad", checked: true, disabled: true
     assert_text "1 of 5 done, the last on Fri 1 Jan 2027"
 
-    find("summary", text: "Done on Fri 1 Jan 2027, 985.00kr").click
+    find("summary", text: "Done on Fri 1 Jan 2027, 910.00kr").click
     assert_link "Example Union"
     assert_text "700.00kr so far, 70.00kr over"
     assert_field "Done: Savings", checked: true, disabled: true

@@ -605,7 +605,7 @@ class McpTest < ActionDispatch::IntegrationTest
       assert_equal [["Trip [number hidden]", nil]], changed["less"].map { |change| change.values_at("category", "biggest_payment") }
 
       phones = owner.movements.where(description: "Example Phones").order(:date).last
-      assert_equal({"name" => "Example Phones", "category" => "Bills", "before" => "149.00kr", "now" => "169.00kr", "since" => "2026-10-05", "difference_a_year" => "240.00kr", "page" => "http://localhost:3000/shops/#{phones.id}"},
+      assert_equal({"name" => "Example Phones", "category" => "Bills", "before" => "149.00kr", "now" => "169.00kr", "since" => "2026-10-05", "difference_per_year" => "240.00kr", "page" => "http://localhost:3000/shops/#{phones.id}"},
         formatted(kroner["new_prices"].sole))
       assert_equal 12, kroner["months"].size
       assert_equal [{"month" => "2026-11", "whole" => true, "in" => "1,000.00kr", "out" => "469.00kr"}, {"month" => "2026-12", "whole" => false, "in" => "1,000.00kr", "out" => "269.00kr"}], kroner["months"].last(2).map { |month| formatted(month) }

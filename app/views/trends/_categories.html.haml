@@ -16,7 +16,7 @@
                   %title= "#{month_words(month)}: #{month.money}"
               %path{ d: "M 0 #{history.chart.zero} H #{history.months.size * 10}" }
             - unless history.average.nil? || history.average.zero?
-              %small= "#{about(history.average)} a month on average"
+              %small= "#{about(history.average)} per month on average"
             - unless history.average && about(history.average) == about(history.most.money)
               %small= "Most: #{about(history.most.money)} in #{month_words(history.most)}"
 -# One more takes no more room than the words to show it.

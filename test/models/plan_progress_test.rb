@@ -128,10 +128,10 @@ class PlanProgressTest < ActiveSupport::TestCase
   end
 
   test "something the owner added is recognised by its name" do
-    caravan = line("other", "Caravan club", 880_00)
-    pay(@here, "50", "THE CARAVAN CLUB L", today - 1)
-    pay(@here, "875", "THE CARAVAN CLUB L", today)
-    assert_equal [875_00], done(caravan).payments.map { |payment| payment.money.minor_units }
+    teapots = line("other", "Teapot club", 800_00)
+    pay(@here, "50", "THE TEAPOT CLUB L", today - 1)
+    pay(@here, "780", "THE TEAPOT CLUB L", today)
+    assert_equal [780_00], done(teapots).payments.map { |payment| payment.money.minor_units }
   end
 
   test "what the owner ticked off doesn't come off something else too" do
@@ -217,11 +217,11 @@ class PlanProgressTest < ActiveSupport::TestCase
   end
 
   test "it doesn't ask about something that's been paid" do
-    [2025, 2026].each { |year| pay(@here, "350", "Example Car Tax", Date.new(year, 2, 3), category: "Transport") }
+    [2025, 2026].each { |year| pay(@here, "250", "Example Car Tax", Date.new(year, 2, 9), category: "Transport") }
     assert_equal ["Example Car Tax"], PlanSuggestions.new(Plan.find(@plan.id)).forgotten.map(&:name)
     pay(@here, "20", "Example Car Tax", today, category: "Transport")
     assert_equal 1, PlanSuggestions.new(Plan.find(@plan.id)).forgotten.size
-    pay(@here, "350", "Example Car Tax", today, category: "Transport")
+    pay(@here, "250", "Example Car Tax", today, category: "Transport")
     assert_empty PlanSuggestions.new(Plan.find(@plan.id)).forgotten
   end
 

@@ -13,7 +13,7 @@
           %dl.chart-facts
             - if history.average
               %div
-                %dt Average a month
+                %dt Average per month
                 %dd= money_tag(history.average)
                 %dd= "Over #{history.whole_months.size} whole months"
             - if history.most.money.positive?

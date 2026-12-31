@@ -88,7 +88,7 @@ class ShowTrendsTool < MCP::Tool
             items: object(
               name: NAME, category: {type: "string"}, before: ToolAnswers::AMOUNT, now: ToolAnswers::AMOUNT,
               since: {type: "string", format: "date", description: "When the new price was first paid"},
-              difference_a_year: ToolAnswers::AMOUNT.merge(description: "What the new price comes to in a year. Less than zero if it went down"),
+              difference_per_year: ToolAnswers::AMOUNT.merge(description: "How much more it costs per year at the new price. Less than zero if it went down"),
               page: PAGE
             )
           },
@@ -188,7 +188,7 @@ class ShowTrendsTool < MCP::Tool
     def describe_price(change, names)
       {
         name: names[change.movement_id], category: HiddenNumbers.hide(change.category.name), before: amount(change.before), now: amount(change.now),
-        since: change.since.iso8601, difference_a_year: amount(change.extra_a_year), page: page("shops/#{change.movement_id}")
+        since: change.since.iso8601, difference_per_year: amount(change.extra_per_year), page: page("shops/#{change.movement_id}")
       }
     end
 
