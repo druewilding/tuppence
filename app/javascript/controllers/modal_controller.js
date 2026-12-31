@@ -49,6 +49,7 @@ export default class extends Controller {
   }
 
   empty() {
+    this.changed = false
     this.frameTarget.removeAttribute("src")
     this.frameTarget.replaceChildren()
   }

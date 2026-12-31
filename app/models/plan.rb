@@ -78,6 +78,35 @@ class Plan < ApplicationRecord
     end
   end
 
+  # Whatever the block changes is only there until it ends. It's for showing what a change would do, before the owner makes it.
+  def try_out
+    transaction(requires_new: true) do
+      yield
+      raise ActiveRecord::Rollback
+    end
+    reload
+  end
+
+  # A plan always needs one account, so the last one stays.
+  def can_remove?(id) = !over? && accounts.many? && accounts.any? { |account| account.id == id.to_i }
+
+  # Takes an account out, with what was planned there. Money that the others send it still leaves them, so those lines stay, and
+  # remember where it goes and how much would arrive, in case the account comes back (PlanSuggestions#fill_in). Gives nil if it can't
+  # be taken out.
+  def remove_account(id)
+    with_lock do
+      reload
+      next unless can_remove?(id)
+
+      account = accounts.find { |some| some.id == id.to_i }
+      arriving_in(account).each { |line| line.update!(regular_key: line.key, to_account: nil, arrived: false) }
+      lines.where(account:).destroy_all
+      plan_accounts.where(account:).destroy_all
+      reload
+      account
+    end
+  end
+
   # A new line that couldn't be saved, so that it can be put right.
   attr_reader :added
 

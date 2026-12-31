@@ -2,7 +2,7 @@
 - content_for :head do
   = turbo_refreshes_with method: :morph, scroll: :preserve
 
-= form_with model: @plan, class: "plan", data: { controller: "plan", plan_unsaved_value: @plan.errors.any? || @plan.lines.any? { |line| line.errors.any? }, action: "input->plan#change turbo:submit-start@document->plan#send turbo:submit-end@document->plan#sent turbo:morph@document->plan#redraw" } do |f|
+= form_with model: @plan, id: "plan-form", class: "plan", data: { controller: "plan", plan_unsaved_value: @plan.errors.any? || @plan.lines.any? { |line| line.errors.any? }, action: "input->plan#change turbo:submit-start@document->plan#send turbo:submit-end@document->plan#sent turbo:morph@document->plan#redraw" } do |f|
   -# So that saving doesn't put back what an AI app has changed since.
   = hidden_field_tag "plan[seen]", @seen, id: nil
   = stack({ gap: 4 }) do
@@ -67,6 +67,9 @@
                       %small= suggestion.why
                     = money_tag(suggestion.money)
                     %button.klods-button.klods-button--sm{ type: "submit", name: "do", value: "remember-#{suggestion.key}", "aria-label": "Add #{suggestion.name}" } Add
+            - if @plan.ordered_accounts.many? && !@plan.over?
+              %div
+                %button.klods-button.klods-button--sm{ type: "submit", name: "do", value: "exclude-#{account.id}", data: { turbo_confirm: "Remove #{account.name} from this plan? What you planned there goes, including any money it sends to your other accounts. Money they send to #{account.name} stays in the plan." } }= "Remove #{account.name} from this plan…"
 
     = card do
       = stack({ gap: 4 }) do
@@ -98,13 +101,11 @@
       = card do
         = stack({ gap: 4 }) do
           %h2.plan-column__name Add an account to this plan
-          %p I fill in what I expect there, and leave everything else in your plan as it is.
-          .plan-add
-            .klods-field
-              = label_tag "plan_account", "Which account?", class: "klods-label"
-              .klods-select-wrapper= select_tag "plan[account_id]", options_for_select(account_choices(others)), id: "plan_account", class: "klods-select"
-          %div
-            %button.klods-button{ type: "submit", name: "do", value: "include" } Add this account
+          %p Choose one to see what I'd fill in there. The rest of your plan stays as it is.
+          = cluster({ gap: 2 }) do
+            - others.each do |account|
+              -# Everything on the page goes with it, but isn't saved.
+              %button.klods-button{ type: "submit", formaction: preview_account_plan_path(@plan, account), data: { turbo_frame: "modal", preview: "true" } }= "Add #{account.name}…"
 
     .plan-until= f.klods_field :ends_on, type: :date, label: "Plan until", required: true
 

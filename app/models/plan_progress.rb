@@ -102,7 +102,7 @@ class PlanProgress
 
   private
 
-  def enough(line) = line.exchange? ? ENOUGH : 1
+  def enough(line) = line.changes_currency? ? ENOUGH : 1
 
   def nothing(money) = money.with(minor_units: 0)
 

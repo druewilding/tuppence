@@ -1,0 +1,8 @@
+-# The amount is what's still to come, as that's what the spare amounts are worked out from.
+- details = plan_preview_details(line, done, from: from)
+.plan-line{ class: ("plan-line--paid" if done.finished?) }
+  .plan-line__what
+    = line.name
+    - if details.present?
+      %small= details
+  %span.money= plan_still_words(done)

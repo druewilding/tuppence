@@ -62,6 +62,8 @@ export default class extends Controller {
   // Every button in the plan saves everything. Another form, such as signing out, would lose what isn't saved, and by the
   // time the page changes it's too late to ask.
   send(event) {
+    if (this.looking(event)) return
+
     const form = event.target
     const safe = form === this.element || form.dataset.deletesPlan || !this.unsavedValue
     if (!safe && !confirm("Leave without saving your plan?")) return event.detail.formSubmission.stop()
@@ -70,8 +72,14 @@ export default class extends Controller {
     this.unsavedValue = false
   }
 
+  // Seeing what something would do doesn't save anything.
+  looking(event) {
+    return event.detail.formSubmission.submitter?.dataset.preview === "true"
+  }
+
   // Such as when there's no connection.
   sent(event) {
+    if (this.looking(event)) return
     if (!event.detail.success) this.unsavedValue ||= Boolean(this.unsavedBefore)
   }
 

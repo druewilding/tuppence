@@ -1,0 +1,14 @@
+-# What one account would bring to the plan, on top of the page for changing it. It's only drawn while that's being tried out (Plan#try_out).
+- title = @account ? "Add #{@account.name} to your plan?" : "Not yet"
+= turbo_frame_tag "modal" do
+  = modal_panel do
+    = modal_header do
+      = modal_title({ id: "modal-title" }, title)
+      %button.klods-modal__close{ type: "button", "aria-label": "Close", data: { action: "modal#close" } }
+    = modal_body do
+      - if @account
+        = render "preview"
+      - elsif @makes_sense
+        %p I can't add that account to this plan. It may be there already, so save your plan and have another look.
+      - else
+        %p Something in your plan needs another look first. Save it, and I'll show you what.

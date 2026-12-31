@@ -1,0 +1,35 @@
+- left = @plan.left(@account)
+= stack({ gap: 4 }) do
+  %p This is what I'd fill in. You can change it all afterwards. Adding it saves anything else you've changed in the plan too.
+
+  .plan-section
+    .plan-line
+      %strong.plan-line__what= "Spare in #{@account.name}"
+      %strong.money{ class: ("plan-problem" if left.negative?) }= left
+    - @others.each do |account, was|
+      .plan-line
+        .plan-line__what
+          = "Spare in #{account.name}"
+          %small= "Now #{was}"
+        = money_tag(@plan.left(account))
+
+  - coming = @plan.arriving_in(@account)
+  - if coming.any?
+    .plan-section
+      %h3 On its way here
+      - coming.each do |line|
+        = render "preview_line", line: line, done: @plan.progress.arriving(line), from: "From #{line.account.name}"
+
+  - sections = plan_sections(@plan, @account).map { |heading, lines| [heading, lines.reject { |line| line.money.zero? }] }.reject { |_, lines| lines.empty? }
+  - sections.each do |heading, lines|
+    .plan-section
+      %h3= heading
+      - lines.each do |line|
+        = render "preview_line", line: line, done: @plan.progress.leaving(line), from: nil
+  - if sections.empty?
+    %p I don't know of anything you usually pay from here, so there's nothing to fill in yet.
+
+  -# Another button of the plan's own form, so that nothing that was typed there is lost.
+  = cluster({ gap: 2 }) do
+    %button.klods-button.klods-button--primary{ type: "submit", form: "plan-form", name: "do", value: "include-#{@account.id}", data: { action: "modal#close" } } Add to the plan
+    %button.klods-button{ type: "button", data: { action: "modal#close" } } Not now
