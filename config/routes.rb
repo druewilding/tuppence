@@ -76,7 +76,9 @@ Rails.application.routes.draw do
   end
   resources :transfers, only: [:index, :create, :destroy]
   # From one payday to the next.
-  resources :plans
+  resources :plans do
+    get "accounts/:account_id", action: :preview_account, as: :preview_account, on: :member
+  end
   resources :plan_changes, only: [:destroy], path: "plan-changes"
   resources :unseen_accounts, except: [:index], path: "unseen-accounts"
 

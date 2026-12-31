@@ -95,10 +95,12 @@ class PlanChange < ApplicationRecord
   end
 
   # A line as it was, but if its money goes to an account that has joined the plan since, it arrives there (PlanSuggestions#fill_in).
+  # If that account has been taken out since, it only leaves (Plan#remove_account).
   def put_together(before)
     line = PlanLine.new(plan:, **before)
     joined = plan.accounts.find { |account| line.regular_key == "to:#{account.id}" } unless line.to_account_id
     line.assign_attributes(to_account: joined, arrived: line.paid) if joined
+    line.assign_attributes(regular_key: line.key, to_account: nil, arrived: false) if line.to_account_id && plan.accounts.map(&:id).exclude?(line.to_account_id)
     line
   end
 

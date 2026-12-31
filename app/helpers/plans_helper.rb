@@ -60,6 +60,9 @@ module PlansHelper
     end
   end
 
+  # What a line costs, or brings, and how many times.
+  def plan_times_words(line, money) = (line.times > 1) ? "#{line.times} × #{money}" : money.to_s
+
   # What the script on the page needs to keep count.
   def plan_line_data(line, done)
     {plan_target: "line", account: line.account_id, to: line.to_account_id, exchange: line.exchange?.to_s, kind: line.kind, **plan_done_data(done)}.compact

@@ -217,6 +217,40 @@ class PlansTest < ActionDispatch::IntegrationTest
     assert_equal [250_00, 300_00], [gym, rent].map { |line| line.reload.minor_units }
   end
 
+  test "looking at what an account would bring changes nothing" do
+    plan = start
+    pocket = add_account("Pocket", starting_balance: "50")
+    assert_no_difference(["PlanLine.count", "PlanAccount.count"]) { get preview_account_plan_url(plan, pocket) }
+    assert_select "h1", "Add Pocket to your plan?"
+    assert_select "strong", "50.00kr"
+    patch css_select("main form").first["action"], params: {do: css_select("button[name=do]").sole["value"], plan: {ends_on: plan.ends_on}}
+    assert_equal ["Everyday", "Pocket"], plan.reload.accounts.map(&:name).sort
+
+    get preview_account_plan_url(plan, pocket)
+    assert_redirected_to edit_plan_url(plan)
+    get preview_account_plan_url(plan, add_account("Theirs", user: User.create!(passkey_handle: "other")))
+    assert_redirected_to edit_plan_url(plan)
+  end
+
+  test "taking an account out saves the rest, whatever was typed there" do
+    plan = start
+    pocket = add_account("Pocket")
+    get edit_plan_url(plan)
+    assert_select "button[value^=exclude]", 0
+    plan.add_account(pocket.id)
+    get edit_plan_url(plan)
+    assert_select "button[value^=exclude]", 2
+
+    mine, theirs = [plan.accounts.first, pocket].map { |account| plan.lines.find_by!(account:, kind: "buffer") }
+    patch plan_url(plan), params: {do: "exclude-#{pocket.id}", plan: {ends_on: plan.ends_on, lines: {mine.id => {amount: "20"}, theirs.id => {amount: "lots"}}}}
+    assert_redirected_to edit_plan_url(plan)
+    assert_equal "Took Pocket out of this plan.", flash[:notice]
+    assert_equal [1, 20_00], [plan.plan_accounts.count, mine.reload.minor_units]
+    # The last one stays.
+    patch plan_url(plan), params: {do: "exclude-#{mine.account_id}", plan: {ends_on: plan.ends_on}}
+    assert_equal ["Saved.", 1], [flash[:notice], plan.plan_accounts.count]
+  end
+
   test "names and amounts stay out of the logs" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
     params = {"plan" => {"ends_on" => "2027-01-29", "lines" => {"1" => {"amount" => "5", "times" => "2"}}, "added" => {"name" => "Sam's present"}}}

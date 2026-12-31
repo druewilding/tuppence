@@ -114,6 +114,16 @@ class PlanChangeTest < ActiveSupport::TestCase
     assert_equal 500_00, plan.left(pocket).minor_units
   end
 
+  test "a transfer that comes back only leaves if its account has been taken out since" do
+    pocket = add_account("Pocket")
+    @plan.add_account(pocket.id)
+    line = @plan.lines.create!(kind: "transfer", name: "To Pocket", minor_units: 100_00, account: @account, to_account: pocket)
+    change = PlanChange.make(@plan, app: @app, removed: [line])
+    @plan.reload.remove_account(pocket.id)
+    assert_equal 1, change.reload.undo
+    assert_equal [nil, "to:#{pocket.id}"], @plan.lines.find_by!(name: "To Pocket").then { |back| [back.to_account, back.regular_key] }
+  end
+
   test "a category that has gone, or is there again, can't go back" do
     change = PlanChange.make(@plan, app: @app, removed: [@food])
     again = @plan.lines.create!(kind: "category", name: "Eating out", minor_units: 1, account: @account, category: category("Eating out"))

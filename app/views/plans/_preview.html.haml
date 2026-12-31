@@ -1,0 +1,57 @@
+-# What one account would bring to the plan. It's only drawn while the account is being tried out (Plan#try_account).
+- over_the_plan = turbo_frame_request?
+- left = @plan.left(@account)
+= stack({ gap: 4 }) do
+  %p
+    This is what I'd fill in. You can change it all afterwards.
+    - if over_the_plan
+      Adding it saves anything else you've changed in the plan too.
+
+  .plan-section
+    .plan-line
+      %strong.plan-line__what= "Spare in #{@account.name}"
+      %strong.money{ class: ("plan-problem" if left.negative?) }= left
+    - @others.each do |account, was|
+      .plan-line
+        .plan-line__what
+          = "Spare in #{account.name}"
+          %small= "Now #{was}"
+        = money_tag(@plan.left(account))
+
+  - coming = @plan.arriving_in(@account)
+  - if coming.any?
+    .plan-section
+      %h3 On its way here
+      - coming.each do |line|
+        .plan-line
+          .plan-line__what
+            = line.name
+            %small= "From #{line.account.name}"
+          %span.money= plan_times_words(line, line.arriving_money)
+
+  - sections = plan_sections(@plan, @account).map { |heading, lines| [heading, lines.reject { |line| line.money.zero? }] }.reject { |_, lines| lines.empty? }
+  - sections.each do |heading, lines|
+    .plan-section
+      %h3= heading
+      - lines.each do |line|
+        - details = plan_line_details(line)
+        .plan-line
+          .plan-line__what
+            = line.name
+            - if details.present?
+              %small= details
+          %span.money= plan_times_words(line, line.money)
+  - if sections.empty?
+    %p I don't know of anything you usually pay from here, so there's nothing to fill in yet.
+
+  -# On top of the plan, it's another button of the plan's own form, so that nothing that was typed there is lost.
+  - if over_the_plan
+    = cluster({ gap: 2 }) do
+      %button.klods-button.klods-button--primary{ type: "submit", form: "plan-form", name: "do", value: "include-#{@account.id}", data: { action: "modal#close" } } Add to the plan
+      %button.klods-button{ type: "button", data: { action: "modal#close" } } Not now
+  - else
+    = form_with model: @plan do
+      = hidden_field_tag "plan[ends_on]", @plan.ends_on, id: nil
+      = cluster({ gap: 2 }) do
+        %button.klods-button.klods-button--primary{ type: "submit", name: "do", value: "include-#{@account.id}" } Add to the plan
+        = link_to "Not now", edit_plan_path(@plan), class: "klods-button"

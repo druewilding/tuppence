@@ -221,6 +221,61 @@ class PlanTest < ActiveSupport::TestCase
     assert_equal plan.balance(@pocket), plan.left(@pocket)
   end
 
+  test "trying an account shows what it would bring, and saves nothing" do
+    move(@here, @pocket, "1500", days(&:friday?))
+    pay(@pocket, "49", "Example Radio", days { |date| date.day == 5 })
+    plan = start(@here)
+    before = [plan.reload.lines.map(&:attributes), plan.left(@here)]
+    tried = nil
+    plan.try_account(@pocket.id) { |account| tried = [account, plan.lines_for(account).map(&:name), plan.left(account)] }
+
+    assert_equal [@pocket, ["Example Radio", "Unexpected", "Savings", "Buffer"]], tried.first(2)
+    assert_equal [[@here], *before], [plan.accounts.to_a, plan.lines.map(&:attributes), plan.left(@here)]
+    plan.add_account(@pocket.id)
+    assert_equal tried.last, plan.left(@pocket)
+    plan.try_account(@pocket.id) { flunk "It's there already" }
+  end
+
+  test "taking an account out leaves what the others send it" do
+    move(@here, @pocket, "1500", days(&:friday?))
+    move(@pocket, @here, "25", days { |date| date.day == 7 })
+    pay(@pocket, "49", "Example Radio", days { |date| date.day == 5 })
+    plan = start(@here)
+    travel_to Date.new(2027, 1, 5).noon
+    move(@here, @pocket, "1500", Date.new(2027, 1, 1))
+    alone = plan.reload.left(@here)
+    plan.add_account(@pocket.id)
+
+    assert_equal @pocket, plan.remove_account(@pocket.id)
+    assert_equal [@here], plan.accounts.to_a
+    assert_equal [@here.id], plan.lines.map(&:account_id).uniq
+    assert_equal alone, plan.left(@here)
+    assert_equal 1, plan.progress.leaving(plan.lines.find_by!(name: "To Pocket")).payments.size
+
+    # It can come back, and the money arrives there again.
+    plan.add_account(@pocket.id)
+    assert_equal @pocket, plan.lines.find_by!(name: "To Pocket").to_account
+  end
+
+  test "money that changed currency and was almost all sent still counts as sent when its account goes" do
+    plan = start(@here, @abroad)
+    line = plan.lines.create!(account: @here, to_account: @abroad, kind: "transfer", name: "Send to Abroad", amount: "9000", arriving: "1000")
+    travel_to PAYDAY.noon + 3.days
+    move(@here, @abroad, "8700", PAYDAY + 2, arriving: "970")
+    left = plan.reload.left(@here)
+    assert_equal @abroad, plan.remove_account(@abroad.id)
+    assert_equal left, plan.left(@here)
+    plan.add_account(@abroad.id)
+    assert_equal 1000_00, line.reload.arriving_money.minor_units
+  end
+
+  test "the last account in a plan stays, and so does one that isn't in it" do
+    plan = start(@here)
+    assert_nil plan.remove_account(@here.id)
+    assert_nil plan.remove_account(@pocket.id)
+    assert_equal [@here], plan.reload.accounts.to_a
+  end
+
   test "someone else's account, or a closed one, can't join" do
     plan = start(@here)
     add_account("Old").tap(&:close).then { |old| assert_nil plan.add_account(old.id) }

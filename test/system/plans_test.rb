@@ -188,9 +188,22 @@ class PlansSystemTest < ApplicationSystemTestCase
     plan = Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29))
     visit edit_plan_url(plan)
     fill_in "Amount in DKK: Buffer", with: "100"
-    select "Pocket (DKK)", from: "Which account?"
-    click_on "Add this account"
+    click_on "Add Pocket…"
+    within("dialog") do
+      assert_text "Spare in Pocket"
+      assert_text "5 × 1,500.00kr"
+      click_on "Not now"
+    end
+    assert_no_selector "dialog"
+    assert_equal 1, plan.reload.accounts.size
+    assert_text "Not saved yet"
+
+    click_on "Add Pocket…"
+    on_a_phone { assert_no_sideways_scrolling }
+    within("dialog") { click_on "Add to the plan" }
     assert_text "Added Pocket, with what I expect there."
+    assert_no_selector "dialog"
+    assert_not page.evaluate_script("document.querySelector('dialog').matches(':modal')")
     assert_field "Amount in DKK: Buffer", with: "100.00", count: 1
     assert_field "Arrived: To Pocket", checked: false
     assert_css ".plan-left__account", text: "Spare in Pocket"
@@ -198,9 +211,19 @@ class PlansSystemTest < ApplicationSystemTestCase
     on_a_phone { assert_no_sideways_scrolling }
 
     fill_in "Amount in DKK: Unexpected", with: "lots", match: :first
-    click_on "Add this account"
+    click_on "Add Abroad…"
+    within("dialog") { click_on "Add to the plan" }
     assert_text "I haven't saved anything yet"
+    assert_no_selector "dialog"
     assert_equal 2, plan.reload.accounts.size
+    fill_in "Amount in DKK: Unexpected", with: "0", match: :first
+
+    dismiss_confirm { click_on "Take Pocket out of this plan…" }
+    assert_equal 2, plan.reload.accounts.size
+    accept_confirm { click_on "Take Pocket out of this plan…" }
+    assert_text "Took Pocket out of this plan."
+    assert_no_css ".plan-left__account", text: "Spare in Pocket"
+    assert_equal plan.reload.left(@here).to_s, find(".plan-left__amount").text
     assert_no_browser_problems(except: /422/)
   end
 

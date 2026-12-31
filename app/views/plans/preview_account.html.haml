@@ -1,0 +1,4 @@
+- title = "Add #{@account.name} to your plan?"
+- content_for :title, "#{title} · Tuppence"
+
+= render "movements/page", title: title, body: "plans/preview"
