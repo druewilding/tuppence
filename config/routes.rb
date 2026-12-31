@@ -27,6 +27,7 @@ Rails.application.routes.draw do
   post "recover", to: "recoveries#create"
 
   delete "sign-out", to: "sessions#sign_out"
+  resource :settings, only: [:show, :update]
   get "security", to: "security#show"
   resources :passkeys, only: [:new, :create, :edit, :update, :destroy] do
     post :options, on: :collection

@@ -1,0 +1,8 @@
+-# One setting, which changes as soon as it's pressed. It asks first if there's a `question`. The block says what it's for.
+- on = Current.user[name]
+= list_item do
+  = button_to settings_path, method: :patch, params: { user: { name => !on } }, id: name, class: "klods-switch klods-switch--reverse setting", role: "switch", "aria-checked": on.to_s, "aria-labelledby": "#{name}-title", "aria-describedby": "#{name}-about", form: { class: "klods-fill", data: { turbo_confirm: question } } do
+    %span.klods-switch__track
+    %span
+      %strong{ id: "#{name}-title" }= title
+      %small.setting__about{ id: "#{name}-about" }= yield

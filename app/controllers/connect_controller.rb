@@ -1,5 +1,7 @@
 # The AI apps that are connected to this copy of Tuppence, and how to connect another.
 class ConnectController < ApplicationController
+  before_action :require_ai_features
+
   def show
     @connected_apps = Current.user.connected_apps.active.includes(:application).order(last_used_at: :desc)
     @address = Rails.configuration.x.mcp_url

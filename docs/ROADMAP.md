@@ -67,6 +67,7 @@ Everything else below can come later.
 - [x] **On your home screen:** add Tuppence to your phone or computer like an app, with an icon of its own
 - [x] **A home page that says what matters:** your favourite accounts, how the plan is going, anything that needs you, and your latest payments
 - [x] **A front page:** what visitors see at your address, with pictures of made-up money and how to get their own Tuppence
+- [x] **Settings for what you see:** AI features and the numbers in the menu can each be turned off
 - [ ] **More UK banks:** Monzo has its own way in, and files are the backup plan for others
 
 The rest isn't built yet. It's here so that early decisions don't get in its way.

@@ -205,7 +205,12 @@ For the curious: this is OAuth 2.1, as the [MCP specification](https://modelcont
 
 ## Settings
 
-Settings are environment variables. [`.env.example`](.env.example) explains each one, and they all have a default except `SECRET_KEY_BASE`, which you need in production.
+The cog beside Sign out has the settings for what you see. Both are on to start with, and are the same everywhere you sign in:
+
+- **Show AI features.** Turn it off if you don't want anything to do with AI. The AI apps page and every tip about them go away, any connected app is disconnected, and no app can connect. If an app has changed your plan or rules, you can still see that and undo it there.
+- **Show number labels.** Turn it off to hide how many payments are waiting, in the menu and on the home page.
+
+The rest are for whoever runs the server, and are environment variables. [`.env.example`](.env.example) explains each one, and they all have a default except `SECRET_KEY_BASE`, which you need in production.
 
 | Setting              | What it's for                               | Default     |
 | -------------------- | ------------------------------------------- | ----------- |
