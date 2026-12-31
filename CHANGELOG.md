@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.1.0](https://github.com/druewilding/tuppence/compare/v1.0.0...v1.1.0) (2026-12-31)
+
+
+### Features
+
+* Add a Trends page with what's changed, new prices and more charts ([#51](https://github.com/druewilding/tuppence/issues/51)) ([2a6860d](https://github.com/druewilding/tuppence/commit/2a6860def4fc2c35a63da46c881b703423912a5e))
+* Add settings to hide AI features and number labels ([#47](https://github.com/druewilding/tuppence/issues/47)) ([b2b0f67](https://github.com/druewilding/tuppence/commit/b2b0f677fe28e4531cfe82674956640e209b7cd1))
+* Choose whether an AI app sees people's names when connecting it ([#50](https://github.com/druewilding/tuppence/issues/50)) ([33082c5](https://github.com/druewilding/tuppence/commit/33082c585c99a368e1c77a4bec1446037dc190c2))
+* Let AI apps see trends ([#52](https://github.com/druewilding/tuppence/issues/52)) ([83b0df3](https://github.com/druewilding/tuppence/commit/83b0df341092f366779f9d678ac2016c7df91bed))
+* Preview an account before adding it to a plan, and remove one again ([#46](https://github.com/druewilding/tuppence/issues/46)) ([7d97eba](https://github.com/druewilding/tuppence/commit/7d97eba792dc0470aab59050982727a9e33dd273))
+
+
+### Bug Fixes
+
+* Leave one side of a transfer out of To sort ([#48](https://github.com/druewilding/tuppence/issues/48)) ([cf17a7c](https://github.com/druewilding/tuppence/commit/cf17a7cad6db6d32f06b44419059b079e0394230))
+* Make the hosting and backup guides work from start to finish ([#45](https://github.com/druewilding/tuppence/issues/45)) ([d5a57c7](https://github.com/druewilding/tuppence/commit/d5a57c78e234c7ed231d39757c990e8715617842))
+
+
+### Documentation
+
+* Add the social image to the README and hide the version in pictures ([#49](https://github.com/druewilding/tuppence/issues/49)) ([c5a3748](https://github.com/druewilding/tuppence/commit/c5a374824d15b55187e678a18fa6ed95175e54e1))
+
 ## 1.0.0 (2026-12-30)
 
 
