@@ -3,6 +3,8 @@
 class PriceChange
   # How many times in a row it takes for an amount to be a price. Something yearly has too few for that.
   IN_A_ROW = 2
+  # How different it has to be. Less than that is only the exchange rate, for something priced in another currency.
+  DIFFERENT = 0.01
   # How many times a year each is paid.
   A_YEAR = {"week" => 52, "month" => 12, "quarter" => 4, "year" => 1}.freeze
 
@@ -21,9 +23,12 @@ class PriceChange
     in_a_row = (regular.rhythm.name == "year") ? 1 : IN_A_ROW
     prices = regular.payments.slice_when { |before, after| before.money != after.money }.to_a
     # Once with something extra on it isn't a new price.
-    place = prices[...-1].rindex { |some| some.size >= in_a_row && some.first.money != regular.latest.money }
-    new(regular, before: prices[place].first.money, since: prices[(place + 1)..].flatten.find { |payment| payment.money == regular.latest.money }.date) if place
+    place = prices[...-1].rindex { |some| some.size >= in_a_row && different?(some.first.money, regular.latest.money) }
+    new(regular, before: prices[place].first.money, since: prices[(place + 1)..].flatten.find { |payment| !different?(payment.money, regular.latest.money) }.date) if place
   end
+
+  def self.different?(before, now) = (now - before).abs.minor_units >= before.minor_units * DIFFERENT
+  private_class_method :different?
 
   def initialize(regular, before:, since:)
     @regular, @before, @since = regular, before, since

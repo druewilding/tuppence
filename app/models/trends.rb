@@ -73,8 +73,6 @@ class Trends
 
   def less = changes.select { |change| different?(change) && !change.more? }
 
-  def same = changes.reject { |change| different?(change) }
-
   # Money in and out for each month of the last year.
   def flows
     @flows ||= year.map { |start| Flow.new(start:, in: money(-sum_of("income", start)), out: spent(start)) }

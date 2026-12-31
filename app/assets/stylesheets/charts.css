@@ -633,3 +633,17 @@
   stroke: var(--klods-color-muted);
   vector-effect: non-scaling-stroke;
 }
+
+/* What went up beside what went down, or underneath when there's no room. */
+.trend-changes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: var(--klods-space-4);
+  align-items: start;
+}
+
+.trend-changes__part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--klods-space-3);
+}

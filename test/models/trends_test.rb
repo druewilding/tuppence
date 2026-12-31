@@ -25,14 +25,14 @@ class TrendsTest < ActiveSupport::TestCase
     spend 300, "Presents", 11, year: 2025
     change = trends.more.sole
     assert_equal ["Presents", true, "300.00kr", "400.00kr"], [change.category.name, change.usual.zero?, change.last_year.to_s, change.biggest.money.to_s]
-    assert_equal ["Groceries"], trends.same.map { |some| some.category.name }
+    assert_empty trends.less
   end
 
   test "small differences don't count, on their own or beside everything else" do
     (5..10).each { |month| {"Home" => 10_000, "Groceries" => 1000, "Fun" => 10}.each { |name, amount| spend amount, name, month } }
     {"Home" => 10_300, "Groceries" => 1200, "Fun" => 60}.each { |name, amount| spend amount, name, 11 }
     assert_equal ["Groceries"], trends.more.map { |change| change.category.name }
-    assert_equal %w[Home Fun], trends.same.map { |change| change.category.name }
+    assert_empty trends.less
   end
 
   test "refunds come off, and a category with nothing in it went down" do

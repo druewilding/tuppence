@@ -14,7 +14,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1#hello"
     assert_select "header.klods-header"
     assert_select "main.klods-content"
-    assert_select "nav.bottom-menu a", 4
+    assert_equal %w[Home Plan Accounts Trends], css_select("nav.bottom-menu a").map { it.text.strip }
     assert_select ".hero a", 0
   end
 

@@ -38,6 +38,13 @@ class PriceChangeTest < ActiveSupport::TestCase
     assert_empty changes
   end
 
+  test "a change that's only the exchange rate isn't a new price, and doesn't hide one from before it" do
+    monthly "169.88", "169.88", "169.88", "169.89"
+    assert_empty changes
+    monthly "149", "149", "149", "169.88", "169.88", "169.89"
+    assert_equal ["149.00kr", Date.new(2026, 10, 5)], changes.sole.then { |change| [change.before.to_s, change.since] }
+  end
+
   test "something yearly only has to be paid once at each price" do
     pay(@abroad, "345", "Example Car Tax", Date.new(2025, 2, 3))
     pay(@abroad, "360", "Example Car Tax", Date.new(2026, 2, 3))

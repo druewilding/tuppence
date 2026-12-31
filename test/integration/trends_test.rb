@@ -40,7 +40,7 @@ class TrendsPageTest < ActionDispatch::IntegrationTest
 
     get trends_url(month: "2026-09")
     assert_select "#changes", "What changed in September 2026"
-    assert_select "#changes ~ p", "Every category was about the same as usual."
+    assert_select "main p", "Every category was about the same as usual."
     assert_select "a[rel=next][href=?]", trends_path(currency: "DKK", month: "2026-10", anchor: "changes")
     get trends_url(month: "nonsense", currency: "nonsense")
     assert_select "#changes", "What changed in November 2026"

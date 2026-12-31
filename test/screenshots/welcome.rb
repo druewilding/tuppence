@@ -8,8 +8,9 @@ class WelcomeScreenshots < ApplicationSystemTestCase
   FOLDER = Rails.root.join("app/assets/images/welcome")
   # What fits in the frames on the page. These are CSS pixels, and each is two in the picture.
   SIZES = {"wide" => [1180, 760], "phone" => [360, 740]}.freeze
-  # Wide enough for both currencies to be beside each other, in the same shape as the other wide ones.
-  PLAN_SIZE = [1354, 872].freeze
+  # Wide enough for both currencies to be beside each other, or for more charts, in the same shape as the other wide ones.
+  ROOMY = [1354, 872].freeze
+  ROOMY_PAGES = %w[plan trends prices].freeze
 
   # Shop, category, what's usual to spend there, in cents, and how many days apart.
   EVERYDAY = [
@@ -59,13 +60,17 @@ class WelcomeScreenshots < ApplicationSystemTestCase
       page.execute_script("document.activeElement.blur()")
     end
     shoot "rules", rules_url(anchor: "yours"), sizes: ["phone"]
+    # These come last, as they need a more eventful year, which would change the amounts in the others.
+    add_events
+    shoot "trends", trends_url(anchor: "so-far")
+    shoot "prices", trends_url(anchor: "prices")
   end
 
   private
 
   def shoot(name, url, sizes: SIZES.keys)
     sizes.product(%w[light dark]).each do |size, mode|
-      width, height = (name == "plan" && size == "wide") ? PLAN_SIZE : SIZES.fetch(size)
+      width, height = (ROOMY_PAGES.include?(name) && size == "wide") ? ROOMY : SIZES.fetch(size)
       look(width, height, mode, mobile: size == "phone")
       visit url
       yield if block_given?
@@ -100,6 +105,27 @@ class WelcomeScreenshots < ApplicationSystemTestCase
     @savings = add_account("Rainy day", currency: "EUR", kind: "savings", opened_on: start, starting_balance: "3200", emoji: "☔")
     spend(start..@payday)
     RULES.each { |words, name| owner.category_rules.new(words:, category: category(name)).change({}) }
+  end
+
+  # Holidays, festivals and bills that went up, so that the months are different from each other.
+  def add_events
+    {
+      "Travel" => [["Otter Ferries", 3, 21400], ["Seaside Stays", 4, 38600], ["Puffin Air", 8, 17200]],
+      "Crafts" => [["Woolly Weekend", 1, 8650], ["The Yarn Basket", 5, 3900]], "Shopping" => [["Lamp & Ladder", 6, 14900], ["Second Sock", 9, 5200]],
+      "Eating out" => [["Pancake Palace", 1, 5480], ["Noodle Corner", 4, 7300]], "Presents" => [["Badger's Toyshop", 1, 4350], ["Badger's Toyshop", 7, 2900]],
+      "Home" => [["Paint & Pots", 2, 16200], ["Paint & Pots", 3, 9100], ["Paint & Pots", 5, 12700], ["Paint & Pots", 6, 8800]]
+    }.each { |name, some| some.each { |shop, back, cents| pay(@everyday, shop, name, cents, (@today << back).change(day: 14)) } }
+    [[8, 42000], [2, 18500], [5, 9000]].each { |back, cents| earn(@everyday, "Fern & Co", cents, (@today << back).change(day: 20)) }
+    {"Bright Phones" => [2, 2150], "Pebble Broadband" => [5, 3600], "Climbing Club" => [3, 4200], "Kettle & Co Insurance" => [4, 2420]}.each do |name, (back, cents)|
+      owner.movements.where(description: name, date: (@today << back).beginning_of_month..).each { |movement| cost(movement, cents) }
+    end
+    # A quiet month for these.
+    owner.movements.where(description: ["Moss & Barley", "Tinker Trams", "Starlight Cinema"], date: (@today << 1).all_month).each { |movement| cost(movement, movement.leaving.money.abs.minor_units * 6 / 10) }
+  end
+
+  # The same payment for another amount.
+  def cost(movement, cents)
+    movement.record(description: movement.description, date: movement.date, from: @everyday, to: movement.category, amount: Money.new(minor_units: cents, currency: "EUR"))
   end
 
   def spend(days)
