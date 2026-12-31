@@ -113,6 +113,15 @@ class RegularPaymentsTest < ActiveSupport::TestCase
     assert_equal JANUARY, RegularPayments.next_payday(owner)
   end
 
+  test "it stays quick, as it never loads the payments themselves" do
+    pay(@here, "149", "Example Phones", days { |date| date.day == 5 })
+    loaded = []
+    ActiveSupport::Notifications.subscribed(->(event) { loaded << event.payload[:class_name] }, "instantiation.active_record") do
+      assert_equal "Example Phones", RegularPayments.new(owner, [@here]).all.sole.name
+    end
+    assert_empty loaded & %w[Movement Entry BankTransaction]
+  end
+
   private
 
   def found(account = @here) = RegularPayments.new(owner, [account]).all.then { |all| all.empty? ? nil : all.sole }
