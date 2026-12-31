@@ -24,6 +24,17 @@ class SettingsPageTest < ApplicationSystemTestCase
     assert_equal "number_labels", page.evaluate_script("document.activeElement.id")
     find("#ai_features").click
     within("aside") { assert_text "AI apps" }
+
+    # One that connects while the page is open gets asked about too, before anything changes.
+    assert_selector "#ai_features[aria-checked=true]"
+    make_token
+    find("#ai_features").click
+    assert_text "AI features are still on, as Claude connected since you opened this page."
+    dismiss_confirm { find("#ai_features").click }
+    assert_equal 1, ConnectedApp.count
+    accept_confirm { find("#ai_features").click }
+    assert_text "AI features are off now."
+    assert_equal 0, ConnectedApp.count
     on_a_phone { assert_no_sideways_scrolling }
     assert_no_browser_problems
   end

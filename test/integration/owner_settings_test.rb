@@ -50,13 +50,29 @@ class OwnerSettingsTest < ActionDispatch::IntegrationTest
     get settings_url
     assert_select "form[data-turbo-confirm*='disconnects Claude and Claude Code,']"
 
-    turn "ai_features", false
+    assert_select "input[name='apps[]']", 2
+    turn "ai_features", false, apps: ConnectedApp.ids
     assert_equal 0, ConnectedApp.count
     assert_equal 401, try_mcp(tokens["access_token"])
     assert_equal "invalid_grant", refresh(tokens["refresh_token"])["error"]
 
     turn "ai_features", true
     assert_equal 401, try_mcp(tokens["access_token"])
+  end
+
+  test "an app that connected since the page was opened isn't cut off without asking" do
+    known = make_token(client_id: CLAUDE_CODE).connected_app
+    make_token
+    turn "ai_features", false, apps: [known.id]
+    assert owner.reload.ai_features?
+    assert_equal 2, ConnectedApp.count
+    follow_redirect!
+    assert_select "[role=alert]", /still on, as Claude connected since/
+    assert_select "form[data-turbo-confirm*='disconnects Claude and Claude Code,']"
+
+    turn "ai_features", false, apps: ConnectedApp.ids
+    assert_not owner.reload.ai_features?
+    assert_equal 0, ConnectedApp.count
   end
 
   test "no app can connect while AI features are off" do
@@ -119,8 +135,8 @@ class OwnerSettingsTest < ActionDispatch::IntegrationTest
 
   private
 
-  def turn(name, on)
-    patch settings_path, params: {user: {name => on}}
+  def turn(name, on, apps: [])
+    patch settings_path, params: {user: {name => on}, apps:}
     assert_redirected_to settings_url
   end
 
