@@ -93,6 +93,16 @@ class TrendsTest < ActiveSupport::TestCase
     assert_match(/\AM 0.0 /, pace.spent_line)
   end
 
+  test "the last day of a short month is beside the last day of longer ones" do
+    travel_to Time.zone.local(2027, 2, 28, 12)
+    (8..12).each { |month| spend 1000, "Home", month, day: Date.new(2026, month, -1).day }
+    spend 1000, "Home", 1, day: 31, year: 2027
+    spend 1000, "Home", 2, day: 28, year: 2027
+    pace = SpendingPace.new(owner, currency: "DKK")
+    assert_equal ["0.00kr", "1,000.00kr"], pace.days.last(2).map { |day| day.usual.to_s }
+    assert_equal pace.now.spent, pace.now.usual
+  end
+
   test "there's no pace without enough whole months, or anything to compare with" do
     assert_not SpendingPace.new(owner, currency: "DKK").any?
     @account.update!(opened_on: Date.new(2026, 10, 1))

@@ -9,7 +9,7 @@ class SpendingPace
   def initialize(user, currency:, today: Date.current)
     @user, @currency, @today = user, currency, today
     @months = Trends.usual_months(today, since: Trends.since(user, currency))
-    @days = @months.any? ? today.all_month.map { |date| Day.new(date:, spent: (money(so_far(date)) if date <= today), usual: money(usual(date.day))) } : []
+    @days = @months.any? ? today.all_month.map { |date| Day.new(date:, spent: (money(so_far(date)) if date <= today), usual: money(usual(date))) } : []
   end
 
   # There has to be something to compare it with.
@@ -36,7 +36,10 @@ class SpendingPace
     amounts.each_with_index.map { |amount, place| "#{place.zero? ? "M" : "H"} #{across(place)} #{"#{"V " unless place.zero?}#{chart.down(amount.minor_units)}"}" }.join(" ")
   end
 
-  def usual(day) = Trends.middle(@months.map { |start| so_far([start + day - 1, start.end_of_month].min) })
+  # Months aren't all as long, so the last day of this one is beside the last day of each of the others.
+  def usual(date)
+    Trends.middle(@months.map { |start| so_far((date == date.end_of_month) ? start.end_of_month : [start + date.day - 1, start.end_of_month].min) })
+  end
 
   # What went out from the start of a month until the end of a day in it.
   def so_far(date) = (running[date.beginning_of_month] ||= add_up(date.beginning_of_month)).fetch(date.day - 1)

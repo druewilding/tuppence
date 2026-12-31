@@ -19,12 +19,17 @@ class PriceChangeTest < ActiveSupport::TestCase
   end
 
   test "one that went down costs less a year" do
-    monthly "169", "169", "169", "149"
+    monthly "169", "169", "169", "149", "149"
     assert_equal ["-240.00kr", false], changes.sole.then { |change| [change.extra_a_year.to_s, change.more?] }
   end
 
   test "something extra once isn't a new price once it's back to normal" do
     monthly "149", "149", "149", "180", "149"
+    assert_empty changes
+  end
+
+  test "something that was only paid once so far isn't a new price yet" do
+    monthly "149", "149", "149", "300"
     assert_empty changes
   end
 
@@ -38,9 +43,17 @@ class PriceChangeTest < ActiveSupport::TestCase
     assert_empty changes
   end
 
-  test "a change that's only the exchange rate isn't a new price, and doesn't hide one from before it" do
+  test "a bill that varies doesn't have a price because it was the same twice" do
+    monthly "500", "500", "620", "480", "550", "610"
+    assert_empty changes
+  end
+
+  test "a change that's only the exchange rate isn't a new price" do
     monthly "169.88", "169.88", "169.88", "169.89"
     assert_empty changes
+  end
+
+  test "a change that's only the exchange rate doesn't hide a new price from before it" do
     monthly "149", "149", "149", "169.88", "169.88", "169.89"
     assert_equal ["149.00kr", Date.new(2026, 10, 5)], changes.sole.then { |change| [change.before.to_s, change.since] }
   end
