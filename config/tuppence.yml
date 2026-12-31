@@ -6,7 +6,8 @@
 
 shared:
   host: <%= (ENV["TUPPENCE_HOST"].presence || "localhost").to_json %>
-  allowed_apps: <%= (ENV["TUPPENCE_ALLOWED_APPS"].presence || "https://claude.ai/oauth/mcp-oauth-client-metadata https://claude.ai/oauth/claude-code-client-metadata").split.to_json %>
+  # Docker's --env-file keeps the quotes around a value, so they come off here.
+  allowed_apps: <%= (ENV["TUPPENCE_ALLOWED_APPS"].presence || "https://claude.ai/oauth/mcp-oauth-client-metadata https://claude.ai/oauth/claude-code-client-metadata").delete(%(")).split.to_json %>
   backup_public_key: <%= ENV["TUPPENCE_BACKUP_PUBLIC_KEY"].to_s.strip.to_json %>
   backup_endpoint: <%= ENV["TUPPENCE_BACKUP_ENDPOINT"].to_s.strip.to_json %>
   backup_region: <%= ENV["TUPPENCE_BACKUP_REGION"].to_s.strip.to_json %>

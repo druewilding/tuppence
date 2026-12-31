@@ -172,8 +172,10 @@ If you've lost the server, first follow [Hosting your own Tuppence](SELF_HOSTING
 4. Start it again:
 
    ```sh
-   bin/kamal app start
+   bin/kamal deploy
    ```
+
+   Use this rather than `bin/kamal app start`, which fails if your copy of the code has changed since you last deployed.
 
 Sign in with your passkey and check that everything's there. Anything from after the backup is gone, and you may have to connect your AI apps again.
 
