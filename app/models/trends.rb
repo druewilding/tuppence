@@ -80,12 +80,15 @@ class Trends
 
   # What came and went in a usual month, on average. Nil if there aren't enough whole months to say.
   def average_flow
-    whole = flows.reject { |flow| flow.current? || flow.start < since }
+    whole = flows.select { |flow| whole?(flow) }
     return unless whole.many?
 
     average = ->(amounts) { money((amounts.sum(&:minor_units) / whole.size.to_r).round) }
     Flow.new(start: nil, in: average.call(whole.map(&:in)), out: average.call(whole.map(&:out)))
   end
+
+  # Whether Tuppence knows all of that month. This one isn't over, and the first may have started before the accounts did.
+  def whole?(flow) = !flow.current? && flow.start >= since
 
   # A pair of columns for each month, first in and then out, all on one scale.
   def flow_chart = @flow_chart ||= ColumnChart.new(flows.flat_map { |flow| [flow.in, flow.out] }.map(&:minor_units))

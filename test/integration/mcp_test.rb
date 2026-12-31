@@ -608,7 +608,7 @@ class McpTest < ActionDispatch::IntegrationTest
       assert_equal({"name" => "Example Phones", "category" => "Bills", "before" => "149.00kr", "now" => "169.00kr", "since" => "2026-10-05", "difference_a_year" => "240.00kr", "page" => "http://localhost:3000/shops/#{phones.id}"},
         formatted(kroner["new_prices"].sole))
       assert_equal 12, kroner["months"].size
-      assert_equal [{"month" => "2026-11", "over" => true, "in" => "1,000.00kr", "out" => "469.00kr"}, {"month" => "2026-12", "over" => false, "in" => "1,000.00kr", "out" => "269.00kr"}], kroner["months"].last(2).map { |month| formatted(month) }
+      assert_equal [{"month" => "2026-11", "whole" => true, "in" => "1,000.00kr", "out" => "469.00kr"}, {"month" => "2026-12", "whole" => false, "in" => "1,000.00kr", "out" => "269.00kr"}], kroner["months"].last(2).map { |month| formatted(month) }
       assert_equal [10000] * 10 + [30000, 10000], kroner["categories"].find { |category| category["category"] == "Eating out" }["minor_units"]
       assert_equal "1,000.00kr", kroner["average_month"]["in"]["formatted"]
 
@@ -617,6 +617,9 @@ class McpTest < ActionDispatch::IntegrationTest
       assert_nil answer["note"]
       assert_no_match "1234567", response.body
     end
+
+    use "show_trends", currency: "EUR"
+    assert_equal [[], "There's no money in or out in EUR, only in DKK and GBP."], answer.values_at("currencies", "note")
 
     use "show_trends", currency: "DKK", month: "2026-09"
     assert_equal ["2026-09", [], []], answer["currencies"].sole["what_changed"].values_at("month", "more", "less")
@@ -637,6 +640,18 @@ class McpTest < ActionDispatch::IntegrationTest
       get page
       assert_response :success
     end
+  end
+
+  test "trends say which months Tuppence only knows part of" do
+    travel_to Time.zone.local(2026, 12, 16, 12)
+    account = add_account(opened_on: Date.new(2026, 9, 25))
+    (9..12).each { |month| add_movement("spending", "10", account:, date: Date.new(2026, month, (month == 9) ? 28 : 2)) }
+    use "show_trends"
+    assert_equal [["2026-09", false], ["2026-10", true], ["2026-11", true], ["2026-12", false]], answer["currencies"].sole["months"].map { |month| month.values_at("month", "whole") }
+
+    account.update!(opened_on: Date.new(2026, 9, 1))
+    use "show_trends"
+    assert answer["currencies"].sole["months"].first["whole"]
   end
 
   test "trends only have the names that an app may see" do

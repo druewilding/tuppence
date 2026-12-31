@@ -18,7 +18,9 @@ class ShowTrendsTool < MCP::Tool
     what_changed is about the latest whole month, unless you ask for an earlier one. The month that isn't over is in this_month_so_far: compare spent with usual_by_now, never with a whole month.
     more and less only have the categories that differ enough to matter. To explain one, look at its biggest payment first, and then use find_payments for that category and month.
     A bill is in new_prices once it's been paid at least twice at the new price, or once if it's yearly, so a very recent change may be missing.
-    Refunds come off what was spent, and transfers between the owner's own accounts don't count. A new account can make it look as if they've started to spend more, and the latest payments may not have arrived yet.
+    Refunds come off what was spent. Transfers between the owner's own accounts don't count once they've said on Tuppence's Transfers page that they are transfers.
+    Until then they look like money out of one account and into the other, usually without a category, so check for that before saying that they spent more.
+    Only compare months that are whole. A new account can make it look as if they've started to spend more, and the latest payments may not have arrived yet.
     Say what changed, not whether it's good or bad: that's up to the owner.
     Never add currencies together or convert between them.
   TEXT
@@ -93,7 +95,7 @@ class ShowTrendsTool < MCP::Tool
           months: {
             type: "array",
             description: "The last year, with the oldest first",
-            items: object(month: MONTH, over: {type: "boolean", description: "False for this month"}, in: ToolAnswers::AMOUNT, out: ToolAnswers::AMOUNT)
+            items: object(month: MONTH, whole: {type: "boolean", description: "False for this month, which isn't over, and for the first one if Tuppence only knows part of it"}, in: ToolAnswers::AMOUNT, out: ToolAnswers::AMOUNT)
           },
           average_month: {anyOf: [object(in: ToolAnswers::AMOUNT, out: ToolAnswers::AMOUNT, left: ToolAnswers::AMOUNT), {type: "null"}], description: "Of the whole months. Null if there aren't enough"},
           categories: {
@@ -111,7 +113,10 @@ class ShowTrendsTool < MCP::Tool
     def call(server_context:, currency: nil, month: nil)
       app = connected_app(server_context)
       start = read_month(month) if month
-      currencies = Trends.currencies(app.user).select { |some| currency.nil? || some == currency }.map { |some| describe(app, some, start) }
+      used = Trends.currencies(app.user)
+      return answer_with(currencies: [], note: nothing_in(currency, used)) if used.empty? || (currency && used.exclude?(currency))
+
+      currencies = (currency ? [currency] : used).map { |some| describe(app, some, start) }
       answer_with(currencies:, note: note(currencies))
     rescue BadMonth => error
       problem(error.message)
@@ -126,9 +131,13 @@ class ShowTrendsTool < MCP::Tool
       raise BadMonth, "That month isn't over, so it can't be compared with whole ones. Leave month out, and look at this_month_so_far."
     end
 
-    def note(currencies)
-      return "There's no money in or out here yet." if currencies.empty?
+    def nothing_in(currency, used)
+      return "There's no money in or out here yet." if used.empty?
 
+      "There's no money in or out in #{currency}, only in #{used.to_sentence}."
+    end
+
+    def note(currencies)
       named = currencies.flat_map { |some| [*some[:new_prices], *some[:what_changed]&.values_at(:more, :less)&.flatten&.filter_map { |change| change[:biggest_payment] }] }
       HIDDEN_NOTE if named.any? { |thing| thing[:name].nil? }
     end
@@ -144,7 +153,7 @@ class ShowTrendsTool < MCP::Tool
         this_month_so_far: describe_pace(SpendingPace.new(app.user, currency:)),
         what_changed: (describe_month(trends, names) if known),
         new_prices: PriceChange.all(app.user, currency:).map { |change| describe_price(change, names) },
-        months: trends.flows.map { |flow| {month: month_words(flow.start), over: !flow.current?, in: amount(flow.in), out: amount(flow.out)} },
+        months: trends.flows.map { |flow| {month: month_words(flow.start), whole: trends.whole?(flow), in: amount(flow.in), out: amount(flow.out)} },
         average_month: trends.average_flow&.then { |flow| {in: amount(flow.in), out: amount(flow.out), left: amount(flow.left)} },
         categories: trends.histories.map { |category, history| {category: HiddenNumbers.hide(category.name), minor_units: history.months.map { |some| some.money.minor_units }} }
       }
