@@ -9,3 +9,7 @@ document.addEventListener("click", (e) => {
   const toggle = e.target.closest(".klods-sidebar-toggle")
   if (toggle) toggleSidebar(toggle)
 })
+
+// Has a page ready for when Tuppence can't be reached (public/service-worker.js). If it can't, everything else still works.
+const serviceWorker = document.querySelector("meta[name=service-worker]")?.content
+if (serviceWorker) navigator.serviceWorker?.register(serviceWorker).catch(console.warn)

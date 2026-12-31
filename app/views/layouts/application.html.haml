@@ -15,6 +15,9 @@
     %link{ rel: "icon", href: "/icon.svg", type: "image/svg+xml" }
     %link{ rel: "apple-touch-icon", href: "/icon-square.png" }
     %link{ rel: "manifest", href: "/tuppence.webmanifest" }
+    -# Not while developing: it would stay at localhost:3000, and get in the way of any other app that runs there.
+    - if signed_in? && !Rails.env.development?
+      %meta{ name: "service-worker", content: "/service-worker.js" }
     = stylesheet_link_tag "klods", "application"
     = javascript_importmap_tags
   %body{ class: content_for(:body_class) }

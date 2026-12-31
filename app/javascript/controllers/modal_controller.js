@@ -29,6 +29,11 @@ export default class extends Controller {
     window.Turbo.visit(event.detail.response.url)
   }
 
+  // Tuppence couldn't be reached, so this opens it as a page, which says so. Something being saved stays, as it was typed.
+  unreachable({ target, detail: { request } }) {
+    if (target === this.frameTarget && request.isSafe) location.href = request.url
+  }
+
   // Once it's saved, the page underneath shows itself again. If there's a problem, it's shown in here. Turbo's own `isHTML`
   // is true for both.
   sent({ detail: { success, fetchResponse } }) {

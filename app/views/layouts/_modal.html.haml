@@ -1,4 +1,4 @@
 -# Anything clicked inside `data-modal` opens in here, on top of the page. The page it leads to has to have the same frame, which is "modal"
 -# for the owner. Strangers have another, so that a payment never turns into a way to sign in on top of someone's money.
-= modal({ "aria-labelledby": "modal-title", data: { controller: "modal", action: "turbo:before-prefetch@document->modal#wait turbo:click@document->modal#open turbo:frame-load->modal#show turbo:frame-missing->modal#leave turbo:submit-end->modal#sent turbo:before-cache@document->modal#close input->modal#change click->modal#outside close->modal#empty" } }) do
+= modal({ "aria-labelledby": "modal-title", data: { controller: "modal", action: "turbo:before-prefetch@document->modal#wait turbo:click@document->modal#open turbo:frame-load->modal#show turbo:frame-missing->modal#leave turbo:fetch-request-error->modal#unreachable turbo:submit-end->modal#sent turbo:before-cache@document->modal#close input->modal#change click->modal#outside close->modal#empty" } }) do
   = turbo_frame_tag local_assigns.fetch(:frame, "modal"), data: { modal_target: "frame" }
