@@ -51,7 +51,7 @@
         = stack({ gap: 3 }) do
           = spread do
             %h2= @overview.starred? ? "Favourite accounts" : "Your accounts"
-            = link_to "All accounts", accounts_path
+            = link_to "See all accounts", accounts_path
           = list do
             - @overview.lines.each do |line|
               = render "accounts/line", account: line.account, balance: line.balance, history: line.history, words: overview_line_words(line), star: false
@@ -100,12 +100,15 @@
           %div= link_to "Expect a payment", new_expected_payment_path, class: "klods-button", data: { modal: true }
 
     .overview__column
+      - if @overview.pace || @overview.price_change
+        = render "trends", pace: @overview.pace, price_change: @overview.price_change
+
       - if @overview.pots.any?
         = section do
           = stack({ gap: 3 }) do
             = spread do
               %h2 Until payday
-              = link_to "Your plan", plan_path(@overview.plan)
+              = link_to "See your plan", plan_path(@overview.plan)
             = list do
               - @overview.pots.each do |row|
                 = render "pot", row: row, plan: @overview.plan

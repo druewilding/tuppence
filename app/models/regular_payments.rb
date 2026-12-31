@@ -89,7 +89,7 @@ class RegularPayments
   end
 
   # What payments of the same kind have in common, from what the bank said if it said anything.
-  def self.words(movement, row) = row&.payment&.kind_of_words || movement.description.downcase
+  def self.words(description, bank_payment) = bank_payment&.kind_of_words || description.downcase
 
   # `except` is the ids of movements to leave out.
   def initialize(user, accounts, coming_in: false, today: Date.current, except: [])
@@ -100,24 +100,52 @@ class RegularPayments
 
   # Everything that was paid, whether or not it's regular, with the earliest first.
   def payments
-    @payments ||= Entry.joins(:movement).where(account: @accounts, movements: {user_id: @user.id, kind: kinds, date: (@today - HISTORY)..@today})
-      .where(minor_units: @coming_in ? 1.. : ...0).where.not(movement_id: @except).includes(:account, movement: [{bank_transactions: :account}, {entries: :account}])
-      .filter_map { |entry| describe(entry) }.sort_by { |payment| [payment.date, payment.movement_ids] }
+    @payments ||= entries.pluck(:movement_id, :account_id, :minor_units, :currency).filter_map { |entry| describe(*entry) }
+      .sort_by { |payment| [payment.date, payment.movement_ids] }
   end
 
   private
 
   def kinds = @coming_in ? "income" : %w[spending transfer]
 
-  def describe(entry)
-    movement = entry.movement
-    to = movement.arriving&.account if movement.kind == "transfer"
-    # Its price differs each time, so the owner decides how much to send.
-    return if to && to.currency != entry.currency
+  # There can be years of these and the home page needs them, so only the columns that matter are read. Loading each movement
+  # with its entries, accounts and bank transactions takes several times as long.
+  def entries
+    @entries ||= Entry.joins(:movement).where(account: @accounts, movements: {user_id: @user.id, kind: kinds, date: (@today - HISTORY)..@today})
+      .where(minor_units: @coming_in ? 1.. : ...0).where.not(movement_id: @except)
+  end
 
-    words = RegularPayments.words(movement, movement.bank_transactions.find { |row| row.account_id == entry.account_id })
-    Payment.new(key: to ? "to:#{to.id}" : words, date: movement.date, money: entry.money.abs, name: to ? "To #{to.name}" : movement.description,
-      account: entry.account, to_account: to, category: movement.category, movement_ids: [movement.id])
+  def describe(movement_id, account_id, minor_units, currency)
+    date, kind, description = movements.fetch(movement_id)
+    account = places.fetch(account_id)
+    sides = all_sides.fetch(movement_id)
+    to = sides.filter_map { |id, amount| places.fetch(id) if amount.positive? }.find(&:money?) if kind == "transfer"
+    # Its price differs each time, so the owner decides how much to send.
+    return if to && to.currency != currency
+
+    details = bank_details[[movement_id, account_id]]
+    key = to ? "to:#{to.id}" : RegularPayments.words(description, details && BankPayment.new(details, account.currency))
+    Payment.new(key:, date:, money: Money.new(minor_units: minor_units.abs, currency:), name: to ? "To #{to.name}" : description,
+      account:, to_account: to, category: sides.map { |id, _| places.fetch(id) }.find(&:sorted_into?), movement_ids: [movement_id])
+  end
+
+  # Every account there is, with the ledger's own, by its id.
+  def places = @places ||= Account.where(user: @user).index_by(&:id)
+
+  def movements
+    @movements ||= Movement.where(id: entries.select(:movement_id)).pluck(:id, :date, :kind, :description).to_h { |id, *rest| [id, rest] }
+  end
+
+  # The accounts and amounts of all the entries that each movement has.
+  def all_sides
+    @all_sides ||= Entry.where(movement_id: entries.select(:movement_id)).order(:id).pluck(:movement_id, :account_id, :minor_units)
+      .group_by(&:first).transform_values { |rows| rows.map { |_, *side| side } }
+  end
+
+  # What the bank said, by movement and account. If there are several, it's the first.
+  def bank_details
+    @bank_details ||= BankTransaction.where(movement_id: entries.select(:movement_id), account: @accounts).order(id: :desc)
+      .pluck(:movement_id, :account_id, :details).to_h { |id, account_id, details| [[id, account_id], details] }
   end
 
   # Something extra now and then, such as more pocket money in the middle of a week, hides the rhythm. So if there isn't one,

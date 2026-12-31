@@ -55,7 +55,33 @@ class OverviewTest < ActiveSupport::TestCase
     assert_equal ["Tea 0", "Tea 1", "Tea 2", "Tea 3", "Tea 4"], Overview.new(owner).latest.map(&:description)
   end
 
+  test "this month so far is in the busiest currency that has enough to compare it with" do
+    travel_to PAYDAY.noon
+    assert_nil Overview.new(owner).pace
+    new = add_account("New", opened_on: Date.new(2026, 12, 1))
+    pay(new, "10", "Example Shop", days { |date| date > Date.new(2026, 12, 5) })
+    assert_nil Overview.new(owner).pace
+    pay(add_account("Abroad", currency: "GBP", opened_on: Date.new(2026, 1, 1)), "7", "Example Pub", days { |date| date.day == 3 && date > Date.new(2026, 1, 1) })
+    assert_equal "GBP", Overview.new(owner).pace.currency
+  end
+
+  test "the new price that makes the most difference is the one, whether it went up or down" do
+    travel_to Date.new(2026, 12, 10).noon
+    add_example_accounts
+    assert_nil Overview.new(owner).price_change
+    new_price(@abroad, "Example Storage", "7", "9")
+    assert_equal "Example Storage", Overview.new(owner).price_change.name
+    new_price(@here, "Example Phones", "149", "169")
+    new_price(@here, "Example Power", "400", "300")
+    assert_equal "Example Power", Overview.new(owner).price_change.name
+  end
+
   private
+
+  def new_price(account, name, before, now)
+    pay(account, before, name, days { |date| date.day == 5 && date < Date.new(2026, 11, 1) })
+    pay(account, now, name, days { |date| date.day == 5 && date > Date.new(2026, 11, 1) })
+  end
 
   def names = Overview.new(owner).lines.map { |line| line.account.name }
 end

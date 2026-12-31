@@ -243,7 +243,7 @@ class PlanProgress
     name = movement.description
     name = "#{entry.money.negative? ? "To" : "From"} #{other.name}" if movement.kind == "transfer"
     Payment.new(account_id: entry.account_id, date:, money: -entry.money, name:, movement:, other:,
-      keys: [("to:#{other.id}" if other), RegularPayments.words(movement, row)].compact, sent_before: sent_before?(movement, entry))
+      keys: [("to:#{other.id}" if other), RegularPayments.words(movement.description, row&.payment)].compact, sent_before: sent_before?(movement, entry))
   end
 
   # A file with older payments moves the start of its account back and leaves its balance alone, so those aren't new.
