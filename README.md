@@ -2,6 +2,8 @@
 
 > A personal money tracker that you host yourself and can chat to through Claude and other AI apps.
 
+![Tuppence on a computer and a phone, with a plan until payday, and a chat that asks “Can I buy more yarn?” and gets the answer “Yes, you have €8.38 left for crafts”](app/assets/images/welcome/social.jpg)
+
 Tuppence is a Rails web app that keeps track of your spending, bills and savings. It has its own remote [MCP](https://modelcontextprotocol.io) server, so you can ask Claude, or another AI app that supports MCP, "what's safe to spend?" from your phone and get an answer from your own server.
 
 You can connect your bank, or add your accounts and keep a list of money in and out by hand. Make a plan until payday, and your AI app can ask what's safe to spend. Only you can open its website, and only AI apps you've let in can ask it anything. [The releases](https://github.com/druewilding/tuppence/releases) say what's new, and [the roadmap](docs/ROADMAP.md) says what's coming.
