@@ -99,6 +99,7 @@ One owner, signing in with passkeys. The `webauthn` gem does the cryptography: n
 - **Only hashes are stored** of session tokens and one-time codes. Keep codes, tokens and what passkeys send out of the logs (`config/initializers/filter_parameter_logging.rb`).
 - Anything a stranger can send a guess to needs `limit_attempts`.
 - Turbo ignores a failed form response that isn't an HTML page, so always render one.
+- Turbo loads a page early when the pointer rests on its link. Those requests never save the session cookie (`leave_session_alone`), as they could wipe out the message from a save that's happening at the same time. So nothing a page puts in the session may matter until it's really opened.
 - A page showing a secret once needs Turbo's `no-cache` tag in `content_for :head`, as `recovery_codes/create.html.haml` has.
 - In tests, use `sign_in_as_owner`, or `sign_in_browser` in system tests (`test/sign_in_helpers.rb`). Passkeys need `localhost`, not `127.0.0.1`.
 - To claim your development copy: `bin/rails tuppence:setup_code`. `tuppence:recovery_code` gets you back in.
