@@ -3,6 +3,20 @@ require "application_system_test_case"
 class PasskeysTest < ApplicationSystemTestCase
   setup { visit root_url }
 
+  test "the offline page is ready straight after signing in" do
+    # It may be left over from another test.
+    evaluate_async_script("navigator.serviceWorker.getRegistrations().then((all) => Promise.all(all.map((one) => one.unregister()))).then(arguments[0])")
+    add_device
+    fill_in "Setup code", with: OneTimeCode.issue_on_server(:setup)
+    click_on "Make my passkey"
+    assert_text "I'm all yours!"
+    assert evaluate_async_script(<<~JS), "The service worker isn't there"
+      const done = arguments[0]
+      setTimeout(() => done(false), 4000)
+      navigator.serviceWorker.ready.then(() => done(true))
+    JS
+  end
+
   test "claiming Tuppence, signing out, signing in and getting back in with a code" do
     add_device
     assert_text "Are you my owner?"

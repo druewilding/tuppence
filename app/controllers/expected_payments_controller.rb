@@ -22,7 +22,17 @@ class ExpectedPaymentsController < ApplicationController
 
   def create
     @expected = Current.user.expected_payments.new(expected_params)
-    save "I'm keeping #{@expected.name} in mind.", :new
+    case SentForm.once(Current.user, key: params[:sent_key], contents: expected_params) { @expected.save }
+    when :saved
+      saved "I'm keeping #{@expected.name} in mind."
+    when :again
+      finish SentForm::AGAIN
+    when :changed
+      @expected.errors.add(:base, SentForm::CHANGED)
+      show_form :new
+    else
+      show_form :new
+    end
   end
 
   def edit
@@ -31,7 +41,7 @@ class ExpectedPaymentsController < ApplicationController
 
   def update
     @expected.assign_attributes(expected_params)
-    save "Saved #{@expected.name}.", :edit
+    @expected.save ? saved("Saved #{@expected.name}.") : show_form(:edit)
   end
 
   def destroy
@@ -68,14 +78,14 @@ class ExpectedPaymentsController < ApplicationController
     redirect_to expected_payments_path, status: :see_other, alert: "#{@expected.name} isn't waiting any more, so I haven't changed anything." unless @expected.waiting?
   end
 
-  def save(notice, page)
-    if @expected.save
-      look
-      finish @expected.reload.waiting? ? notice : "#{@expected.name} has already arrived, so I've ticked it off."
-    else
-      @accounts = accounts
-      render page, status: :unprocessable_content
-    end
+  def saved(notice)
+    look
+    finish @expected.reload.waiting? ? notice : "#{@expected.name} has already arrived, so I've ticked it off."
+  end
+
+  def show_form(page)
+    @accounts = accounts
+    render page, status: :unprocessable_content
   end
 
   # Its payment may be here already.

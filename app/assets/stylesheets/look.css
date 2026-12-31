@@ -849,6 +849,16 @@ input[type="checkbox"]:focus-visible {
   color: inherit;
 }
 
+.klods-toast--problem {
+  color: var(--klods-color-danger-fg);
+  background: var(--klods-color-danger);
+}
+
+.klods-toast--problem .klods-toast__close:is(:hover, :focus-visible) {
+  background: rgb(0 0 0 / 18%);
+  outline-color: currentcolor;
+}
+
 @media (max-width: 48rem) {
   .klods-page--with-sidebar .klods-toast-region {
     bottom: calc(var(--bottom-menu-height) + var(--klods-space-2));

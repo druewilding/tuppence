@@ -1,0 +1,4 @@
+-# For a form that adds a payment, so that sending it again doesn't add another (SentForm). Going back to the page gets a new one.
+- content_for :head do
+  %meta{ name: "turbo-cache-control", content: "no-cache" }
+= hidden_field_tag :sent_key, SecureRandom.uuid, id: nil

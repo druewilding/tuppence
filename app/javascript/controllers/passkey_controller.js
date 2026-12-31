@@ -47,6 +47,8 @@ export default class extends Controller {
         Accept: "application/json",
         "X-CSRF-Token": document.querySelector("meta[name=csrf-token]")?.content || "",
       },
+    }).catch(() => {
+      throw new Error("I can't get through. Check your connection, then have another go.")
     })
     const options = await response.json().catch(() => ({}))
     if (!response.ok || !options.challenge) {

@@ -1,5 +1,9 @@
 = form_with model: @expected do |f|
+  - unless @expected.persisted?
+    = render "shared/sent_once"
   = stack({ gap: 4 }) do
+    - @expected.errors[:base].each do |problem|
+      .klods-alert.klods-alert--danger{ role: "alert" }= problem
     = f.klods_field :amount, label: "About how much?", required: true, inputmode: "decimal", autocomplete: "off", placeholder: "0.00"
     = f.klods_field :name, label: "Where, or what for?", required: true, help: "The shop's name is best, as that's how I'll know its payment.", maxlength: 200, autocomplete: "off"
     = f.klods_select :category_id, expected_category_choices, label: "Category", help: "I'll put the payment in it too."
