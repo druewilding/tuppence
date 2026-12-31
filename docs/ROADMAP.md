@@ -56,6 +56,7 @@ Everything else below can come later.
 - [x] **Plans that tick themselves off:** regular payments are ticked off when they arrive, everyday spending comes off its category, and anything unplanned comes off what you kept for the unexpected. Each side of a transfer is ticked off by itself
 - [x] **A summary of your plan:** what the money is for, what's left, and what's still to come. Changing the plan has its own page
 - [x] **A plan at a glance:** Tuppence walks to payday past a flag for each bill, with what's left for everyday spending, what's next to pay and what has gone to savings
+- [x] **Buckets:** money that builds up for something, such as presents, and stays there past payday. One can have money in several accounts and currencies. Each plan puts in what you chose, payments in its category come out of it, and what's in it is never spare
 - [x] **Expected payments:** what you've spent, or are about to, comes off your plan before your bank says so, and is ticked off when it arrives. You can tell your AI app "I just spent about this much here, and it's a present"
 - [x] **A real "safe to spend":** ask your AI app, and it says what your plan leaves you, for each account in it and altogether in each currency
 - [x] **AI apps can start a plan:** when there isn't one, they offer to make it, with a separate permission
@@ -83,7 +84,7 @@ The rest isn't built yet. It's here so that early decisions don't get in its way
 
 - **Charts:** they show currencies separately, with an optional combined view in a main currency.
 - **Ownership:** every record belongs to a user and every query is limited to that user, even though there's only one user now.
-- **Buckets:** each has one currency and can only hold money you already have. If you overspend one, Tuppence asks which bucket should cover it. Moving money between buckets never changes the ledger.
+- **Buckets and AI apps:** asking what's in a bucket, and putting money in, with a permission of its own.
 - **Goals:** an amount to reach, for a bucket or for the whole balance of an account, and how far along it is.
 - **Low balance warnings:** choose an amount for a bucket or an account, and Tuppence warns you when it has less than that.
 - **Budget period:** from one pay day to the next. Charts can still compare calendar months.

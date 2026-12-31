@@ -97,7 +97,7 @@ module SafeToSpendAnswer
             short_by: ToolAnswers::AMOUNT.merge(description: "How much more the plan needs. Only there if it's short"),
             still_to_pay: ToolAnswers::AMOUNT.merge(description: "Regular payments, transfers and other things in the plan"),
             for_everyday_spending: ToolAnswers::AMOUNT,
-            put_aside: ToolAnswers::AMOUNT.merge(description: "Savings, the unexpected and a buffer"),
+            put_aside: ToolAnswers::AMOUNT.merge(description: "Savings, the unexpected, a buffer and what's in the owner's buckets"),
             still_to_arrive: ToolAnswers::AMOUNT,
             once_it_arrives: ONCE_IT_ARRIVES,
             everyday_categories: {

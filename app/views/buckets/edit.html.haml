@@ -1,0 +1,15 @@
+- name = @bucket.name_in_database
+- content_for :title, "Change #{name} · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Change #{name}")
+    = render "form"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h2("Don't need it?")
+      = p("Remove it, and what's in it is spare again. Your payments and your real money stay as they are.")
+    = button_to "Remove this bucket…", bucket_path(@bucket), method: :delete, class: "klods-button", form: { data: { turbo_confirm: "Remove #{name}? You can't undo this." } }

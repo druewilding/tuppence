@@ -3,6 +3,7 @@ module LookHelper
   ICONS = {
     home: "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z",
     plan: "M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM8 3v4M16 3v4M8 13l3 3 5-6",
+    buckets: "M4 8h16l-2 11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zM6 8a6 5 0 0 1 12 0",
     money: "M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4",
     to_sort: "M4 7h16M4 12h11M4 17h6",
     expected: "M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 8v4l3 2",

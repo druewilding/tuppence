@@ -2,11 +2,15 @@
 - done = @plan.progress.leaving(line)
 .plan-line{ id: "line_#{line.id}", class: [("plan-line--paid" if done.finished?), ("plan-line--wide" if line.repeats || line.exchange?)], data: plan_line_data(line, done) }
   .plan-line__what
-    = render "tick", name: "#{field}[paid]", label: "Done: #{line.name}", text: line.name, done: done
+    - if line.kind == "bucket"
+      = line.bucket ? link_to(line.name, bucket_path(line.bucket)) : line.name
+      %small Stays there after payday
+    - else
+      = render "tick", name: "#{field}[paid]", label: "Done: #{line.name}", text: line.name, done: done
     - details = plan_line_details(line, done)
     - if details.present?
       %small= details
-    = render "payments", done: done
+    = render "payments", done: done unless line.kind == "bucket"
     - if line.errors.any?
       %small.plan-problem= line.errors.map(&:message).to_sentence
   .plan-line__amounts

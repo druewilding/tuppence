@@ -103,6 +103,7 @@ The **Plan** page helps you decide what to do with your money when you've just b
 - **Moving money** to your other accounts, even in another currency. You type how much leaves and how much arrives, so you can compare what it costs.
 - **Everyday spending,** such as groceries, at about what you usually spend. A plan for several months has several months of it.
 - **Putting aside:** savings, something for the unexpected, and a buffer. Your next plan for that account starts with the same amounts.
+- **Buckets:** what you've chosen to put in each one every month.
 
 Change anything until it fits. What's spare in each account changes as you type, with each currency side by side. Put a minus in front of money that's coming in, such as from your savings.
 
@@ -120,6 +121,17 @@ Open any line to see which payments it counted. You can also tick things off you
 It also asks **"Have you thought of these?"**, with quarterly and yearly payments due soon after payday, and the biggest things you paid around this time last year.
 
 A plan never changes your payments or balances.
+
+### Buckets
+
+A plan only lasts until payday. A **bucket** is for money that builds up over several, such as for presents or a holiday. It's a label on money you already have, so nothing moves at your bank.
+
+- **Each new plan puts in** the amount you chose for each month, and you can change it there. You can also put money in or take it out at any time, or move it between buckets.
+- **What's in a bucket stays there** after payday, and isn't spare or safe to spend.
+- **Payments in its category come out of it,** if you give it one, instead of out of your plan. If you spend more than it has, the rest comes out of what's spare, and you can cover it from another bucket.
+- **It can have money in several accounts,** with a total for each currency. If you pay from one account and the money is in another, tell Tuppence once you've moved it.
+
+Tuppence says so if an account has less in it than its buckets say.
 
 ### From your bank
 

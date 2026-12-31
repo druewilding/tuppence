@@ -9,6 +9,9 @@ class Plan < ApplicationRecord
   has_many :lines, -> { order(:id) }, class_name: "PlanLine", dependent: :destroy, inverse_of: :plan
   # What AI apps have changed in it.
   has_many :plan_changes, dependent: :delete_all
+  # What it has put in buckets. That stays there once the plan is over, even if the plan is deleted.
+  has_many :bucket_entries
+  before_destroy -> { over? ? bucket_entries.update_all(plan_id: nil, plan_line_id: nil) : BucketEntry.where(plan_id: id).delete_all }, prepend: true
 
   scope :newest_first, -> { order(starts_on: :desc, id: :desc) }
   scope :current, -> { where(ends_on: Date.current..) }
@@ -32,13 +35,16 @@ class Plan < ApplicationRecord
   def self.start(user, account_ids:, ends_on:, made_by: nil)
     plan = user.plans.new(starts_on: Date.current, ends_on:, made_by:, accounts: user.accounts.money.active.where(id: account_ids).order(:name))
     transaction do
-      PlanSuggestions.new(plan).fill if plan.save
+      next unless plan.save
+
+      PlanSuggestions.new(plan).fill
+      plan.reload
     end
     plan
   end
 
   def reload(...)
-    @progress = @balances = @expected_payments = @ordered_accounts = @latest_payments = nil
+    @progress = @balances = @expected_payments = @ordered_accounts = @latest_payments = @bucket_money = @put_in = nil
     super
   end
 
@@ -58,7 +64,7 @@ class Plan < ApplicationRecord
       # A line that the owner has changed is no longer the app's.
       typed.each { |line| line.plan_change = nil if line.changed? }
       [self, *self.lines].each(&:save!)
-      @added = @progress = nil
+      @added = @progress = @bucket_money = @put_in = nil
       true
     end
   end
@@ -100,6 +106,8 @@ class Plan < ApplicationRecord
 
       account = accounts.find { |some| some.id == id.to_i }
       arriving_in(account).each { |line| line.update!(regular_key: line.key, to_account: nil, arrived: false) }
+      # What went in buckets there stays in them.
+      bucket_entries.where(account:).update_all(plan_line_id: nil)
       lines.where(account:).destroy_all
       plan_accounts.where(account:).destroy_all
       reload
@@ -143,8 +151,21 @@ class Plan < ApplicationRecord
     coming.reduce(going.reduce(spare_balance(account), :-), :+)
   end
 
-  # What's in the account and hasn't been spent, as far as Tuppence has been told.
-  def spare_balance(account) = balance(account) - expected(account)
+  # What's in the account and hasn't been spent, as far as Tuppence has been told, without what was in buckets before this plan put
+  # any there.
+  def spare_balance(account) = balance(account) - expected(account) - in_buckets(account)
+
+  # What the buckets keep back in an account, apart from what this plan puts in them, as that's in its lines.
+  def in_buckets(account) = bucket_money.kept(account, without: put_in.select { |(_, account_id), _| account_id == account.id }.to_h { |(bucket_id, _), sum| [bucket_id, sum] })
+
+  # What a line for a bucket has to make up for first, as more was paid from this account than the bucket had there.
+  def bucket_shortage(line)
+    before = bucket_money.in_account(line.bucket, line.account).minor_units - put_in.fetch([line.bucket_id, line.account_id], 0)
+    Money.new(minor_units: [-before, 0].max, currency: line.account.currency)
+  end
+
+  # With the payments that this plan expects, and no later ones.
+  def bucket_money = @bucket_money ||= BucketMoney.new(user, expected: expected_payments)
 
   # What the owner has spent, or is about to, that hasn't left these accounts yet. Anything after payday is for the next plan, and
   # one that's over only has real payments.
@@ -163,6 +184,9 @@ class Plan < ApplicationRecord
   def lines_for(account) = saved_lines.select { |line| line.account_id == account.id }
 
   private
+
+  # What its lines have put in, by bucket and account.
+  def put_in = @put_in ||= bucket_entries.where.not(plan_line_id: nil).group(:bucket_id, :account_id).sum(:minor_units)
 
   def accounts_are_the_owners
     errors.add(:base, "Choose at least one account") if accounts.empty?

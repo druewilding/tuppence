@@ -6,9 +6,9 @@ class ChangePlanTool < MCP::Tool
   MINOR_UNITS = {type: "integer", minimum: -10**15, maximum: 10**15}.freeze
   ARRIVING = {type: "integer", minimum: 1, maximum: 10**15}.freeze
   # An amount to use a bit at a time, which is never paid a number of times.
-  ONE_AMOUNT = %w[category savings unexpected buffer].freeze
+  ONE_AMOUNT = %w[category bucket savings unexpected buffer].freeze
   # These only make sense as money that leaves or is kept.
-  NEVER_COMING_IN = %w[category unexpected buffer transfer].freeze
+  NEVER_COMING_IN = %w[category bucket unexpected buffer transfer].freeze
 
   tool_name "change_plan"
   title "Change the plan"
@@ -134,6 +134,7 @@ class ChangePlanTool < MCP::Tool
       refuse("there's no spending category called “#{name}”. See list_categories") unless category
       refuse("#{name} is one amount until payday, so only send minor_units, currency and account with it") if details.keys.intersect?(%i[to_account arriving_minor_units times due_on])
       refuse("#{name} can't be less than zero") if line.minor_units.negative?
+      refuse("payments in #{name} come out of one of the owner's buckets, so they don't need any of the plan") if plan.bucket_money.for_category(category.id)
       refuse("the plan already has #{name} for that account. Change that instead") if taken.any? { |some| some.kind == "category" && some.account_id == line.account_id && some.category_id == category.id }
       line.assign_attributes(kind: "category", category:, name: category.name)
     end

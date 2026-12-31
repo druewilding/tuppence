@@ -7,6 +7,7 @@ class PlanLine < ApplicationRecord
     "transfer" => "Moving money",
     "other" => "Other things",
     "category" => "Everyday spending",
+    "bucket" => "Buckets",
     "savings" => "Putting aside",
     "unexpected" => "Putting aside",
     "buffer" => "Putting aside"
@@ -19,6 +20,9 @@ class PlanLine < ApplicationRecord
   belongs_to :category, class_name: "Account", optional: true
   # What added it, if an AI app did and the owner hasn't changed it since.
   belongs_to :plan_change, optional: true
+  # What it puts money in. That's there as soon as the line is, and stays there after payday.
+  belongs_to :bucket, optional: true
+  has_one :bucket_entry, dependent: :destroy
 
   normalizes :name, with: ->(name) { name.squish }
 
@@ -27,6 +31,11 @@ class PlanLine < ApplicationRecord
   validates :times, numericality: {only_integer: true, in: 1..31}
   validates :minor_units, :arriving_minor_units, numericality: {in: -MOST..MOST}, allow_nil: true
   validate :amounts_make_sense, :accounts_are_in_the_plan
+  validates :minor_units, numericality: {greater_than_or_equal_to: 0, message: "can't be less than zero"}, if: -> { kind == "bucket" }
+
+  # There's nothing to wait for, so it can't be ticked off.
+  before_validation -> { self.paid = false }, if: -> { kind == "bucket" }
+  after_save :put_in_bucket, if: :bucket_id
 
   # Nothing typed is once.
   def times=(number)
@@ -47,7 +56,7 @@ class PlanLine < ApplicationRecord
   # is moved a bit at a time, such as a transfer or savings, and done once it has all gone. "pot" is an amount to spend from, so
   # there can always be more.
   def way
-    return "pot" if %w[category unexpected buffer].include?(kind)
+    return "pot" if %w[category bucket unexpected buffer].include?(kind)
 
     (kind == "savings" || (key.to_s.start_with?("to:") && !repeats)) ? "whole" : "each"
   end
@@ -82,6 +91,14 @@ class PlanLine < ApplicationRecord
   after_save { @amount = @arriving = nil }
 
   private
+
+  # If this account has only just joined the plan, the plan may have put some in from there already.
+  def put_in_bucket
+    entry = BucketEntry.find_by(plan_line: self) || BucketEntry.find_or_initialize_by(plan:, bucket:, account:, plan_line: nil)
+    return entry.destroy! if minor_units.zero?
+
+    entry.update!(plan_line: self, minor_units: total.minor_units, name: "From your plan", made_on: plan.starts_on)
+  end
 
   def amounts_make_sense
     self.minor_units = read(:amount, @amount, account) || minor_units if @amount && account

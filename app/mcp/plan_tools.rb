@@ -11,7 +11,7 @@ module PlanTools
     properties: {
       id: {type: "integer"},
       name: {type: "string"},
-      kind: {type: "string", enum: PlanLine::KINDS.keys, description: "'bill' is a regular payment, 'transfer' and 'other' are paid too, 'category' is for everyday spending in that category, and 'savings', 'unexpected' and 'buffer' are put aside"},
+      kind: {type: "string", enum: PlanLine::KINDS.keys, description: "'bill' is a regular payment, 'transfer' and 'other' are paid too, 'category' is for everyday spending in that category, 'bucket' goes into one of the owner's buckets, where it builds up past payday, and 'savings', 'unexpected' and 'buffer' are put aside"},
       account: {type: "string", description: "Where the money leaves, or arrives if the amount is less than zero"},
       to_account: {type: ["string", "null"], description: "The owner's account it goes to, if that's in the plan too"},
       amount: ToolAnswers::AMOUNT.merge(description: "How much is planned, each time. Less than zero is money coming in"),

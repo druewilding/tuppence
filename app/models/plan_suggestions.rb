@@ -25,6 +25,8 @@ class PlanSuggestions
   # Everything Tuppence expects before payday. What the owner decided for themselves comes from their last plan.
   def fill
     fill_from(accounts)
+    # Money for a bucket can be in an account that isn't in the plan, such as savings.
+    buckets.each { |bucket| bucket.amounts.map(&:account).reject { |account| account.closed? || accounts.include?(account) }.each { |account| put_in(bucket, account) } }
   end
 
   # The same for an account that joins a plan later. Only what leaves that account is new. Money that the others were already
@@ -61,7 +63,31 @@ class PlanSuggestions
 
   def history = @history ||= RegularPayments.new(@user, accounts, today: @plan.starts_on, except: @except || [])
 
-  def regulars = history.all
+  # Not what comes out of a bucket, as that's paid for already.
+  def regulars = @regulars ||= history.all.reject { |regular| from_a_bucket?(regular.latest) }
+
+  def from_a_bucket?(payment) = !!@plan.bucket_money.for_category(payment.category&.id)
+
+  def buckets = @plan.bucket_money.buckets
+
+  # What a bucket gets from this account in a plan as long as this. It's nothing if a plan that lasts beyond today has done it, as this
+  # one takes over from that.
+  def for_bucket(bucket, account)
+    already = BucketEntry.where(bucket:, account:, plan: @user.plans.where(ends_on: (@plan.starts_on + 1)..).where.not(id: @plan.id)).exists?
+    already ? bucket.monthly(account).with(minor_units: 0) : times(bucket.monthly(account), months)
+  end
+
+  def put_in(bucket, account)
+    money = for_bucket(bucket, account)
+    bucket.entries.create!(account:, plan: @plan, minor_units: money.minor_units, name: "With your plan", made_on: @plan.starts_on) if money.positive?
+  end
+
+  # What the plan has put in from this account already, if it wasn't in the plan until now.
+  def fill_buckets(account)
+    buckets.select { |bucket| bucket.monthly(account).positive? }.each do |bucket|
+      add(kind: "bucket", account:, name: bucket.name, bucket:, money: @plan.bucket_entries.find_by(bucket:, account:, plan_line: nil)&.money || for_bucket(bucket, account))
+    end
+  end
 
   def add(account:, name:, kind:, money: nil, to_account: nil, **)
     to_account = nil unless accounts.include?(to_account)
@@ -85,6 +111,7 @@ class PlanSuggestions
     usual, leftover = usual_spending(account)
     usual.sort_by { |category, money| [-money.minor_units, category.name] }
       .each { |category, money| add(kind: "category", account:, name: category.name, category:, money: for_this_long(account, before(account, "category", category)) || times(money, months)) }
+    fill_buckets(account)
     add(kind: "unexpected", account:, name: "Unexpected", money: for_this_long(account, before(account, "unexpected")) || times(leftover, months))
     add(kind: "savings", account:, name: "Savings", money: before(account, "savings"))
     add(kind: "buffer", account:, name: "Buffer", money: before(account, "buffer"))
@@ -108,7 +135,7 @@ class PlanSuggestions
   # What usually goes to each category in a month, apart from regular payments, and what goes on everything else.
   def usual_spending(account)
     regular = regulars.flat_map { |some| some.movement_ids }.to_set
-    spent = history.payments.select { |payment| payment.account == account && payment.category&.category? && !regular.intersect?(payment.movement_ids) }
+    spent = history.payments.select { |payment| payment.account == account && payment.category&.category? && !from_a_bucket?(payment) && !regular.intersect?(payment.movement_ids) }
     first = history.payments.find { |payment| payment.account == account }&.date
     months = (1..MONTHS).map { |back| (@plan.starts_on - MONTH * back)...(@plan.starts_on - MONTH * (back - 1)) }.select { |days| first && first <= days.first }
     nothing = Money.new(minor_units: 0, currency: account.currency)
@@ -140,7 +167,7 @@ class PlanSuggestions
   def last_year
     known = regulars.map { |regular| [regular.account.id, regular.key] }.to_set
     days = ((@plan.starts_on << 12)..((@plan.ends_on + SOON) << 12))
-    history.payments.select { |payment| days.cover?(payment.date) && payment.to_account.nil? && payment.category&.category? && !known.include?([payment.account.id, payment.key]) && !everyday?(payment) }
+    history.payments.select { |payment| days.cover?(payment.date) && payment.to_account.nil? && payment.category&.category? && !from_a_bucket?(payment) && !known.include?([payment.account.id, payment.key]) && !everyday?(payment) }
       .group_by { |payment| [payment.account, payment.key] }.values
       .map { |some| suggest(some.last, some.map(&:money).reduce(:+), why: some.many? ? "#{some.size} times around then last year, the last on #{long(some.last.date)}" : "Last year on #{long(some.last.date)}") }
       .group_by(&:account).sort_by { |account, _| accounts.index(account) }

@@ -1,5 +1,5 @@
 # What the owner can spend from each account until payday, going by their plan: what's in it, without what still has to be
-# paid, is for everyday spending, is put aside or is expected to leave. It's careful, so money that's on its way doesn't count until it arrives.
+# paid, is for everyday spending, is put aside or in a bucket, or is expected to leave. It's careful, so money that's on its way doesn't count until it arrives.
 # That makes it less than Plan#left while something is. Without a plan there are only balances, as anything else is a guess.
 class SafeToSpend
   # `pay`, `everyday`, `aside`, `arriving` and `pots` are nil for an account that isn't in the plan. `checked_on` is when
@@ -84,7 +84,7 @@ class SafeToSpend
     aside = going.select { |row| row.used_bit_by_bit? && row.line.kind != "category" }
     pay, everyday_left, aside_left, arriving = [going - everyday - aside, everyday, aside, coming].map { |rows| sum(rows.map(&:still), account.currency) }
     pots = everyday.map { |row| Pot.new(category: row.line.category, name: row.line.category&.name || row.line.name, left: row.still, over: row.done.over) }
-    Line.new(**known, pay:, everyday: everyday_left, aside: aside_left, arriving:, pots:)
+    Line.new(**known, pay:, everyday: everyday_left, aside: aside_left + plan.in_buckets(account), arriving:, pots:)
   end
 
   def shared_pots(pots, currency)

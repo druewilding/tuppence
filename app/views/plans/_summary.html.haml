@@ -24,6 +24,11 @@
               %span.money-row__what= part.name
               = money_tag(part.money)
 
+    - unless plan.over? || plan.in_buckets(account).zero?
+      %p.plan-note
+        = "#{plan.in_buckets(account)} of what's in the account was in buckets already."
+        = link_to "See your buckets", buckets_path
+
     - if left.negative? && !plan.over?
       %p.plan-problem= "#{left.abs} short. Something needs to change for this to fit."
 
@@ -42,6 +47,16 @@
         %h3= title
         - rows.each do |row|
           = render "pot", row: row
+
+    - if summary.buckets.any?
+      .plan-section
+        %h3 Buckets
+        - summary.buckets.each do |row|
+          .plan-line
+            .plan-line__what
+              = row.line.bucket ? link_to(row.name, bucket_path(row.line.bucket)) : row.name
+              %small Put in with this plan
+            = money_tag(row.done.planned)
 
     - { "Still to pay" => summary.to_pay, "Still to arrive" => summary.to_arrive }.each do |title, rows|
       - if rows.any?

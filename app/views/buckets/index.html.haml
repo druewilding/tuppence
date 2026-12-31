@@ -1,0 +1,33 @@
+- content_for :title, "Buckets · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Buckets")
+      = p("Money that builds up for something, such as presents, until you want to use it.")
+    %details.fold.paper
+      %summary How this works
+      = prose do
+        = p("A bucket is a label on money you already have, so nothing moves at your bank. What's in one stays there after payday, and I leave it out of what's spare.")
+        = p("Each new plan puts in the amount you choose. If the bucket has a category, your payments in it come out of the bucket instead of your plan.")
+        = p("One bucket can have money in several of your accounts. Each currency has its own total.")
+    %div= link_to "Add a bucket", new_bucket_path, class: "klods-button klods-button--primary"
+    = render "short", money: @money
+    - if @money.buckets.any?
+      = list do
+        - @money.buckets.each do |bucket|
+          = list_item({ href: bucket_path(bucket), lead: bucket_bubble(bucket) }) do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                %strong= bucket.name
+                - if bucket_monthly_words(bucket)
+                  %small= bucket_monthly_words(bucket)
+              .money-row__amount
+                - totals = @money.totals(bucket)
+                - if totals.empty?
+                  %small Empty
+                - totals.each do |total|
+                  %div= money_tag(total)
+    - else
+      = prose do
+        = p("You don't have any buckets yet.")

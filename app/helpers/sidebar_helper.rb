@@ -1,7 +1,7 @@
 module SidebarHelper
   # What the owner comes here for.
   MAIN_PAGES = {
-    "Home" => [:root_path, :home], "Plan" => [:plans_path, :plan], "Accounts" => [:accounts_path, :accounts],
+    "Home" => [:root_path, :home], "Plan" => [:plans_path, :plan], "Buckets" => [:buckets_path, :buckets], "Accounts" => [:accounts_path, :accounts],
     "Money" => [:movements_path, :money], "Expected" => [:expected_payments_path, :expected], "To sort" => [:to_sort_index_path, :to_sort],
     "Categories" => [:categories_path, :categories], "Shops" => [:shops_path, :shops],
     "Trends" => [:trends_path, :trends]
@@ -60,6 +60,7 @@ module SidebarHelper
     when accounts_path then under_accounts? && !sidebar_account
     when expected_payments_path then controller_name == "expected_payments"
     when plans_path then controller_name == "plans"
+    when buckets_path then %w[buckets bucket_moves].include?(controller_name)
     when categories_path then controller_name == "categories"
     when shops_path then controller_name == "shops"
     when rules_path then controller_name == "rules"

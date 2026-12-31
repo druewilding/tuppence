@@ -11,6 +11,7 @@ class User < ApplicationRecord
   has_many :category_rules, dependent: :destroy
   has_many :rule_changes, dependent: :destroy
   has_many :plans, dependent: :destroy
+  has_many :buckets, dependent: :destroy
   has_many :accounts, dependent: :destroy
   has_many :bank_connections, dependent: :destroy
   has_many :file_imports, dependent: :destroy

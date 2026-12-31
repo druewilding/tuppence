@@ -3,7 +3,7 @@
 class PlanSummary
   # What the slices of the doughnut are called, in the order they're shown. They're the names in the plan itself, and what's
   # put aside is shown separately. A slice always has the same colour.
-  GROUPS = PlanLine::KINDS.merge("savings" => "Savings", "unexpected" => "Unexpected", "buffer" => "Buffer").freeze
+  GROUPS = PlanLine::KINDS.merge("savings" => "Savings", "bucket" => "Savings", "unexpected" => "Unexpected", "buffer" => "Buffer").freeze
 
   # A line and how far it has come. `arriving` is whether it's this account's half of a line in another one.
   Row = Data.define(:line, :done, :arriving) do
@@ -17,7 +17,7 @@ class PlanSummary
     def coming_in? = arriving ? !done.planned.negative? : done.planned.negative?
 
     # Whether it's under everyday spending or putting aside, with how much of it has been used.
-    def used_bit_by_bit? = !arriving && %w[category savings unexpected buffer].include?(line.kind)
+    def used_bit_by_bit? = !arriving && %w[category bucket savings unexpected buffer].include?(line.kind)
 
     # What's still to be paid, or to arrive.
     def still = done.still.abs
@@ -39,6 +39,8 @@ class PlanSummary
     # What it takes out of this account by payday, or has taken so far if the plan's over. It leaves out everyday spending
     # that went over, as that's already in its own category.
     def cost(over:)
+      return over ? done.planned : done.still if line.kind == "bucket"
+
       spent = gone - done.extra
       money = over ? spent : spent + done.still
       arriving ? -money : money
@@ -78,9 +80,12 @@ class PlanSummary
 
   # Amounts that are used or put aside a bit at a time, until they're done, under the plan's own headings.
   def pots
-    rows.select { |row| row.used_bit_by_bit? && row.line.kind != "buffer" && !row.done.finished? && !row.coming_in? && (row.done.planned.positive? || row.done.payments.any?) }
+    rows.select { |row| row.used_bit_by_bit? && !%w[buffer bucket].include?(row.line.kind) && !row.done.finished? && !row.coming_in? && (row.done.planned.positive? || row.done.payments.any?) }
       .sort_by { |row| [PlanLine::KINDS.keys.index(row.line.kind), row.line.id] }.group_by { |row| PlanLine::KINDS.fetch(row.line.kind) }
   end
+
+  # What this plan puts in buckets from here.
+  def buckets = rows.select { |row| row.line.kind == "bucket" && row.done.planned.positive? }.sort_by { |row| row.line.name }
 
   # What hasn't been paid yet, soonest first.
   def to_pay = unfinished.select { |row| to_be_paid?(row) }

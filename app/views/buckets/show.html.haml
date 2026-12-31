@@ -1,0 +1,78 @@
+- content_for :title, "#{@bucket.name} · Tuppence"
+- accounts = @money.accounts(@bucket)
+- totals = @money.totals(@bucket)
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      %h1.title
+        = bucket_bubble(@bucket)
+        = @bucket.name
+      = p(@bucket.category ? "Your payments in #{@bucket.category.name} come out of this bucket." : "You take money out of this bucket yourself.")
+      - if bucket_monthly_words(@bucket)
+        = p("Each new plan puts in #{bucket_monthly_words(@bucket)}.")
+    .button-row.button-row--pair
+      = link_to "Put money in or take it out", new_bucket_move_path(@bucket), class: "klods-button klods-button--primary", data: { modal: true }
+      = link_to "Change this bucket", edit_bucket_path(@bucket), class: "klods-button"
+      = link_to "All buckets", buckets_path, class: "klods-button"
+    = render "short", money: @money
+    - if @twice
+      .klods-alert.klods-alert--info{ role: "note" }
+        = "Your plan has #{@twice.money} for #{@twice.name} too, from before this bucket. If the bucket is for all of it now, take that out of your plan."
+        = link_to "Change the plan", edit_plan_path(@twice.plan)
+    - if totals.any?(&:negative?)
+      .klods-alert.klods-alert--info{ role: "note" }= "You've paid #{totals.select(&:negative?).map(&:abs).to_sentence} more than this bucket had, so that came out of what's spare. You can put more in, from there or from another bucket."
+
+    - if totals.empty?
+      = prose do
+        = p("It's empty at the moment.")
+    - else
+      %dl.plan-tiles
+        - totals.each do |total|
+          .plan-tile.paper
+            = bucket_bubble(@bucket)
+            %div
+              %dt In this bucket
+              %dd
+                %strong.money= total
+
+- if accounts.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = sidebar_heading("Where it is", id: "where")
+      = list do
+        - accounts.each do |account|
+          = list_item({ href: account_path(account), lead: account_bubble(account) }) do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                %strong= account.name
+              .money-row__amount= money_tag(@money.in_account(@bucket, account))
+      - @money.evens(@bucket).each do |even|
+        = card do
+          = stack({ gap: 3 }) do
+            %p= "You paid #{even.money} from #{even.to.name} that this bucket has in #{even.from.name}. Once you've moved the money between your accounts, tell me, and I'll move it here too."
+            = button_to "I've moved #{even.money}", even_out_bucket_path(@bucket), params: { account_id: even.to.id }, class: "klods-button klods-button--sm", "aria-label": "I've moved #{even.money} from #{even.from.name} to #{even.to.name}"
+
+- expected = @money.expected(@bucket)
+- if expected.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = sidebar_heading("Expected, but not here yet", id: "expected")
+        = p("I've taken these out already.")
+      = list do
+        = render partial: "expected_payments/row", collection: expected, as: :expected
+
+- if @history.items.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = sidebar_heading("In and out", id: "history")
+      = render layout: "shared/first_few", locals: { items: @history.items, few: 10 } do |item|
+        = list_item(item.movement ? { href: edit_movement_path(item.movement), data: { modal: true }, lead: movement_bubble(item.movement) } : { lead: bucket_bubble(@bucket) }) do
+          = spread({ class: "klods-fill" }) do
+            .money-row__what
+              %strong= item.name
+              %small= "#{item.date.to_fs(:day)} · #{item.account.name}"
+            .money-row__amount= money_tag(item.money, change: true)

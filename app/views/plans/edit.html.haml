@@ -41,6 +41,10 @@
               %p.plan-note
                 = "#{@plan.expected(account)} of that is expected to leave soon."
                 = link_to "See what", expected_payments_path
+            - unless @plan.in_buckets(account).zero?
+              %p.plan-note
+                = "#{@plan.in_buckets(account)} of that was in buckets already."
+                = link_to "See them", buckets_path
             - coming = @plan.arriving_in(account)
             - if coming.any?
               .plan-section
@@ -112,4 +116,4 @@
 = section do
   = cluster({ gap: 2 }) do
     = link_to "Back to the summary", plan_path(@plan), class: "klods-button klods-button--sm"
-    = button_to "Delete this plan…", plan_path(@plan), method: :delete, class: "klods-button klods-button--sm", form: { data: { turbo_confirm: "Delete this plan? Your payments stay as they are.", deletes_plan: true } }
+    = button_to "Delete this plan…", plan_path(@plan), method: :delete, class: "klods-button klods-button--sm", form: { data: { turbo_confirm: "Delete this plan? #{"What it put in your buckets comes out again. " if @plan.bucket_entries.any? && !@plan.over?}Your payments stay as they are.", deletes_plan: true } }

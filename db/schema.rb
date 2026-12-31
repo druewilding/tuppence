@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_230000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -90,6 +90,42 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_130000) do
     t.boolean "kept_from_rules_before", default: false, null: false
     t.index ["account_id", "date"], name: "index_bank_transactions_on_account_id_and_date"
     t.index ["movement_id", "account_id"], name: "index_bank_transactions_on_movement_id_and_account_id"
+  end
+
+  create_table "bucket_amounts", force: :cascade do |t|
+    t.integer "bucket_id", null: false
+    t.integer "account_id", null: false
+    t.bigint "minor_units", null: false
+    t.index ["account_id"], name: "index_bucket_amounts_on_account_id"
+    t.index ["bucket_id", "account_id"], name: "index_bucket_amounts_on_bucket_id_and_account_id", unique: true
+  end
+
+  create_table "bucket_entries", force: :cascade do |t|
+    t.integer "bucket_id", null: false
+    t.integer "account_id", null: false
+    t.integer "plan_id"
+    t.integer "plan_line_id"
+    t.bigint "minor_units", null: false
+    t.string "name", null: false
+    t.date "made_on", null: false
+    t.datetime "created_at", null: false
+    t.index ["account_id"], name: "index_bucket_entries_on_account_id"
+    t.index ["bucket_id"], name: "index_bucket_entries_on_bucket_id"
+    t.index ["plan_id"], name: "index_bucket_entries_on_plan_id"
+    t.index ["plan_line_id"], name: "index_bucket_entries_on_plan_line_id", unique: true
+  end
+
+  create_table "buckets", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "name", null: false
+    t.string "emoji"
+    t.integer "category_id"
+    t.date "counts_from", null: false
+    t.datetime "counts_since", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category_id"], name: "index_buckets_on_category_id", unique: true
+    t.index ["user_id"], name: "index_buckets_on_user_id"
   end
 
   create_table "category_rules", force: :cascade do |t|
@@ -312,7 +348,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_130000) do
     t.boolean "repeats", default: false, null: false
     t.boolean "arrived", default: false, null: false
     t.integer "plan_change_id"
+    t.integer "bucket_id"
     t.index ["account_id"], name: "index_plan_lines_on_account_id"
+    t.index ["bucket_id"], name: "index_plan_lines_on_bucket_id"
     t.index ["category_id"], name: "index_plan_lines_on_category_id"
     t.index ["plan_change_id"], name: "index_plan_lines_on_plan_change_id"
     t.index ["plan_id"], name: "index_plan_lines_on_plan_id"
@@ -391,6 +429,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_130000) do
   add_foreign_key "bank_connections", "users"
   add_foreign_key "bank_transactions", "accounts", on_delete: :cascade
   add_foreign_key "bank_transactions", "movements", on_delete: :nullify
+  add_foreign_key "bucket_amounts", "accounts", on_delete: :cascade
+  add_foreign_key "bucket_amounts", "buckets", on_delete: :cascade
+  add_foreign_key "bucket_entries", "accounts", on_delete: :cascade
+  add_foreign_key "bucket_entries", "buckets", on_delete: :cascade
+  add_foreign_key "bucket_entries", "plan_lines", on_delete: :nullify
+  add_foreign_key "bucket_entries", "plans", on_delete: :nullify
+  add_foreign_key "buckets", "accounts", column: "category_id", on_delete: :nullify
+  add_foreign_key "buckets", "users"
   add_foreign_key "category_rules", "accounts", column: "category_id", on_delete: :cascade
   add_foreign_key "category_rules", "rule_changes", on_delete: :nullify
   add_foreign_key "category_rules", "users"
@@ -422,6 +468,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_130000) do
   add_foreign_key "plan_lines", "accounts", column: "category_id", on_delete: :nullify
   add_foreign_key "plan_lines", "accounts", column: "to_account_id", on_delete: :nullify
   add_foreign_key "plan_lines", "accounts", on_delete: :cascade
+  add_foreign_key "plan_lines", "buckets", on_delete: :nullify
   add_foreign_key "plan_lines", "plan_changes", on_delete: :nullify
   add_foreign_key "plan_lines", "plans", on_delete: :cascade
   add_foreign_key "plans", "users"

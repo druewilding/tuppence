@@ -3,7 +3,7 @@
 #
 # Each payment counts once, for the first of these that wants it: a regular payment or transfer it belongs to, something
 # the owner added with its name in it, something they ticked off themselves, its category, and savings. Any other spending
-# comes off what was kept for the unexpected.
+# comes off what was kept for the unexpected. Payments that come out of a bucket have been paid for already, so they count for none of these.
 #
 # An expected payment counts as if its payment were already here, so nothing changes when it arrives. As its money is still in the
 # account, Plan#left takes it off the balance.
@@ -73,13 +73,17 @@ class PlanProgress
     @lines = plan.saved_lines
     @claimed = Hash.new { |claimed, line| claimed[line] = [] }
     @arrived = Hash.new { |arrived, line| arrived[line] = [] }
-    @waiting = [*payments, *expected]
+    @waiting = [*payments, *expected].reject { |payment| in_a_bucket?(payment) }
     match
   end
 
   # What left the line's own account.
   def leaving(line)
-    extra = (line.kind == "unexpected") ? overspent(line.account_id, line.money) : nothing(line.money)
+    extra = case line.kind
+    when "unexpected" then overspent(line.account_id, line.money)
+    when "bucket" then line.bucket ? @plan.bucket_shortage(line) : nothing(line.money)
+    else nothing(line.money)
+    end
     Done.new(way: line.way, planned: line.money, times: line.times, payments: @claimed[line], ticked: line.paid, extra:, enough: enough(line))
   end
 
@@ -101,6 +105,8 @@ class PlanProgress
   end
 
   private
+
+  def in_a_bucket?(payment) = payment.expected ? @plan.bucket_money.expects?(payment.expected) : @plan.bucket_money.pays_for?(payment.movement)
 
   def enough(line) = line.changes_currency? ? ENOUGH : 1
 
