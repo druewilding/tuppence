@@ -160,7 +160,7 @@
 }
 
 /* Stretched to whatever size it's given, so the lines have to keep their own thickness.
-   The small ones are about the same shape as the big one on the same screen, so that they look alike. */
+   The small ones are the same size on every screen, so that an account's line always looks the same. */
 .sparkline {
   display: block;
   flex: none;
@@ -250,11 +250,6 @@
 
   .account-row__balance .money-row__amount {
     min-width: 0;
-  }
-
-  .account-row__balance .sparkline {
-    width: 4rem;
-    height: 2.25rem;
   }
 }
 
