@@ -78,27 +78,28 @@ class Plan < ApplicationRecord
     end
   end
 
-  # Shows what the plan would be like with one of those in it. It's there for the block, which gets the account, and nothing's saved.
-  def try_account(id)
+  # Whatever the block changes is only there until it ends. It's for showing what a change would do, before the owner makes it.
+  def try_out
     transaction(requires_new: true) do
-      add_account(id)&.then { |account| yield account }
+      yield
       raise ActiveRecord::Rollback
     end
     reload
   end
 
+  # A plan always needs one account, so the last one stays.
+  def can_remove?(id) = !over? && accounts.many? && accounts.any? { |account| account.id == id.to_i }
+
   # Takes an account out, with what was planned there. Money that the others send it still leaves them, so those lines stay, and
-  # remember where it goes in case the account comes back (PlanSuggestions#fill_in). A plan always needs one account, so the last one
-  # stays. Gives nil if it can't be taken out.
+  # remember where it goes and how much would arrive, in case the account comes back (PlanSuggestions#fill_in). Gives nil if it can't
+  # be taken out.
   def remove_account(id)
     with_lock do
       reload
-      account = accounts.find { |some| some.id == id.to_i }
-      next if account.nil? || accounts.one?
+      next unless can_remove?(id)
 
-      # Almost all of an amount is enough if it changes currency, but Tuppence can't tell that once the other account has gone.
-      sent = arriving_in(account).to_h { |line| [line, line.paid || (line.exchange? && progress.leaving(line).finished?)] }
-      sent.each { |line, paid| line.update!(regular_key: line.key, to_account: nil, arrived: false, paid:) }
+      account = accounts.find { |some| some.id == id.to_i }
+      arriving_in(account).each { |line| line.update!(regular_key: line.key, to_account: nil, arrived: false) }
       lines.where(account:).destroy_all
       plan_accounts.where(account:).destroy_all
       reload

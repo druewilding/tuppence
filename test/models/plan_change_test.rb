@@ -124,6 +124,40 @@ class PlanChangeTest < ActiveSupport::TestCase
     assert_equal [nil, "to:#{pocket.id}"], @plan.lines.find_by!(name: "To Pocket").then { |back| [back.to_account, back.regular_key] }
   end
 
+  test "a transfer that comes back is still as good as sent, even if its account has been taken out" do
+    abroad = add_account("Abroad", currency: "GBP")
+    @plan.add_account(abroad.id)
+    line = @plan.lines.create!(kind: "transfer", name: "Send to Abroad", amount: "9000", arriving: "1000", account: @account, to_account: abroad)
+    travel 1.minute
+    owner.movements.new(kind: "transfer").record(description: "Wise", date: Date.current, from: @account, to: abroad, amount: Money.parse("8700", "DKK"), arriving: Money.parse("970", "GBP"))
+    left = @plan.reload.left(@account)
+    change = PlanChange.make(@plan, app: @app, removed: [line])
+    @plan.reload.remove_account(abroad.id)
+    assert_equal 1, change.reload.undo
+    assert_equal left, @plan.reload.left(@account)
+  end
+
+  test "a transfer that was added can be undone wherever its account is" do
+    pocket = add_account("Pocket")
+    @plan.add_account(pocket.id)
+    out, back = Array.new(2) { |index| PlanChange.make(@plan, app: @app, added: [new_line("Pocket money #{index}").tap { |line| line.to_account = pocket }]) }
+    @plan.reload.remove_account(pocket.id)
+    assert_equal 1, out.reload.undo
+    @plan.reload.add_account(pocket.id)
+    assert_equal 1, back.reload.undo
+    assert_not @plan.lines.exists?(["name LIKE ?", "Pocket money%"])
+  end
+
+  test "what's kept for the unexpected doesn't come back twice" do
+    pocket = add_account("Pocket")
+    @plan.add_account(pocket.id)
+    change = PlanChange.make(@plan, app: @app, removed: @plan.lines.where(account: pocket, kind: %w[unexpected savings buffer]).to_a)
+    @plan.reload.remove_account(pocket.id)
+    @plan.add_account(pocket.id)
+    assert_not change.reload.undoable?
+    assert_equal 1, @plan.lines.where(account: pocket, kind: "unexpected").count
+  end
+
   test "a category that has gone, or is there again, can't go back" do
     change = PlanChange.make(@plan, app: @app, removed: [@food])
     again = @plan.lines.create!(kind: "category", name: "Eating out", minor_units: 1, account: @account, category: category("Eating out"))

@@ -104,7 +104,8 @@
           %p Choose one to see what I'd fill in there. The rest of your plan stays as it is.
           = cluster({ gap: 2 }) do
             - others.each do |account|
-              = link_to "Add #{account.name}…", preview_account_plan_path(@plan, account), class: "klods-button", data: { modal: true }
+              -# Everything on the page goes with it, but isn't saved.
+              %button.klods-button{ type: "submit", formaction: preview_account_plan_path(@plan, account), data: { turbo_frame: "modal", preview: "true" } }= "Add #{account.name}…"
 
     .plan-until= f.klods_field :ends_on, type: :date, label: "Plan until", required: true
 

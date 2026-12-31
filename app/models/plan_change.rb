@@ -83,7 +83,7 @@ class PlanChange < ApplicationRecord
     line = PlanLine.find_by(id: item.line_id, plan_id:)
     case item.kind
     when "added"
-      -> { line.destroy! } if line && self.class.keep(line) == item.after
+      -> { line.destroy! } if line && comparable(self.class.keep(line)) == comparable(item.after)
     when "removed"
       back = put_together(item.before)
       # Its id is only free if nothing has put it back already.
@@ -92,6 +92,13 @@ class PlanChange < ApplicationRecord
       line&.assign_attributes(item.before.slice(*item.fields))
       -> { line.save! } if line && item.fields.all? { |field| self.class.keep(PlanLine.find(line.id))[field] == item.after[field] } && line.valid?
     end
+  end
+
+  # What was kept about a line, whether or not the account it sends money to is in the plan now. If the owner had ticked it off as
+  # arrived, it wouldn't be the app's any more.
+  def comparable(kept)
+    to = kept["to_account_id"]
+    kept.except("to_account_id", "arrived").merge("regular_key" => to ? "to:#{to}" : kept["regular_key"])
   end
 
   # A line as it was, but if its money goes to an account that has joined the plan since, it arrives there (PlanSuggestions#fill_in).
@@ -109,7 +116,8 @@ class PlanChange < ApplicationRecord
     return false if line.category_id && line.category.nil?
 
     others = PlanLine.where(plan_id:, account_id: line.account_id)
-    return false if line.kind == "category" && others.exists?(line.slice(:kind, :category_id))
+    # An account only has one of each of these, and one for each category.
+    return false if (line.way == "pot" || line.kind == "savings") && others.exists?(line.slice(:kind, :category_id))
     # There can be several regular payments to the same place, so only a line that's newer than this change replaces it.
     return false if line.key && others.where(created_at: created_at..).any? { |other| other.key == line.key }
 

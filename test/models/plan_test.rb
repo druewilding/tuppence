@@ -221,19 +221,18 @@ class PlanTest < ActiveSupport::TestCase
     assert_equal plan.balance(@pocket), plan.left(@pocket)
   end
 
-  test "trying an account shows what it would bring, and saves nothing" do
+  test "trying out an account shows what it would bring, and saves nothing" do
     move(@here, @pocket, "1500", days(&:friday?))
     pay(@pocket, "49", "Example Radio", days { |date| date.day == 5 })
     plan = start(@here)
     before = [plan.reload.lines.map(&:attributes), plan.left(@here)]
     tried = nil
-    plan.try_account(@pocket.id) { |account| tried = [account, plan.lines_for(account).map(&:name), plan.left(account)] }
+    plan.try_out { tried = plan.add_account(@pocket.id).then { |account| [account, plan.lines_for(account).map(&:name), plan.left(account)] } }
 
     assert_equal [@pocket, ["Example Radio", "Unexpected", "Savings", "Buffer"]], tried.first(2)
     assert_equal [[@here], *before], [plan.accounts.to_a, plan.lines.map(&:attributes), plan.left(@here)]
     plan.add_account(@pocket.id)
     assert_equal tried.last, plan.left(@pocket)
-    plan.try_account(@pocket.id) { flunk "It's there already" }
   end
 
   test "taking an account out leaves what the others send it" do
@@ -265,8 +264,33 @@ class PlanTest < ActiveSupport::TestCase
     left = plan.reload.left(@here)
     assert_equal @abroad, plan.remove_account(@abroad.id)
     assert_equal left, plan.left(@here)
+    # Nobody ticked it, so it isn't ticked when the account comes back.
     plan.add_account(@abroad.id)
-    assert_equal 1000_00, line.reload.arriving_money.minor_units
+    assert_equal [1000_00, false, false], line.reload.then { |back| [back.arriving_money.minor_units, back.paid, back.arrived] }
+  end
+
+  test "money sent to an account that's out of the plan still has to arrive if the account comes back" do
+    plan = start(@here, @abroad)
+    line = plan.lines.create!(account: @here, to_account: @abroad, kind: "transfer", name: "Send to Abroad", amount: "9000", arriving: "1000")
+    travel_to PAYDAY.noon + 3.days
+    # It has only left so far.
+    owner.movements.new(kind: "spending").record(description: "Wise", date: PAYDAY + 2, from: @here, to: owner.ledger_account("spending"), amount: Money.parse("8700", "DKK"))
+    left = plan.reload.left(@abroad)
+    plan.remove_account(@abroad.id)
+    plan.add_account(@abroad.id)
+    assert_equal left, plan.left(@abroad)
+    assert_equal plan.balance(@abroad).minor_units + 1000_00, left.minor_units
+    assert_not line.reload.arrived
+  end
+
+  test "what would arrive is asked for again if what's sent has changed while the account was out" do
+    plan = start(@here, @abroad)
+    line = plan.lines.create!(account: @here, to_account: @abroad, kind: "transfer", name: "Send to Abroad", amount: "9000", arriving: "1000")
+    plan.reload.remove_account(@abroad.id)
+    assert plan.revise(ends_on: JANUARY, lines: {line.id.to_s => {"amount" => "4500"}})
+    plan.add_account(@abroad.id)
+    assert_equal [4500_00, 0], line.reload.then { |back| [back.minor_units, back.arriving_money.minor_units] }
+    assert_equal plan.balance(@abroad), plan.left(@abroad)
   end
 
   test "the last account in a plan stays, and so does one that isn't in it" do

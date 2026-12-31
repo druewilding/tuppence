@@ -57,6 +57,9 @@ class PlanLine < ApplicationRecord
 
   def exchange? = !!(account && to_account && account.currency != to_account.currency)
 
+  # Whether its money changes currency on the way, even if the account it goes to has been taken out of the plan since.
+  def changes_currency? = exchange? || (to_account_id.nil? && !arriving_minor_units.nil?)
+
   # As text, for a form. It keeps what was typed until it's saved, even if it doesn't make sense.
   def amount = @amount || money.to_plain_s
 
@@ -73,6 +76,9 @@ class PlanLine < ApplicationRecord
   # What it costs for each one that arrives, once both amounts are known.
   def price = (ExchangePrice.new(money, arriving_total) if exchange? && minor_units.positive? && arriving_minor_units.to_i.positive? && times == 1)
 
+  # What would arrive can't be seen while its account is out of the plan, so it's out of date once the amount that's sent is
+  # changed. Nothing is the safe thing to expect until the owner says.
+  before_save { self.arriving_minor_units = 0 if changes_currency? && to_account_id.nil? && minor_units_changed? && !arriving_minor_units_changed? }
   after_save { @amount = @arriving = nil }
 
   private

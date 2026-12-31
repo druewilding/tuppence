@@ -60,8 +60,21 @@ module PlansHelper
     end
   end
 
-  # What a line costs, or brings, and how many times.
-  def plan_times_words(line, money) = (line.times > 1) ? "#{line.times} × #{money}" : money.to_s
+  # What a line still has to pay, or bring, and how many times.
+  def plan_still_words(done)
+    times = done.times - done.payments.size
+    (done.way == "each" && times > 1 && !done.ticked) ? "#{times} × #{done.planned}" : done.still.to_s
+  end
+
+  # How far a line has come, for reading.
+  def plan_preview_details(line, done, from: nil)
+    how_far = if done.payments.any? || !done.extra.zero?
+      plan_done_words(done)
+    elsif done.ticked
+      "Done"
+    end
+    safe_join([from, (plan_line_details(line, done).presence unless from), how_far].compact, " · ")
+  end
 
   # What the script on the page needs to keep count.
   def plan_line_data(line, done)

@@ -188,10 +188,11 @@ class PlansSystemTest < ApplicationSystemTestCase
     plan = Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29))
     visit edit_plan_url(plan)
     fill_in "Amount in DKK: Buffer", with: "100"
+    fill_in "How many times: To Pocket", with: "4"
     click_on "Add Pocket…"
     within("dialog") do
       assert_text "Spare in Pocket"
-      assert_text "5 × 1,500.00kr"
+      assert_text "4 × 1,500.00kr"
       click_on "Not now"
     end
     assert_no_selector "dialog"
@@ -212,9 +213,12 @@ class PlansSystemTest < ApplicationSystemTestCase
 
     fill_in "Amount in DKK: Unexpected", with: "lots", match: :first
     click_on "Add Abroad…"
-    within("dialog") { click_on "Add to the plan" }
-    assert_text "I haven't saved anything yet"
+    within("dialog") do
+      assert_text "needs another look first"
+      find("button[aria-label='Close']").click
+    end
     assert_no_selector "dialog"
+    assert_text "Not saved yet"
     assert_equal 2, plan.reload.accounts.size
     fill_in "Amount in DKK: Unexpected", with: "0", match: :first
 
