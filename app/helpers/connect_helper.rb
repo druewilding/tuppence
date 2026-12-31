@@ -5,6 +5,7 @@ module ConnectHelper
     ["Can I afford to eat out tonight?", nil],
     ["I just spent about €30 on dinner", :expects_payments?],
     ["I've overspent on fun. Can you rearrange my plan?", :changes_plans?],
+    ["What's different about my spending lately?", nil],
     ["Which shops do I pay most often?", nil],
     ["Is anything in the wrong category?", nil],
     ["Suggest some rules for sorting my payments", :manages_rules?]

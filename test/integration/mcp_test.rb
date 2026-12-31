@@ -36,7 +36,7 @@ class McpTest < ActionDispatch::IntegrationTest
       list_tools.call
 
       assert_response :success
-      assert_equal %w[list_categories summarise_payments find_payments safe_to_spend start_plan show_plan change_plan list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
+      assert_equal %w[list_categories summarise_payments find_payments show_trends safe_to_spend start_plan show_plan change_plan list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
 
       result["tools"].each do |tool|
         assert_equal %w[start_plan change_plan add_expected_payments tick_off_expected_payment remove_expected_payments add_rules remove_rules].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
@@ -576,6 +576,109 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_empty found(words: "0001234567")
   end
 
+  test "shows what changed, this month so far, new prices and each month" do
+    travel_to Time.zone.local(2026, 12, 16, 12)
+    @token = make_token.tap { |token| token.connected_app.update!(sees_names: true) }.plaintext_token
+    everyday = add_account(opened_on: Date.new(2026, 1, 1))
+    pounds = add_account("Pounds", currency: "GBP", opened_on: Date.new(2026, 12, 1))
+    owner.accounts.create!(kind: "spending", name: "Trip 1234567")
+    (1..12).each do |month|
+      on = Date.new(2026, month, 5)
+      add_movement("spending", (month < 10) ? "149" : "169", account: everyday, description: "Example Phones", category_id: spending("Bills").id, date: on)
+      add_movement("spending", (month == 11) ? "300" : "100", account: everyday, description: "Example Café", category_id: spending("Eating out").id, date: on)
+      add_movement("spending", "50", account: everyday, description: "Example Boats", category_id: spending("Trip 1234567").id, date: on) if month < 11
+      add_movement("income", "1000", account: everyday, description: "Example Company", date: on)
+    end
+    add_movement("spending", "7", account: pounds, description: "Example Pub", category_id: spending("Fun").id)
+
+    [method(:use), method(:use_current)].each do |use|
+      use.call "show_trends"
+      kroner, sterling = answer["currencies"]
+      assert_equal ["DKK", "http://localhost:3000/trends?currency=DKK&month=2026-11"], kroner.values_at("currency", "page")
+      assert_equal({"month" => "2026-12", "up_to" => "2026-12-16", "spent" => "269.00kr", "usual_by_now" => "299.00kr", "usual_by_the_end" => "299.00kr"}, formatted(kroner["this_month_so_far"]))
+
+      changed = kroner["what_changed"]
+      assert_equal ["2026-11", {"spent" => "469.00kr", "usual" => "299.00kr", "difference" => "170.00kr", "same_month_last_year" => nil}], [changed["month"], formatted(changed["altogether"])]
+      eating_out = changed["more"].find { |change| change["category"] == "Eating out" }
+      assert_equal ["300.00kr", "100.00kr", "200.00kr"], eating_out.values_at("spent", "usual", "difference").pluck("formatted")
+      assert_equal ["Example Café", "300.00kr", "2026-11-05"], formatted(eating_out["biggest_payment"]).values_at("name", "amount", "date")
+      assert_equal [["Trip [number hidden]", nil]], changed["less"].map { |change| change.values_at("category", "biggest_payment") }
+
+      phones = owner.movements.where(description: "Example Phones").order(:date).last
+      assert_equal({"name" => "Example Phones", "category" => "Bills", "before" => "149.00kr", "now" => "169.00kr", "since" => "2026-10-05", "difference_per_year" => "240.00kr", "page" => "http://localhost:3000/shops/#{phones.id}"},
+        formatted(kroner["new_prices"].sole))
+      assert_equal 12, kroner["months"].size
+      assert_equal [{"month" => "2026-11", "whole" => true, "in" => "1,000.00kr", "out" => "469.00kr"}, {"month" => "2026-12", "whole" => false, "in" => "1,000.00kr", "out" => "269.00kr"}], kroner["months"].last(2).map { |month| formatted(month) }
+      assert_equal [10000] * 10 + [30000, 10000], kroner["categories"].find { |category| category["category"] == "Eating out" }["minor_units"]
+      assert_equal "1,000.00kr", kroner["average_month"]["in"]["formatted"]
+
+      # There's nothing to compare with yet.
+      assert_equal ["GBP", nil, nil, [], nil], sterling.values_at("currency", "this_month_so_far", "what_changed", "new_prices", "average_month")
+      assert_nil answer["note"]
+      assert_no_match "1234567", response.body
+    end
+
+    use "show_trends", currency: "EUR"
+    assert_equal [[], "There's no money in or out in EUR, only in DKK and GBP."], answer.values_at("currencies", "note")
+
+    use "show_trends", currency: "DKK", month: "2026-09"
+    assert_equal ["2026-09", [], []], answer["currencies"].sole["what_changed"].values_at("month", "more", "less")
+    # Too early to say what was usual, and before Tuppence knew anything.
+    %w[2026-02 2020-01].each do |month|
+      use("show_trends", currency: "DKK", month:)
+      assert_nil answer["currencies"].sole["what_changed"], month
+    end
+
+    {"2026-12" => /isn't over/, "2027-03" => /isn't over/, "2026-13" => /written like/, "November" => /written like/}.each do |month, words|
+      use("show_trends", month:)
+      assert_equal true, result["isError"], month
+      assert_match words, result.dig("content", 0, "text")
+    end
+
+    sign_in_as_owner
+    ["/trends?currency=DKK&month=2026-11", "/shops/#{owner.movements.last.id}"].each do |page|
+      get page
+      assert_response :success
+    end
+  end
+
+  test "trends say which months Tuppence only knows part of" do
+    travel_to Time.zone.local(2026, 12, 16, 12)
+    account = add_account(opened_on: Date.new(2026, 9, 25))
+    (9..12).each { |month| add_movement("spending", "10", account:, date: Date.new(2026, month, (month == 9) ? 28 : 2)) }
+    use "show_trends"
+    assert_equal [["2026-09", false], ["2026-10", true], ["2026-11", true], ["2026-12", false]], answer["currencies"].sole["months"].map { |month| month.values_at("month", "whole") }
+
+    account.update!(opened_on: Date.new(2026, 9, 1))
+    use "show_trends"
+    assert answer["currencies"].sole["months"].first["whole"]
+  end
+
+  test "trends only have the names that an app may see" do
+    travel_to Time.zone.local(2026, 12, 16, 12)
+    paid = (4..12).flat_map do |month|
+      on = Date.new(2026, month, 5)
+      [bank_payment((month < 10) ? "-149" : "-169", "Alex Example", on:), bank_payment((month < 9) ? "-20" : "-25", "Example Phones A/S", on:), bank_payment((month == 11) ? "-400" : "-90", "Sam Sample 0001234567", on:)]
+    end
+    fetch_payments(*paid)
+    owner.movements.find_each { |movement| movement.update!(description: "My #{movement.description}") }
+    owner.category_rules.new(words: "example", category: spending("Bills")).tap { assert it.change({}) }
+    owner.category_rules.new(words: "sam", category: spending("Fun")).tap { assert it.change({}) }
+
+    use "show_trends"
+    kroner = answer["currencies"].sole
+    assert_equal [nil, "Example Phones A/S"], kroner["new_prices"].pluck("name")
+    assert_equal [nil, "400.00kr"], formatted(kroner["what_changed"]["more"].find { |change| change["category"] == "Fun" }["biggest_payment"]).values_at("name", "amount")
+    assert_equal ShowTrendsTool::HIDDEN_NOTE, answer["note"]
+    assert_no_match(/Alex|Sam|My |1234567/, response.body)
+
+    ConnectedApp.last.update!(sees_names: true)
+    use "show_trends"
+    assert_equal ["Alex Example", "Example Phones A/S"], answer["currencies"].sole["new_prices"].pluck("name")
+    assert_nil answer["note"]
+    assert_no_match(/My |1234567/, response.body)
+  end
+
   test "people's names are only shown to apps that may see them, and account numbers never are" do
     fetch_payments(bank_payment("-75", "Alex Example"), bank_payment("-20", "Sam Sample 1234 0001234567"))
 
@@ -770,6 +873,8 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_empty answer["payees"]
     use "find_payments"
     assert_empty answer["payments"]
+    use "show_trends"
+    assert_equal [[], "There's no money in or out here yet."], answer.values_at("currencies", "note")
     use "list_categories"
     assert_equal 0, answer["categories"].sum { |category| category["payments"] }
   end
@@ -901,6 +1006,9 @@ class McpTest < ActionDispatch::IntegrationTest
   def add_rule(words, category)
     owner.category_rules.new(words:, category: owner.accounts.categories.find_by!(name: category)).tap { assert it.change({}) }
   end
+
+  # With each amount as it's shown.
+  def formatted(thing) = thing.transform_values { |value| value.is_a?(Hash) ? value["formatted"] : value }
 
   # The names of the payments that fit.
   def found(**wanted)

@@ -43,6 +43,7 @@ Everything else below can come later.
 - [x] **Rules for a type of shop:** such as "any restaurant or bar is Eating out", for banks that say what type of shop a payment was to. A rule with the shop's name in it still wins
 - [x] **Sorting by hand:** every payment without a category in one list, whichever month it's from, so you can sort one-offs without making a rule
 - [x] **AI apps can find a payment:** by name, amount, date, category or account, with a link to where you can change it
+- [x] **AI apps can see trends:** what changed, bills with a new price, and each month beside the others, the same as on the Trends page
 - [ ] **AI apps can manage categories:** adding and renaming them, with the same history and undo
 - [x] **A page for each shop:** list everyone you've paid, by how often or how much, find one by name, and see every payment to it, from all your accounts, with refunds
 - [x] **Charts for each shop:** what you've spent there over time, month by month, with each currency kept apart

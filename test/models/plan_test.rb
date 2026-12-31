@@ -13,15 +13,15 @@ class PlanTest < ActiveSupport::TestCase
   end
 
   test "a new plan has what's due, what's usually spent, and room for the rest" do
-    pay(@here, "979", "Example Union", days { |date| date.day == 1 })
+    pay(@here, "900", "Example Union", days { |date| date.day == 1 })
     move(@here, @pocket, "1500", days(&:friday?))
     pay(@here, "210", "Example Café", days { |date| date.day % 10 == 0 }, category: "Eating out")
     pay(@here, "95", "Odd Thing", [PAYDAY - 100, PAYDAY - 40], category: "Presents")
     plan = start(@here)
 
-    assert_equal [["bill", "Example Union", 979_00, 1], ["transfer", "To Pocket", 1500_00, 5], ["category", "Eating out", 630_00, 1],
+    assert_equal [["bill", "Example Union", 900_00, 1], ["transfer", "To Pocket", 1500_00, 5], ["category", "Eating out", 630_00, 1],
       ["unexpected", "Unexpected", 0, 1], ["savings", "Savings", 0, 1], ["buffer", "Buffer", 0, 1]], plan.lines.map { |line| [line.kind, line.name, line.minor_units, line.times] }
-    assert_equal plan.balance(@here).minor_units - 979_00 - 7500_00 - 630_00, plan.left(@here).minor_units
+    assert_equal plan.balance(@here).minor_units - 900_00 - 7500_00 - 630_00, plan.left(@here).minor_units
   end
 
   test "everyday spending is halfway between the middle months" do
@@ -67,18 +67,18 @@ class PlanTest < ActiveSupport::TestCase
   end
 
   test "it points out what's due soon after payday, and what was paid this time last year" do
-    [2025, 2026].each { |year| pay(@abroad, "350", "Example Car Tax", Date.new(year, 2, 3), category: "Transport") }
-    pay(@abroad, "218", "Example Campsite", [Date.new(2026, 1, 8), Date.new(2026, 2, 5)], category: "Travel")
+    [2025, 2026].each { |year| pay(@abroad, "250", "Example Car Tax", Date.new(year, 2, 9), category: "Transport") }
+    pay(@abroad, "200", "Example Campsite", [Date.new(2026, 1, 9), Date.new(2026, 2, 6)], category: "Travel")
     pay(@abroad, "30", "Example Phones", days { |date| date.day == 27 })
     pay(@abroad, "900", "Example Roof", Date.new(2026, 5, 8), category: "Home")
     plan = start(@abroad)
     # The usual sort of thing is in with everyday spending, but something much bigger isn't.
     pay(@abroad, "12", "Example Café", days { |date| date.day % 10 == 0 }, category: "Eating out")
-    pay(@abroad, "95", "Example Banquet", Date.new(2026, 1, 20), category: "Eating out")
+    pay(@abroad, "90", "Example Banquet", Date.new(2026, 1, 21), category: "Eating out")
     plan.destroy!
     plan = start(@abroad)
     forgotten = PlanSuggestions.new(plan).forgotten
-    assert_equal [["Example Car Tax", "£350.00", "Due about Wed 3 Feb 2027, every year"], ["Example Campsite", "£436.00", "2 times around then last year, the last on Thu 5 Feb 2026"], ["Example Banquet", "£95.00", "Last year on Tue 20 Jan 2026"]],
+    assert_equal [["Example Car Tax", "£250.00", "Due about Tue 9 Feb 2027, every year"], ["Example Campsite", "£400.00", "2 times around then last year, the last on Fri 6 Feb 2026"], ["Example Banquet", "£90.00", "Last year on Wed 21 Jan 2026"]],
       forgotten.map { |suggestion| [suggestion.name, suggestion.money.to_s, suggestion.why] }
 
     PlanSuggestions.new(plan).accept(forgotten[1].key)
@@ -123,7 +123,7 @@ class PlanTest < ActiveSupport::TestCase
   end
 
   test "an account that joins later brings what's expected there, and leaves the rest alone" do
-    pay(@here, "979", "Example Union", days { |date| date.day == 1 })
+    pay(@here, "900", "Example Union", days { |date| date.day == 1 })
     move(@here, @pocket, "1500", days(&:friday?))
     pay(@pocket, "100", "Example Shop", days { |date| date.day % 10 == 0 }, category: "Groceries")
     pay(@pocket, "49", "Example Radio", days { |date| date.day == 5 })

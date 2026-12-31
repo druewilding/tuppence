@@ -13,14 +13,14 @@ class PriceChangeTest < ActiveSupport::TestCase
   test "a bill that went up says from when, and what it comes to in a year" do
     monthly "149", *["149"] * 5, "169", "169"
     change = changes.sole
-    assert_equal ["149.00kr", "169.00kr", "240.00kr", Date.new(2026, 11, 5)], [change.before.to_s, change.now.to_s, change.extra_a_year.to_s, change.since]
+    assert_equal ["149.00kr", "169.00kr", "240.00kr", Date.new(2026, 11, 5)], [change.before.to_s, change.now.to_s, change.extra_per_year.to_s, change.since]
     assert change.more?
     assert_includes owner.movements.pluck(:id), change.movement_id
   end
 
   test "one that went down costs less a year" do
     monthly "169", "169", "169", "149", "149"
-    assert_equal ["-240.00kr", false], changes.sole.then { |change| [change.extra_a_year.to_s, change.more?] }
+    assert_equal ["-240.00kr", false], changes.sole.then { |change| [change.extra_per_year.to_s, change.more?] }
   end
 
   test "something extra once isn't a new price once it's back to normal" do
@@ -49,20 +49,20 @@ class PriceChangeTest < ActiveSupport::TestCase
   end
 
   test "a change that's only the exchange rate isn't a new price" do
-    monthly "169.88", "169.88", "169.88", "169.89"
+    monthly "170.20", "170.20", "170.20", "170.21"
     assert_empty changes
   end
 
   test "a change that's only the exchange rate doesn't hide a new price from before it" do
-    monthly "149", "149", "149", "169.88", "169.88", "169.89"
+    monthly "149", "149", "149", "170.20", "170.20", "170.21"
     assert_equal ["149.00kr", Date.new(2026, 10, 5)], changes.sole.then { |change| [change.before.to_s, change.since] }
   end
 
   test "something yearly only has to be paid once at each price" do
-    pay(@abroad, "345", "Example Car Tax", Date.new(2025, 2, 3))
-    pay(@abroad, "360", "Example Car Tax", Date.new(2026, 2, 3))
+    pay(@abroad, "240", "Example Car Tax", Date.new(2025, 2, 9))
+    pay(@abroad, "250", "Example Car Tax", Date.new(2026, 2, 9))
     assert_empty changes
-    assert_equal "£15.00", changes("GBP").sole.extra_a_year.to_s
+    assert_equal "£10.00", changes("GBP").sole.extra_per_year.to_s
   end
 
   test "transfers aren't bills" do

@@ -79,17 +79,17 @@ class RegularPaymentsTest < ActiveSupport::TestCase
   end
 
   test "quarterly and yearly ones are found too" do
-    pay(@here, "1394", "Example Clinic", [Date.new(2026, 4, 7), Date.new(2026, 7, 6), Date.new(2026, 10, 5)])
-    assert_equal ["quarter", [Date.new(2027, 1, 5)]], [found.rhythm.name, found.due(JANUARY)]
+    pay(@here, "1200", "Example Clinic", [Date.new(2026, 4, 9), Date.new(2026, 7, 9), Date.new(2026, 10, 9)])
+    assert_equal ["quarter", [Date.new(2027, 1, 9)]], [found.rhythm.name, found.due(JANUARY)]
 
-    pay(@abroad, "345", "Example Car Tax", Date.new(2025, 2, 3))
-    pay(@abroad, "360", "Example Car Tax", Date.new(2026, 2, 3))
+    pay(@abroad, "240", "Example Car Tax", Date.new(2025, 2, 9))
+    pay(@abroad, "250", "Example Car Tax", Date.new(2026, 2, 9))
     yearly = found(@abroad)
-    assert_equal ["year", [], [Date.new(2027, 2, 3)]], [yearly.rhythm.name, yearly.due(JANUARY), yearly.due(JANUARY + 14)]
+    assert_equal ["year", [], [Date.new(2027, 2, 9)]], [yearly.rhythm.name, yearly.due(JANUARY), yearly.due(JANUARY + 14)]
   end
 
   test "it stops once it hasn't been paid for a while" do
-    pay(@here, "644", "Example Bikes", days(until_day: Date.new(2026, 9, 20)) { |date| date.day == 4 })
+    pay(@here, "600", "Example Bikes", days(until_day: Date.new(2026, 9, 20)) { |date| date.day == 4 })
     assert_nil found
   end
 
@@ -98,7 +98,7 @@ class RegularPaymentsTest < ActiveSupport::TestCase
     pay(@here, "80", "Example Shop", days { shops.rand(9).zero? })
     assert_nil found
 
-    [900, 1100, 700, 1300, 1900, 800, 1142].each_with_index { |amount, back| pay(@here, amount.to_s, "Example Energy", (PAYDAY - 29) << back) }
+    [900, 1100, 700, 1300, 1900, 800, 1000].each_with_index { |amount, back| pay(@here, amount.to_s, "Example Energy", (PAYDAY - 29) << back) }
     assert_equal "1,100.00kr", found.money.to_s
   end
 

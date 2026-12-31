@@ -32,7 +32,7 @@ class TrendsPageTest < ActionDispatch::IntegrationTest
     assert_select "#so-far + p", "You've spent 169kr by now, which is about 80kr less than usual by the 30th."
     assert_select "#changes + p", "469kr went out, about 220kr more than the usual 249kr."
     assert_select "main li", /Eating out\s+300\.00kr\s+About 200kr more than the usual 100kr\s+Biggest: Example Café, 300\.00kr\s+100kr in November 2025/
-    assert_select "main li", /Example Phones\s+Was 149\.00kr, went up to 169\.00kr on Mon 5 Oct 2026\. That's 240\.00kr more a year\s+169\.00kr/
+    assert_select "main li", /Example Phones\s+Was 149\.00kr, went up to 169\.00kr on Mon 5 Oct 2026\. That's 240\.00kr more per year\s+169\.00kr/
     assert_select ".columns--pairs a", 12
     assert_select ".columns--pairs a[href=?][aria-label=?]", movements_path(month: "2026-11"), "November 2026: 2,000.00kr in, 469.00kr out"
     assert_select ".tiles--charts a", 2
@@ -51,7 +51,7 @@ class TrendsPageTest < ActionDispatch::IntegrationTest
     pay(@here, "169", "Example Phones", days { |date| date.day == 5 && date < Date.new(2026, 10, 1) })
     pay(@here, "149", "Example Phones", days { |date| date.day == 5 && date > Date.new(2026, 10, 1) })
     get trends_url
-    assert_select "main li", /Was 169\.00kr, went down to 149\.00kr on Mon 5 Oct 2026\. That's 240\.00kr less a year/
+    assert_select "main li", /Was 169\.00kr, went down to 149\.00kr on Mon 5 Oct 2026\. That's 240\.00kr less per year/
   end
 
   test "each currency has a page of its own" do
