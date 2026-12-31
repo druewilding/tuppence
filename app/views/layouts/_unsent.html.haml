@@ -1,0 +1,8 @@
+-# For when something couldn't be sent, such as without a connection (unsent_controller.js). It stays until it's dismissed or tried again.
+%div{ data: { controller: "unsent", action: "turbo:submit-start@document->unsent#clear turbo:before-fetch-response@document->unsent#hold turbo:submit-end@document->unsent#sent" } }
+  %template{ data: { unsent_target: "message" } }
+    .klods-toast-region{ data: { unsent: true, turbo_temporary: true } }
+      .klods-toast.klods-toast--problem{ data: { controller: "toast", toast_stays_value: true, action: "animationend->toast#remove" } }
+        .bubble= render "shared/mascot", mood: :sad
+        .klods-toast__body{ role: "alert" } I can't get through, so that might not have worked. Check your connection, then try again.
+        %button.klods-toast__close{ type: "button", "aria-label": "Dismiss", data: { action: "toast#dismiss" } }

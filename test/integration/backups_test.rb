@@ -9,7 +9,7 @@ class BackupsTest < ActionDispatch::IntegrationTest
   test "the page says when backups aren't set up, and home doesn't nag" do
     get backups_url
     assert_select "[role=note]", text: /not making backups yet/
-    assert_select ".mascot--sad"
+    assert_select ".feeling .mascot--sad"
     assert_select "form[action='#{backups_path}']", count: 0
 
     get root_url
@@ -21,7 +21,7 @@ class BackupsTest < ActionDispatch::IntegrationTest
     with_backups do
       Backup.create!(name: "tuppence-example.sqlite3.age", bytes: 2048, created_at: 2.hours.ago)
       get backups_url
-      assert_select ".mascot--sad", 0
+      assert_select ".feeling .mascot--sad", 0
       assert_select ".feeling:has(.mascot--happy)", text: /All safe!\s+My last good backup was about 2 hours ago/
       assert_select "li", text: /tuppence-example.*2 KB/
       assert_select "li strong", text: 2.hours.ago.strftime("%a %-d %b %Y, %H:%M")

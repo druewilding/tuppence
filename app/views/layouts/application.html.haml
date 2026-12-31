@@ -53,6 +53,7 @@
         = footer do
           = yield :footer
       = render "layouts/toast"
+      = render "layouts/unsent"
       - if signed_in?
         = render "layouts/bottom_menu"
         = render "layouts/modal"

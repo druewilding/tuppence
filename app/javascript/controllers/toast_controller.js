@@ -1,7 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Good news that goes away by itself, once there's been time to read it. It stays while the owner is pointing at it.
+// Good news that goes away by itself, once there's been time to read it. It stays while the owner is pointing at it. Bad
+// news stays until it's dismissed.
 export default class extends Controller {
+  static values = { stays: Boolean }
+
   connect() {
     this.start()
   }
@@ -12,6 +15,8 @@ export default class extends Controller {
 
   start() {
     this.stay()
+    if (this.staysValue) return
+
     this.timer = setTimeout(() => this.dismiss(), 4000 + this.element.textContent.length * 50)
   }
 

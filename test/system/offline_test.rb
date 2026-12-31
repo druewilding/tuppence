@@ -68,6 +68,44 @@ class OfflineTest < ApplicationSystemTestCase
     assert_offline_page
   end
 
+  test "what couldn't be saved stays as it was typed, and says so" do
+    visit edit_account_url(@account)
+    fill_in "Name", with: "Holidays"
+
+    [:disconnect, :stop_running].each do |stop|
+      send(stop)
+      click_on "Save"
+      assert_unsent
+      assert_field "Name", with: "Holidays"
+    end
+    within(".klods-toast--problem") { click_on "Dismiss" }
+    assert_no_selector ".klods-toast--problem"
+
+    connect
+    click_on "Save"
+    assert_text "Holidays"
+    assert_no_selector ".klods-toast--problem"
+    assert_equal "Holidays", @account.reload.name
+  end
+
+  test "it says so on top of a payment that's open" do
+    visit account_url(@account)
+    find(".klods-list__link", text: "Harbour Café").click
+    within("dialog") do
+      fill_in "What was it?", with: "Harbour Kiosk"
+      disconnect
+      click_on "Save"
+      assert_unsent
+      assert_field "What was it?", with: "Harbour Kiosk"
+
+      connect
+      click_on "Save"
+    end
+    assert_no_selector "dialog"
+    assert_selector ".klods-list", text: "Harbour Kiosk"
+    assert_no_selector ".klods-toast--problem"
+  end
+
   test "it only keeps the offline page, never anything about the owner's money" do
     visit account_url(@account)
     kept = page.evaluate_async_script(<<~JS)
@@ -83,6 +121,10 @@ class OfflineTest < ApplicationSystemTestCase
 
   def assert_offline_page
     assert_selector "h1", text: "I can't get through"
+  end
+
+  def assert_unsent
+    assert_selector ".klods-toast--problem", text: "that might not have worked", count: 1
   end
 
   # Hangs up on everything, as losing the connection does. Chrome's own offline setting leaves out the service worker.
