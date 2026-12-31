@@ -70,6 +70,42 @@ class TransferTest < ActiveSupport::TestCase
     assert_equal ["-1,000.00kr", "1,000.00kr"], [@wages, @lunch].map { |account| account.balance.to_s }
   end
 
+  test "one whose other account is closed isn't waiting for anything" do
+    send_money(FRIDAY)
+    fetch
+    accept(finder.suggestions.sole)
+    send_money(FRIDAY + 7, arrives: nil)
+    fetch
+    assert_equal 1, finder.one_sided.size
+    assert_equal 1, TransferFinder.waiting_for_other_side(owner).size
+    @lunch.update!(closed_on: Date.current)
+    assert_empty finder.one_sided
+    assert_empty TransferFinder.waiting_for_other_side(owner)
+  end
+
+  test "one that fits a pair the owner said no to isn't waiting, even once the other has a category" do
+    send_money(FRIDAY)
+    fetch
+    accept(finder.suggestions.sole)
+    # The same words leave, but it only happens to cost the same as something else.
+    joint = add_account("Joint", opened_on: Date.new(2026, 1, 1))
+    send_money(FRIDAY + 7, arrives: nil)
+    send_money(FRIDAY + 28, arrives: nil)
+    fetch
+    payment = BankPayment.new(bank_payment("500.00", "From Sam", on: FRIDAY + 8), "DKK")
+    income = add_movement("income", "500", account: joint, description: "From Sam", date: FRIDAY + 8)
+    joint.bank_transactions.create!(movement: income, date: payment.date, minor_units: 500_00, details: payment.details)
+    assert_equal [FRIDAY + 28, FRIDAY + 7], finder.one_sided.map(&:date)
+
+    rule_for(finder.suggestions.sole, accepted: false)
+    assert_equal [FRIDAY + 28], finder.one_sided.map(&:date)
+    assert_equal 1, TransferFinder.waiting_for_other_side(owner).size
+
+    salary = owner.accounts.categories.find_by!(name: "Salary")
+    assert income.record(description: "From Sam", date: income.date, from: salary, to: joint, amount: payment.money)
+    assert_equal [FRIDAY + 28], finder.one_sided.map(&:date)
+  end
+
   test "numbers in the words don't matter" do
     send_money(FRIDAY, words: "Pocket money 0603")
     send_money(FRIDAY + 7, words: "Pocket money 1303")

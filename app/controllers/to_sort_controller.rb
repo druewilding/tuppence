@@ -37,7 +37,7 @@ class ToSortController < ApplicationController
 
   def here = to_sort_index_path(page: (@page if @page > 1))
 
-  def waiting = Current.user.movements.merge(Movement.to_sort(Current.user)).newest_first.includes(entries: :account, bank_transactions: :account)
+  def waiting = Current.to_sort.newest_first.includes(entries: :account, bank_transactions: :account)
 
   # Takes the payment off the list without loading the page again, so that the owner keeps their place.
   def changes(movement)

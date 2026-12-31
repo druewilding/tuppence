@@ -1,6 +1,6 @@
 module ToSortHelper
   # How many payments need a category, for the menu.
-  def to_sort_count = @to_sort_count ||= Current.user.movements.merge(Movement.to_sort(Current.user)).count
+  def to_sort_count = @to_sort_count ||= Current.to_sort.count
 
   # The same for the home page, without the number if the owner would rather not see it.
   def to_sort_words

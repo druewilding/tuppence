@@ -76,6 +76,13 @@ class ToSortTest < ActionDispatch::IntegrationTest
     get root_url
     assert_select "strong", "1 payment to sort"
 
+    # However many there are, they're all on the Transfers page.
+    others = Array.new(12) { from_bank("-500", "To Savings") }
+    get transfers_url
+    [waiting, *others].each { |movement| assert_select "a[href=?]", edit_movement_path(movement) }
+    get to_sort_index_url
+    assert_select "#to-sort-count", "1"
+
     sort owner.movements.find_by!(description: "Example Shop"), @fun
     assert_match "Nothing left to sort", response.body
 
