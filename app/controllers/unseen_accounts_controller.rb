@@ -12,7 +12,7 @@ class UnseenAccountsController < ApplicationController
     @rules = Current.user.category_rules.where(category: @account).sort_by { |rule| rule.words.downcase }
     @counts = Current.user.movements.where(category_rule: @rules).group(:category_rule_id).count
     # Shops aren't accounts.
-    @unsorted = PayeeSummary.unsorted(Current.user).reject(&:shop_kind).first(NEXT)
+    @unsorted = PayeeSummary.unsorted(Current.user, one_sided: true).reject(&:shop_kind).first(NEXT)
   end
 
   def new

@@ -1,7 +1,5 @@
 # Payments that look like the owner moving money between their own accounts, and what they've said about them.
 class TransfersController < ApplicationController
-  ONE_SIDED = 10
-
   def index
     finder = TransferFinder.new(Current.user)
     @suggestions = finder.suggestions

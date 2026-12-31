@@ -17,8 +17,7 @@ class TransferFinder
   # How many of the latest ones say what's usual.
   LATEST_JOINED = 5
 
-  # `sorted` is whether one of the owner's rules has put it in a category.
-  Payment = Data.define(:id, :movement_id, :account_id, :date, :money, :words, :name, :kept_apart_from, :sorted)
+  Payment = Data.define(:id, :movement_id, :account_id, :date, :money, :words, :name, :kept_apart_from)
 
   Pair = Data.define(:leaving, :arriving) do
     def days = (arriving.date - leaving.date).to_i
@@ -61,8 +60,13 @@ class TransferFinder
     end
   end
 
-  def initialize(user)
+  # The movements without a category that are one side of a transfer. The other side may still turn up, so they don't need sorting.
+  def self.waiting_for_other_side(user) = new(user, among: Movement.uncategorised(user)).one_sided.map(&:movement_id)
+
+  # `among` is for looking at fewer payments, when only some of them matter.
+  def initialize(user, among: Movement.not_sorted_by_owner(user))
     @user = user
+    @among = among
   end
 
   # Kinds of transfer that the owner hasn't said anything about yet, with the most frequent first.
@@ -77,14 +81,19 @@ class TransferFinder
   end
 
   # Payments that look like one end of an accepted transfer, without the other end. The latest come first. It leaves out ones
-  # that a rule says are to or from an account that Tuppence can't see.
+  # that a rule says are to or from an account that Tuppence can't see, ones whose other end was in an account that's closed
+  # now, as nothing more arrives there, and ones that fit a pair the owner has said isn't a transfer.
   def one_sided
-    accepted = rules.select(&:accepted)
-    leaving = accepted.map { |rule| [rule.from_account_id, rule.leaving_words] }.to_set
-    arriving = accepted.map { |rule| [rule.to_account_id, rule.arriving_words] }.to_set
-    unseen = Entry.where(account: @user.accounts.unseen).pluck(:movement_id).to_set
-    payments.select { |payment| payment.kept_apart_from.empty? && !unseen.include?(payment.movement_id) && (payment.money.negative? ? leaving : arriving).include?([payment.account_id, payment.words]) }
-      .sort_by { |payment| [payment.date, payment.movement_id] }.reverse
+    open = @user.accounts.money.active.ids.to_set
+    accepted = rules.select { |rule| rule.accepted && open.include?(rule.from_account_id) && open.include?(rule.to_account_id) }
+    # The menu needs this on every page.
+    return [] if accepted.empty?
+
+    ends = accepted.flat_map { |rule| [[rule.from_account_id, rule.leaving_words, true], [rule.to_account_id, rule.arriving_words, false]] }.to_set
+    found = (@payments || read(rows.where(account_id: ends.map(&:first).uniq)))
+      .select { |payment| payment.kept_apart_from.empty? && ends.include?([payment.account_id, payment.words, payment.money.negative?]) }
+    unseen = Entry.where(account: @user.accounts.unseen, movement_id: found.map(&:movement_id)).pluck(:movement_id)
+    without_refused(found.reject { |payment| unseen.include?(payment.movement_id) }).sort_by { |payment| [payment.date, payment.movement_id] }.reverse
   end
 
   private
@@ -123,7 +132,7 @@ class TransferFinder
   def worth_choosing?(key, pairs)
     return pairs.any? if pairs.none?(&:exchange?) || accepted_rules.key?(key)
 
-    pairs.count { |pair| !pair.leaving.sorted && !pair.arriving.sorted } >= ENOUGH_EXCHANGES
+    pairs.count { |pair| !sorted?(pair.leaving) && !sorted?(pair.arriving) } >= ENOUGH_EXCHANGES
   end
 
   def without_sharing(...) = self.class.without_sharing(...)
@@ -172,16 +181,54 @@ class TransferFinder
     end
   end
 
-  # What the bank sent that the owner hasn't sorted, though a rule may have, and that's still the same amount.
-  def payments
-    @payments ||= begin
-      sorted = Entry.where(account: @user.accounts.categories).pluck(:movement_id).to_set
-      BankTransaction.where(account: @user.accounts.money.active)
-        .joins(movement: :entries).where("entries.account_id = bank_transactions.account_id AND entries.minor_units = bank_transactions.minor_units")
-        .merge(Movement.not_sorted_by_owner(@user)).includes(:account).order(:id)
-        .reject { |row| row.payment.shop? }
-        .map { |row| Payment.new(id: row.id, movement_id: row.movement_id, account_id: row.account_id, date: row.date, money: row.payment.money, words: row.payment.kind_of_words, name: row.payment.description, kept_apart_from: row.kept_apart_from, sorted: sorted.include?(row.movement_id)) }
-        .uniq(&:movement_id)
+  # Takes out payments that could be a pair with another, of a kind that the owner said to leave as money out and money in. The
+  # other may have a category by now, so it isn't always one of `payments`.
+  def without_refused(found)
+    refused = rules.reject(&:accepted)
+    return found if found.empty? || refused.empty?
+
+    dates = found.map(&:date).minmax
+    others = nil
+    found.reject do |payment|
+      out = payment.money.negative?
+      ends = refused.select { |rule| (out ? [rule.from_account_id, rule.leaving_words] : [rule.to_account_id, rule.arriving_words]) == [payment.account_id, payment.words] }
+        .map { |rule| out ? [rule.to_account_id, rule.arriving_words] : [rule.from_account_id, rule.leaving_words] }
+      next false if ends.empty?
+
+      others ||= read(all_rows.where(account_id: refused.flat_map { |rule| [rule.from_account_id, rule.to_account_id] }.uniq, date: (dates.first - LATEST)..(dates.last + LATEST))
+        .merge(Movement.where.not(kind: "transfer"))).group_by { |other| [other.account_id, other.words] }
+      others.values_at(*ends).compact.flatten.any? { |other| out ? could_be_pair?(payment, other) : could_be_pair?(other, payment) }
     end
+  end
+
+  def could_be_pair?(leaving, arriving)
+    return false unless leaving.money.negative? && arriving.money.positive?
+
+    days = (arriving.date - leaving.date).to_i
+    return (EARLIEST..LATEST).cover?(days) && leaving.money.abs == arriving.money if leaving.money.currency == arriving.money.currency
+
+    (EXCHANGE_EARLIEST..LATEST).cover?(days) && ExchangePrice.new(leaving.money, arriving.money).possible?
+  end
+
+  # What the bank sent that the owner hasn't sorted, though a rule may have, and that's still the same amount.
+  def payments = @payments ||= read(rows)
+
+  def rows
+    all_rows.where(account: @user.accounts.money.active)
+      .where("entries.account_id = bank_transactions.account_id AND entries.minor_units = bank_transactions.minor_units").merge(@among)
+  end
+
+  def all_rows = BankTransaction.where(account: @user.accounts.money).joins(movement: :entries).includes(:account).order(:id)
+
+  def read(rows)
+    rows.reject { |row| row.payment.shop? }
+      .map { |row| Payment.new(id: row.id, movement_id: row.movement_id, account_id: row.account_id, date: row.date, money: row.payment.money, words: row.payment.kind_of_words, name: row.payment.description, kept_apart_from: row.kept_apart_from) }
+      .uniq(&:movement_id)
+  end
+
+  # The movements that one of the owner's rules has put in a category, among those that Tuppence may still join up.
+  def sorted?(payment)
+    @sorted ||= Entry.where(account: @user.accounts.categories).pluck(:movement_id).to_set
+    @sorted.include?(payment.movement_id)
   end
 end

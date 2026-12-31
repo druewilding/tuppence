@@ -2,6 +2,7 @@ require "test_helper"
 
 class ToSortTest < ActionDispatch::IntegrationTest
   include LedgerHelpers
+  include BankHelpers
 
   setup do
     sign_in_as_owner
@@ -54,6 +55,45 @@ class ToSortTest < ActionDispatch::IntegrationTest
     sort transfer, unseen
     assert_equal unseen, transfer.reload.category
     assert_ledger_balances
+  end
+
+  test "one side of a transfer isn't here while it waits for the other, unless the owner has said it isn't one" do
+    savings = add_account("Savings")
+    waiting = from_bank("-500", "To Savings")
+    from_bank("-20", "Example Shop")
+    get to_sort_index_url
+    assert_select "#to-sort-list strong", 2
+
+    rule = owner.transfer_rules.create!(from_account: @account, to_account: savings, leaving_words: waiting.bank_transactions.sole.payment.kind_of_words, arriving_words: "from everyday", accepted: true)
+    get to_sort_index_url
+    assert_select "#to-sort-list strong", text: "Example Shop", count: 1
+    assert_select "#to-sort-count", "1"
+    assert_equal ["Example Shop"], PayeeSummary.new(owner, uncategorised_only: true, show_names: true).payees.map(&:name)
+    assert_equal ["Example Shop"], PayeeSummary.unsorted(owner).map(&:name)
+    assert_equal ["Example Shop", "To Savings"], PayeeSummary.unsorted(owner, one_sided: true).map(&:name).sort
+    get transfers_url
+    assert_select "strong", "To Savings"
+    get root_url
+    assert_select "strong", "1 payment to sort"
+
+    # However many there are, they're all on the Transfers page.
+    others = Array.new(12) { from_bank("-500", "To Savings") }
+    get transfers_url
+    [waiting, *others].each { |movement| assert_select "a[href=?]", edit_movement_path(movement) }
+    get to_sort_index_url
+    assert_select "#to-sort-count", "1"
+
+    sort owner.movements.find_by!(description: "Example Shop"), @fun
+    assert_match "Nothing left to sort", response.body
+
+    # Kept apart from a payment that wasn't its other side.
+    waiting.bank_transactions.sole.update!(kept_apart_from: [0])
+    get to_sort_index_url
+    assert_select "#to-sort-#{waiting.id}"
+    waiting.bank_transactions.sole.update!(kept_apart_from: [])
+    rule.undo
+    get to_sort_index_url
+    assert_select "#to-sort-#{waiting.id}"
   end
 
   test "it works without Turbo, and in a closed account" do
@@ -128,6 +168,13 @@ class ToSortTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def from_bank(amount, name)
+    payment = BankPayment.new(bank_payment(amount, name), "DKK")
+    add_movement("spending", payment.money.abs.to_plain_s, account: @account, description: name).tap do |movement|
+      @account.bank_transactions.create!(movement:, date: payment.date, minor_units: payment.money.minor_units, details: payment.details)
+    end
+  end
 
   def category(name) = owner.accounts.categories.find_by!(name:)
 

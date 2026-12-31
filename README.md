@@ -71,7 +71,7 @@ Give what you spend and receive a **category**, such as 🛒 Groceries or 💼 S
 
 **Rules** sort payments for you, such as "anything from Example Supermarket is Groceries". You can see what a rule fits before you add it, and limit it to some amounts. Rules sort old payments and new ones, but never change one you've sorted yourself. If two fit, the one with the longest words wins. A rule can also be for a **type of shop**, such as "any restaurant, café or bar is Eating out", if your bank says what type a card payment was to. A rule with the shop's own name always wins over that. Remove a rule, and what it sorted becomes uncategorised again, unless another rule fits.
 
-For one-offs that aren't worth a rule, the **To sort** page lists every payment without a category, from all your months and accounts. Choose a category there and the payment leaves the list, and your rules never change it.
+For one-offs that aren't worth a rule, the **To sort** page lists every payment without a category, from all your months and accounts. One side of a transfer isn't there, as it's waiting on the Transfers page for the other side. Choose a category there and the payment leaves the list, and your rules never change it.
 
 **Shops** lists everyone you've paid, by how often or how much, and you can find one by name. Each has a page with a chart of what you've spent there each month, and every payment from all your accounts.
 
