@@ -110,6 +110,9 @@
               - @overview.pots.each do |row|
                 = render "pot", row: row, plan: @overview.plan
 
+      - if @overview.highlight
+        = render "highlight", highlight: @overview.highlight
+
       - if @overview.latest.any?
         = section do
           = stack({ gap: 3 }) do

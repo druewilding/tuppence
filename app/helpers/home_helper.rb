@@ -17,6 +17,15 @@ module HomeHelper
     line.left.negative? ? "#{line.left.abs} short" : "#{line.left} spare"
   end
 
+  # What kind of thing the one from the Trends page is.
+  def highlight_words(highlight)
+    case highlight.kind
+    when :price then "One of your bills has a new price."
+    when :pace then "The dashed line is what you've usually spent."
+    when :change then "What changed most in #{highlight.month.strftime("%B %Y")}. The line on the bar is what's usual."
+    end
+  end
+
   private
 
   def overview_payday(days)

@@ -104,4 +104,36 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get root_url
     assert_select "a[href=?]", to_sort_index_path, text: /2 payments to sort\s+Tell me what they were/
   end
+
+  test "it shows one thing from the Trends page, with a link to the rest" do
+    travel_to PAYDAY.noon
+    add_example_accounts
+    pay(@here, "100", "Example Café", days { |date| date.day == 3 }, category: "Eating out")
+    get root_url
+    assert_no_match(/What's different/, response.body)
+
+    pay(@here, "250", "Example Café", Date.new(2026, 11, 20), category: "Eating out")
+    travel_to Date.new(2026, 12, 8).noon
+    get root_url
+    assert_select "h2", "What's different"
+    assert_select "small", /What changed most in November 2026/
+    assert_select ".klods-list__link[href=?]", category_path(owner.accounts.categories.find_by!(name: "Eating out"), month: "2026-11"), /About 250kr more than the usual 100kr/
+    assert_select "a[href=?]", trends_path(currency: "DKK"), text: "See more trends"
+
+    pay(@here, "500", "Example Café", Date.new(2026, 12, 4), category: "Eating out")
+    travel_to Date.new(2026, 12, 12).noon
+    get root_url
+    assert_select ".klods-list__link[href=?]", trends_path(currency: "DKK", anchor: "so-far"), /You've spent 600kr by now, which is about 500kr more than usual by the 12th\./ do
+      assert_select "svg .pace__usual"
+    end
+  end
+
+  test "a bill with a new price is on the home page while it's news" do
+    travel_to Date.new(2026, 12, 10).noon
+    add_example_accounts
+    pay(@here, "149", "Example Phones", days { |date| date.day == 5 && date < Date.new(2026, 11, 1) })
+    pay(@here, "169", "Example Phones", days { |date| date.day == 5 && date > Date.new(2026, 11, 1) })
+    get root_url
+    assert_select ".klods-list__link[href^='/shops/']", /Example Phones\s+Was 149\.00kr, went up to 169\.00kr on Thu 5 Nov 2026/
+  end
 end

@@ -66,7 +66,7 @@ Everything else below can come later.
 - [x] **Accounts in the sidebar:** all your accounts are listed there whenever you're under Accounts
 - [x] **Favourite accounts:** choose the ones you use most, so they come first and are on the home page
 - [x] **On your home screen:** add Tuppence to your phone or computer like an app, with an icon of its own
-- [x] **A home page that says what matters:** your favourite accounts, how the plan is going, anything that needs you, and your latest payments
+- [x] **A home page that says what matters:** your favourite accounts, how the plan is going, anything that needs you, the most interesting trend, and your latest payments
 - [x] **A front page:** what visitors see at your address, with pictures of made-up money and how to get their own Tuppence
 - [x] **Settings for what you see:** AI features and the numbers in the menu can each be turned off
 - [ ] **More UK banks:** Monzo has its own way in, and files are the backup plan for others

@@ -9,7 +9,8 @@ class PriceChange
   # How many times each is paid per year.
   PER_YEAR = {"week" => 52, "month" => 12, "quarter" => 4, "year" => 1}.freeze
 
-  attr_reader :regular, :before, :since
+  # `since` is the first day it was paid, and `sure_since` the day it had been paid often enough to be a price.
+  attr_reader :regular, :before, :since, :sure_since
 
   # The ones in one currency from the last year, with the ones that cost the most extra first, and the ones that cost less last.
   def self.all(user, currency:, today: Date.current)
@@ -27,14 +28,14 @@ class PriceChange
     return unless place
 
     at_this_price = prices[(place + 1)..].flatten.reject { |payment| different?(payment.money, regular.latest.money) }
-    new(regular, before: prices[place].first.money, since: at_this_price.first.date) if at_this_price.size >= in_a_row
+    new(regular, before: prices[place].first.money, since: at_this_price.first.date, sure_since: at_this_price[in_a_row - 1].date) if at_this_price.size >= in_a_row
   end
 
   def self.different?(before, now) = (now - before).abs.minor_units >= before.minor_units * DIFFERENT
   private_class_method :different?
 
-  def initialize(regular, before:, since:)
-    @regular, @before, @since = regular, before, since
+  def initialize(regular, before:, since:, sure_since:)
+    @regular, @before, @since, @sure_since = regular, before, since, sure_since
   end
 
   delegate :name, :category, to: :regular
