@@ -1,30 +1,21 @@
 - payday = @plan.ends_on_in_database.to_fs(:day)
 - content_for :title, "Plan until #{payday} · Tuppence"
 
+= render "walk", walk: @walk
+
 = section do
   = stack({ gap: 4 }) do
-    = prose do
-      = h1("Plan until #{payday}")
-      - if @plan.over?
-        = p("This plan is finished. It went from #{@plan.starts_on.to_fs(:day)} to #{@plan.ends_on.to_fs(:day)}, and this is how it turned out.")
-      - else
-        = p("Day #{@plan.days - @plan.days_left + 1} of #{@plan.days}. #{plan_days_left(@plan)}")
-      - if @plan.made_by
-        = p("#{@plan.made_by} made this plan for you on #{@plan.starts_on.to_fs(:day)}. Change anything that isn't right.")
     .button-row.button-row--pair
       = link_to "Change the plan", edit_plan_path(@plan), class: "klods-button klods-button--primary"
       - unless @plan.over?
         = link_to "Expect a payment", new_expected_payment_path, class: "klods-button", data: { modal: true }
       = link_to "Make another plan", new_plan_path, class: "klods-button"
-    - if @all_paid
-      .feeling.feeling--small.paper
-        = render "shared/mascot", mood: :happy
-        %p
-          %strong That's everything paid until payday!
     - if @forgotten.any?
       .klods-alert.klods-alert--info{ role: "note" }
         = "Have you thought of #{plan_forgotten_words(@forgotten)}?"
         = link_to "See why", edit_plan_path(@plan)
+
+    = render "tiles", walk: @walk
 
     .plan-columns.plan-columns--summary
       - @summaries.each do |summary|

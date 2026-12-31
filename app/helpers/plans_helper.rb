@@ -14,11 +14,39 @@ module PlansHelper
     "#{pluralize(days, "day")} to go until payday."
   end
 
+  # How the whole plan is going, under its name.
+  def plan_walk_words(walk)
+    plan = walk.plan
+    if plan.over?
+      seen = " #{walk.payments_done} of its #{pluralize(walk.payments.size, "payment")} #{(walk.payments_done == 1) ? "was" : "were"} done." if walk.payments.any?
+      return "This plan is finished. It went from #{plan.starts_on.to_fs(:day)} to #{plan.ends_on.to_fs(:day)}, and this is how it turned out.#{seen}"
+    end
+    return "#{plan_days_left(plan)} Everything that had to be paid by then has been!" if walk.all_paid?
+
+    done = plan_payments_words(walk.payments_done, walk.payments.size)
+    return [plan_days_left(plan), [done, "it all fits"].compact.join(", and ").upcase_first + "."].join(" ") if walk.short.empty?
+
+    short = walk.short.map { |account, money| "#{money} short in #{account.name}" }.to_sentence
+    [plan_days_left(plan), ("#{done.upcase_first}." if done), "It's #{short}, so something needs to change."].compact.join(" ")
+  end
+
+  # What's paid on the days of one flag.
+  def plan_flag_words(flag) = flag.stops.map { |stop| "#{stop.name}, #{"about " unless stop.done}#{stop.date.to_fs(:day)}" }.join("\n")
+
   # The first few, as there can be a lot.
   def plan_forgotten_words(forgotten)
     names = forgotten.map(&:name).uniq
     names = [*names.first(3), "#{names.size - 3} more"] if names.size > 4
     names.to_sentence
+  end
+
+  # Nil if there's nothing to pay.
+  def plan_payments_words(done, all)
+    return if all.zero?
+    return "#{pluralize(all, "payment")} to go" if done.zero?
+    return "every payment is done" if done == all
+
+    "#{done} of #{all} payments #{(done == 1) ? "is" : "are"} done"
   end
 
   # What the owner typed for these wasn't saved, or nil if all of it was.

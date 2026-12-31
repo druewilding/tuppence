@@ -283,3 +283,156 @@
     font-size: 1.125rem;
   }
 }
+
+/* Tuppence on their way to payday. */
+.plan-walk {
+  margin-block-end: var(--klods-space-5);
+  overflow: hidden;
+  color: var(--hero-fg);
+  background: var(--hero);
+  border-radius: var(--klods-radius-lg);
+}
+
+.plan-walk__words {
+  display: grid;
+  gap: var(--klods-space-2);
+  padding: var(--klods-space-5) var(--klods-space-5) 0;
+}
+
+.plan-walk__words p {
+  max-width: 44rem;
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.plan-walk__picture {
+  display: block;
+  width: 100%;
+  height: 9rem;
+}
+
+/* What stands on the hills is drawn around the spot it's at, so it goes past its own edges. */
+.plan-walk__picture svg {
+  overflow: visible;
+}
+
+.plan-walk__far { fill: var(--hero-hill); }
+.plan-walk__near { fill: var(--hero-hill-near); }
+
+.plan-walk__path {
+  fill: none;
+  stroke: var(--hero-fg);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.plan-walk__path--ahead {
+  stroke-dasharray: 1 8;
+}
+
+.plan-walk__flag rect { fill: var(--badge); }
+.plan-walk__flag--done rect { fill: var(--hero-button); }
+
+.plan-walk__pole,
+.plan-walk__tick {
+  fill: none;
+  stroke: var(--hero-fg);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plan-walk__tick {
+  stroke: var(--hero-button-fg);
+  stroke-width: 2.5;
+}
+
+.plan-walk__picture text {
+  text-anchor: middle;
+}
+
+.plan-walk__flag text {
+  font-size: 12px;
+  font-weight: 800;
+  fill: var(--badge-fg);
+}
+
+.plan-walk__payday text {
+  font-size: 26px;
+}
+
+.plan-walk__picture .mascot {
+  width: 100%;
+}
+
+.plan-walk__days {
+  display: flex;
+  gap: var(--klods-space-3);
+  justify-content: space-between;
+  /* Under the edge of the picture, so that there's never a line between them. */
+  margin-block-start: -1px;
+  padding: 0 var(--klods-space-5) var(--klods-space-3);
+  font-size: var(--klods-font-size-sm);
+  font-weight: 700;
+  background: var(--hero-hill-near);
+}
+
+.plan-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--klods-space-4);
+  margin: 0;
+}
+
+.plan-tile {
+  display: flex;
+  gap: var(--klods-space-3);
+  align-items: flex-start;
+  padding: var(--klods-space-4);
+}
+
+.plan-tile > div {
+  min-width: 0;
+}
+
+.plan-tile dt {
+  font-size: var(--klods-font-size-sm);
+  font-weight: 600;
+  color: var(--klods-color-muted);
+}
+
+.plan-tile dd {
+  margin: var(--klods-space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.plan-tile strong {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.plan-tile small {
+  display: block;
+  color: var(--klods-color-muted);
+}
+
+@media (max-width: 40rem) {
+  .plan-walk__words {
+    padding: var(--klods-space-4) var(--klods-space-4) 0;
+  }
+
+  .plan-walk__days {
+    padding-inline: var(--klods-space-4);
+  }
+
+  .plan-tiles {
+    gap: var(--klods-space-3);
+  }
+
+  .plan-tile {
+    padding: var(--klods-space-3) var(--klods-space-4);
+  }
+}

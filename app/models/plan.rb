@@ -125,6 +125,9 @@ class Plan < ApplicationRecord
 
   def days = (ends_on_in_database - starts_on).to_i + 1
 
+  # An amount spread evenly until payday. It's rounded down, so that it lasts. In the last week it's all of it.
+  def per_week(money) = money.with(minor_units: money.minor_units * 7 / [days_left, 7].max)
+
   # In the order they're shown.
   def ordered_accounts = @ordered_accounts ||= accounts.sort_by { |account| [account.currency, account.name] }
 
