@@ -69,6 +69,7 @@ class WelcomeScreenshots < ApplicationSystemTestCase
       look(width, height, mode, mobile: size == "phone")
       visit url
       yield if block_given?
+      hide_version
       capture "#{name}-#{size}-#{mode}.webp"
     end
   end
@@ -76,6 +77,11 @@ class WelcomeScreenshots < ApplicationSystemTestCase
   def look(width, height, mode, mobile:)
     cdp("Emulation.setEmulatedMedia", features: [{name: "prefers-color-scheme", value: mode}])
     cdp("Emulation.setDeviceMetricsOverride", width:, height:, deviceScaleFactor: 2, mobile:)
+  end
+
+  # There's always a newer version than the one in a picture. It leaves its space behind, so nothing else moves.
+  def hide_version
+    page.execute_script("document.querySelectorAll('.menu__version').forEach((version) => version.style.visibility = 'hidden')")
   end
 
   # Nothing should be caught halfway, such as fading from light to dark.
