@@ -22,17 +22,25 @@ class PlanSummary
     # What's still to be paid, or to arrive.
     def still = done.still.abs
 
+    # What has left so far. If the owner ticked it off but Tuppence hasn't seen it, that's all that was planned, unless it's used
+    # or put aside a bit at a time, as that's let go instead.
+    def gone
+      return done.used unless done.ticked && done.payments.empty? && !used_bit_by_bit?
+
+      done.planned.with(minor_units: done.planned.minor_units * done.times)
+    end
+
+    # The payments for it that haven't left the account yet. They count towards the plan, but nobody has been paid.
+    def expected = done.payments.select(&:expected)
+
+    # Whether all of it has really been paid, or the owner says so.
+    def paid? = done.finished? && expected.empty?
+
     # What it takes out of this account by payday, or has taken so far if the plan's over. It leaves out everyday spending
     # that went over, as that's already in its own category.
     def cost(over:)
-      money = if done.ticked && done.payments.empty? && !used_bit_by_bit?
-        # The owner said it's done, but Tuppence hasn't seen how much it was. Anything used or put aside a bit at a time is
-        # let go instead, so it's already in what's left.
-        done.planned.with(minor_units: done.planned.minor_units * done.times)
-      else
-        spent = done.used - done.extra
-        over ? spent : spent + done.still
-      end
+      spent = gone - done.extra
+      money = over ? spent : spent + done.still
       arriving ? -money : money
     end
 
@@ -83,6 +91,9 @@ class PlanSummary
   def paid_any? = finished.any? { |row| to_be_paid?(row) }
 
   def finished = by_date(rows.select { |row| row.done.finished? })
+
+  # What has to be paid from this account, whether or not it has been.
+  def payments = rows.select { |row| to_be_paid?(row) && (row.done.finished? || !row.done.still.zero?) }
 
   # What has been spent, or is about to be, but hasn't left the account yet.
   def expected_payments = @plan.expected_from(account)

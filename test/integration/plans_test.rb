@@ -51,13 +51,38 @@ class PlansTest < ActionDispatch::IntegrationTest
     assert_select ".mascot--happy", 0
     plan.lines.update_all(paid: true)
     get plan_url(plan)
-    assert_select ".feeling", /everything paid until payday/
-    assert_select ".feeling .mascot--happy"
+    assert_select ".plan-walk p", "30 days to go until payday. Everything that had to be paid by then has been!"
+    assert_select ".plan-walk .mascot--happy"
 
     travel_to 32.days.from_now
     sign_in_as_owner
     get plan_url(plan)
-    assert_select ".feeling", 0
+    assert_select ".plan-walk .mascot--happy", 0
+    assert_select ".plan-walk p", /This plan is finished.* 1 of its 1 payment was done/
+  end
+
+  test "it says how the whole plan is going, with a line for each currency" do
+    plan = start
+    here = plan.accounts.sole
+    abroad = add_account("Abroad", currency: "GBP")
+    plan.add_account(abroad.id)
+    plan.lines.destroy_all
+    eating = owner.accounts.categories.find_by!(name: "Eating out")
+    [[here, "900"], [abroad, "90"]].each { |account, amount| plan.lines.create!(kind: "category", name: "Eating out", category: eating, account:, amount:) }
+    plan.lines.create!(kind: "bill", name: "Example Union", account: here, amount: "10", due_on: 3.days.from_now.to_date)
+    get plan_url(plan)
+    assert_select ".plan-walk p", "30 days to go until payday. 1 payment to go. It's 910.00kr short in Everyday and £90.00 short in Abroad, so something needs to change."
+    assert_select ".plan-walk .mascot--sad", 0
+    assert_select ".plan-tile", 2
+    assert_select ".plan-tile dd", "900.00kr 203.22kr per week"
+    assert_select ".plan-tile dd", "£90.00 £20.32 per week"
+    assert_select ".plan-tile", /Next to pay\s+Example Union\s+10\.00kr, about/
+
+    travel_to plan.ends_on.noon
+    sign_in_as_owner
+    get plan_url(plan)
+    assert_select ".plan-walk p", /\APayday is today\./
+    assert_select ".plan-tile dd", "900.00kr until payday"
   end
 
   test "a plan says which app made it, if one did" do
@@ -123,7 +148,7 @@ class PlansTest < ActionDispatch::IntegrationTest
     assert_redirected_to plan_url(plan)
     follow_redirect!
     assert_select "form.plan", false
-    assert_select "p", /Day 1 of 31\. 30 days to go/
+    assert_select "p", /30 days to go until payday\. 1 payment to go, and it all fits/
     assert_select ".doughnut__slice", 2
     assert_select ".plan-line", /Shoes/
   end

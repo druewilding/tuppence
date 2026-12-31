@@ -1,0 +1,34 @@
+-# How the plan is going, with Tuppence on their way to payday. The words and the lists under it say everything that the picture does.
+- plan = walk.plan
+.plan-walk
+  .plan-walk__words
+    %h1= "Plan until #{plan.ends_on_in_database.to_fs(:day)}"
+    %p= plan_walk_words(walk)
+    - if plan.made_by
+      %p= "#{plan.made_by} made this plan for you on #{plan.starts_on.to_fs(:day)}. Change anything that isn't right."
+  -# The hills stretch to fit, and what stands on them doesn't.
+  %svg.plan-walk__picture{ "aria-hidden": "true" }
+    %svg{ viewBox: "0 0 100 100", preserveAspectRatio: "none", width: "100%", height: "100%" }
+      %path.plan-walk__far{ d: "M0 48Q22 18 45 42T100 26V100H0z" }
+      %path.plan-walk__near{ d: "#{walk.ground}V100H0z" }
+      %path.plan-walk__path{ d: walk.ground(PlanWalk::FROM, walk.today) }
+      - if walk.today < PlanWalk::TO
+        %path.plan-walk__path.plan-walk__path--ahead{ d: walk.ground(walk.today, PlanWalk::TO) }
+    - walk.flags.each do |flag|
+      %svg.plan-walk__flag{ x: "#{flag.across}%", y: "#{flag.down}%", class: ("plan-walk__flag--done" if flag.done?) }
+        %title= plan_flag_words(flag)
+        %path.plan-walk__pole{ d: "M-9 9V42" }
+        %rect{ x: -9, y: 8, width: 20, height: 16, rx: 3 }
+        - if flag.done?
+          %path.plan-walk__tick{ d: "M-3.5 16.5l3 3 5.5-6.5" }
+        - elsif flag.waiting > 1
+          %text{ x: 1, y: 20.2 }= flag.waiting
+    - if walk.today < PlanWalk::TO
+      %svg.plan-walk__payday{ x: "#{PlanWalk::TO}%", y: "#{walk.down(PlanWalk::TO)}%" }
+        %text{ x: 0, y: -4 } 🎉
+    %svg.plan-walk__tuppence{ x: "#{walk.today}%", y: "#{walk.down(walk.today)}%" }
+      %svg{ x: -31, y: -61, width: 62, height: 64 }
+        = render "shared/mascot", mood: (:happy if walk.all_paid? || plan.last_day?)
+  .plan-walk__days
+    %span= plan.starts_on.to_fs(:day)
+    %span= plan.last_day? ? "Payday is today" : "Payday"

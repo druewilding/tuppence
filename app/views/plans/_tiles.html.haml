@@ -1,0 +1,35 @@
+-# The plan at a glance, for all of its accounts together. Different currencies are never added up, so each has a line of its own.
+- plan = walk.plan
+- upcoming = walk.next_payment unless plan.over?
+- if walk.everyday.any? || upcoming || walk.savings.any?
+  %dl.plan-tiles
+    - if walk.everyday.any?
+      .plan-tile.paper
+        = bubble("🛍️", tint: 1)
+        %div
+          %dt= plan.over? ? "Everyday spending" : "Left for everyday spending"
+          - walk.everyday.each do |pot|
+            %dd
+              - if plan.over?
+                %strong.money= pot.used
+                %small= "of #{pot.planned}"
+              - else
+                %strong.money= pot.left
+                %small= plan.days_left > 7 ? "#{plan.per_week(pot.left)} per week" : "until payday"
+    - if upcoming
+      .plan-tile.paper
+        = bubble("🗓️", tint: 3)
+        %div
+          %dt Next to pay
+          %dd
+            %strong= upcoming.name
+            %small= "#{upcoming.money}, about #{upcoming.date.to_fs(:day)}"
+    - if walk.savings.any?
+      .plan-tile.paper
+        = bubble("🪴", tint: 0)
+        %div
+          %dt Moved to savings
+          - walk.savings.each do |pot|
+            %dd
+              %strong.money= pot.used
+              %small= "of #{pot.planned}"

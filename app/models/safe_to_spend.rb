@@ -90,12 +90,9 @@ class SafeToSpend
   def shared_pots(pots, currency)
     pots.group_by { |pot| pot.category || pot.name }.values.map do |same|
       left = sum(same.map(&:left), currency)
-      SharedPot.new(name: same.first.name, left:, over: sum(same.map(&:over), currency), per_week: per_week(left))
+      SharedPot.new(name: same.first.name, left:, over: sum(same.map(&:over), currency), per_week: plan.per_week(left))
     end
   end
-
-  # Rounded down, so that it lasts. In the plan's last week it's everything that's left.
-  def per_week(left) = left.with(minor_units: left.minor_units * 7 / [plan.days_left, 7].max)
 
   # Up to payday, like Plan#expected_payments.
   def expected
