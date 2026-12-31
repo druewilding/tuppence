@@ -468,3 +468,168 @@
     font-size: 0.55rem;
   }
 }
+
+/* What each colour or line is, above a chart with two of them. */
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--klods-space-1) var(--klods-space-4);
+  padding: 0;
+  margin: 0;
+  font-size: var(--klods-font-size-sm);
+  list-style: none;
+}
+
+.chart-legend li {
+  display: flex;
+  gap: var(--klods-space-2);
+  align-items: center;
+}
+
+/* What's spent so far this month, beside what's usual. The usual one is dashed, so it doesn't take colours to tell them apart. */
+.pace .chart-with-axis {
+  margin-block-start: var(--klods-space-5);
+}
+
+.pace__chart {
+  display: block;
+  width: 100%;
+  height: var(--chart-height);
+  overflow: visible;
+}
+
+.pace__chart path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.pace__chart .chart-line {
+  stroke: var(--klods-color-border);
+  stroke-width: 1;
+}
+
+.pace__chart .pace__usual {
+  stroke: var(--klods-color-muted);
+  stroke-dasharray: 3 5;
+}
+
+.pace__chart .pace__spent,
+.pace__chart .pace__now {
+  stroke: var(--klods-color-accent);
+  stroke-width: 3;
+}
+
+.pace__chart .pace__now {
+  stroke-width: 9;
+}
+
+.pace__key {
+  width: 1.25rem;
+  border-block-start: 3px solid var(--klods-color-accent);
+}
+
+.pace__key--usual {
+  border-block-start: 2px dashed var(--klods-color-muted);
+}
+
+/* A bar with a line across it for what's usual. */
+.chart-bar--usual {
+  margin-block: var(--klods-space-1);
+  overflow: visible;
+}
+
+.chart-bar--usual path {
+  stroke: var(--klods-color-fg);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.columns--pairs .columns__month rect {
+  fill: var(--chart-colour);
+  opacity: 1;
+}
+
+.columns--pairs:hover .columns__month:not(:hover) rect {
+  opacity: 0.5;
+}
+
+/* Lots of small charts beside each other. */
+.tiles--charts {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+
+.tile--chart {
+  display: grid;
+  gap: var(--klods-space-1);
+  align-content: start;
+  padding: var(--klods-space-3) var(--klods-space-4);
+}
+
+/* Two beside each other on a phone, or there'd be a lot to scroll past. */
+@media (max-width: 40rem) {
+  .tiles--charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tile--chart small {
+  color: var(--klods-color-muted);
+}
+
+.tile__name {
+  display: flex;
+  gap: var(--klods-space-2);
+  align-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+/* Room for "Uncategorised" on one line. */
+@media (max-width: 40rem) {
+  .tile--chart {
+    padding: var(--klods-space-3);
+  }
+
+  .tile__name {
+    gap: var(--klods-space-1);
+    font-size: var(--klods-font-size-sm);
+  }
+
+  .tile__name .bubble {
+    width: 1.75rem;
+    height: 1.75rem;
+    font-size: 0.9rem;
+  }
+}
+
+.small-columns {
+  display: block;
+  width: 100%;
+  height: 4rem;
+  margin-block: var(--klods-space-2) var(--klods-space-1);
+}
+
+.small-columns rect {
+  fill: var(--klods-color-accent);
+}
+
+.small-columns .small-columns__now {
+  opacity: 0.45;
+}
+
+.small-columns .small-columns__whole {
+  opacity: 0;
+}
+
+.small-columns .small-columns__whole:hover {
+  opacity: 0.12;
+}
+
+.small-columns path {
+  stroke: var(--klods-color-muted);
+  vector-effect: non-scaling-stroke;
+}

@@ -1,0 +1,17 @@
+- extra = changes.map(&:extra_a_year).reduce(:+)
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = sidebar_heading("Bills with a new price", id: "prices", label: "New prices")
+      - if changes.many? && !extra.zero?
+        = p("Altogether, they cost #{extra.abs} #{extra.positive? ? "more" : "less"} a year than they used to.")
+      - else
+        = p("Regular payments that cost something else than they used to.")
+    %div
+      = render layout: "shared/first_few", locals: { items: changes } do |change|
+        = list_item({ href: shop_path(change.movement_id), lead: category_bubble(change.category) }) do
+          = spread({ class: "klods-fill" }) do
+            .money-row__what
+              %strong= change.name
+              %small= price_words(change)
+            .money-row__amount= money_tag(change.now)

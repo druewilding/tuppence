@@ -1,0 +1,43 @@
+- content_for :title, "Trends · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Trends")
+      = p("What's different lately, and how your months compare.")
+    = render "shared/ask_an_app", can: "An AI app, such as Claude, can look through the payments behind a change and tell you what happened.", asks: TrendsHelper::ASKS
+    %details.fold.paper
+      %summary How I know what's usual
+      = prose do
+        = p("I look at the #{Trends::USUAL} whole months before, put them in order and take the middle. That way, something you only pay once a year doesn't count as usual, however big it is. I need at least #{Trends::ENOUGH} months.")
+        = p("Refunds come off what you've spent. Money moved between your own accounts doesn't count, once you've told me it's a transfer. A new account can make it look as if you've started to spend more.")
+    - if @currencies.many?
+      .choices
+        %nav.choice{ "aria-label": "Currency" }
+          - @currencies.each do |currency|
+            = link_to Money::NAMES.fetch(currency).upcase_first, trends_path(currency:), "aria-current": ("true" if currency == @trends.currency)
+    - if @trends.nil? || (!@trends.usual? && !@pace.any? && @trends.flows.one?)
+      .feeling.paper
+        = render "shared/mascot", mood: :asleep
+        %p There's nothing to compare yet. Come back when I've seen a few months of your money.
+
+- if @trends
+  - if @pace.any?
+    = render "pace", pace: @pace
+
+  - if @trends.usual?
+    = render "changes", trends: @trends
+  - elsif @trends.flows.many?
+    = section do
+      %p.muted-note= "I can't say what was usual before #{@trends.month.strftime("%B %Y")}, as I need at least #{Trends::ENOUGH} whole months."
+      - if @trends.following
+        = link({ href: trends_path(currency: @trends.currency) }, "See the latest month")
+
+  - if @price_changes.any?
+    = render "prices", changes: @price_changes
+
+  - if @trends.flows.many?
+    = render "flows", trends: @trends
+
+  - if @trends.histories.any?
+    = render "categories", histories: @trends.histories

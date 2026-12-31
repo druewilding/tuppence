@@ -19,7 +19,7 @@ class PageOrderTest < ActionDispatch::IntegrationTest
     make_token
 
     with_backups do
-      [accounts_path, categories_path, shops_path, expected_payments_path, rules_path, transfers_path, to_sort_index_path, movements_path,
+      [accounts_path, categories_path, shops_path, trends_path, expected_payments_path, rules_path, transfers_path, to_sort_index_path, movements_path,
         connect_path, backups_path, settings_path, security_path, unseen_account_path(unseen)].each do |path|
         get path
         assert_response :success

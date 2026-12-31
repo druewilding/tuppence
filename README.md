@@ -77,6 +77,8 @@ For one-offs that aren't worth a rule, the **To sort** page lists every payment 
 
 **Shops** lists everyone you've paid, by how often or how much, and you can find one by name. Each has a page with a chart of what you've spent there each month, and every payment from all your accounts.
 
+**Trends** says what's different lately: this month's spending day by day beside what's usual, the categories that went up or down last month, bills with a new price, and charts of money in and out and of each category. What's usual is the middle of the six months before, so something you only pay once a year doesn't count.
+
 To **find a payment** from any month, type part of its name or its amount at the top of the Money page. It finds shops, categories and accounts too.
 
 For a **refund**, add money in and choose what you'd bought, such as Shopping. It comes off what you've spent in the month it arrives, and doesn't count as income.

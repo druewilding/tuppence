@@ -1,0 +1,38 @@
+-# Two columns for each month, in and out. Every pair is a link to its month, which says the same in words.
+- ticks = chart_ticks(trends.flow_chart, trends.currency)
+- average = trends.average_flow
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = sidebar_heading("Money in and out", id: "flows")
+      = p("Each month of the last year. Choose one to see its payments.")
+    .category-history.paper
+      %ul.chart-legend
+        %li
+          %span.chart-key.chart-colour-1
+          In
+        %li
+          %span.chart-key.chart-colour-2
+          Out
+      .chart-with-axis.chart-with-axis--columns
+        = render "charts/axis", ticks: ticks
+        %ul.columns.columns--pairs.chart-with-axis__chart
+          - trends.flows.zip(trends.flow_chart.columns.each_slice(2)).each_with_index do |(flow, (coming, going)), place|
+            %li
+              = link_to movements_path(month: flow.start.strftime("%Y-%m")), class: "columns__month", "aria-label": flow_words(flow) do
+                %svg{ viewBox: "0 0 100 #{ColumnChart::HEIGHT}", preserveAspectRatio: "none", "aria-hidden": "true" }
+                  - ticks.reject(&:zero).each do |tick|
+                    %path.chart-line{ d: "M 0 #{tick.down * ColumnChart::HEIGHT / 100} H 100" }
+                  %rect.chart-colour-1{ x: 12, y: coming.top, width: 35, height: coming.height }
+                  %rect.chart-colour-2{ x: 53, y: going.top, width: 35, height: going.height }
+                  %path{ d: "M 0 #{trends.flow_chart.zero} H 100" }
+                %span= short_month(flow)
+                - if place.zero? || flow.start.month == 1
+                  %small= flow.start.year
+                %span.columns__note.money{ "aria-hidden": "true" }= flow_words(flow)
+      - if average
+        %dl.chart-facts
+          - { "In, on average" => average.in, "Out, on average" => average.out, "Left over" => average.left }.each do |word, money|
+            %div
+              %dt= word
+              %dd= money_tag(money)

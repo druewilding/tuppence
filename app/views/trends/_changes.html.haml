@@ -1,0 +1,33 @@
+-# What went to each category in one month beside what usually does. All the bars are on one scale.
+- month = trends.month
+- scale = change_scale(trends.changes)
+- name = month.strftime("%B %Y")
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = sidebar_heading("What changed in #{name}", id: "changes", label: "What changed")
+      = p("#{about(trends.altogether.money)} went out, #{change_words(trends.altogether)}.")
+      - if trends.more.none? && trends.less.none?
+        = p("Every category was about the same as usual.")
+    - { "More than usual" => trends.more, "Less than usual" => trends.less }.each do |title, changes|
+      - if changes.any?
+        = stack({ gap: 3 }) do
+          = h3(title)
+          %div
+            = render layout: "shared/first_few", locals: { items: changes } do |change|
+              = render "change", change: change, month: month, scale: scale
+    - if trends.same.any?
+      %details.more
+        %summary= "About the same (#{trends.same.size})"
+        = list do
+          - trends.same.each do |change|
+            = render "change", change: change, month: month, scale: scale
+    %small.muted-note The line on each bar is what's usual.
+    - if trends.previous || trends.following
+      = spread do
+        %div
+          - if trends.previous
+            = link({ href: trends_path(currency: trends.currency, month: trends.previous.strftime("%Y-%m"), anchor: "changes"), rel: "prev" }, "← #{trends.previous.strftime("%B %Y")}")
+        %div
+          - if trends.following
+            = link({ href: trends_path(currency: trends.currency, month: trends.following.strftime("%Y-%m"), anchor: "changes"), rel: "next" }, "#{trends.following.strftime("%B %Y")} →")

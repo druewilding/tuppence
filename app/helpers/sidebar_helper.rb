@@ -3,7 +3,8 @@ module SidebarHelper
   MAIN_PAGES = {
     "Home" => [:root_path, :home], "Plan" => [:plans_path, :plan], "Accounts" => [:accounts_path, :accounts],
     "Money" => [:movements_path, :money], "Expected" => [:expected_payments_path, :expected], "To sort" => [:to_sort_index_path, :to_sort],
-    "Categories" => [:categories_path, :categories], "Shops" => [:shops_path, :shops]
+    "Categories" => [:categories_path, :categories], "Shops" => [:shops_path, :shops],
+    "Trends" => [:trends_path, :trends]
   }.freeze
   # What keeps it all going.
   OTHER_PAGES = {
