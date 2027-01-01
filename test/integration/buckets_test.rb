@@ -20,8 +20,7 @@ class BucketsTest < ActionDispatch::IntegrationTest
     bucket = owner.buckets.sole
     assert_equal [[@account.id, 40_00]], bucket.amounts.pluck(:account_id, :minor_units)
     get bucket_url(bucket)
-    assert_select ".bucket-panel dd", 2
-    assert_select ".bucket-panel dd", "200.00kr"
+    assert_select ".bucket-panel text", "200.00kr"
     assert_select ".bucket-panel dd", "£15.00"
     assert_select "p", "Each new plan puts in 40.00kr per month from Everyday."
     get buckets_url
@@ -41,10 +40,11 @@ class BucketsTest < ActionDispatch::IntegrationTest
     post buckets_url, params: {bucket: {name: "Holiday", emoji: ""}, goal: {amount: "400", currency: "DKK"}, amounts: {@account.id => {start: "100"}, @abroad.id => {start: "50"}}}
     bucket = owner.buckets.sole
     get bucket_url(bucket)
-    assert_select ".bucket-panel__note", /25% full, with 300\.00kr to go\.\s+Only what's in Danish kroner counts\./
-    assert_select ".bucket--solid", 0
+    assert_select ".bucket-panel__note", "25% full, with 300.00kr to go."
+    assert_select ".bucket-panel__note", "This doesn't count, as the goal is in Danish kroner."
+    assert_select ".bucket--no-goal", 0
     get buckets_url
-    assert_select ".bucket-card small", "25% of 400.00kr"
+    assert_select ".bucket-card", /Goal: 400\.00kr.*100\.00kr.*and £50\.00.*25%/m
 
     {"lots" => /look like an amount/, "0" => /more than zero/, "-5" => /more than zero/, "99999999999999999" => /amount|too much/}.each do |amount, words|
       patch bucket_url(bucket), params: {bucket: {name: "Holiday", emoji: ""}, goal: {amount:, currency: "DKK"}}
@@ -60,12 +60,12 @@ class BucketsTest < ActionDispatch::IntegrationTest
     assert_select ".bucket-panel__note", /You've got there!/
     # It has £50 by now, which is more than its goal, so it's only full.
     get buckets_url
-    assert_select ".bucket-card small", "Full! Your goal was £40.00"
-    assert_select ".bucket-card .bucket__heap", 1
+    assert_select ".bucket-card__percent", "Full!"
+    assert_select ".bucket-card .bucket__fill[y='6.0']", 1
     patch bucket_url(bucket), params: {bucket: {name: "Italy", emoji: ""}, goal: {amount: "", currency: "GBP"}}
     assert_nil bucket.reload.goal
     get bucket_url(bucket)
-    assert_select ".bucket--solid"
+    assert_select ".bucket--no-goal"
   end
 
   test "putting money in and taking it out" do

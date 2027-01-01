@@ -2,6 +2,7 @@
 - accounts = @money.accounts(@bucket)
 - totals = @money.totals(@bucket)
 - progress = @money.progress(@bucket)
+- words, others = bucket_contents(totals, progress)
 
 = section do
   = stack({ gap: 4 }) do
@@ -16,22 +17,24 @@
       = link_to "Change this bucket", edit_bucket_path(@bucket), class: "klods-button"
     = render "short", money: @money
     .bucket-panel.paper
-      = render "picture", id: dom_id(@bucket), share: progress&.share, some: totals.any?(&:positive?), emoji: @bucket.shown_emoji, tint: @bucket.id
+      = render "picture", id: dom_id(@bucket), share: progress&.share, words: words
       %dl.bucket-panel__words
         %div
-          %dt In this bucket
-          - if totals.empty?
-            %dd Nothing yet
-          - totals.each do |total|
-            %dd= money_tag(total)
-        - if progress
-          %div
-            %dt Goal
+          %dt Goal
+          - if progress
             %dd= progress.goal
+            %dd.bucket-panel__note= progress.reached? ? "You've got there!" : "#{progress.percent}% full, with #{progress.still_to_save} to go."
+          - else
             %dd.bucket-panel__note
-              = progress.reached? ? "You've got there!" : "#{progress.percent}% full, with #{progress.still_to_save} to go."
-              - if progress.others?
-                = "Only what's in #{Money::NAMES.fetch(progress.goal.currency)} counts."
+              = link_to "Give it a goal", edit_bucket_path(@bucket)
+              to see how full it is.
+        - if others.any?
+          %div
+            %dt Also in it
+            - others.each do |total|
+              %dd= money_tag(total)
+            - if progress
+              %dd.bucket-panel__note= "This doesn't count, as the goal is in #{Money::NAMES.fetch(progress.goal.currency)}."
 
 - if accounts.any?
   = section do

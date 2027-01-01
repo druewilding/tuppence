@@ -129,7 +129,7 @@ A plan only lasts until payday. A **bucket** is for money that builds up over se
 - **Each new plan puts in** the amount you chose for each month, and you can change it there. You can also put money in or take it out at any time, or move it between buckets.
 - **What's in a bucket stays there** after payday, and isn't spare or safe to spend.
 - **When you want to use some, take it out.** Then it's spare again, and you spend it as usual.
-- **It can have a goal,** such as what the holiday costs, and you see it fill up with coins. Only money in the goal's own currency counts.
+- **It can have a goal,** such as what the holiday costs, and you see it fill up. Only money in the goal's own currency counts.
 - **It can have money in several accounts,** with a total for each currency.
 
 Tuppence says so if an account has less in it than its buckets say.

@@ -6,7 +6,7 @@
   %ol.bucket-steps
     - [["1st payday", 0.25], ["2nd payday", 0.5], ["3rd payday", 0.75], ["Off you go!", 1.0]].each_with_index do |(words, share), index|
       %li
-        = render "buckets/picture", id: "example-#{index}", share: share, some: true, emoji: "🏖️", tint: 2
+        = render "buckets/picture", id: "example-#{index}", share: share
         %small= words
   = link_to "Add a bucket", new_bucket_path, class: "klods-button klods-button--primary"
   %p Or start with one of these:

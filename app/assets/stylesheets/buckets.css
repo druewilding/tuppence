@@ -1,62 +1,41 @@
-/* A bucket, with its emoji on a label at the front. */
+/* A bucket that fills up, in the charts' colours. */
 .bucket {
-  position: relative;
-  width: 100%;
-  max-width: 8.5rem;
-  margin-inline: auto;
-}
-
-.bucket__picture {
   display: block;
   width: 100%;
+  max-width: 9.5rem;
+  margin-inline: auto;
   overflow: visible;
 }
 
-.bucket__handle,
+.bucket__inside { fill: var(--klods-color-surface-2); }
+.bucket__fill { fill: var(--klods-color-accent); }
+.bucket--no-goal .bucket__inside { fill: var(--klods-button-bg); }
+
 .bucket__edge {
   fill: none;
-  stroke: var(--bucket-edge);
+  stroke: var(--klods-color-muted);
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.bucket__inside { fill: var(--bucket-inside); }
-.bucket__wall { fill: var(--bucket-glass); }
-.bucket--solid .bucket__wall { fill: var(--bucket-solid); }
-
-.bucket__coins {
-  fill: var(--coin);
-  stroke: var(--coin-edge);
-  stroke-width: 1.5;
+.bucket text {
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--klods-color-fg);
 }
 
-rect.bucket__coins { stroke: none; }
-
-.bucket__middles {
-  fill: var(--coin-middle);
-}
-
-.bucket__label {
-  position: absolute;
-  top: 66%;
-  left: 50%;
-  width: 30%;
-  height: auto;
-  aspect-ratio: 1;
-  font-size: 1.5rem;
-  box-shadow: 0 0 0 2px var(--klods-color-surface);
-  transform: translate(-50%, -50%);
-}
+.bucket .bucket__words--on-fill { fill: var(--klods-color-accent-fg); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .bucket__rising {
+  .bucket__fill {
     animation: bucket-fill 0.9s ease-out;
   }
 }
 
 @keyframes bucket-fill {
-  from { transform: translateY(75px); }
+  from { transform: translateY(95px); }
 }
 
 /* Small cards side by side, with two beside each other on the smallest phones. */
@@ -66,10 +45,14 @@ rect.bucket__coins { stroke: none; }
   gap: var(--klods-space-4);
 }
 
+/* Cards beside each other share their rows, so that their buckets line up even if a name is long. */
 .bucket-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-row: span 4;
+  row-gap: 0;
+  justify-items: center;
   min-width: 0;
   padding: var(--klods-space-4);
   color: inherit;
@@ -92,12 +75,34 @@ rect.bucket__coins { stroke: none; }
 }
 
 .bucket-card__name {
-  margin-block-start: var(--klods-space-3);
+  display: flex;
+  gap: var(--klods-space-2);
+  align-items: center;
+  text-align: start;
 }
 
-.bucket-card__amount {
+.bucket-card__name .bubble {
+  width: 2rem;
+  height: 2rem;
+  font-size: 1rem;
+}
+
+.bucket-card .bucket {
+  margin-block: var(--klods-space-3) var(--klods-space-2);
+}
+
+.bucket-card__picture {
+  width: 100%;
+}
+
+.bucket-card__more {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+
+.bucket-card__percent {
   font-size: 1.125rem;
-  font-weight: 800;
 }
 
 .bucket-card small,
@@ -128,10 +133,6 @@ rect.bucket__coins { stroke: none; }
   flex: 0 1 11rem;
   max-width: 11rem;
   margin-inline: 0;
-}
-
-.bucket-panel .bucket__label {
-  font-size: 1.75rem;
 }
 
 .bucket-panel__words {

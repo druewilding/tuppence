@@ -10,7 +10,7 @@
       = prose do
         = p("A bucket is a label on money you already have, so nothing moves at your bank. What's in one stays there after payday, and I leave it out of what's spare.")
         = p("Each new plan puts in the amount you choose. When you want to use some, take it out. Then it's spare again, and ready to spend.")
-        = p("Give a bucket a goal, and you can see how full it is. One without a goal isn't see-through, as there's nothing to fill it up to.")
+        = p("Give a bucket a goal, and you can see how full it is. One without a goal is pale all over, as there's nothing to fill it up to.")
         = p("One bucket can have money in several of your accounts. Each currency has its own total, and only the goal's own currency fills it up.")
     = render "shared/ask_an_app", can: "An AI app, such as Claude, can work out how much to put aside for something, and look after your buckets for you.", allowed: :manages_buckets?, box: "your buckets", asks: BucketsHelper::ASKS
     - if @money.buckets.any?

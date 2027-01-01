@@ -10,25 +10,29 @@ module BucketsHelper
     "yearly" => {name: "Yearly bills", emoji: "🗓️", words: "Bills that come once a year"}
   }.freeze
 
-  # The inside of a bucket, from the rim to the bottom, in the units of its picture.
-  BUCKET_TOP = 34
-  BUCKET_BOTTOM = 104
-  # A little always shows when there's something in it.
-  LEAST_SHARE = 0.06
+  # The outline of a bucket, which is open at the top.
+  BUCKET = "M10 6L18 86Q20 102 36 102H104Q120 102 122 86L130 6"
+  # The inside of it, in the units of its picture.
+  BUCKET_TOP = 6
+  BUCKET_BOTTOM = 102
+  # An amount needs this much room to be in the coloured part. Otherwise it's just above it.
+  ROOM_FOR_WORDS = 20
 
-  # Coins side by side in rows, each in the gaps of the one above, as one path. The first row touches `top`.
-  def self.coins(rows, radius, top: 0)
-    rows.each_with_index.flat_map do |(from, count), row|
-      count.times.map { |index| "M#{from + index * 17 - radius} #{top + 8 + row * 14}a#{radius} #{radius} 0 1 0 #{radius * 2} 0a#{radius} #{radius} 0 1 0 #{-radius * 2} 0z" }
-    end.join
+  BucketShape = Data.define(:level, :words_at, :words_size, :words_inside)
+
+  # Where to draw things in a bucket that's `share` full, from 0 to 1, or that has no goal to fill up to. Longer words are smaller, so that they fit.
+  def bucket_shape(share, words)
+    level = BUCKET_BOTTOM - (BUCKET_BOTTOM - BUCKET_TOP) * (share || 1)
+    inside = share.nil? || BUCKET_BOTTOM - level >= ROOM_FOR_WORDS
+    BucketShape.new(level: level.round(1), words_at: (inside ? (level + BUCKET_BOTTOM) / 2 : level - 11).round(1), words_size: [16, 160.0 / [words.to_s.size, 1].max].min.round(1), words_inside: inside)
   end
 
-  # Enough to fill the whole bucket, and a few that stick out of the top. Each coin has a smaller circle in it.
-  COINS, COIN_MIDDLES = [8, 4.5].map { |radius| coins([[9, 7], [17.5, 6], [9, 7], [17.5, 6], [9, 7], [17.5, 6]], radius) }
-  HEAP, HEAP_MIDDLES = [8, 4.5].map { |radius| coins([[43, 3], [34.5, 4]], radius, top: 10) }
-
-  # How far down the coins start.
-  def bucket_level(share) = (BUCKET_BOTTOM - (BUCKET_BOTTOM - BUCKET_TOP) * (share.positive? ? [share, LEAST_SHARE].max : 0)).round(1)
+  # What to write in a bucket, and any amounts in other currencies than that.
+  def bucket_contents(totals, progress)
+    main = progress&.saved || totals.first
+    others = totals.reject { |total| total.currency == main.currency }
+    [(main.nil? || (main.zero? && others.empty?)) ? "Empty" : main.to_s, others]
+  end
 
   def bucket_bubble(bucket) = bubble(bucket.shown_emoji, tint: bucket.id)
 
