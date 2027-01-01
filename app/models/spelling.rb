@@ -5,6 +5,8 @@ module Spelling
   # The other way around, such as "oe" for "ø" or "ö".
   PAIRS = LETTERS.group_by(&:last).transform_values { |some| some.map(&:first) }.freeze
   GARBLED = "[^[:alnum:][:space:]]"
+  # What banks put instead of a letter, when there's another one after it. Other punctuation could be between two words.
+  MID_WORD = "[?±\uFFFD][[:alpha:]]"
   # A question mark stands for any letter, so that words copied from a bank work too.
   ANY_LETTER = "(?:ae|oe|aa|[^[:space:]])"
 

@@ -4,7 +4,7 @@ class RuleChange < ApplicationRecord
   # The most rules in one go.
   MOST = 200
   # What's kept about each rule, which is enough to put it back. Its id settles which of two rules wins.
-  KEPT = %w[id words shop_type category_id currency at_least_minor_units at_most_minor_units rule_change_id].freeze
+  KEPT = %w[id words shop_type category_id currency at_least_minor_units at_most_minor_units money_in_too whole_words rule_change_id].freeze
 
   belongs_to :user
   # The ones it added that are still as they were. If the owner changes one, it's theirs.

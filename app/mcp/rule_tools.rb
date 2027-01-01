@@ -29,6 +29,8 @@ module RuleTools
             shop_type: {type: "string", enum: ShopType::KEYS, description: "Instead of words, for every card payment at one type of shop. Only for spending categories. The types are #{SHOP_TYPES}"},
             category: {type: "string", description: "The name of one of the owner's categories, from list_categories. Only the owner can add rules for accounts that Tuppence can't see"},
             kind: {type: "string", enum: Account::CATEGORY_KINDS, description: "Only needed if there's a spending category and an income one with that name"},
+            money_in_too: {type: "boolean", description: "For a spending category: whether to sort money in as well, such as refunds, or friends paying the owner back. It comes off what was spent there. True if left out. Other categories ignore it"},
+            whole_words: {type: "boolean", description: "Whether the words have to end where a word does. Use it for short names, so that “bar” fits Juice Bar but not Barber. False if left out"},
             **AMOUNTS
           },
           required: %w[category],
@@ -46,6 +48,8 @@ module RuleTools
     shop_type: {type: ["string", "null"], description: "The type of shop it's for, or null if it has words"},
     category: {type: "string"},
     kind: ToolAnswers::SORTED_KIND,
+    money_in_too: {type: "boolean", description: "Whether it sorts money in as well, though its category is for money out"},
+    whole_words: {type: "boolean"},
     at_least: {anyOf: [ToolAnswers::AMOUNT, {type: "null"}]},
     at_most: {anyOf: [ToolAnswers::AMOUNT, {type: "null"}]},
     payments: {type: "integer", description: "How many payments it sorts, leaving out any whose name is hidden from you"}
@@ -93,7 +97,7 @@ module RuleTools
     drafts = rules.map do |rule|
       # Compares what apps are shown.
       fitting = categories.select { |category| HiddenNumbers.hide(category.name).casecmp?(rule[:category].squish) && [nil, category.kind].include?(rule[:kind]) }
-      drafted = CategoryRule.new(user:, category: fitting.first, **rule.except(:category, :kind))
+      drafted = CategoryRule.new(user:, category: fitting.first, money_in_too: true, **rule.except(:category, :kind))
       problems << "#{drafted.title}: there's no category called “#{rule[:category]}”" if fitting.empty?
       problems << "#{drafted.title}: “#{rule[:category]}” is both a spending and an income category, so say which kind" if fitting.many?
       drafted
@@ -122,6 +126,8 @@ module RuleTools
       shop_type: rule.shop_type,
       category: sorted_name(rule.category, app),
       kind: rule.category.kind,
+      money_in_too: rule.both_ways?,
+      whole_words: rule.whole_words?,
       at_least: (amount(rule.at_least) if rule.at_least),
       at_most: (amount(rule.at_most) if rule.at_most),
       payments:

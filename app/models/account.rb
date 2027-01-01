@@ -198,6 +198,7 @@ class Account < ApplicationRecord
 
   # Removes a category. What was in it stays, without one. Only the ledger's side changes, and by the same amounts, so
   # this doesn't need to go through each movement. Its rules go too, so another rule may fit what they'd sorted.
+  # They let go of it first, as money in that they'd put here is only a refund while they say so.
   #
   # It does the same for an account that Tuppence can't see, whose payments become spending or income again.
   def remove_category
@@ -205,6 +206,8 @@ class Account < ApplicationRecord
       reload(lock: true)
       raise ArgumentError, "#{kind} can't be removed" if !sorted_into? || uncategorised?
 
+      own_rules = user.category_rules.where(category: self)
+      CategorySorter.new(user, without: own_rules.to_a).call if own_rules.any?
       if unseen?
         CATEGORY_KINDS.each { |way| entries.joins(:movement).where(movements: {kind: way}).update_all(account_id: user.ledger_account(way).id) }
       else

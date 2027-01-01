@@ -735,6 +735,26 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal 4, Movement.waiting_for_rules(owner).count
   end
 
+  test "rules sort money both ways unless an app says not to, and can need whole words" do
+    allow_rules
+    fetch_payments(bank_payment("-100", "Example Bar A/S"), bank_payment("40", "Example Bar A/S"), bank_payment("-20", "Example Barber A/S"))
+    rules = [{words: "example bar", category: "Fun", whole_words: true}]
+    use("preview_rules", rules:)
+    bar = answer["rules"].sole
+    assert_equal [true, true, 2], bar.values_at("money_in_too", "whole_words", "payments")
+    assert_equal %w[in out], bar["names"].pluck("direction").sort
+
+    use "preview_rules", rules: [{words: "example bar", category: "Fun", money_in_too: false}]
+    assert_equal [false, false, 2], answer["rules"].sole.values_at("money_in_too", "whole_words", "payments")
+    assert_equal %w[out], answer["rules"].sole["names"].pluck("direction").uniq
+
+    use("add_rules", rules:)
+    rule = owner.category_rules.sole
+    use "remove_rules", ids: [rule.id]
+    assert_equal 1, RuleChange.newest_first.first.undo
+    assert_equal [true, true], owner.category_rules.sole.values_at(:money_in_too, :whole_words)
+  end
+
   test "rules can be for a type of shop" do
     allow_rules
     fetch_payments(bank_payment("-100", "Example Bistro", merchant_category_code: "5812"), bank_payment("-40", "No Such Bar", merchant_category_code: "5813"),

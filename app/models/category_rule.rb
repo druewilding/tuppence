@@ -1,8 +1,9 @@
 # The owner's own rule for sorting payments, such as "anything from Example Supermarket is Groceries". It can be only for
 # some amounts, to tell apart things that are paid for in the same place. CategorySorter puts the rules to use.
 #
-# A category is for money out or money in, so its rules are too. Refunds are left to the owner. Its category can also be an
-# account that Tuppence can't see, and then the rule is for both.
+# A category is for money out or money in, so its rules are too. One for money out can be for money in as well
+# (`money_in_too`), which then counts as a refund. Its category can also be an account that Tuppence can't see, and then the
+# rule is always for both.
 #
 # Instead of words, it can be for a ShopType, such as "any restaurant or bar is Eating out". Its words are then empty.
 class CategoryRule < ApplicationRecord
@@ -49,12 +50,15 @@ class CategoryRule < ApplicationRecord
   # The slow half, which is the same for every payment with this name at this type of shop.
   def fits_name?(name, type) = for_shop_type? ? type == shop_type : name.match?(pattern)
 
-  def fits_money?(payment) = (category.unseen? || payment.kind == category.kind) && amount_fits?(payment.money.abs)
+  def fits_money?(payment) = (made_for?(payment.kind) || (both_ways? && payment.kind == "income")) && amount_fits?(payment.money.abs)
 
-  # Its words, from the start of a word.
+  # Whether it's a rule for money out that sorts what comes back too. It makes no difference to any other rule.
+  def both_ways? = money_in_too? && category&.kind == "spending"
+
+  # Its words, from the start of a word, and up to the end of one if they have to be whole. A branch number can come straight after.
   def pattern
     @patterns ||= {}
-    @patterns[words] ||= /(?<![[:alnum:]])#{Spelling.pattern(words)}/i
+    @patterns[[words, whole_words]] ||= /(?<![[:alnum:]])#{Spelling.pattern(words)}#{word_end if whole_words?}/i
   end
 
   # True as soon as it's meant to be, even if the owner hasn't chosen which type yet.
@@ -63,9 +67,10 @@ class CategoryRule < ApplicationRecord
   # What to call it in a sentence, such as “example supermarket” or restaurants, cafés and bars.
   def title = ShopType.find(shop_type)&.name&.downcase_first || "“#{words}”"
 
-  # When several rules fit a payment, the one that says the most wins: the longest words, then one with amounts.
+  # When several rules fit a payment, the one that says the most wins: the longest words, then one
+  # whose category is for this kind of payment, as it isn't there for what comes back, and then one with amounts.
   # One for a type of shop has no words, so any other rule beats it.
-  def strength = [letters.sum(&:length), currency ? 1 : 0, id || Float::INFINITY]
+  def strength(kind) = [letters.sum(&:length), made_for?(kind) ? 1 : 0, currency ? 1 : 0, id || Float::INFINITY]
 
   def at_least = money_for(at_least_minor_units)
 
@@ -78,6 +83,11 @@ class CategoryRule < ApplicationRecord
   end
 
   private
+
+  def made_for?(kind) = category.unseen? || category.kind == kind
+
+  # A garbled letter is part of the word too.
+  def word_end = "(?!#{words.match?(/\d[^[:alnum:]]*\z/) ? "[[:alnum:]]" : "[[:alpha:]]"}|#{Spelling::MID_WORD})"
 
   def typed = @typed ||= {}
 
