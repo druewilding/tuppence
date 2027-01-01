@@ -32,8 +32,8 @@ class CategorySorter
 
   # What a rule would sort if it were saved as it is now, with the most frequent first.
   def preview(draft)
-    others = rules.reject { |rule| rule.id == draft.id }
-    payments.select { |payment| best(payment, [*others, draft]).equal?(draft) }
+    with_draft = [*rules.reject { |rule| rule.id == draft.id }, draft]
+    payments.select { |payment| best(payment, with_draft).equal?(draft) }
       .group_by { |payment| [payment.name, payment.money.currency] }
       .map { |(name, _), some| match(name, some) }
       .sort_by { |match| [-match.count, match.name] }
@@ -43,7 +43,15 @@ class CategorySorter
 
   def rules = @rules ||= @user.category_rules.where.not(id: @without).includes(:category).to_a
 
-  def best(payment, rules) = rules.select { |rule| rule.fits?(payment) }.max_by(&:strength)
+  def best(payment, rules) = by_name(payment, rules).select { |rule| rule.fits_money?(payment) }.max_by(&:strength)
+
+  # Most payments have the same name as many others, so each name only has to be compared with the rules once. Otherwise,
+  # years of payments and a few hundred rules would take too long for a page.
+  def by_name(payment, rules)
+    @by_name ||= {}.compare_by_identity
+    names = @by_name[rules] ||= {}
+    names[[payment.words, payment.shop_type]] ||= rules.select { |rule| rule.fits_name?(payment.words, payment.shop_type) }
+  end
 
   def match(name, payments)
     amounts = payments.map { |payment| payment.money.abs }.minmax_by(&:minor_units)

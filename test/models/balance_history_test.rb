@@ -40,6 +40,13 @@ class BalanceHistoryTest < ActiveSupport::TestCase
     assert_equal ["0.00kr", "40.00kr"], [on(histories[to.id], 12, 6), on(histories[to.id], 12, 7)].map { |day| day.money.to_s }
   end
 
+  # Otherwise it reads everything in the account again for each transfer, which takes seconds once there are thousands.
+  test "the day a transfer arrived is looked up by its movement" do
+    query = Entry.joins(:movement).group(:account_id, Entry::COUNTS_FROM).select("SUM(minor_units)")
+    plan = Entry.connection.select_all("EXPLAIN QUERY PLAN #{query.to_sql}").rows.map(&:last)
+    assert plan.any? { |step| step.match?(/bank_transactions USING .*movement_id=\?/) }, plan.join("\n")
+  end
+
   private
 
   def history_of(account) = BalanceHistory.all([account]).fetch(account.id)
