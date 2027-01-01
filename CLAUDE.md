@@ -5,6 +5,7 @@ A personal money tracker: a Rails web app with a remote MCP server, so its owner
 ## Ground rules
 
 - **Never commit secrets, real financial data, or anyone's real address, server or deployment settings.** Tests, fixtures, demos and screenshots use invented data only, and examples use `tuppence.example.com`.
+- **A migration must never make a table again while foreign keys are on,** as dropping the old one deletes or unlinks everything that points to it. Rails does that on SQLite for `add_foreign_key`, `add_reference` with a `foreign_key:`, `change_column` and `remove_column`, among others. Add a column with its `REFERENCES` in plain SQL, as `LetAiAppsSortPaymentsAndTransfers` does, or follow `LetAccountsBeUnseen`. Try it on a database that has something in it, and check what points to that table afterwards.
 - **Nothing about one owner is hard-coded.** What a self-hoster may want to change is a setting: an environment variable, read in `config/tuppence.yml`, explained in `.env.example` and listed in the README. Change all three together. In code, use `Rails.configuration.x.tuppence`.
 - **Money is whole minor units (øre, pence) with a currency code.** Never floats, and never add two currencies together.
 - **Pages load nothing from other sites.** The content security policy (`config/initializers/content_security_policy.rb`) blocks it. Don't loosen it: copy the file into `vendor/` instead.
