@@ -18,14 +18,14 @@ module LookHelper
     security: "M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6zM9 12l2 2 4-4",
     settings: "M12 9.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM10.5 5.6L10.7 3.1L13.3 3.1L13.5 5.6L15.4 6.4L17.4 4.8L19.2 6.6L17.6 8.6L18.4 10.5L20.9 10.7L20.9 13.3L18.4 13.5L17.6 15.4L19.2 17.4L17.4 19.2L15.4 17.6L13.5 18.4L13.3 20.9L10.7 20.9L10.5 18.4L8.6 17.6L6.6 19.2L4.8 17.4L6.4 15.4L5.6 13.5L3.1 13.3L3.1 10.7L5.6 10.5L6.4 8.6L4.8 6.6L6.6 4.8L8.6 6.4z"
   }.freeze
-  # How many colours klods has for a chart, which a bubble is a pale shade of.
-  TINTS = 7
+  # How many pastels look.css has for a bubble.
+  TINTS = 4
 
   # Only for show, as there are always words beside it.
   def icon(name) = tag.svg(tag.path(d: ICONS.fetch(name)), class: ["icon", "icon--#{name}"], viewBox: "0 0 24 24", "aria-hidden": true)
 
   # An emoji in a soft circle. The same `tint` always gives the same colour.
-  def bubble(emoji, tint: 0) = avatar({emoji:, color: tint.to_i % TINTS + 1})
+  def bubble(emoji, tint: 0) = avatar({emoji:, class: "bubble bubble--#{tint.to_i % TINTS}"})
 
   def account_bubble(account) = bubble(account.money_emoji, tint: account.id)
 
