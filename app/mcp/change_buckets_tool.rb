@@ -103,7 +103,7 @@ class ChangeBucketsTool < MCP::Tool
       from, to = details.values_at(:from_bucket, :to_bucket).map { |id| bucket_with(user, id) if id }
       refuse("each move needs a from_bucket, a to_bucket or both") unless from || to
       refuse("from_bucket and to_bucket can't be the same") if from == to
-      account, money = sum(user, details)
+      account, money = sum(user, details, closed: (closed_account(user, details[:account], from) if from && to.nil?))
       recorder.move(money, account:, from:, to:)
     end
 
@@ -115,8 +115,11 @@ class ChangeBucketsTool < MCP::Tool
       pairs.to_h
     end
 
-    def sum(user, details)
-      account = find_accounts(user, [details[:account]]).first
+    # One that a bucket still says it has something in, so that it can be taken out.
+    def closed_account(user, name, bucket) = BucketMoney.new(user).accounts(bucket).find { |account| account.closed? && HiddenNumbers.hide(account.name).casecmp?(name.squish) }
+
+    def sum(user, details, closed: nil)
+      account = closed || find_accounts(user, [details[:account]]).first
       refuse("#{HiddenNumbers.hide(account.name)} is in #{account.currency}, not #{details[:currency]}. Ask the owner how much it is in #{account.currency}") if account.currency != details[:currency]
       [account, Money.new(minor_units: details[:minor_units], currency: account.currency)]
     end

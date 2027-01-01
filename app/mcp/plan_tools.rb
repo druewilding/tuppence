@@ -48,6 +48,9 @@ module PlanTools
     additionalProperties: false
   }.freeze
 
+  # What a bucket is called for an app that may not see them.
+  SOME_BUCKET = "A bucket"
+
   class NotAllowed < StandardError; end
   class BadChange < StandardError; end
 
@@ -67,17 +70,20 @@ module PlanTools
 
   def current_plan(user) = user.current_plan || raise(BadChange, NO_CURRENT_PLAN)
 
-  def plan_answer(plan)
+  # Buckets have a permission of their own.
+  def may_see_buckets?(server_context) = server_context.auth_info.scope?(McpEndpoint::BUCKETS_SCOPE)
+
+  def plan_answer(plan, buckets:)
     answer_with(
       plan: describe_plan(plan),
       accounts: plan.ordered_accounts.map { |account| {name: HiddenNumbers.hide(account.name), left: amount(plan.left(account))} },
-      items: plan.saved_lines.map { |line| describe_line(line, plan.progress.leaving(line)) }
+      items: plan.saved_lines.map { |line| describe_line(line, plan.progress.leaving(line), buckets:) }
     )
   end
 
-  def describe_line(line, done)
+  def describe_line(line, done, buckets:)
     {
-      id: line.id, name: HiddenNumbers.hide(line.name), kind: line.kind, account: HiddenNumbers.hide(line.account.name),
+      id: line.id, name: (line.kind == "bucket" && !buckets) ? SOME_BUCKET : HiddenNumbers.hide(line.name), kind: line.kind, account: HiddenNumbers.hide(line.account.name),
       to_account: (HiddenNumbers.hide(line.to_account.name) if line.to_account), amount: amount(line.money), times: line.times,
       arriving: (amount(line.arriving_money) if line.exchange?), due_on: line.due_on&.iso8601,
       used: amount(done.used), left: amount(done.still), done: done.finished?

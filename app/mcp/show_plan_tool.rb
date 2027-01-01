@@ -18,7 +18,7 @@ class ShowPlanTool < MCP::Tool
 
   class << self
     def call(server_context:)
-      explaining_problems { plan_answer(current_plan(planning_app(server_context).user)) }
+      explaining_problems { plan_answer(current_plan(planning_app(server_context).user), buckets: may_see_buckets?(server_context)) }
     end
   end
 end

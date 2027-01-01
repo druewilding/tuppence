@@ -1,7 +1,8 @@
 # What an AI app did to the owner's buckets, all in one go. It's kept so that the owner can see it, and undo it.
 #
 # Each of its `items` says what happened in `words`, as it was then. One for a bucket that was added or changed also has the bucket's id, and how
-# it was `before` and `after`. The money that was put in or taken out is in its entries.
+# it was `before` and `after`. The money that was put in or taken out is in its `entries`, and one for that says how many it made, and what was
+# free in the account first.
 class BucketChange < ApplicationRecord
   # The most things in one go.
   MOST = 50
@@ -56,6 +57,7 @@ class BucketChange < ApplicationRecord
 
     # Without a bucket at one end, it's what's spare in the account.
     def move(money, account:, from: nil, to: nil)
+      free = BucketMoney.new(@change.user).free(account)
       move = BucketMove.new(bucket: to || from, way: to ? "in" : "out", other_id: (from&.id if to), account_id: account.id, amount: money.to_plain_s, change: @change)
       raise Problem, "#{(to || from).name}: #{move.errors.full_messages.to_sentence}" unless move.save
 
@@ -66,7 +68,7 @@ class BucketChange < ApplicationRecord
       else
         "Took #{money} out of #{from.name}, in #{account.name}"
       end
-      items << {words:}
+      items << {words:, entries: [from, to].compact.size, account_id: account.id, free: free.minor_units}
     end
 
     private
@@ -107,7 +109,7 @@ class BucketChange < ApplicationRecord
 
   # Only all of it can be undone, and only while everything it did is still as it was. Money it put in may have been taken out since.
   def undoable?
-    undone_at.nil? && items.any? && details.all? { |item| as_it_left?(item) } && money_still_there?
+    undone_at.nil? && items.any? && details.all? { |item| as_it_left?(item) } && names_free? && money_still_there? && room_for_it?
   end
 
   def undo
@@ -120,6 +122,9 @@ class BucketChange < ApplicationRecord
       update!(undone_at: Time.current)
       true
     end
+  rescue ActiveRecord::RecordInvalid
+    # Something that isn't checked for here is in the way, so it all stays as it is.
+    false
   end
 
   private
@@ -138,9 +143,36 @@ class BucketChange < ApplicationRecord
     now == item["after"] && bucket.plan_lines.none? && bucket.entries.where.not(bucket_change_id: id).or(bucket.entries.where(bucket_change_id: nil)).none?
   end
 
+  # Whether nothing else has taken a name that a bucket would get back.
+  def names_free?
+    names = user.buckets.pluck(:id, :name).to_h
+    details.reverse_each do |item|
+      next names.delete(item["bucket_id"]) unless item["before"]
+
+      names[item["bucket_id"]] = item["before"]["name"] if changed_fields(item).include?("name")
+    end
+    names.values.uniq { |name| name.downcase(:ascii) }.size == names.size
+  end
+
+  # A bucket or an account that has gone since took its entries with it.
   def money_still_there?
+    return false if entries.count < items.sum { |item| item["entries"].to_i }
+
     held = BucketEntry.where(bucket: user.buckets).group(:bucket_id, :account_id).sum(:minor_units)
     entries.group(:bucket_id, :account_id).sum(:minor_units).none? { |place, sum| sum.positive? && held.fetch(place, 0) < sum }
+  end
+
+  # What it took out goes back in, so that has to be free, as another bucket may have it by now or the owner may have spent it. If there was too
+  # little before the change as well, it only has to be no worse than it was.
+  def room_for_it?
+    taken = entries.group(:account_id).sum(:minor_units).select { |_, sum| sum.negative? }
+    return true if taken.empty?
+
+    money = BucketMoney.new(user)
+    user.accounts.where(id: taken.keys).all? do |account|
+      before = items.find { |item| item["account_id"] == account.id }&.fetch("free") || 0
+      money.free(account).minor_units + taken.fetch(account.id) >= [before, 0].min
+    end
   end
 
   def put_back(item)

@@ -102,6 +102,84 @@ class BucketToolsTest < ActionDispatch::IntegrationTest
     assert_equal 40_00, inside(bucket)
   end
 
+  test "a name that's used again can't be given back" do
+    bucket = owner.buckets.create!(name: "Holiday")
+    use "change_buckets", change: [{id: bucket.id, name: "Italy"}]
+    other = owner.buckets.create!(name: "holiday")
+    sign_in_as_owner
+    get buckets_url
+    assert_select "button", text: "Undo…", count: 0
+    delete bucket_change_url(BucketChange.sole)
+    assert_match(/can't undo that any more/, flash[:alert])
+    assert_equal "Italy", bucket.reload.name
+    other.destroy!
+    assert BucketChange.sole.undo
+    assert_equal "Holiday", bucket.reload.name
+  end
+
+  test "moved money can't go back once one of the buckets has gone" do
+    holiday, presents = %w[Holiday Presents].map { |name| owner.buckets.create!(name:) }
+    BucketMove.new(bucket: holiday, account_id: @account.id, amount: "500").save
+    use "change_buckets", move: [{**sum(100_00), from_bucket: holiday.id, to_bucket: presents.id}]
+    use "change_buckets", move: [{**sum(50_00), to_bucket: presents.id}]
+    presents.destroy!
+    assert_equal [false, false], BucketChange.all.map(&:undo)
+    assert_equal 400_00, inside(holiday)
+  end
+
+  test "money that was taken out can only go back while it's spare" do
+    holiday, presents = %w[Holiday Presents].map { |name| owner.buckets.create!(name:) }
+    BucketMove.new(bucket: holiday, account_id: @account.id, amount: "6000").save
+    use "change_buckets", move: [{**sum(500_00), from_bucket: holiday.id}]
+    change = BucketChange.sole
+    BucketMove.new(bucket: presents, account_id: @account.id, amount: "500").save
+    assert_not change.undo
+    BucketMove.new(bucket: presents, account_id: @account.id, amount: "500", way: "out").save
+    assert change.undo
+    assert_equal 6000_00, inside(holiday)
+  end
+
+  test "taking out what was spent already can be undone" do
+    bucket = owner.buckets.create!(name: "Holiday")
+    BucketMove.new(bucket:, account_id: @account.id, amount: "6000").save
+    add_movement("spending", "500", account: @account, description: "Example Travel", date: Date.current)
+    use "change_buckets", move: [{**sum(500_00), from_bucket: bucket.id}]
+    assert BucketChange.sole.undo
+    assert_equal 6000_00, inside(bucket)
+  end
+
+  test "what a bucket has in a closed account can be taken out, but nothing can go in" do
+    old = add_account("Old savings", kind: "savings", opened_on: Date.new(2026, 1, 1), starting_balance: "500")
+    bucket = owner.buckets.create!(name: "Holiday")
+    BucketMove.new(bucket:, account_id: old.id, amount: "500").save
+    add_movement("spending", "500", account: old, description: "Example Travel", date: Date.current)
+    assert old.close
+    from_old = {**sum(500_00), account: "Old savings"}
+    assert_equal "Old savings", use("list_buckets")["buckets"].sole["in_accounts"].sole["account"]
+    assert_match(/no open account/, refused("change_buckets", move: [{**from_old, to_bucket: bucket.id}]))
+    assert_empty use("change_buckets", move: [{**from_old, from_bucket: bucket.id}])["buckets"].sole["in_accounts"]
+  end
+
+  test "an app that may only change the plan can't see or change what goes in buckets" do
+    owner.buckets.create!(name: "Holiday").amounts.create!(account: @account, minor_units: 400_00)
+    line = Plan.start(owner, account_ids: [@account.id], ends_on: Date.new(2027, 1, 29)).lines.find_by!(kind: "bucket")
+    @token = make_token(scopes: "tuppence:read tuppence:change_plans").plaintext_token
+    answer = use("show_plan")
+    assert_equal ["A bucket", 400_00], answer["items"].find { |item| item["id"] == line.id }.then { |item| [item["name"], item.dig("amount", "minor_units")] }
+    assert_no_match "Holiday", answer.to_json
+    [{remove: [line.id]}, {change: [{id: line.id, minor_units: 1}]}].each do |arguments|
+      words = refused("change_plan", **arguments)
+      assert_match(/only for apps that they let look after those/, words)
+      assert_no_match "Holiday", words
+    end
+    assert_equal 400_00, inside(Bucket.sole)
+
+    @token = make_token(scopes: "tuppence:read tuppence:change_plans tuppence:buckets").plaintext_token
+    assert_includes use("show_plan")["items"].pluck("name"), "Holiday"
+    use "change_plan", change: [{id: line.id, minor_units: 100_00}]
+    assert_equal 100_00, inside(Bucket.sole)
+  end
+
   test "if one part has a problem, nothing is changed" do
     bucket = owner.buckets.create!(name: "Holiday")
     good = {name: "Presents", start: [sum(100_00)]}

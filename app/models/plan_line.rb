@@ -22,7 +22,9 @@ class PlanLine < ApplicationRecord
   belongs_to :plan_change, optional: true
   # What it puts money in. That's there as soon as the line is, and stays there after payday.
   belongs_to :bucket, optional: true
-  has_one :bucket_entry, dependent: :destroy
+  has_one :bucket_entry
+  # A plan that's over has done its part, so what it put in stays there, as when the whole plan is deleted.
+  before_destroy -> { plan.over? ? bucket_entry&.update!(plan_line: nil) : bucket_entry&.destroy! }
 
   normalizes :name, with: ->(name) { name.squish }
 
@@ -35,7 +37,7 @@ class PlanLine < ApplicationRecord
 
   # There's nothing to wait for, so it can't be ticked off.
   before_validation -> { self.paid = false }, if: -> { kind == "bucket" }
-  after_save :put_in_bucket, if: :bucket_id
+  after_save :put_in_bucket, if: -> { bucket_id && !plan.over? }
 
   # Nothing typed is once.
   def times=(number)

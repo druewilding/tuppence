@@ -67,11 +67,14 @@ class PlanSuggestions
 
   def buckets = @plan.bucket_money.buckets
 
-  # What a bucket gets from this account in a plan as long as this. It's nothing if a plan that lasts beyond today has done it, as this
-  # one takes over from that.
+  # What a bucket gets from this account in a plan as long as this. Plans that last beyond today may have put some in already, as this one
+  # takes over from those, so it only gets what's for the months after them.
   def for_bucket(bucket, account)
-    already = BucketEntry.where(bucket:, account:, plan: @user.plans.where(ends_on: (@plan.starts_on + 1)..).where.not(id: @plan.id)).exists?
-    already ? bucket.monthly(account).with(minor_units: 0) : times(bucket.monthly(account), months)
+    earlier = @user.plans.where(ends_on: (@plan.starts_on + 1)..).where.not(id: @plan.id).where(id: BucketEntry.where(bucket:, account:).select(:plan_id)).to_a
+    return times(bucket.monthly(account), months) if earlier.empty?
+
+    from, to = earlier.map(&:starts_on).min, earlier.map(&:ends_on).max
+    times(bucket.monthly(account), [months_between(from, @plan.ends_on) - months_between(from, to), 0].max)
   end
 
   def put_in(bucket, account)
@@ -115,7 +118,9 @@ class PlanSuggestions
   end
 
   # How many months of spending a plan needs.
-  def months(plan = @plan) = [((plan.ends_on - plan.starts_on - LONG_MONTH) / MONTH).ceil, 1].max
+  def months(plan = @plan) = months_between(plan.starts_on, plan.ends_on)
+
+  def months_between(from, to) = [((to - from - LONG_MONTH) / MONTH).ceil, 1].max
 
   def times(money, number) = money.with(minor_units: (money.minor_units * number).round)
 

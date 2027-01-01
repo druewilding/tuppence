@@ -72,20 +72,22 @@ class ChangePlanTool < MCP::Tool
     def call(server_context:, add: [], change: [], remove: [])
       explaining_problems do
         app = planning_app(server_context)
+        buckets = may_see_buckets?(server_context)
         # One change at a time, so that what's kept for undoing it is right.
-        plan = app.user.with_lock { current_plan(app.user).tap { |current| make(current, app, add, change, remove) } }
-        plan_answer(Plan.find(plan.id))
+        plan = app.user.with_lock { current_plan(app.user).tap { |current| make(current, app, add, change, remove, buckets:) } }
+        plan_answer(Plan.find(plan.id), buckets:)
       end
     end
 
     private
 
-    def make(plan, app, add, change, remove)
+    def make(plan, app, add, change, remove, buckets:)
       ids = [*change.pluck(:id), *remove]
       refuse("say what to add, change or remove") if add.empty? && ids.empty?
       refuse("each id can only be there once") if ids.uniq != ids
       missing = ids - plan.lines.map(&:id)
       refuse("there's nothing in the plan with the id #{missing.to_sentence}. Use show_plan to see what's there") if missing.any?
+      refuse("what goes in the owner's buckets is only for apps that they let look after those, and they haven't let you") if !buckets && plan.lines.any? { |line| line.kind == "bucket" && ids.include?(line.id) }
 
       changed = change.map { |details| changed_line(plan.lines.find { |line| line.id == details[:id] }, details) }
       added = add.each_with_object([]) { |details, lines| lines << new_line(plan, details, taken: [*plan.lines.reject { |line| remove.include?(line.id) }, *lines]) }

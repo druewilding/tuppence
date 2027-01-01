@@ -77,6 +77,15 @@ class BucketsTest < ActionDispatch::IntegrationTest
     line = plan.lines.where(kind: "bucket").sole
     assert_select "#line_#{line.id} input[type=checkbox]", 0
     assert_select ".plan-left__account strong", "860.00kr"
+    assert_select "#line_#{line.id} button", 1
+    assert_select "#line_#{line.id} input[readonly]", 0
+
+    # Once it's over, that can only be changed in the bucket.
+    travel_to (plan.ends_on + 1).noon
+    sign_in_as_owner
+    get edit_plan_url(plan)
+    assert_select "#line_#{line.id} button", 0
+    assert_select "#line_#{line.id} input[readonly]", 1
   end
 
   test "someone else's can't be reached" do

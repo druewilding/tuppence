@@ -103,6 +103,40 @@ class BucketTest < ActiveSupport::TestCase
     assert_equal 400_00, inside
   end
 
+  test "a plan made just before payday puts in what's for the next month" do
+    monthly "400"
+    plan = start
+    travel_to (plan.ends_on - 1).noon
+    second = start(ends_on: Date.new(2027, 2, 26))
+    assert_equal 400_00, second.lines.where(kind: "bucket").sole.minor_units
+    assert_equal 800_00, inside
+    # One that only moves payday by a few days isn't for another month.
+    assert_equal 0, start(ends_on: Date.new(2027, 3, 1)).lines.where(kind: "bucket").sole.minor_units
+    assert_equal 800_00, inside
+  end
+
+  test "what a plan that's over put in stays there, whatever happens to its line" do
+    monthly "400"
+    plan = start
+    travel_to (plan.ends_on + 1).noon
+    line = PlanLine.find_by!(plan:, kind: "bucket")
+    line.update!(amount: "100")
+    assert_equal 400_00, inside
+    line.destroy!
+    assert_equal 400_00, inside
+    Plan.find(plan.id).destroy!
+    assert_equal 400_00, inside
+  end
+
+  test "deleting a plan's only account leaves what's in buckets in other accounts" do
+    monthly "400"
+    monthly "300", @saving
+    start
+    Account.find(@here.id).remove(even_if_used: true)
+    assert_empty owner.plans.reload
+    assert_equal 300_00, inside(@bucket, @saving)
+  end
+
   test "changing the line changes the bucket, and so does taking it out" do
     monthly "400"
     plan = start
