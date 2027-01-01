@@ -63,10 +63,7 @@ class PlanSuggestions
 
   def history = @history ||= RegularPayments.new(@user, accounts, today: @plan.starts_on, except: @except || [])
 
-  # Not what comes out of a bucket, as that's paid for already.
-  def regulars = @regulars ||= history.all.reject { |regular| from_a_bucket?(regular.latest) }
-
-  def from_a_bucket?(payment) = !!@plan.bucket_money.for_category(payment.category&.id)
+  def regulars = history.all
 
   def buckets = @plan.bucket_money.buckets
 
@@ -135,7 +132,7 @@ class PlanSuggestions
   # What usually goes to each category in a month, apart from regular payments, and what goes on everything else.
   def usual_spending(account)
     regular = regulars.flat_map { |some| some.movement_ids }.to_set
-    spent = history.payments.select { |payment| payment.account == account && payment.category&.category? && !from_a_bucket?(payment) && !regular.intersect?(payment.movement_ids) }
+    spent = history.payments.select { |payment| payment.account == account && payment.category&.category? && !regular.intersect?(payment.movement_ids) }
     first = history.payments.find { |payment| payment.account == account }&.date
     months = (1..MONTHS).map { |back| (@plan.starts_on - MONTH * back)...(@plan.starts_on - MONTH * (back - 1)) }.select { |days| first && first <= days.first }
     nothing = Money.new(minor_units: 0, currency: account.currency)
@@ -167,7 +164,7 @@ class PlanSuggestions
   def last_year
     known = regulars.map { |regular| [regular.account.id, regular.key] }.to_set
     days = ((@plan.starts_on << 12)..((@plan.ends_on + SOON) << 12))
-    history.payments.select { |payment| days.cover?(payment.date) && payment.to_account.nil? && payment.category&.category? && !from_a_bucket?(payment) && !known.include?([payment.account.id, payment.key]) && !everyday?(payment) }
+    history.payments.select { |payment| days.cover?(payment.date) && payment.to_account.nil? && payment.category&.category? && !known.include?([payment.account.id, payment.key]) && !everyday?(payment) }
       .group_by { |payment| [payment.account, payment.key] }.values
       .map { |some| suggest(some.last, some.map(&:money).reduce(:+), why: some.many? ? "#{some.size} times around then last year, the last on #{long(some.last.date)}" : "Last year on #{long(some.last.date)}") }
       .group_by(&:account).sort_by { |account, _| accounts.index(account) }

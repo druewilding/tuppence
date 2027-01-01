@@ -9,9 +9,7 @@ class BucketsController < ApplicationController
 
   def show
     @money = BucketMoney.new(Current.user)
-    @history = BucketHistory.new(@bucket)
-    # Money that the plan still keeps for the same payments, which come out of the bucket now.
-    @twice = Current.user.current_plan&.saved_lines&.find { |line| line.kind == "category" && line.category_id == @bucket.category_id && line.minor_units.positive? } if @bucket.category_id
+    @entries = @bucket.entries.includes(:account).order(made_on: :desc, id: :desc).to_a
   end
 
   def new
@@ -44,12 +42,6 @@ class BucketsController < ApplicationController
     redirect_to buckets_path, status: :see_other, notice: "Removed your #{@bucket.name} bucket. What was in it is spare again."
   end
 
-  # The owner has moved the real money between their accounts, so the bucket follows it.
-  def even_out
-    even = BucketMove.even_out(@bucket, params[:account_id])
-    redirect_to bucket_path(@bucket), status: :see_other, notice: even ? "Moved #{even.money} of it from #{even.from.name} to #{even.to.name}." : "That's already even, so I haven't changed anything."
-  end
-
   private
 
   def find_bucket
@@ -60,7 +52,7 @@ class BucketsController < ApplicationController
     redirect_to new_account_path, alert: "First, tell me about an account that has some money in it." unless Current.user.accounts.money.active.exists?
   end
 
-  def details = params.expect(bucket: [:name, :emoji, :category_id]).to_h
+  def details = params.expect(bucket: [:name, :emoji]).to_h
 
   def typed
     amounts = params[:amounts]

@@ -158,14 +158,13 @@ class Plan < ApplicationRecord
   # What the buckets keep back in an account, apart from what this plan puts in them, as that's in its lines.
   def in_buckets(account) = bucket_money.kept(account, without: put_in.select { |(_, account_id), _| account_id == account.id }.to_h { |(bucket_id, _), sum| [bucket_id, sum] })
 
-  # What a line for a bucket has to make up for first, as more was paid from this account than the bucket had there.
+  # What a line for a bucket has to make up for first, as the bucket has less than nothing in this account.
   def bucket_shortage(line)
     before = bucket_money.in_account(line.bucket, line.account).minor_units - put_in.fetch([line.bucket_id, line.account_id], 0)
     Money.new(minor_units: [-before, 0].max, currency: line.account.currency)
   end
 
-  # With the payments that this plan expects, and no later ones.
-  def bucket_money = @bucket_money ||= BucketMoney.new(user, expected: expected_payments)
+  def bucket_money = @bucket_money ||= BucketMoney.new(user)
 
   # What the owner has spent, or is about to, that hasn't left these accounts yet. Anything after payday is for the next plan, and
   # one that's over only has real payments.

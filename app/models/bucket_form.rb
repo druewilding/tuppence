@@ -24,7 +24,7 @@ class BucketForm
     end
 
     Bucket.transaction do
-      saved = bucket.persisted? ? bucket.change(@details) : bucket.update(@details)
+      saved = bucket.update(@details)
       raise ActiveRecord::Rollback unless saved
 
       monthly.each { |account, money| put_monthly(account, money) }

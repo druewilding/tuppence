@@ -203,7 +203,6 @@ class Account < ApplicationRecord
       reload(lock: true)
       raise ArgumentError, "#{kind} can't be removed" if !sorted_into? || uncategorised?
 
-      Bucket.where(category: self).find_each(&:forget_category)
       if unseen?
         CATEGORY_KINDS.each { |way| entries.joins(:movement).where(movements: {kind: way}).update_all(account_id: user.ledger_account(way).id) }
       else

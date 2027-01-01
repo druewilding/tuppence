@@ -21,7 +21,7 @@ class PhoneTest < ApplicationSystemTestCase
     owner.accounts.create!(kind: "spending", name: "Somethingveryspecificwithoutanyspaces")
     unseen = owner.accounts.create!(kind: "unseen", name: "ImaginarySavingsWithoutAnySpacesInTheirName")
     owner.category_rules.new(words: "ImaginaryShopWithoutAnySpacesInItsName", category: owner.accounts.categories.find_by!(name: "Fun"), currency: "DKK", at_least_text: "1234567").change({})
-    bucket = owner.buckets.create!(name: "ImaginaryPresentsWithoutAnySpacesInTheirName", category: owner.accounts.categories.find_by!(name: "Presents"))
+    bucket = owner.buckets.create!(name: "ImaginaryPresentsWithoutAnySpacesInTheirName")
     bucket.amounts.create!(account:, minor_units: 12345_67)
     [account, abroad].each { |some| bucket.entries.create!(account: some, minor_units: 1234567_89, name: "Put in", made_on: Date.current) }
     plan.lines.create!(kind: "bucket", name: bucket.name, bucket:, account:, minor_units: 12345_67)

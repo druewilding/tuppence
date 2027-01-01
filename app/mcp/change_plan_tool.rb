@@ -134,7 +134,6 @@ class ChangePlanTool < MCP::Tool
       refuse("there's no spending category called “#{name}”. See list_categories") unless category
       refuse("#{name} is one amount until payday, so only send minor_units, currency and account with it") if details.keys.intersect?(%i[to_account arriving_minor_units times due_on])
       refuse("#{name} can't be less than zero") if line.minor_units.negative?
-      refuse("payments in #{name} come out of one of the owner's buckets, so they don't need any of the plan") if plan.bucket_money.for_category(category.id)
       refuse("the plan already has #{name} for that account. Change that instead") if taken.any? { |some| some.kind == "category" && some.account_id == line.account_id && some.category_id == category.id }
       line.assign_attributes(kind: "category", category:, name: category.name)
     end

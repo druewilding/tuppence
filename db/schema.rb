@@ -119,12 +119,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_230000) do
     t.integer "user_id", null: false
     t.string "name", null: false
     t.string "emoji"
-    t.integer "category_id"
-    t.date "counts_from", null: false
-    t.datetime "counts_since", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["category_id"], name: "index_buckets_on_category_id", unique: true
     t.index ["user_id"], name: "index_buckets_on_user_id"
   end
 
@@ -435,7 +431,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_230000) do
   add_foreign_key "bucket_entries", "buckets", on_delete: :cascade
   add_foreign_key "bucket_entries", "plan_lines", on_delete: :nullify
   add_foreign_key "bucket_entries", "plans", on_delete: :nullify
-  add_foreign_key "buckets", "accounts", column: "category_id", on_delete: :nullify
   add_foreign_key "buckets", "users"
   add_foreign_key "category_rules", "accounts", column: "category_id", on_delete: :cascade
   add_foreign_key "category_rules", "rule_changes", on_delete: :nullify

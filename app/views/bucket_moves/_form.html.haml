@@ -4,12 +4,12 @@
     - @move.errors[:base].each do |problem|
       .klods-alert.klods-alert--danger{ role: "alert" }= problem
     = prose do
-      = p("This only changes what the bucket says. Nothing moves at your bank.")
-    = f.klods_select :way, BucketMove::WAYS.map { |way, words| [words, way] }, label: "What would you like to do?", required: true
+      = p((@move.way == "out") ? "Ready to use it? What you take out is spare again, so you can spend it. Nothing moves at your bank." : "I'll keep it back until you take it out again. Nothing moves at your bank.")
+    = f.hidden_field :way, id: nil
     = f.klods_field :amount, label: "How much?", required: true, inputmode: "decimal", autocomplete: "off", placeholder: "0.00"
     = f.klods_select :account_id, account_choices(@move.accounts), label: "In which account?", required: true
     - if @move.others.any?
-      = f.klods_select :other_id, [["What's spare", ""], *@move.others.map { |bucket| ["#{bucket.shown_emoji} #{bucket.name}", bucket.id] }], label: "From or to", help: "Where it comes from, or where it goes."
+      = f.klods_select :other_id, [["What's spare", ""], *@move.others.map { |bucket| ["#{bucket.shown_emoji} #{bucket.name}", bucket.id] }], label: (@move.way == "out") ? "To" : "From"
     = cluster({ gap: 2 }) do
       = f.klods_submit "Save"
       - if turbo_frame_request?

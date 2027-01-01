@@ -79,7 +79,6 @@ Rails.application.routes.draw do
   resources :transfers, only: [:index, :create, :destroy]
   # Money that builds up past payday.
   resources :buckets do
-    post :even_out, on: :member, path: "even-out"
     resources :moves, only: [:new, :create], controller: "bucket_moves"
   end
   # From one payday to the next.

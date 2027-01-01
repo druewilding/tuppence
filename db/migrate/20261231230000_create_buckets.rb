@@ -5,10 +5,6 @@ class CreateBuckets < ActiveRecord::Migration[8.1]
       t.references :user, null: false, foreign_key: true
       t.string :name, null: false
       t.string :emoji
-      # Payments in it come out of the bucket, from this day and moment.
-      t.references :category, foreign_key: {to_table: :accounts, on_delete: :nullify}, index: {unique: true}
-      t.date :counts_from, null: false
-      t.datetime :counts_since, null: false
       t.timestamps
     end
 

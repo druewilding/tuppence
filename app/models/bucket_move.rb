@@ -18,19 +18,6 @@ class BucketMove
     free.positive? ? "is too much, as #{account.name} only has #{free} that isn't in a bucket or about to leave" : "is too much, as everything in #{account.name} is in a bucket or about to leave"
   end
 
-  # Moves what a bucket has from one of its accounts to another, for when the owner has moved the real money. Gives what was moved, or
-  # nil if it no longer makes sense.
-  def self.even_out(bucket, to_id)
-    bucket.user.with_lock do
-      even = BucketMoney.new(bucket.user).evens(bucket).find { |some| some.to.id == to_id.to_i }
-      next unless even
-
-      bucket.entries.create!(account: even.from, minor_units: -even.money.minor_units, name: "Moved to #{even.to.name}", made_on: Date.current)
-      bucket.entries.create!(account: even.to, minor_units: even.money.minor_units, name: "Moved from #{even.from.name}", made_on: Date.current)
-      even
-    end
-  end
-
   # One at a time, so that the same money can't go in two buckets.
   def save
     bucket.user.with_lock do
