@@ -11,7 +11,7 @@ module BucketsHelper
   }.freeze
 
   # The outline of a bucket, which is open at the top.
-  BUCKET = "M10 6L18 86Q20 102 36 102H104Q120 102 122 86L130 6"
+  BUCKET = "M16 6V80Q16 102 38 102H102Q124 102 124 80V6"
   # The inside of it, in the units of its picture.
   BUCKET_TOP = 6
   BUCKET_BOTTOM = 102
