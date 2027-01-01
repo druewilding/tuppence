@@ -46,7 +46,7 @@ class Bucket < ApplicationRecord
     return errors.add(:goal, "needs to be more than zero") unless goal.positive?
     return errors.add(:goal, "is too much") if goal_minor_units > PlanLine::MOST
 
-    # Or nothing could ever count towards it.
-    errors.add(:goal, "needs an open account in #{goal_currency}") if goal_currency_changed? && !user.accounts.money.active.exists?(currency: goal_currency)
+    # Or nothing could ever count towards it. One that an undo brings back was fine before, and its account may have been closed since.
+    errors.add(:goal, "needs an open account in #{goal_currency}") if goal_currency_changed? && validation_context != :undo && !user.accounts.money.active.exists?(currency: goal_currency)
   end
 end

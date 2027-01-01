@@ -10,17 +10,21 @@
     = f.klods_field :name, label: "What is it for?", required: true, maxlength: 60, autocomplete: "off"
     = f.klods_field :emoji, label: "Emoji", autocomplete: "off", placeholder: Bucket::EMOJI, help: "Just one, if you like."
     .klods-field
-      = label_tag "goal_amount", "Goal", class: "klods-label"
-      .bucket-goal
-        = text_field_tag "goal[amount]", @form.goal_text, id: "goal_amount", class: "klods-input", inputmode: "decimal", autocomplete: "off", placeholder: "0.00", "aria-invalid": (true if @form.goal_problem), "aria-describedby": "goal_help"
-        - if @form.currencies.many?
-          .klods-select-wrapper= select_tag "goal[currency]", options_for_select(@form.currencies, @form.goal_currency), id: "goal_currency", class: "klods-select", "aria-label": "Currency of the goal"
-        - else
-          %span= @form.goal_currency
+      - if @form.currencies.any?
+        = label_tag "goal_amount", "Goal", class: "klods-label"
+        .bucket-goal
+          = text_field_tag "goal[amount]", @form.goal_text, id: "goal_amount", class: "klods-input", inputmode: "decimal", autocomplete: "off", placeholder: "0.00", "aria-invalid": (true if @form.goal_problem), "aria-describedby": "goal_help"
+          - if @form.currencies.many?
+            .klods-select-wrapper= select_tag "goal[currency]", options_for_select(@form.currencies, @form.goal_currency), id: "goal_currency", class: "klods-select", "aria-label": "Currency of the goal"
+          - else
+            = hidden_field_tag "goal[currency]", @form.goal_currency, id: nil
+            %span= @form.goal_currency
+      - else
+        %span.klods-label Goal
       #goal_help
         - if @form.goal_problem
           %small.plan-problem= "This #{@form.goal_problem}."
-        %small.klods-help How much you'd like to have in it, if you know. Then you can see how full it is.
+        %small.klods-help= @form.currencies.any? ? "How much you'd like to have in it, if you know. Then you can see how full it is." : "You can give it one when you have an open account with money in it."
     %fieldset.bucket-amounts
       %legend.klods-label How much goes in?
       %p.plan-note

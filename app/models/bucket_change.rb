@@ -184,7 +184,8 @@ class BucketChange < ApplicationRecord
     fields = changed_fields(item)
     details = item["before"].slice(*(fields - ["monthly"]))
     details["goal"] &&= Money.new(**details["goal"].symbolize_keys)
-    bucket.update!(details)
+    bucket.assign_attributes(details)
+    bucket.save!(context: :undo)
     return unless fields.include?("monthly")
 
     bucket.amounts.delete_all(:delete_all)

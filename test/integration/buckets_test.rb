@@ -68,6 +68,34 @@ class BucketsTest < ActionDispatch::IntegrationTest
     assert_select ".bucket--no-goal"
   end
 
+  test "without an open account there's nothing to have a goal in" do
+    bucket = owner.buckets.create!(name: "Holiday")
+    owner.accounts.update_all(closed_on: Date.current)
+    get edit_bucket_url(bucket)
+    assert_select "#goal_amount", 0
+    assert_select "#goal_help", /when you have an open account/
+    # From a page that was open before then.
+    [{amount: "400"}, {amount: "400", currency: "DKK"}].each do |goal|
+      patch bucket_url(bucket), params: {bucket: {name: "Italy", emoji: ""}, goal:}
+      assert_response :unprocessable_content
+      assert_select "#goal_help .plan-problem", "This needs an open account with money in it."
+    end
+    patch bucket_url(bucket), params: {bucket: {name: "Italy", emoji: ""}}
+    assert_equal ["Italy", nil], [bucket.reload.name, bucket.goal]
+  end
+
+  test "a goal is never saved in another currency than the one that was chosen" do
+    bucket = owner.buckets.create!(name: "Holiday")
+    @abroad.update_columns(closed_on: Date.current)
+    patch bucket_url(bucket), params: {bucket: {name: "Holiday", emoji: ""}, goal: {amount: "400", currency: "GBP"}}
+    assert_response :unprocessable_content
+    assert_select "#goal_help .plan-problem", /was in a currency that none of your open accounts have/
+    assert_select "#goal_amount[value='400']"
+    # The page says which one it shows, even when there's no choice.
+    assert_select "input[type=hidden][name='goal[currency]'][value=DKK]"
+    assert_nil bucket.reload.goal
+  end
+
   test "putting money in and taking it out" do
     bucket = owner.buckets.create!(name: "Holiday")
     {in: "Put money in", out: "Take money out"}.each do |way, words|

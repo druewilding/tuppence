@@ -48,7 +48,8 @@ class BucketForm
   # What a goal can be in. The one it has stays, even if its account has been closed.
   def currencies = [bucket.goal_currency_in_database, *accounts.map(&:currency)].compact.uniq
 
-  def goal_currency = (@goal || {})["currency"].presence_in(currencies) || bucket.goal_currency_in_database || currencies.first
+  # Nil when there's no account to have one in.
+  def goal_currency = sent_currency.presence_in(currencies) || currencies.first
 
   def goal_text = @goal ? @goal["amount"] : bucket.goal&.to_plain_s
 
@@ -60,14 +61,22 @@ class BucketForm
 
   private
 
+  def sent_currency = @goal && @goal["currency"].presence
+
   def read_goal
     return {} unless @goal
     return {goal: nil} if @goal["amount"].blank?
 
-    money = Money.parse(@goal["amount"], goal_currency)
-    return {goal: money} if money
-
-    @problems[:goal] = "doesn't look like an amount. Try something like 1234.50"
+    if currencies.empty?
+      @problems[:goal] = "needs an open account with money in it"
+    elsif sent_currency && currencies.exclude?(sent_currency)
+      # Its account may have been closed since the page was opened. The amount was meant in that currency, so it's never read in another.
+      @problems[:goal] = "was in a currency that none of your open accounts have. Check the amount and its currency"
+    elsif (money = Money.parse(@goal["amount"], goal_currency))
+      return {goal: money}
+    else
+      @problems[:goal] = "doesn't look like an amount. Try something like 1234.50"
+    end
     {}
   end
 

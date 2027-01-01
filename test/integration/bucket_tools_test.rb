@@ -100,6 +100,15 @@ class BucketToolsTest < ActionDispatch::IntegrationTest
     assert_empty Bucket.all
   end
 
+  test "a goal comes back even if its account has been closed since" do
+    abroad = add_account("Abroad", currency: "GBP")
+    bucket = owner.buckets.create!(name: "Holiday", goal: Money.new(minor_units: 400_00, currency: "GBP"))
+    use "change_buckets", change: [{id: bucket.id, goal: {minor_units: 4000_00, currency: "DKK"}}]
+    assert abroad.close
+    assert BucketChange.sole.undo
+    assert_equal "£400.00", bucket.reload.goal.to_s
+  end
+
   test "a bucket that an app added before there were goals can be undone until it has one" do
     use "change_buckets", add: [{name: "Holiday"}]
     change = BucketChange.sole
