@@ -15,6 +15,9 @@ module MoneyHelper
     tag.span(text, class: ["money", ("money--in" if change && money.positive?)])
   end
 
+  # The heading for what's in one currency, wherever there are several.
+  def in_currency(currency) = "In #{Money::NAMES.fetch(currency)}"
+
   # What a script needs to write amounts the way Money#to_s does.
   def currency_data(currency)
     before, after = Money.symbols(currency)

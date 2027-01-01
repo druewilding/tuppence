@@ -21,6 +21,8 @@ class User < ApplicationRecord
   # Turning AI features off cuts every app off. Turning them on does too, in case one was being let in at the same moment.
   before_update -> { connected_apps.destroy_all }, if: :will_save_change_to_ai_features?
 
+  validates :main_currency, inclusion: {in: Money::DECIMAL_PLACES.keys}, allow_nil: true
+
   class AlreadyClaimed < StandardError; end
   class WrongCode < StandardError; end
 
@@ -40,12 +42,18 @@ class User < ApplicationRecord
     accounts.find_or_create_by!(kind:, name: Account::LEDGER_KINDS.fetch(kind))
   end
 
+  # Every currency they have an account in, with the main one first.
+  def currencies = accounts.money.distinct.pluck(:currency).sort_by { |currency| currency_order(currency) }
+
+  # For sorting by: the main currency comes first, if they've chosen one, and the others are in alphabetical order.
+  def currency_order(currency) = [(currency == main_currency) ? 0 : 1, currency]
+
   # The plan they're using now, if there is one.
   def current_plan = plans.current.newest_first.first
 
   # What's in all their open accounts, with one amount for each currency.
   def balances
-    Account.balances(accounts.money.active.to_a).values.group_by(&:currency).sort.map { |_, amounts| amounts.sum(Money.new(minor_units: 0, currency: amounts.first.currency)) }
+    Account.balances(accounts.money.active.to_a).values.group_by(&:currency).sort_by { |currency, _| currency_order(currency) }.map { |_, amounts| amounts.sum(Money.new(minor_units: 0, currency: amounts.first.currency)) }
   end
 
   private

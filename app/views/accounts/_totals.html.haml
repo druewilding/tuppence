@@ -2,5 +2,5 @@
   - totals.each do |total|
     = list_item do
       .totals__row.klods-fill
-        %span.totals__currency= "#{total.currency}:"
+        %span.totals__currency= "#{Money::NAMES.fetch(total.currency).upcase_first}:"
         %span.money.money--big= total

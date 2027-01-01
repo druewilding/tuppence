@@ -102,7 +102,7 @@ class PlanWalk
 
   # One for each currency. A block gives the amounts of a row that count as left, though the plan has used them.
   def pots(rows)
-    rows.group_by { |row| row.done.planned.currency }.sort.filter_map do |currency, some|
+    rows.group_by { |row| row.done.planned.currency }.sort_by { |currency, _| @plan.user.currency_order(currency) }.filter_map do |currency, some|
       waiting = block_given? ? some.flat_map { |row| yield(row) } : []
       used, left, planned, waiting = [some.map(&:gone), some.map(&:still), some.map { |row| row.line.total }, waiting].map { |amounts| amounts.sum(Money.new(minor_units: 0, currency:)) }
       used, left = used - waiting, left + waiting

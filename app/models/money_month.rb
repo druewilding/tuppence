@@ -25,7 +25,7 @@ class MoneyMonth
       .where(movements: {user_id: @user.id, date: start.all_month}, accounts: {kind: %w[income spending]})
       .group(:currency, "accounts.kind").sum(:minor_units)
 
-    sums.keys.map(&:first).uniq.sort.index_with do |currency|
+    sums.keys.map(&:first).uniq.sort_by { |currency| @user.currency_order(currency) }.index_with do |currency|
       # Income leaves the ledger's side to reach the owner, so it's negative there.
       {in: Money.new(minor_units: -sums.fetch([currency, "income"], 0), currency:),
        out: Money.new(minor_units: sums.fetch([currency, "spending"], 0), currency:)}
@@ -38,7 +38,7 @@ class MoneyMonth
     sign = (kind == "income") ? -1 : 1
     category_sums
       .filter_map { |(id, currency), sum| [categories_by_id[id], Money.new(minor_units: sign * sum, currency:)] if categories_by_id[id].kind == kind }
-      .sort_by { |category, money| [money.currency, -money.minor_units, category.name] }
+      .sort_by { |category, money| [@user.currency_order(money.currency), -money.minor_units, category.name] }
   end
 
   # The nearest month before this one with something in it, if there is one.

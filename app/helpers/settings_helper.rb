@@ -1,4 +1,7 @@
 module SettingsHelper
+  # What the main currency can be. The one they've chosen stays, even if its accounts have gone.
+  def main_currency_choices = (Current.user.currencies | [Current.user.main_currency_in_database].compact).sort_by { |currency| Money::NAMES.fetch(currency).downcase }
+
   # The names of the connected apps, each one once, as the same app can be connected from several places.
   def connected_app_names = connected_apps.map(&:name).uniq.sort.to_sentence
 

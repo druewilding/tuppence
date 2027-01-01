@@ -896,6 +896,16 @@ input[type="checkbox"]:focus-visible {
   background: none;
 }
 
+/* Above what's in one currency, where there are several. */
+.currency-name {
+  margin-block: 0 var(--klods-space-2);
+  font-size: var(--klods-font-size-base);
+}
+
+* + .currency-name {
+  margin-block-start: var(--klods-space-2);
+}
+
 .klods-table tbody tr:last-child > * {
   border: 0;
 }

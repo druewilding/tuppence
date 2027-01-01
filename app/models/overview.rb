@@ -56,14 +56,14 @@ class Overview
   # What the owner has spent, or is about to, that hasn't arrived. The newest first, so that they see what they've just added.
   def expected_payments = @expected_payments ||= @user.expected_payments.waiting.includes(:account, :category).order(id: :desc).limit(LATEST).to_a
 
-  # How this month's spending is going, in the busiest currency that has enough whole months to compare it with.
+  # How this month's spending is going, in the main or busiest currency that has enough whole months to compare it with.
   def pace
     return @pace if defined?(@pace)
 
     @pace = currencies.lazy.map { |currency| SpendingPace.new(@user, currency:) }.find(&:any?)
   end
 
-  # The bill with a new price that makes the most difference, up or down, while that's news. A busier currency comes first.
+  # The bill with a new price that makes the most difference, up or down, while that's news. The main currency comes first, then busier ones.
   def price_change
     return @price_change if defined?(@price_change)
 

@@ -7,7 +7,7 @@
       .category-history.paper
         - if histories.many?
           = prose do
-            = h3("In #{Money::NAMES.fetch(history.currency)}")
+            = h3(in_currency(history.currency))
         = render "charts/columns", history: history, showing: showing, address: address
         - if history.average || history.most.money.positive?
           %dl.chart-facts

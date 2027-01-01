@@ -23,7 +23,7 @@
           = tbody do
             - @flows.each do |flow|
               = tr do
-                = th({ scope: "row" }, flow.came.currency)
+                = th({ scope: "row" }, Money::NAMES.fetch(flow.came.currency).upcase_first)
                 = td { money_tag(flow.came) }
                 = td { money_tag(flow.went) }
                 = td { money_tag(flow.came - flow.went, change: true) }

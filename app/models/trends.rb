@@ -24,10 +24,10 @@ class Trends
 
   attr_reader :month, :currency
 
-  # The ones the owner has spent or been paid in, with the busiest first.
+  # The ones the owner has spent or been paid in, with their main currency first and then the busiest.
   def self.currencies(user)
     Entry.joins(:movement, :account).where(movements: {user_id: user.id}, accounts: {kind: %w[income spending]})
-      .group(:currency).count.sort_by { |currency, count| [-count, currency] }.map(&:first)
+      .group(:currency).count.sort_by { |currency, count| [(currency == user.main_currency) ? 0 : 1, -count, currency] }.map(&:first)
   end
 
   # The first day that counts, as nothing is known from before then.

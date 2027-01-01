@@ -38,12 +38,12 @@ module BucketsHelper
 
   # What a bucket gets with each plan, or nil if that's nothing.
   def bucket_monthly_words(bucket)
-    amounts = bucket.amounts.sort_by { |some| [some.account.currency, some.account.name] }.map { |some| "#{some.money.to_short_s} per month from #{some.account.name}" }
+    amounts = bucket.amounts.sort_by { |some| [Current.user.currency_order(some.account.currency), some.account.name] }.map { |some| "#{some.money.to_short_s} per month from #{some.account.name}" }
     amounts.to_sentence if amounts.any?
   end
 
   # The same for a small card, with one amount for each currency and without the accounts.
   def bucket_monthly_totals(bucket)
-    bucket.amounts.map(&:money).group_by(&:currency).sort.map { |_, some| "#{some.sum(some.first.with(minor_units: 0)).to_short_s} per month" }
+    bucket.amounts.map(&:money).group_by(&:currency).sort_by { |currency, _| Current.user.currency_order(currency) }.map { |_, some| "#{some.sum(some.first.with(minor_units: 0)).to_short_s} per month" }
   end
 end

@@ -10,7 +10,7 @@ module RulesHelper
   ].freeze
 
   # The currencies a rule's amounts can be in, starting with the one it has.
-  def rule_currencies(rule) = [rule&.currency_in_database, *Current.user.accounts.money.distinct.order(:currency).pluck(:currency)].compact.uniq
+  def rule_currencies(rule) = [rule&.currency_in_database, *Current.user.currencies].compact.uniq
 
   # Which amounts a rule is for, or nothing if it's for all of them.
   def rule_amounts(rule)
