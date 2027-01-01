@@ -1,0 +1,10 @@
+-# A tiny bucket with its name and how full it is, or what's in it if it has no goal. Its own page has the rest.
+- progress = money.progress(bucket)
+- words, others = bucket_contents(money.totals(bucket), progress)
+= link_to bucket_path(bucket), class: "bucket-glance" do
+  = render "buckets/picture", id: dom_id(bucket), share: progress&.share
+  %strong= bucket.name
+  - if progress
+    %small= progress.reached? ? "Full!" : "#{progress.percent}%"
+  - else
+    %small= [words, *others.map(&:to_short_s)].join(" and ")

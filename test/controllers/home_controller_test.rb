@@ -6,6 +6,20 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
   setup { sign_in_as_owner }
 
+  test "it shows how full the buckets are, once there are some" do
+    sign_in_as_owner
+    account = add_account(starting_balance: "1000")
+    get root_url
+    assert_select ".bucket-glance", 0
+    (Overview::BUCKETS + 1).times { |index| owner.buckets.create!(name: "Bucket #{index}", goal: Money.new(minor_units: 400_00, currency: "DKK")).entries.create!(account:, minor_units: 100_00, name: "Put in", made_on: Date.current) }
+    owner.buckets.find_by!(name: "Bucket 1").update!(goal: nil)
+    get root_url
+    assert_select ".overview a.bucket-glance", Overview::BUCKETS
+    assert_select ".bucket-glance", /Bucket 0\s+25%/
+    assert_select ".bucket-glance", /Bucket 1\s+100kr/
+    assert_select "a[href=?]", buckets_path, text: "See all buckets"
+  end
+
   test "shows the home page in the klods layout" do
     get root_url
 

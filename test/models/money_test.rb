@@ -1,6 +1,12 @@
 require "test_helper"
 
 class MoneyTest < ActiveSupport::TestCase
+  test "short amounts only leave out decimals that are zero" do
+    {[300_00, "DKK"] => "300kr", [1000_50, "DKK"] => "1,000.50kr", [-5_00, "GBP"] => "-£5", [100_00, "SEK"] => "100 SEK", [1000, "ISK"] => "1,000 ISK", [0, "EUR"] => "€0"}.each do |(minor_units, currency), words|
+      assert_equal words, Money.new(minor_units:, currency:).to_short_s
+    end
+  end
+
   test "every currency has a name" do
     assert_equal Money::DECIMAL_PLACES.keys, Money::NAMES.keys
   end

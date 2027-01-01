@@ -2,7 +2,7 @@
 -# this picture only.
 - share, words = local_assigns.values_at(:share, :words)
 - shape = bucket_shape(share, words)
-%svg.bucket{ viewBox: "0 0 140 106", class: ("bucket--no-goal" unless share), "aria-hidden": "true" }
+%svg.bucket{ viewBox: "13 0 114 106", class: ("bucket--no-goal" unless share), "aria-hidden": "true" }
   %clipPath{ id: "#{id}-inside" }
     %path{ d: BucketsHelper::BUCKET }
   %path.bucket__inside{ d: BucketsHelper::BUCKET }

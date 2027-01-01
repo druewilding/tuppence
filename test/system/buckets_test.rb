@@ -13,20 +13,20 @@ class BucketsSystemTest < ApplicationSystemTestCase
     fill_in "To start with in Everyday", with: "100"
     fill_in "Each month in Everyday", with: "40"
     click_on "Add bucket"
-    assert_selector ".bucket-panel", text: "25% full, with 300.00kr to go"
+    assert_selector ".bucket-panel", text: "25% full, with 300kr to go"
 
     click_on "Put money in"
     within("dialog") do
       fill_in "How much?", with: "50"
       click_on "Save"
     end
-    assert_selector ".bucket-panel", text: "150.00kr"
+    assert_selector ".bucket-panel", text: "150kr"
     click_on "Take money out"
     within("dialog") do
       fill_in "How much?", with: "20"
       click_on "Save"
     end
-    assert_selector ".bucket-panel", text: "130.00kr"
+    assert_selector ".bucket-panel", text: "130kr"
 
     plan = Plan.start(owner, account_ids: [account.id], ends_on: 20.days.from_now.to_date)
     visit edit_plan_path(plan)
@@ -36,6 +36,6 @@ class BucketsSystemTest < ApplicationSystemTestCase
     first(:button, "Save").click
     assert_selector ".plan-tile", text: "60.00kr"
     visit buckets_path
-    assert_selector ".bucket-card", text: "190.00kr"
+    assert_selector ".bucket-card", text: "190kr"
   end
 end

@@ -5,12 +5,12 @@
   %strong.bucket-card__name
     = bucket_bubble(bucket)
     = bucket.name
-  %small= progress ? "Goal: #{progress.goal}" : "No goal"
+  %small= progress ? "Goal: #{progress.goal.to_short_s}" : "No goal"
   .bucket-card__picture
     = render "buckets/picture", id: dom_id(bucket), share: progress&.share, words: words
   .bucket-card__more
     - others.each do |total|
-      %small= "and #{total}"
+      %small= "and #{total.to_short_s}"
     - if progress
       %strong.bucket-card__percent= progress.reached? ? "Full!" : "#{progress.percent}%"
     - bucket_monthly_totals(bucket).each do |monthly|

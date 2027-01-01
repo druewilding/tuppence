@@ -22,8 +22,8 @@
         %div
           %dt Goal
           - if progress
-            %dd= progress.goal
-            %dd.bucket-panel__note= progress.reached? ? "You've got there!" : "#{progress.percent}% full, with #{progress.still_to_save} to go."
+            %dd= progress.goal.to_short_s
+            %dd.bucket-panel__note= progress.reached? ? "You've got there!" : "#{progress.percent}% full, with #{progress.still_to_save.to_short_s} to go."
           - else
             %dd.bucket-panel__note
               = link_to "Give it a goal", edit_bucket_path(@bucket)
@@ -32,7 +32,7 @@
           %div
             %dt Also in it
             - others.each do |total|
-              %dd= money_tag(total)
+              %dd= total.to_short_s
             - if progress
               %dd.bucket-panel__note= "This doesn't count, as the goal is in #{Money::NAMES.fetch(progress.goal.currency)}."
 

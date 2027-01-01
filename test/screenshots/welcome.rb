@@ -41,6 +41,7 @@ class WelcomeScreenshots < ApplicationSystemTestCase
     spend((@payday + 1)..@today)
     CategorySorter.new(owner).call
     ["Lantern Festival", "Imaginary Zoo", "Otter Ferries"].each_with_index { |name, index| pay(@everyday, name, nil, 1450 + index * 820, @today - index) }
+    fill_buckets
     sign_in_browser
     cdp("Emulation.setScrollbarsHidden", hidden: true)
   end
@@ -50,6 +51,8 @@ class WelcomeScreenshots < ApplicationSystemTestCase
     shoot "home", root_url
     shoot "plan", plan_url(@plan)
     shoot "categories", categories_url
+    shoot "buckets", buckets_url, sizes: ["phone"]
+    shoot "bucket", bucket_url(owner.buckets.find_by!(name: "Holiday")), sizes: ["phone"]
     shoot "account", account_url(@everyday)
     shoot "category", category_url(groceries), sizes: ["phone"]
     shoot "to-sort", to_sort_index_url, sizes: ["phone"]
@@ -108,6 +111,15 @@ class WelcomeScreenshots < ApplicationSystemTestCase
     @savings = add_account("Rainy day", currency: "EUR", kind: "savings", opened_on: start, starting_balance: "3200", emoji: "☔")
     spend(start..@payday)
     RULES.each { |words, name| owner.category_rules.new(words:, category: category(name)).change({}) }
+  end
+
+  # In the savings, which aren't in the plan, so that its amounts stay the same. Each is a goal, what goes in every month and for how many.
+  def fill_buckets
+    {["Holiday", "🏖️"] => [120000, 15000, 5], ["New bike", "🚲"] => [60000, 5000, 4], ["Presents", "🎁"] => [20000, 2500, 6], ["Yearly bills", "🗓️"] => [24000, 4000, 6]}.each do |(name, emoji), (goal, cents, times)|
+      bucket = owner.buckets.create!(name:, emoji:, goal: Money.new(minor_units: goal, currency: "EUR"))
+      bucket.amounts.create!(account: @savings, minor_units: cents)
+      times.times { |back| bucket.entries.create!(account: @savings, minor_units: cents, name: "With your plan", made_on: RegularPayments.last_working_day(@today << (times - back))) }
+    end
   end
 
   # Holidays, festivals and bills that went up, so that the months are different from each other.

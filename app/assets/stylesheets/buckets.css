@@ -2,7 +2,7 @@
 .bucket {
   display: block;
   width: 100%;
-  max-width: 9.5rem;
+  max-width: 7.75rem;
   margin-inline: auto;
   overflow: visible;
 }
@@ -111,6 +111,50 @@
   }
 }
 
+/* Tiny ones for the home page. */
+.bucket-glances {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--klods-space-2);
+  padding: var(--klods-space-3);
+}
+
+.bucket-glance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: center;
+  padding: var(--klods-space-2) var(--klods-space-1);
+  font-size: var(--klods-font-size-sm);
+  line-height: 1.35;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  border-radius: var(--klods-radius-sm);
+}
+
+.bucket-glance:hover {
+  background: color-mix(in srgb, var(--klods-color-accent) 8%, transparent);
+}
+
+.bucket-glance:focus-visible {
+  outline: 2px solid var(--klods-color-accent);
+}
+
+.bucket-glance .bucket {
+  width: 2.5rem;
+  margin-block-end: var(--klods-space-2);
+}
+
+.bucket-glance .bucket__edge {
+  stroke-width: 6;
+}
+
+.bucket-glance small {
+  color: var(--klods-color-muted);
+}
+
 /* One bucket, on its own page. */
 .bucket-panel {
   display: flex;
@@ -120,8 +164,8 @@
 }
 
 .bucket-panel .bucket {
-  flex: 0 1 11rem;
-  max-width: 11rem;
+  flex: 0 1 10rem;
+  max-width: 10rem;
   margin-inline: 0;
 }
 

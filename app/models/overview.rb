@@ -4,6 +4,8 @@ class Overview
   UNSTARRED = 5
   LATEST = 5
   POTS = 4
+  # Two rows.
+  BUCKETS = 6
   MOST_LATE = 3
   # Payments can take a few days to come through, more over a weekend.
   LATE_AFTER = 4.days
@@ -38,6 +40,11 @@ class Overview
 
   # Everyday spending, with whatever's closest to running out first.
   def pots = summaries.flat_map { |summary| summary.pots.values.flatten }.select { |row| row.line.kind == "category" }.sort_by { |row| -row.share }.first(POTS)
+
+  # The first few, in the same order as on their own page.
+  def buckets = bucket_money.buckets.first(BUCKETS)
+
+  def bucket_money = @bucket_money ||= BucketMoney.new(@user)
 
   # What should have been paid, or have arrived, by now. Something that's paid several times only says when it starts, so it's left out.
   def late
