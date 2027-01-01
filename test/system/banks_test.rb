@@ -12,7 +12,8 @@ class BanksSystemTest < ApplicationSystemTestCase
     # The page shows the result by itself.
     perform_enqueued_jobs
     assert_text "The balance matches the bank's."
-    assert_text "The Example Company"
+    # Paid on the first, so it's there from the first day of any month.
+    assert_text "Pretend Landlord"
 
     click_on "Fetch now"
     assert_text "Fetching payments."

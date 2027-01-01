@@ -28,8 +28,8 @@ class WelcomeScreenshots < ApplicationSystemTestCase
   ].freeze
 
   setup do
-    # The middle of this month, as Chrome uses the real date to decide whether the owner is still signed in.
-    @today = Date.current.change(day: 16)
+    # Always the same day, so that the amounts never change, as the words beside the pictures mention some of them.
+    @today = Date.new(2026, 12, 16)
     @payday = RegularPayments.last_working_day(@today << 1)
     @random = Random.new(8)
     travel_to @payday.noon
@@ -72,10 +72,13 @@ class WelcomeScreenshots < ApplicationSystemTestCase
     sizes.product(%w[light dark]).each do |size, mode|
       width, height = (ROOMY_PAGES.include?(name) && size == "wide") ? ROOMY : SIZES.fetch(size)
       look(width, height, mode, mobile: size == "phone")
-      visit url
-      yield if block_given?
-      hide_version
-      capture "#{name}-#{size}-#{mode}.webp"
+      # Chrome uses the real date to decide whether the owner is still signed in, so that has to last.
+      stub_const(Session, :IDLE_LIMIT, 100.years) do
+        visit url
+        yield if block_given?
+        hide_version
+        capture "#{name}-#{size}-#{mode}.webp"
+      end
     end
   end
 

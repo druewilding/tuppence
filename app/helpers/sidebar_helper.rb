@@ -1,10 +1,13 @@
 module SidebarHelper
   # What the owner comes here for.
   MAIN_PAGES = {
-    "Home" => [:root_path, :home], "Plan" => [:plans_path, :plan], "Buckets" => [:buckets_path, :buckets], "Accounts" => [:accounts_path, :accounts],
+    "Home" => [:root_path, :home], "Plan" => [:plans_path, :plan], "Accounts" => [:accounts_path, :accounts],
     "Money" => [:movements_path, :money], "Expected" => [:expected_payments_path, :expected], "To sort" => [:to_sort_index_path, :to_sort],
-    "Categories" => [:categories_path, :categories], "Shops" => [:shops_path, :shops],
     "Trends" => [:trends_path, :trends]
+  }.freeze
+  # What the money is for.
+  MONEY_FOR_PAGES = {
+    "Categories" => [:categories_path, :categories], "Buckets" => [:buckets_path, :buckets], "Shops" => [:shops_path, :shops]
   }.freeze
   # The ones along the bottom of the screen on a phone. Money isn't, as the home page has the latest payments and leads there.
   BOTTOM_PAGES = MAIN_PAGES.slice("Home", "Plan", "Accounts", "Trends").freeze
@@ -23,7 +26,7 @@ module SidebarHelper
   def bottom_pages = BOTTOM_PAGES.map { |name, (path, icon)| [name, public_send(path), icon] }
 
   # Whether this page is one of the others, which a phone only shows in the sidebar.
-  def here_in_more? = current_page?(settings_path) || [*MAIN_PAGES.except(*BOTTOM_PAGES.keys), *other_pages].any? { |_, (path, _)| here_in_sidebar?(public_send(path)) }
+  def here_in_more? = current_page?(settings_path) || [*MAIN_PAGES.except(*BOTTOM_PAGES.keys), *MONEY_FOR_PAGES, *other_pages].any? { |_, (path, _)| here_in_sidebar?(public_send(path)) }
 
   # Everything that's reached from the Accounts page, where the sidebar lists the accounts too. It also does for a payment
   # that's in one of them.

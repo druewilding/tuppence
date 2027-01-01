@@ -298,8 +298,8 @@ strong, b { font-weight: 700; }
   border-radius: var(--klods-button-radius);
 }
 
-/* A line between the pages about money and the ones that keep it all going. */
-.menu__pages > .menu__settings {
+/* A line above each group of pages after the first. */
+.menu__pages > .menu__group {
   padding-block-start: var(--klods-space-4);
   margin-block-start: var(--klods-space-4);
   border-block-start: 1px solid var(--klods-color-border);
