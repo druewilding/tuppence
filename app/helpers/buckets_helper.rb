@@ -1,6 +1,6 @@
 module BucketsHelper
   # Things to say to an AI app about them.
-  ASKS = ["I want to go on holiday in July, and it'll cost about €1,200", "Put €50 per month aside for presents", "The holiday will cost €1,500 now, so change my goal", "I've bought all the presents, so take €120 out of that bucket"].freeze
+  ASKS = ["Help me save €1,200 for a holiday in July", "Put €50 per month aside for presents", "The holiday will cost €1,500 now, so change my goal", "I've bought all the presents, so take €120 out of that bucket"].freeze
 
   # What a bucket could be for, when there aren't any yet. Choosing one fills in the form, and only its key is in the address.
   IDEAS = {
