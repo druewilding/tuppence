@@ -132,22 +132,19 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     add_movement("spending", "30", account:, date: 1.week.ago.to_date)
 
     get accounts_path
-    assert_select ".sparkline", 1
-    assert_select ".sparkline__zero", 0
+    assert_select ".klods-sparkline", 1
+    assert_select ".klods-sparkline .klods-chart-color-danger", 0
     get account_path(account)
-    points = JSON.parse(css_select(".sparkline-days").sole["data-sparkline-points-value"])
-    assert_equal "#{Date.current.to_fs(:day)}: 70.00kr", points.last.last
-    assert_select ".sparkline__zero", 1
-    assert_select "linearGradient", 0
-    assert_select ".sparkline g[stroke=currentColor]", 1
-    assert_equal %w[0kr 20kr 40kr 60kr 80kr 100kr], css_select(".axis text").map(&:text)
+    assert_equal "#{Date.current.to_fs(:day)}: 70.00kr", css_select(".klods-chart__words").last.text
+    assert_equal [Date.current.months_ago(3).to_fs(:day), "Today"], css_select(".klods-chart__ends span").map(&:text)
+    assert_select ".klods-line-chart .klods-chart-color-danger", 0
+    assert_equal %w[0kr 20kr 40kr 60kr 80kr 100kr], css_select(".klods-chart__axis text").map(&:text)
     assert_select ".balance-history dl", /Highest\s+100.00kr\s+#{8.days.ago.to_date.to_fs(:day)}\s+Lowest\s+70.00kr/
     add_movement("spending", "80", account:)
     get account_path(account)
-    assert_select ".sparkline g[stroke='url(#line)']", 1
-    assert_select "linearGradient#line", 1
+    assert_select ".klods-line-chart__line.klods-chart-color-danger", 1
     get account_path(new_one)
-    assert_select ".sparkline", 0
+    assert_select ".klods-line-chart", 0
     new_one.close
     get account_path(new_one)
     assert_response :success
@@ -298,8 +295,8 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     get movements_url
     assert_select ".mascot--asleep", 0
     get movements_url(month: "2020-01")
-    assert_select ".feeling .mascot--asleep"
-    assert_select ".feeling", /Nothing in or out this month/
+    assert_select ".klods-empty-state .mascot--asleep"
+    assert_select ".klods-empty-state", /Nothing in or out this month/
     get account_url(account, month: "2020-01")
     assert_select ".mascot--asleep", 0
   end

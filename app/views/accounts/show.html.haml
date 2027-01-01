@@ -18,7 +18,7 @@
         = link_to "Delete it…", delete_account_path(@account), class: "klods-button"
         = link({ href: accounts_path }, "All accounts")
     - else
-      %span.money.money--big= @account.balance
+      %span.klods-numeric.money--big= @account.balance
       - if @history.any?
         = render "history", history: @history
       = render "movements/add", account: @account

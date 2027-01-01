@@ -1,13 +1,16 @@
 import { Turbo } from "@hotwired/turbo-rails"
 import "controllers"
-import { toggleSidebar } from "klods-js"
+import { copyText, toggleSidebar } from "klods-js"
 
 // A button can't be pressed twice while it's saving, but it isn't really disabled, as the keyboard would lose its place.
 Turbo.config.forms.submitter = "aria-disabled"
 
+// klods' own buttons do this with onclick, which the security policy blocks.
 document.addEventListener("click", (e) => {
-  const toggle = e.target.closest(".klods-sidebar-toggle")
-  if (toggle) toggleSidebar(toggle)
+  const more = e.target.closest("button.klods-bottom-nav__item")
+  if (more) toggleSidebar(more)
+  const copy = e.target.closest(".klods-copy-button")
+  if (copy) copyText(copy)
 })
 
 // Has a page ready for when Tuppence can't be reached (public/service-worker.js). If it can't, everything else still works.

@@ -1,17 +1,7 @@
-- sparkline = history.sparkline
-- points = sparkline.points.zip(history.days).map { |place, day| [*place, "#{day.date.to_fs(:day)}: #{day.money}"] }
-- ticks = chart_ticks(sparkline, history.currency)
+- items = history.days.map { |day| { label: day.date.to_fs(:day), value: day.money.minor_units, amount: day.money.to_s } }
+- items.last.merge!(label: "Today", name: items.last[:label])
 .balance-history.paper
-  .chart-with-axis
-    = render "charts/axis", ticks: ticks
-    .chart-with-axis__chart
-      .sparkline-days{ data: { controller: "sparkline", sparkline_points_value: points.to_json, action: "pointermove->sparkline#show pointerdown->sparkline#show pointerleave->sparkline#hide" } }
-        = render "charts/sparkline", sparkline: sparkline, id: "line", class: "sparkline--big", ticks: ticks
-        .sparkline-days__mark{ hidden: true, data: { sparkline_target: "mark" } }
-        .sparkline-days__note.money{ hidden: true, data: { sparkline_target: "note" } }
-      .balance-history__ends
-        %small= history.days.first.date.to_fs(:day)
-        %small Today
+  = line_chart({ items: items, format: chart_amounts(history.currency), below_zero: "danger" })
   - if history.changed?
     %dl.chart-facts
       - { "Highest" => history.highest, "Lowest" => history.lowest }.each do |word, day|

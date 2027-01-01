@@ -12,17 +12,11 @@
 
   = stack({ gap: 4 }) do
     - if doughnut.any?
-      .chart-pair
-        - if plan.over?
-          = render "charts/doughnut", doughnut: doughnut, title: "What it went on", amount: doughnut.total, label: "altogether"
-        - else
-          = render "charts/doughnut", doughnut: doughnut, title: "Spare in #{account.name}", amount: left, label: "spare"
-        %ul.chart-list
-          - doughnut.parts.each do |part|
-            %li.chart-list__row
-              %span.chart-key{ class: chart_colour(part.colour) }
-              %span.money-row__what= part.name
-              = money_tag(part.money)
+      - items = doughnut_items(doughnut)
+      = chart_pair do
+        = donut({ items: items }) do
+          = plan.over? ? stat({ label: "Altogether" }, doughnut.total.to_s) : stat({ label: "Spare" }, left.to_s)
+        = chart_list({ items: items })
 
     - unless plan.over? || plan.in_buckets(account).zero?
       %p.plan-note
@@ -73,13 +67,14 @@
               = money_tag(row.still)
 
     - if summary.finished.any?
-      %details.plan-section
+      = details({ variant: "plain", class: "plan-section" }) do
         %summary= "#{summary.finished.size} done"
-        - summary.finished.each do |row|
-          .plan-line
-            .plan-line__what
-              = row.name
-              - if row.done.payments.any?
-                = render "payments", done: row.done
-              - else
-                %small You ticked this off
+        %div
+          - summary.finished.each do |row|
+            .plan-line
+              .plan-line__what
+                = row.name
+                - if row.done.payments.any?
+                  = render "payments", done: row.done
+                - else
+                  %small You ticked this off

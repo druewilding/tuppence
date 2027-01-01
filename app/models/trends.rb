@@ -90,9 +90,6 @@ class Trends
   # Whether Tuppence knows all of that month. This one isn't over, and the first may have started before the accounts did.
   def whole?(flow) = !flow.current? && flow.start >= since
 
-  # A pair of columns for each month, first in and then out, all on one scale.
-  def flow_chart = @flow_chart ||= ColumnChart.new(flows.flat_map { |flow| [flow.in, flow.out] }.map(&:minor_units))
-
   # Each category with something in it in the last year, as a CategoryHistory, with the biggest first.
   def histories
     return {} unless year.many?

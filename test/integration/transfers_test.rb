@@ -11,11 +11,11 @@ class TransfersTest < ActionDispatch::IntegrationTest
   test "an empty page says what it looks for" do
     get transfers_url
     assert_response :success
-    assert_select "p", /haven't found any yet/
+    assert_select ".klods-empty-state", /haven't found any yet/
     assert_select ".mascot--asleep"
     owner.transfer_rules.create!(from_account: @account, to_account: add_account("Savings"), leaving_words: "a", arriving_words: "b", accepted: false)
     get transfers_url
-    assert_select ".feeling:has(.mascot--happy)", /Nothing new to ask you about/
+    assert_select ".klods-empty-state:has(.mascot--happy)", /Nothing new to ask you about/
   end
 
   test "an answer about an account that isn't the owner's, or isn't there, does nothing" do

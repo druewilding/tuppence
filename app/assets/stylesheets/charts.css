@@ -1,72 +1,5 @@
-.chart-colour-1 { --chart-colour: var(--chart-1); }
-.chart-colour-2 { --chart-colour: var(--chart-2); }
-.chart-colour-3 { --chart-colour: var(--chart-3); }
-.chart-colour-4 { --chart-colour: var(--chart-4); }
-.chart-colour-5 { --chart-colour: var(--chart-5); }
-.chart-colour-6 { --chart-colour: var(--chart-6); }
-.chart-colour-7 { --chart-colour: var(--chart-7); }
-.chart-colour-rest { --chart-colour: var(--chart-rest); }
-.chart-colour-used { --chart-colour: var(--klods-color-accent); }
-.chart-colour-over { --chart-colour: var(--klods-color-danger); }
-
-/* A chart with its list beside it, or underneath when there's no room. */
-.chart-pair {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--klods-space-4) var(--klods-space-6);
-  align-items: center;
-}
-
-.doughnut {
-  flex: 0 1 13rem;
-  width: 13rem;
-  margin-inline: auto;
-}
-
-.doughnut__slice {
-  fill: none;
-  stroke: var(--chart-colour);
-  stroke-width: 26;
-}
-
-.doughnut:has(.doughnut__slice:hover) .doughnut__slice:not(:hover) {
-  opacity: 0.4;
-}
-
-.doughnut text {
-  fill: var(--klods-color-fg);
-  text-anchor: middle;
-  dominant-baseline: middle;
-}
-
-.doughnut .doughnut__amount {
-  font-size: 22px;
-  font-weight: 800;
-}
-
-.doughnut .doughnut__amount--long {
-  font-size: 18px;
-}
-
-.doughnut .doughnut__label {
-  font-size: 13px;
-  fill: var(--klods-color-muted);
-}
-
-.chart-list {
-  flex: 1 1 14rem;
-  min-width: 0;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.chart-list li {
-  padding-block: var(--klods-space-1);
-}
-
 /* A list with bars, already on the same paper as its chart. It needs more room before it can go beside the chart. */
-.chart-pair > .chart-rows {
+.klods-chart-pair > .chart-rows {
   flex: 1 1 22rem;
   min-width: 0;
   background: none;
@@ -96,7 +29,7 @@
 
 /* Out to the edges of the paper on a phone, or there'd be no room for the names. */
 @media (max-width: 40rem) {
-  .chart-pair > .chart-rows {
+  .klods-chart-pair > .chart-rows {
     flex-basis: 100%;
     margin: 0 calc(var(--klods-space-4) * -1) calc(var(--klods-space-4) * -1);
   }
@@ -111,12 +44,12 @@
     display: contents;
   }
 
-  .bar-row--share .bar-row__words > .money {
+  .bar-row--share .bar-row__words > .klods-numeric {
     grid-column: 2 / -1;
     text-align: end;
   }
 
-  .bar-row--share .chart-bar {
+  .bar-row--share .klods-bar {
     grid-row: 2;
     grid-column: 1 / 3;
   }
@@ -127,105 +60,6 @@
     min-width: 0;
     white-space: nowrap;
   }
-}
-
-.chart-list__row {
-  display: flex;
-  gap: var(--klods-space-2);
-  align-items: baseline;
-}
-
-.chart-list__row .money-row__what {
-  flex: 1;
-}
-
-.chart-key {
-  flex: none;
-  width: 0.75rem;
-  height: 0.75rem;
-  background: var(--chart-colour);
-  border-radius: var(--klods-radius-sm);
-}
-
-.chart-bar {
-  display: block;
-  width: 100%;
-  height: 0.5rem;
-  background: var(--klods-color-surface-2);
-  border-radius: var(--klods-radius-sm);
-}
-
-.chart-bar rect {
-  fill: var(--chart-colour);
-}
-
-/* Stretched to whatever size it's given, so the lines have to keep their own thickness.
-   The small ones are the same size on every screen, so that an account's line always looks the same. */
-.sparkline {
-  display: block;
-  flex: none;
-  width: 5.5rem;
-  height: 1.25rem;
-  overflow: visible;
-  color: var(--klods-color-accent);
-}
-
-.sparkline--big {
-  width: 100%;
-  height: var(--chart-height);
-}
-
-.sparkline__above {
-  stop-color: var(--klods-color-accent);
-}
-
-.sparkline__below {
-  stop-color: var(--klods-color-danger);
-}
-
-.sparkline path {
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.sparkline .sparkline__end {
-  stroke-width: 7;
-}
-
-.sparkline .sparkline__zero {
-  stroke: var(--klods-color-muted);
-  stroke-width: 1;
-  stroke-dasharray: 3 4;
-}
-
-/* The big one, which says what was there on the day under the pointer. Up and down still scrolls the page by touch. */
-.sparkline-days {
-  position: relative;
-  touch-action: pan-y;
-}
-
-.sparkline-days__mark {
-  position: absolute;
-  width: 0.75rem;
-  height: 0.75rem;
-  background: var(--klods-color-fg);
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-.sparkline-days__note {
-  position: absolute;
-  bottom: 100%;
-  padding: var(--klods-space-1) var(--klods-space-2);
-  font-size: var(--klods-font-size-sm);
-  background: var(--klods-color-surface-2);
-  border-radius: var(--klods-radius-sm);
-  transform: translateX(-50%);
-  pointer-events: none;
 }
 
 .account-row__balance {
@@ -271,290 +105,21 @@
   margin: 0;
 }
 
-.chart-facts .money {
+.chart-facts .klods-numeric {
   font-weight: 700;
-}
-
-.balance-history__ends {
-  margin-block-start: var(--klods-space-2);
-  display: flex;
-  justify-content: space-between;
-  color: var(--klods-color-muted);
 }
 
 .muted-note {
   color: var(--klods-color-muted);
 }
 
-/* A column for each month, sharing the width, with its name underneath. */
-.columns {
-  display: grid;
-  grid-auto-columns: minmax(0, 6rem);
-  grid-auto-flow: column;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.columns li {
-  container-type: inline-size;
-}
-
-.columns__month {
-  position: relative;
-  display: block;
-  font-size: var(--klods-font-size-sm);
-  line-height: 1.3;
-  color: var(--klods-color-muted);
-  text-align: center;
-  text-decoration: none;
-}
-
-.columns__month span,
-.columns__month small {
-  display: block;
-}
-
-.columns__month .columns__rest {
-  display: inline;
-}
-
-.columns__month small {
-  font-size: 0.7rem;
-}
-
-.columns__month svg {
-  display: block;
-  width: 100%;
-  height: var(--chart-height);
-  margin-block-end: var(--klods-space-1);
-  overflow: visible;
-}
-
-.columns__month rect {
-  fill: var(--klods-color-accent);
-  opacity: 0.45;
-}
-
-.columns__month path {
-  stroke: var(--klods-color-muted);
-  vector-effect: non-scaling-stroke;
-}
-
-.columns__month:hover rect,
-.columns__month[aria-current] rect {
-  opacity: 1;
-}
-
-.columns__month:hover,
-.columns__month[aria-current] {
-  color: var(--klods-color-fg);
-}
-
-.columns__month[aria-current] span:not(.columns__note) {
-  font-weight: 600;
-}
-
-/* What was there that month, above the column. The ones at the ends stay inside the chart. */
-.columns__month .columns__note {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  z-index: 1;
-  display: none;
-  padding: var(--klods-space-1) var(--klods-space-2);
-  font-size: var(--klods-font-size-sm);
-  font-weight: normal;
-  color: var(--klods-color-fg);
-  background: var(--klods-color-surface-2);
-  border-radius: var(--klods-radius-sm);
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.columns li:nth-child(-n + 2) .columns__note {
-  left: 0;
-  transform: none;
-}
-
-.columns li:nth-child(n + 3):nth-last-child(-n + 2) .columns__note {
-  right: 0;
-  left: auto;
-  transform: none;
-}
-
-.columns__month:focus-visible .columns__note {
-  display: block;
-}
-
-/* Touching a column goes straight to its month. */
-@media (hover: hover) {
-  .columns__month:hover .columns__note {
-    display: block;
-  }
-}
-
 .category-history p {
   margin-block: var(--klods-space-3) 0;
 }
 
-/* Room for the notes above the columns. */
-.category-history .chart-with-axis {
-  margin-block-start: var(--klods-space-4);
-}
-
-/* A chart with amounts up its side, level with faint lines across it. */
-.chart-with-axis {
-  --chart-height: 9rem;
-
-  display: flex;
-  gap: var(--klods-space-2);
-}
-
-.chart-with-axis__chart {
-  flex: 1;
-  min-width: 0;
-}
-
-/* Wide enough for most amounts, so that charts under each other line up. */
-.axis {
-  position: relative;
-  flex: none;
-  min-width: 3.75rem;
-  height: var(--chart-height);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.axis__width {
-  display: block;
-  height: 0;
-  visibility: hidden;
-}
-
-.axis svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.axis text {
-  fill: var(--klods-color-muted);
-  text-anchor: end;
-}
-
-.sparkline .chart-line,
-.columns__month .chart-line {
-  stroke: var(--klods-color-border);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-
-/* Without much room, such as for twelve months on a phone, each month is only its first letter. */
-@container (max-width: 2.25rem) {
-  .columns__month .columns__rest {
-    display: none;
-  }
-
-  .columns__month small {
-    font-size: 0.55rem;
-  }
-}
-
-/* What each colour or line is, above a chart with two of them. */
-.chart-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--klods-space-1) var(--klods-space-4);
-  padding: 0;
-  margin: 0;
-  font-size: var(--klods-font-size-sm);
-  list-style: none;
-}
-
-.chart-legend li {
-  display: flex;
-  gap: var(--klods-space-2);
-  align-items: center;
-}
-
-/* What's spent so far this month, beside what's usual. The usual one is dashed, so it doesn't take colours to tell them apart. */
-.pace .chart-with-axis {
-  margin-block-start: var(--klods-space-5);
-}
-
-.pace__chart {
-  display: block;
-  width: 100%;
-  height: var(--chart-height);
-  overflow: visible;
-}
-
-/* On the home page, without amounts beside it. */
-.pace__chart--small {
-  height: 4rem;
-  margin-block: var(--klods-space-2);
-}
-
-.pace__chart path {
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.pace__chart .chart-line {
-  stroke: var(--klods-color-border);
-  stroke-width: 1;
-}
-
-.pace__chart .pace__usual {
-  stroke: var(--klods-color-muted);
-  stroke-dasharray: 3 5;
-}
-
-.pace__chart .pace__spent,
-.pace__chart .pace__now {
-  stroke: var(--klods-color-accent);
-  stroke-width: 3;
-}
-
-.pace__chart .pace__now {
-  stroke-width: 9;
-}
-
-.pace__key {
-  width: 1.25rem;
-  border-block-start: 3px solid var(--klods-color-accent);
-}
-
-.pace__key--usual {
-  border-block-start: 2px dashed var(--klods-color-muted);
-}
-
-/* A bar with a line across it for what's usual. */
-.chart-bar--usual {
-  margin-block: var(--klods-space-1);
-  overflow: visible;
-}
-
-.chart-bar--usual path {
-  stroke: var(--klods-color-fg);
-  stroke-width: 3;
-  vector-effect: non-scaling-stroke;
-}
-
-.columns--pairs .columns__month rect {
-  fill: var(--chart-colour);
-  opacity: 1;
-}
-
-.columns--pairs:hover .columns__month:not(:hover) rect {
-  opacity: 0.5;
+/* For a chart inside a link or a list, without amounts beside it. */
+.small-chart {
+  --klods-chart-height: 4rem;
 }
 
 /* Lots of small charts beside each other. */
@@ -599,40 +164,6 @@
     gap: var(--klods-space-1);
     font-size: var(--klods-font-size-sm);
   }
-
-  .tile__name .bubble {
-    width: 1.75rem;
-    height: 1.75rem;
-    font-size: 0.9rem;
-  }
-}
-
-.small-columns {
-  display: block;
-  width: 100%;
-  height: 4rem;
-  margin-block: var(--klods-space-2) var(--klods-space-1);
-}
-
-.small-columns rect {
-  fill: var(--klods-color-accent);
-}
-
-.small-columns .small-columns__now {
-  opacity: 0.45;
-}
-
-.small-columns .small-columns__whole {
-  opacity: 0;
-}
-
-.small-columns .small-columns__whole:hover {
-  opacity: 0.12;
-}
-
-.small-columns path {
-  stroke: var(--klods-color-muted);
-  vector-effect: non-scaling-stroke;
 }
 
 /* What went up beside what went down, or underneath when there's no room. */

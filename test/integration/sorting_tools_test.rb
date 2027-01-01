@@ -80,8 +80,8 @@ class SortingToolsTest < ActionDispatch::IntegrationTest
     rule.remove
     get to_sort_index_url
     assert_select "#to-sort-list", 0
-    assert_select ".peek", /A payment that isn't here any more/
-    assert_select ".peek", /something you've removed/
+    assert_select ".klods-details--plain", /A payment that isn't here any more/
+    assert_select ".klods-details--plain", /something you've removed/
 
     assert_equal 2, SortingChange.sole.undo
     assert_equal [true, true], [hat, train].map { it.reload.category.uncategorised? }

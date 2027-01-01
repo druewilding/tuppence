@@ -198,7 +198,7 @@ class OwnerSettingsTest < ActionDispatch::IntegrationTest
     get root_url
     assert_equal names.map { |name| "#{name}:" }, css_select(".totals__currency").map(&:text)
     get trends_url
-    assert_select ".choice [aria-current=true]", names.first
+    assert_select ".klods-segmented [aria-current=page]", names.first
   end
 
   def category(name) = owner.accounts.categories.find_by!(name:)

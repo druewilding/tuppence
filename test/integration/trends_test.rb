@@ -12,10 +12,10 @@ class TrendsPageTest < ActionDispatch::IntegrationTest
 
   test "it says when there's nothing to compare yet" do
     get trends_url
-    assert_select ".feeling", /nothing to compare yet/
+    assert_select ".klods-empty-state", /nothing to compare yet/
     pay(add_account(opened_on: Date.new(2026, 12, 1)), "10", "Example Shop", Date.current)
     get trends_url
-    assert_select ".feeling", /nothing to compare yet/
+    assert_select ".klods-empty-state", /nothing to compare yet/
     assert_select "main h2", 0
   end
 
@@ -43,8 +43,8 @@ class TrendsPageTest < ActionDispatch::IntegrationTest
     assert_select "#changes + p", "469kr went out, about 220kr more than the usual 249kr."
     assert_select "main li", /Eating out\s+300\.00kr\s+About 200kr more than the usual 100kr\s+Biggest: Example Café, 300\.00kr\s+100kr in November 2025/
     assert_select "main li", /Example Phones\s+Was 149\.00kr, went up to 169\.00kr on Mon 5 Oct 2026\. That's 240\.00kr more per year\s+169\.00kr/
-    assert_select ".columns--pairs a", 12
-    assert_select ".columns--pairs a[href=?][aria-label=?]", movements_path(month: "2026-11"), "November 2026: 2,000.00kr in, 469.00kr out"
+    assert_select ".klods-column-chart a", 12
+    assert_select ".klods-column-chart a[href=?]", movements_path(month: "2026-11"), /November 2026: 2,000\.00kr in, 469\.00kr out/
     assert_select ".tiles--charts a", 2
     assert_select "a[rel=next]", 0
 
@@ -69,8 +69,8 @@ class TrendsPageTest < ActionDispatch::IntegrationTest
     pay(@here, "100", "Example Shop", days { |date| date.day == 3 })
     pay(@abroad, "7", "Example Pub", days { |date| date.day == 3 && date > Date.new(2026, 1, 1) })
     get trends_url(currency: "GBP")
-    assert_equal ["Danish kroner", "British pounds"], css_select(".choice a").map(&:text)
-    assert_select ".choice a[aria-current]", "British pounds"
+    assert_equal ["Danish kroner", "British pounds"], css_select(".klods-segmented a").map(&:text)
+    assert_select ".klods-segmented a[aria-current]", "British pounds"
     assert_select "#changes + p", "£7.00 went out, the same as usual."
     assert_no_match(/\d+kr/, css_select("main").text)
   end
@@ -85,9 +85,9 @@ class TrendsPageTest < ActionDispatch::IntegrationTest
 
   test "the tip about AI apps goes away with the rest of them" do
     get trends_url
-    assert_select "details .asks li", TrendsHelper::ASKS.size
+    assert_select "details .klods-chat__line--you", TrendsHelper::ASKS.size
     owner.update!(ai_features: false)
     get trends_url
-    assert_select ".asks", 0
+    assert_select ".klods-chat", 0
   end
 end

@@ -1,0 +1,4 @@
+-# A month's spending day by day, as a line that climbs, with a dashed one for what's usual. A `small` one is only for show.
+- series = [{ label: pace.now.date.strftime("%B %Y") }, { label: "Usually", dashed: true, color: "rest" }]
+- items = pace.days.map { |day| { label: day.date.to_fs(:day), value: [day.spent&.minor_units, day.usual.minor_units], amount: pace_day_words(day) } }
+= line_chart({ items: items, series: series, steps: true, format: chart_amounts(pace.currency), axis: !small, class: ("small-chart" if small), "aria-hidden": ("true" if small) })

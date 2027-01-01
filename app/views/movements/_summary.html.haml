@@ -16,8 +16,8 @@
             - month.totals.each do |currency, total|
               = tr do
                 = th({ scope: "row" }, Money::NAMES.fetch(currency).upcase_first)
-                = td { money_tag(total[:in]) }
-                = td { money_tag(total[:out]) }
+                = td(money_tag(total[:in]))
+                = td(money_tag(total[:out]))
       .overview
         - { "spending" => ["Where it went", "where"], "income" => ["Where it came from", "from"] }.each do |kind, (title, id)|
           - rows = month.by_category(kind)

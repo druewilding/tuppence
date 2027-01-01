@@ -71,12 +71,6 @@
   text-align: start;
 }
 
-.bucket-card__name .bubble {
-  width: 2rem;
-  height: 2rem;
-  font-size: 1rem;
-}
-
 .bucket-card .bucket {
   margin-block: var(--klods-space-3) var(--klods-space-2);
 }
@@ -215,7 +209,11 @@
 
 /* Until there is one: how a bucket fills up, and what it could be for. */
 .bucket-start {
+  display: grid;
   grid-template-columns: minmax(0, 1fr);
+  gap: var(--klods-space-4);
+  justify-items: center;
+  text-align: center;
 }
 
 .bucket-steps,
@@ -223,6 +221,7 @@
   display: grid;
   width: 100%;
   padding: 0;
+  margin: 0;
   list-style: none;
 }
 

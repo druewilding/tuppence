@@ -14,7 +14,7 @@
     = f.klods_select :category_id, rule_category_choices(@rule), label: "Put it in", required: true, help: ("A rule for an account I can't see works for money out and money in." if !@rule.for_shop_type? && Current.user.accounts.unseen.any?)
     = render "tick", form: f, name: :money_in_too, label: "Sort money in too", help: "For refunds, or friends paying you back. It comes off what you've spent in that category. This only matters for categories for money out."
     - if currencies.any?
-      %details.fold.paper{ open: rule_about_amounts?(@rule) }
+      = details({ open: rule_about_amounts?(@rule) }) do
         %summary Only for some amounts
         = stack({ gap: 4 }) do
           = prose do

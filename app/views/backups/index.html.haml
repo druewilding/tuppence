@@ -7,8 +7,8 @@
       = h1("Backups")
       = p("Every night I can copy everything I know to storage somewhere else, in case something happens to my server. I encrypt each copy first, and only your secret key opens it. I don't have that key, so keep it safe.")
     - unless @storage.ready?
-      .feeling.paper
-        = render "shared/mascot", mood: :sad
+      - actions = link_to("How to set them up", guide, class: "klods-button klods-button--primary")
+      = empty_state({ class: "paper", picture: render("shared/mascot", mood: :sad), actions: actions }) do
         - if @storage.unused?
           %p{ role: "note" }
             %strong I'm not making backups yet.
@@ -16,22 +16,18 @@
           .klods-alert.klods-alert--danger{ role: "note" }
             I can't make backups yet.
             = @storage.problem
-        = link_to "How to set them up", guide, class: "klods-button klods-button--primary"
     - else
       = prose do
         = p(link({ href: "#{guide}#getting-your-data-back" }, "How to get your data back"))
       = button_to "Back up now", backups_path, class: "klods-button klods-button--primary", data: { turbo_submits_with: "Backing up…" }
       - if @last_good.nil?
-        .feeling.feeling--small.paper
-          = render "shared/mascot", mood: :asleep
+        = empty_state({ size: "small", class: "paper", picture: render("shared/mascot", mood: :asleep) }) do
           %p{ role: "note" } I haven't made a good backup yet. I try every hour, or you can start one now.
       - elsif Backup.trouble?
-        .feeling.feeling--small.paper
-          = render "shared/mascot", mood: :sad
+        = empty_state({ size: "small", class: "paper", picture: render("shared/mascot", mood: :sad) }) do
           .klods-alert.klods-alert--danger{ role: "note" }= "My last good backup was #{time_ago_in_words(@last_good.created_at)} ago. I try again every hour."
       - else
-        .feeling.feeling--small.paper
-          = render "shared/mascot", mood: :happy
+        = empty_state({ size: "small", class: "paper", picture: render("shared/mascot", mood: :happy) }) do
           %p{ role: "note" }
             %strong All safe!
             = "My last good backup was #{time_ago_in_words(@last_good.created_at)} ago."

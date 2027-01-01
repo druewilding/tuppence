@@ -38,7 +38,7 @@
             .money-row__what
               %strong= "#{change.app_name} sorted #{count}"
               %small= [change.created_at.to_fs(:day), ("undone" if change.undone_at)].compact.join(" · ")
-              %details.peek
+              = details({ variant: "plain" }) do
                 %summary See #{change.items.one? ? "it" : "them"}
                 = stack({ gap: 2 }) do
                   - change.items.each do |item|

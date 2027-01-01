@@ -22,11 +22,11 @@ export default class extends Controller {
     this.groupTargets.forEach((group) => {
       group.hidden = !group.querySelector("[data-find-target=item]:not([hidden])")
       // Some of what fits may be folded away.
-      const more = group.querySelector("details.more")
+      const more = group.querySelector("details")
       if (!more) return
       if (typed) more.open = true
       else if (this.typedBefore) more.open = false
-      more.classList.toggle("more--finding", Boolean(typed))
+      more.classList.toggle("finding", Boolean(typed))
     })
     this.typedBefore = Boolean(typed)
     this.nothingTarget.textContent = found ? "" : `I can't find “${typed}” here.`

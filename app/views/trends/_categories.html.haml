@@ -8,13 +8,8 @@
             %span.tile__name
               = category_bubble(category)
               %strong= category_name(category)
-            %svg.small-columns{ viewBox: "0 0 #{history.months.size * 10} #{ColumnChart::HEIGHT}", preserveAspectRatio: "none", "aria-hidden": "true" }
-              - history.months.zip(history.chart.columns).each_with_index do |(month, column), place|
-                %rect{ class: ("small-columns__now" if month.current?), x: place * 10 + 1, y: column.top, width: 8, height: column.height }
-                -# All the way up, so that it's easy to point at.
-                %rect.small-columns__whole{ x: place * 10, y: 0, width: 10, height: ColumnChart::HEIGHT }
-                  %title= "#{month_words(month)}: #{month.money}"
-              %path{ d: "M 0 #{history.chart.zero} H #{history.months.size * 10}" }
+            - items = history.months.map { |month| { name: month_words(month), value: month.money.minor_units, amount: month.money.to_s, color: ("rest" if month.current?) } }
+            = column_chart({ items: items, axis: false, class: "small-chart", "aria-hidden": "true" })
             - unless history.average.nil? || history.average.zero?
               %small= "#{about(history.average)} per month on average"
             - unless history.average && about(history.average) == about(history.most.money)
@@ -28,6 +23,6 @@
       = p("The last year, month by month. Each chart has a scale of its own, so only compare a category with itself.")
     = shown.call(histories.first(few))
     - if histories.size > few
-      %details.more
+      = details({ variant: "button" }) do
         %summary= "Show the other #{histories.size - few}"
         = shown.call(histories.drop(few))

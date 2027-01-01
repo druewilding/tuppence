@@ -28,7 +28,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1#hello"
     assert_select "header.klods-header"
     assert_select "main.klods-content"
-    assert_equal %w[Home Plan Accounts Trends], css_select("nav.bottom-menu a").map { it.text.strip }
+    assert_equal %w[Home Plan Accounts Trends], css_select("nav.klods-bottom-nav a").map { it.text.strip }
     assert_select ".hero a", 0
   end
 
@@ -143,7 +143,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select ".overview__column:last-child h2:first-of-type", "Trends"
     assert_select "a[href=?]", trends_path(currency: "DKK"), text: "See more trends"
     assert_select ".klods-list__link[href=?]", trends_path(currency: "DKK", anchor: "so-far"), /You've spent 100kr by now, which is about what's usual by the 30th\./ do
-      assert_select "svg .pace__usual"
+      assert_select ".klods-line-chart__line--dashed"
     end
     assert_no_match(/new price|per year/, css_select("main").text)
   end
@@ -154,13 +154,13 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     pay(@here, "149", "Example Phones", days { |date| date.day == 5 && date < Date.new(2026, 11, 1) })
     pay(@here, "169", "Example Phones", days { |date| date.day == 5 && date > Date.new(2026, 11, 1) })
     get root_url
-    assert_select "svg .pace__usual"
+    assert_select ".klods-line-chart__line--dashed"
     assert_select ".klods-list__link[href^='/shops/']", /Example Phones\s+Was 149\.00kr, went up to 169\.00kr on Thu 5 Nov 2026/
 
     # It had been paid twice by 5 December.
     travel_to Date.new(2026, 12, 19).noon
     get root_url
-    assert_select "svg .pace__usual"
+    assert_select ".klods-line-chart__line--dashed"
     assert_select ".klods-list__link[href^='/shops/']", 0
   end
 end

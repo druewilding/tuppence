@@ -28,7 +28,7 @@
 /* What's longer, or typed, is easier to read from the edge. */
 .door .klods-field,
 .door .klods-pre,
-.door .fold {
+.door .klods-details {
   justify-self: stretch;
   min-width: 0;
   text-align: start;
@@ -38,7 +38,7 @@
   background: var(--klods-color-bg);
 }
 
-.door .fold p {
+.door .klods-details p {
   margin-block-end: 0;
   font-size: 1rem;
 }

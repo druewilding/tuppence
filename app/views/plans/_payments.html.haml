@@ -1,7 +1,8 @@
 -# Which payments a line has counted, so that the owner can see if one's in the wrong place.
 - if done.payments.any? || !done.extra.zero?
-  %details.plan-payments
-    %summary= plan_done_words(done)
+  = details({ variant: "plain", class: "plan-payments" }) do
+    %summary
+      %span= plan_done_words(done)
     %ul
       - done.payments.each do |payment|
         %li

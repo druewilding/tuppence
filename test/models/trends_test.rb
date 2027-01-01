@@ -90,7 +90,6 @@ class TrendsTest < ActiveSupport::TestCase
     assert_equal ["1,000.00kr", "1,000.00kr"], [pace.days[8].spent, pace.days[8].usual].map(&:to_s)
     # Every payment on the last day of a shorter month is in by the end of this one.
     assert_equal [31, nil, "1,500.00kr"], [pace.days.size, pace.days.last.spent, pace.days.last.usual.to_s]
-    assert_match(/\AM 0.0 /, pace.spent_line)
   end
 
   test "the last day of a short month is beside the last day of longer ones" do

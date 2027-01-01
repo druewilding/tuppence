@@ -8,7 +8,9 @@
         - if histories.many?
           = prose do
             = h3(in_currency(history.currency))
-        = render "charts/columns", history: history, showing: showing, address: address
+        -# Every column is a link to its month.
+        - items = history.months.each_with_index.map { |month, place| month_column(month, place, value: month.money.minor_units, amount: month.money.to_s, href: address.call(month.start.strftime("%Y-%m")), current: month.start == showing) }
+        = column_chart({ items: items, format: chart_amounts(history.currency), data: { currency: history.currency } })
         - if history.average || history.most.money.positive?
           %dl.chart-facts
             - if history.average

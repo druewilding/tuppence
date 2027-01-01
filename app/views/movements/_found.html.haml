@@ -2,9 +2,7 @@
 - if search.any?
   = stack({ gap: 4 }) do
     - if search.nothing?
-      .feeling.paper
-        = render "shared/mascot", mood: :asleep
-        %p Try fewer words, or only part of a name.
+      = empty_state({ class: "paper", picture: render("shared/mascot", mood: :asleep) }, "Try fewer words, or only part of a name.")
     - places = search.categories.map { |category| [category, category_path(category), "Category"] }
     - places += search.accounts.map { |account| [account, account_path(account), "Account"] }
     - places += search.unseen_accounts.map { |account| [account, unseen_account_path(account), "An account I can't see"] }

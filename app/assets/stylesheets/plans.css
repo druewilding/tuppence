@@ -49,8 +49,7 @@
   font-size: var(--klods-font-size-lg);
 }
 
-.plan-section h3,
-.plan-section summary {
+.plan-section h3 {
   font-size: var(--klods-font-size-sm);
   font-weight: 600;
   color: var(--klods-color-muted);
@@ -161,11 +160,8 @@
 
 .plan-payments {
   font-size: var(--klods-font-size-sm);
+  overflow-wrap: anywhere;
   color: var(--klods-color-muted);
-}
-
-.plan-payments summary {
-  cursor: pointer;
 }
 
 .plan-payments ul {
@@ -239,7 +235,7 @@
   align-items: start;
 }
 
-.plan-column .chart-pair {
+.plan-column .klods-chart-pair {
   align-items: flex-start;
 }
 

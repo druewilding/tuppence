@@ -10,17 +10,17 @@ class CategoriesTest < ActionDispatch::IntegrationTest
     groceries = owner.accounts.categories.find_by!(name: "Groceries")
     account = add_account
     get category_url(groceries)
-    assert_select ".columns", 0
+    assert_select ".klods-column-chart", 0
     add_movement("spending", "300", account:, category_id: groceries.id, date: Date.new(2026, 11, 3))
     add_movement("spending", "7", account:, category_id: groceries.id)
 
     get category_url(groceries, month: "2026-11")
-    assert_select ".columns a", 12
-    assert_equal %w[0kr 100kr 200kr 300kr], css_select(".axis text").map(&:text)
-    assert_select ".columns a[aria-current][aria-label='November 2026: 300.00kr'][href=?]", category_path(groceries, month: "2026-11"), 1
-    assert_select ".columns a[aria-current]", 1
+    assert_select ".klods-column-chart a", 12
+    assert_equal %w[0kr 100kr 200kr 300kr], css_select(".klods-chart__axis text").map(&:text)
+    assert_select ".klods-column-chart a[aria-current][href=?]", category_path(groceries, month: "2026-11"), /November 2026: 300\.00kr/
+    assert_select ".klods-column-chart a[aria-current]", 1
     assert_select ".category-history", /Average per month\s+27.27kr\s+Over 11 whole months\s+Most\s+300.00kr\s+November 2026/
-    assert_select ".columns__note", "December 2026 so far: 7.00kr"
+    assert_select ".klods-chart__words", "December 2026 so far: 7.00kr"
     assert_select ".category-history h3", 0
 
     add_movement("spending", "4", account: add_account("Pounds", currency: "GBP"), category_id: groceries.id)
@@ -89,22 +89,22 @@ class CategoriesTest < ActionDispatch::IntegrationTest
 
     get categories_url
     assert_select "h2", "Where it went in December 2026"
-    assert_select ".doughnut", 2
+    assert_select ".klods-donut", 2
     assert_select "[data-currency=DKK]" do
-      assert_select ".doughnut__slice", 2
-      assert_select ".doughnut__amount", "380.00kr"
-      assert_select ".doughnut title", "Groceries: 300.00kr, 75%"
+      assert_select ".klods-donut__slice", 2
+      assert_select ".klods-donut .klods-stat__value", "380.00kr"
+      assert_select ".klods-donut title", "Groceries: 300.00kr (75%)"
       assert_select ".chart-rows .klods-list__link[href=?]", category_path(groceries, month: "2026-12"), text: /Groceries.*300\.00kr.*75%/m
       assert_select "li", /Fun\s*-20\.00kr\s*Refunded/
     end
     assert_select ".tile[href=?]", category_path(groceries, month: "2026-12"), text: /Groceries\s+300\.00kr\s+£7\.00/
     assert_select ".tile", text: /\S+\s+Bills\s*\z/, count: 1
-    assert_select "[data-currency=GBP] .doughnut a[href='#{category_path(groceries, month: "2026-12")}']"
+    assert_select "[data-currency=GBP] .klods-donut a[href='#{category_path(groceries, month: "2026-12")}']"
 
     get categories_url(month: "2026-11")
-    assert_select ".doughnut", 1
+    assert_select ".klods-donut", 1
     get categories_url(month: "2026-10")
-    assert_select ".doughnut", 0
+    assert_select ".klods-donut", 0
     assert_select "p", "Nothing went out this month."
   end
 
