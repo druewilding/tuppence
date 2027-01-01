@@ -6,7 +6,7 @@ class PayeeSummary
   Payee = Data.define(:name, :direction, :count, :total, :smallest, :typical, :largest, :first_on, :last_on, :shop_kind, :shop_kinds,
     :accounts, :categories)
 
-  Payment = Data.define(:movement_id, :name, :key, :date, :money, :account, :category, :shop_kind) do
+  Payment = Data.define(:movement_id, :name, :key, :date, :money, :account, :category, :rule_id, :shop_kind) do
     def direction = money.positive? ? "in" : "out"
   end
 
@@ -106,6 +106,6 @@ class PayeeSummary
   def describe(row)
     name = PayeeSummary.shown_name(row.description, row.bank_payment)
     Payment.new(movement_id: row.movement_id, name:, key: PayeeSummary.key(row.description, row.bank_payment), date: row.date, money: row.money,
-      account: row.account, category: row.category, shop_kind: row.bank_payment&.shop_kind)
+      account: row.account, category: row.category, rule_id: row.rule_id, shop_kind: row.bank_payment&.shop_kind)
   end
 end

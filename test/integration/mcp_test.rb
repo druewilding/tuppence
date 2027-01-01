@@ -36,11 +36,11 @@ class McpTest < ActionDispatch::IntegrationTest
       list_tools.call
 
       assert_response :success
-      assert_equal %w[list_categories summarise_payments find_payments show_trends safe_to_spend start_plan show_plan change_plan list_buckets work_out_saving change_buckets list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
+      assert_equal %w[list_categories summarise_payments find_payments show_trends safe_to_spend start_plan show_plan change_plan list_buckets work_out_saving change_buckets list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules change_rules remove_rules preview_sorting sort_payments list_transfers preview_transfers answer_transfers], result["tools"].pluck("name")
 
       result["tools"].each do |tool|
-        assert_equal %w[start_plan change_plan change_buckets add_expected_payments tick_off_expected_payment remove_expected_payments add_rules remove_rules].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
-        assert_equal %w[change_plan change_buckets remove_expected_payments remove_rules].include?(tool["name"]), tool.dig("annotations", "destructiveHint")
+        assert_equal %w[start_plan change_plan change_buckets add_expected_payments tick_off_expected_payment remove_expected_payments add_rules change_rules remove_rules sort_payments answer_transfers].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
+        assert_equal %w[change_plan change_buckets remove_expected_payments change_rules remove_rules].include?(tool["name"]), tool.dig("annotations", "destructiveHint")
         assert_match(/Use it (when|to)/, tool["description"])
       end
     end
@@ -485,6 +485,9 @@ class McpTest < ActionDispatch::IntegrationTest
       assert_equal [{"name" => "Uncategorised spending", "kind" => "spending", "uncategorised" => true, "payments" => 2}], shop["categories"]
     end
 
+    use "summarise_payments", brief: true
+    assert_equal [%w[name direction payments typical last_on shop_type]], answer["payees"].map(&:keys).uniq
+
     use "summarise_payments", limit: 1, offset: 1
     assert_equal ["Example Phones A/S", nil], [answer["payees"].sole["name"], answer["next_offset"]]
   end
@@ -504,7 +507,7 @@ class McpTest < ActionDispatch::IntegrationTest
       assert_equal({
         "payment_id" => phones.id, "name" => "Example Phones A/S", "direction" => "out", "date" => Date.current.iso8601, "account" => "Everyday",
         "amount" => {"minor_units" => 5000, "currency" => "DKK", "formatted" => "50.00kr"}, "category" => "Uncategorised spending", "kind" => "spending",
-        "uncategorised" => true, "shop_type" => nil, "page" => "http://localhost:3000/money/#{phones.id}/edit"
+        "uncategorised" => true, "rule_id" => nil, "shop_type" => nil, "page" => "http://localhost:3000/money/#{phones.id}/edit"
       }, answer["payments"].sole)
     end
 
@@ -697,7 +700,7 @@ class McpTest < ActionDispatch::IntegrationTest
   test "the tools for rules need the owner's permission" do
     rule = add_rule("example", "Groceries")
     {"list_rules" => {}, "preview_rules" => {rules: [{words: "shop", category: "Fun"}]}, "add_rules" => {rules: [{words: "shop", category: "Fun"}]},
-     "remove_rules" => {ids: [rule.id]}}.each do |tool, arguments|
+     "change_rules" => {changes: [{id: rule.id, category: "Fun"}]}, "remove_rules" => {ids: [rule.id]}}.each do |tool, arguments|
       use tool, **arguments
       assert_equal true, result["isError"], tool
       assert_match(/box about rules/, result.dig("content", 0, "text"))
@@ -712,6 +715,12 @@ class McpTest < ActionDispatch::IntegrationTest
       use("preview_rules", rules: [{words: "shop", category: "Fun"}])
     end
     assert_equal true, result["isError"]
+    assert_match(/Try again in a moment/, result.dig("content", 0, "text"))
+
+    @token = make_token(scopes: "tuppence:read tuppence:buckets").plaintext_token
+    replace_method(BucketChange, :make, ->(*, **) { raise ActiveRecord::StatementTimeout, "database is locked" }) do
+      use("change_buckets", add: [{name: "Holiday"}])
+    end
     assert_match(/Try again in a moment/, result.dig("content", 0, "text"))
   end
 
@@ -774,7 +783,7 @@ class McpTest < ActionDispatch::IntegrationTest
     use "list_rules"
     assert_equal ["eating_out", nil], answer["rules"].pluck("shop_type")
 
-    {{category: "Fun"} => /words can't be blank/, {shop_type: "eating_out", category: "Home"} => /restaurants, cafés and bars: shop type already has a rule/,
+    {{category: "Fun"} => /words can't be blank/, {shop_type: "eating_out", category: "Home"} => /restaurants, cafés and bars: it already has a rule/,
      {shop_type: "bakeries", category: "Salary"} => /money out/, {shop_type: "bakeries", words: "bread", category: "Home"} => /can't be in a rule for a type/}.each do |bad, why|
       use "add_rules", rules: [bad]
       assert_match why, result.dig("content", 0, "text")
@@ -825,7 +834,9 @@ class McpTest < ActionDispatch::IntegrationTest
 
   test "rules with a problem change nothing, and say why" do
     allow_rules
-    add_rule("taken", "Groceries")
+    # Otherwise, it isn't told which rule is in the way.
+    ConnectedApp.last.update!(sees_names: true)
+    taken = add_rule("taken", "Groceries")
     owner.accounts.create!(kind: "income", name: "Fun")
     good = {words: "example", category: "Groceries"}
     {
@@ -833,8 +844,8 @@ class McpTest < ActionDispatch::IntegrationTest
       {words: "shop", category: "Uncategorised spending"} => /no category/,
       {words: "shop", category: "Fun"} => /say which kind/,
       {words: "x", category: "Home"} => /two letters/,
-      {words: "TAKEN", category: "Home"} => /already has a rule/,
-      {words: "Example", category: "Home"} => /already has a rule/,
+      {words: "TAKEN", category: "Home"} => /already has a rule, with the id #{taken.id}, which puts it in Groceries, but only money out\. You can change that one/,
+      {words: "Example", category: "Home"} => /two of the rules you sent would be the same/,
       {words: "shop", category: "Home", at_least_minor_units: 5} => /currency needs choosing/,
       {words: "shop", category: "Home", at_least_minor_units: 5, at_most_minor_units: 4, currency: "DKK"} => /at least as much/
     }.each do |bad, why|
@@ -852,7 +863,7 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal "income", answer["rules"].sole["kind"]
   end
 
-  test "accounts that Tuppence can't see keep their names, and apps can't add rules for them" do
+  test "accounts that Tuppence can't see keep their names, and apps need permission to add rules for them" do
     allow_rules
     other = owner.accounts.create!(kind: "unseen", name: "Zelda")
     fetch_payments(bank_payment("-100", "Zelda Bank A/S"))
@@ -869,6 +880,8 @@ class McpTest < ActionDispatch::IntegrationTest
 
     use "add_rules", rules: [{words: "shop", category: "Zelda"}]
     assert_match(/no category called “Zelda”/, result.dig("content", 0, "text"))
+    use "add_rules", rules: [{words: "shop", unseen_account_id: other.id}]
+    assert_match(/leave the box about moving money between accounts ticked/, result.dig("content", 0, "text"))
     use "list_categories"
     assert_no_match(/zelda/i, response.body)
 
@@ -892,6 +905,120 @@ class McpTest < ActionDispatch::IntegrationTest
     use "list_rules"
     assert_empty answer["rules"]
     assert CategoryRule.exists?(rule.id)
+  end
+
+  test "says which rule sorted a payment, unless that gives away what's hidden" do
+    allow_rules
+    fetch_payments(bank_payment("-10", "Example Shop A/S"), bank_payment("-20", "Zelda Example"), bank_payment("-30", "Example Phones 0001234567 A/S"), bank_payment("-40", "No Such Trains A/S"))
+    shop, zelda, phones = add_rule("example shop", "Groceries"), add_rule("zelda", "Fun"), add_rule("example phones 0001", "Home")
+    rules = -> { answer["payments"].sort_by { it["amount"]["minor_units"] }.pluck("rule_id") }
+    [method(:use), method(:use_current)].each do |use|
+      use.call "find_payments"
+      assert_equal [shop.id, nil, nil, nil], rules.call
+    end
+    ConnectedApp.last.update!(sees_names: true)
+    use "find_payments"
+    assert_equal [shop.id, zelda.id, nil, nil], rules.call
+    assert_equal 1, phones.movements.count
+  end
+
+  test "changing rules can be tried first, and undone in one go" do
+    allow_rules
+    fetch_payments(bank_payment("-100", "Example Shop A/S"), bank_payment("30", "Example Shop A/S"), bank_payment("-20", "Example Trains A/S"), bank_payment("-5", "No Such Cafe A/S"))
+    shop, trains = add_rule("example shop", "Groceries"), add_rule("example trains", "Fun")
+    shop.change(at_least_minor_units: 1, currency: "DKK")
+    changes = [{id: shop.id, money_in_too: true, at_least_minor_units: nil}, {id: trains.id, words: "station", category: "Transport"}]
+    before = rules_now
+
+    [method(:use), method(:use_current)].each do |use|
+      use.call "preview_rules", changes:, rules: [{words: "no such", category: "Eating out"}]
+      assert_equal [[nil, "no such", 1, 0], [shop.id, "example shop", 1, 0], [trains.id, "station", 0, 1]], answer["rules"].map { it.values_at("id", "words", "gains", "loses") }
+      assert_equal [nil, 2], answer["rules"].second.values_at("at_least", "payments")
+    end
+    assert_equal [before, 0], [rules_now, RuleChange.count]
+
+    use("change_rules", changes:)
+    assert_equal [[shop.id, 2], [trains.id, 0]], answer["rules"].map { it.values_at("id", "payments") }
+    use "list_rules"
+    assert_equal ["Claude"], answer["rules"].pluck("added_by").uniq
+
+    sign_in_as_owner
+    get rules_url
+    assert_select "#changes"
+    assert_select "strong", "Claude changed 2 rules"
+    assert_select ".peek", /“example trains” in.*Fun.* → “station” in.*Transport/
+    delete rule_change_url(RuleChange.sole)
+    assert_equal "Undone. I've put 2 rules back how they were.", flash[:notice]
+    assert_equal before, rules_now
+    assert_ledger_balances
+  end
+
+  test "changes to rules with a problem change nothing, and say why" do
+    allow_rules
+    # Otherwise, it isn't told which rule is in the way.
+    ConnectedApp.last.update!(sees_names: true)
+    shop, trains = add_rule("shop", "Groceries"), add_rule("trains", "Transport")
+    good = {id: trains.id, category: "Travel"}
+    before = rules_now
+    {
+      [good, {id: shop.id, category: "Yachts"}] => /no category called “Yachts”/,
+      [good, {id: shop.id, words: "Shop"}, {id: 0, words: "a b"}] => /no rule with the id 0/,
+      [good, good] => /only be changed once/,
+      [good, {id: shop.id, category: "groceries"}] => /like that already/,
+      [good, {id: shop.id, at_least_minor_units: 5}] => /currency needs choosing/,
+      [good, {id: shop.id, category: "Fun", unseen_account_id: 1}] => /not both/,
+      [{id: shop.id, words: "trains"}] => /already has a rule, with the id #{trains.id}/
+    }.each do |changes, why|
+      %w[preview_rules change_rules].each do |tool|
+        use(tool, changes:)
+        assert_match why, result.dig("content", 0, "text")
+      end
+    end
+    use "preview_rules"
+    assert_match(/nothing to try/, result.dig("content", 0, "text"))
+    assert_equal [before, 0], [rules_now, RuleChange.count]
+  end
+
+  test "changing a rule can't show the words that are hidden from an app" do
+    allow_rules
+    other = owner.accounts.create!(kind: "unseen", name: "Zelda")
+    rule = owner.category_rules.new(words: "zelda bank", category: other).tap { assert it.change({}) }
+    %w[preview_rules change_rules].each do |tool|
+      use tool, changes: [{id: rule.id, category: "Fun"}]
+      assert_match(/words are hidden from you/, result.dig("content", 0, "text"))
+      assert_no_match(/zelda/i, response.body)
+    end
+    # It's the same answer for a rule that isn't hidden, so it doesn't say that this was a good guess.
+    add_rule("trains", "Transport")
+    refusals = ["zelda bank", "trains"].map do |words|
+      use "add_rules", rules: [{words:, category: "Transport"}]
+      result.dig("content", 0, "text").sub(words, "")
+    end
+    assert_match(/already has a rule\. Look for it with list_rules/, refusals.first)
+    assert_equal 1, refusals.uniq.size
+    use "list_rules", words: "zelda"
+    assert_empty answer["rules"]
+
+    ConnectedApp.last.update!(sees_names: true)
+    use "list_rules", words: "zelda"
+    assert_equal [rule.id], answer["rules"].pluck("id")
+    use "change_rules", changes: [{id: rule.id, category: "Fun"}]
+    assert_equal "Fun", rule.reload.category.name
+  end
+
+  test "a long list of rules can be searched, and comes in parts" do
+    allow_rules
+    shop, bistro, type = add_rule("example shop", "Groceries"), add_rule("example bistro", "Eating out"), owner.category_rules.new(shop_type: "eating_out", category: spending("Eating out")).tap { it.change({}) }
+    {{words: "føtex"} => [], {words: "EXAMPLE"} => [shop, bistro], {words: "restaurants"} => [type], {category: "eating"} => [bistro, type], {category: "Eating out", words: "bistro"} => [bistro], {ids: [shop.id, 0]} => [shop]}.each do |wanted, rules|
+      use "list_rules", **wanted
+      assert_equal [rules.map(&:id), rules.size], [answer["rules"].pluck("id"), answer["rules_in_all"]], wanted
+    end
+    use "list_rules", limit: 2
+    assert_equal [2, 3, 2], [answer["rules"].size, *answer.values_at("rules_in_all", "next_offset")]
+    use_current "list_rules", limit: 2, offset: 2
+    assert_equal [[type.id], nil], [answer["rules"].pluck("id"), answer["next_offset"]]
+    use "list_rules", category: "Yachts"
+    assert_match(/no category called “Yachts”/, result.dig("content", 0, "text"))
   end
 
   test "only shows an app its own owner's money" do
@@ -1029,6 +1156,8 @@ class McpTest < ActionDispatch::IntegrationTest
     plan.lines.destroy_all
     [plan.reload, account]
   end
+
+  def rules_now = [CategoryRule.order(:id).map { it.attributes.except("updated_at") }, owner.movements.order(:id).pluck(:id, :category_rule_id)]
 
   def spending(name) = owner.accounts.categories.find_by!(kind: "spending", name:)
 

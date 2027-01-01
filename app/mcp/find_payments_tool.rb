@@ -15,8 +15,9 @@ class FindPaymentsTool < MCP::Tool
   description <<~TEXT.squish
     Finds the owner's single payments, with the newest first, by words from the name, amount, date, category or account. Everything you ask for has to fit.
     Use it when they ask about one payment, or what's in a category, or to look for payments that may be in the wrong one. To see what they spend at each shop, use summarise_payments.
-    You can't change a payment. Each one has a page where the owner can, so when you suggest changing one, always give them its link, along with its name, date and amount.
+    To put some in another category, try it with preview_sorting and then use sort_payments, if the owner lets you. Each one also has a page where the owner can change it, so when you suggest changing one, give them its link, along with its name, date and amount.
     If several payments at one shop are in the wrong category, a rule may be quicker, but it won't move any that the owner sorted themselves.
+    If a rule put it there, rule_id says which, and list_rules what it says.
     Refunds are money in, with a spending category. Transfers between the owner's own accounts aren't here once they've said that's what they are.
     Names are as the bank wrote them, so the owner may see their own words in Tuppence. Account numbers are never included, and some names are hidden.
   TEXT
@@ -49,19 +50,15 @@ class FindPaymentsTool < MCP::Tool
         items: {
           type: "object",
           properties: {
-            payment_id: {type: "integer"},
-            name: {type: ["string", "null"], description: "Null if it's hidden"},
-            direction: {type: "string", enum: %w[in out], description: "Whether the money came in or went out"},
-            amount: ToolAnswers::AMOUNT,
-            date: {type: "string", format: "date"},
-            account: {type: "string"},
+            **ToolAnswers::PAYMENT,
             category: {type: "string"},
             kind: ToolAnswers::SORTED_KIND,
             uncategorised: {type: "boolean"},
+            rule_id: {type: ["integer", "null"], description: "The rule that chose the category. Null if none did, or if it goes by something that's hidden from you"},
             shop_type: {type: ["string", "null"], enum: [*ShopType::KEYS, nil], description: "What type of shop it was, if the bank says"},
             page: {type: "string", description: "Where the owner can see this payment and change it, once they've signed in"}
           },
-          required: %w[payment_id name direction amount date account category kind uncategorised shop_type page],
+          required: %w[payment_id name direction amount date account category kind uncategorised rule_id shop_type page],
           additionalProperties: false
         }
       },
@@ -81,8 +78,10 @@ class FindPaymentsTool < MCP::Tool
       all = PaymentSearch.new(app.user, show_names: app.sees_names?, days: days(from, to), amounts: at_least_minor_units..at_most_minor_units, currency:,
         categories: (categories_called(category, app) if category), accounts: (accounts_called(account, app) if account), **wanted).payments
 
+      shown = all.drop(offset).first(limit)
+      rules = app.user.category_rules.where(id: shown.filter_map(&:rule_id)).index_by(&:id)
       answer_with(
-        payments: all.drop(offset).first(limit).map { |payment| describe(payment, app) },
+        payments: shown.map { |payment| describe(payment, rules[payment.rule_id], app) },
         payments_in_all: all.size,
         next_offset: (offset + limit if offset + limit < all.size),
         # It mustn't depend on whether the words fit a hidden name.
@@ -106,18 +105,16 @@ class FindPaymentsTool < MCP::Tool
       found.presence || raise(BadSearch, "There's no account called “#{name}”.")
     end
 
-    def describe(payment, app)
+    def describe(payment, rule, app)
+      shop_type = ShopType.for_code(payment.shop_kind)&.key
       {
-        payment_id: payment.movement_id,
-        name: payment.name,
-        direction: payment.direction,
-        amount: amount(payment.money.abs),
-        date: payment.date.iso8601,
-        account: HiddenNumbers.hide(payment.account.name),
+        **describe_payment(payment),
         category: sorted_name(payment.category, app),
         kind: payment.category.kind,
         uncategorised: payment.category.uncategorised?,
-        shop_type: ShopType.for_code(payment.shop_kind)&.key,
+        # Saying more than the name it's shown could help an app guess the rest, by adding rules.
+        rule_id: (rule.id if rule && payment.name && rule.fits_name?(payment.name.unicode_normalize, shop_type)),
+        shop_type:,
         page: "#{Rails.configuration.x.root_url}/money/#{payment.movement_id}/edit"
       }
     end

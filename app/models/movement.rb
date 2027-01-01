@@ -75,6 +75,13 @@ class Movement < ApplicationRecord
     end
   end
 
+  # Puts money in or out in this category, and changes nothing else. Returns false if it can't.
+  def sort_into(category)
+    entry = money_entries.sole
+    from, to = entry.money.positive? ? [category, entry.account] : [entry.account, category]
+    record(description:, date:, from:, to:, amount: entry.money.abs)
+  end
+
   # Sets where the money goes, replacing any entries it had. When the accounts have different currencies, `arriving` is
   # what the other one gets. Nothing is saved until the movement is, so
   # use `record` to change one that's already saved.
@@ -93,7 +100,8 @@ class Movement < ApplicationRecord
   # Turns this money out, and the same amount arriving in another account, into one transfer. If it changed currency, it's
   # what the banks said left and arrived. Returns false, and changes nothing, if either has been sorted, changed or deleted since they were found, or the owner has changed their mind. No balance changes.
   def join(arrival, rule:)
-    transaction do
+    # By itself, as TransferFinder carries on with the others if something goes wrong, even when they're all part of a TransferChange.
+    transaction(requires_new: true) do
       both = [self, arrival]
       next false unless user.transfer_rules.accepted.exists?(rule.id)
       next false unless Movement.not_sorted_by_owner(user).where(id: both.map(&:id), user:).count == 2
@@ -124,8 +132,8 @@ class Movement < ApplicationRecord
 
   # Turns a transfer that was joined up back into the money out and money in that it was. With `keep_apart`, those two
   # won't be joined again, but either can still be joined to another.
-  # Returns false, and changes nothing, if it can't.
-  def split(keep_apart: false)
+  # Returns false, and changes nothing, if it can't. Whoever splits several can leave out `sort`, and sort them all at the end.
+  def split(keep_apart: false, sort: true)
     transaction do
       reload(lock: true)
       next refuse(CHANGED) unless joined?
@@ -144,7 +152,7 @@ class Movement < ApplicationRecord
           row.update!(movement:, description_before: nil, date_before: nil, kept_from_rules_before: false)
         end
       end
-      CategorySorter.new(user, only: [self, arrival]).call
+      CategorySorter.new(user, only: [self, arrival]).call if sort
       true
     end
   end

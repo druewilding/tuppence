@@ -78,6 +78,8 @@ module BucketTools
     yield
   rescue NotAllowed, BadChange, SafeToSpendAnswer::UnknownAccount, ToolAnswers::BadDate => error
     problem(error.message)
+  rescue ActiveRecord::StatementTimeout
+    problem(ToolAnswers::BUSY)
   end
 
   def buckets_answer(user)

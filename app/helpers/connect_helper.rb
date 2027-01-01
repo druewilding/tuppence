@@ -9,7 +9,9 @@ module ConnectHelper
     ["What's different about my spending lately?", nil],
     ["Which shops do I pay most often?", nil],
     ["Is anything in the wrong category?", nil],
-    ["Suggest some rules for sorting my payments", :manages_rules?]
+    ["Suggest some rules for sorting my payments", :manages_rules?],
+    ["Help me sort the payments that don't have a category", :sorts_payments?],
+    ["Which of my payments are really transfers?", :manages_transfers?]
   ].freeze
 
   # The AI apps that are connected now.

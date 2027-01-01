@@ -10,6 +10,8 @@
       = prose do
         = p("When you move money, one bank says it left and the other says it arrived. Tell me which ones are transfers, and I'll join them up so they don't count as money out or in.")
         = p("I look for the same amount leaving one account and arriving in another within a week, among payments from your bank that you haven't sorted yourself. If the money changes currency, I need to see it happen a few times, at a similar price.")
+    = render layout: "shared/ask_an_app", locals: { can: "An AI app, such as Claude, can look for transfers, including ones I'm not sure enough to ask about, and join them up for you.", allowed: :manages_transfers?, box: "moving money between accounts", asks: TransfersHelper::ASKS } do
+      %p It should check with you first, and you can undo it on this page. It can't see people's names unless you let it.
     - if @suggestions.empty?
       .feeling.feeling--small.paper
         = render "shared/mascot", mood: (@rules.any? ? :happy : :asleep)
@@ -101,5 +103,24 @@
           = spread({ class: "klods-fill" }) do
             .money-row__what
               %strong= "#{rule.from_account.name} to #{rule.to_account.name}"
-              %small= "“#{rule.leaving_words}” to “#{rule.arriving_words}” · #{rule.accepted ? "#{pluralize(count, "transfer")} joined up" : "Not transfers"}"
+              %small= "“#{rule.leaving_words}” to “#{rule.arriving_words}” · #{rule.accepted ? "#{pluralize(count, "transfer")} joined up" : "Not transfers"}#{" · answered by #{rule.transfer_change.app_name}" if rule.transfer_change}"
             = button_to rule.accepted ? "Undo…" : "Ask me again", transfer_path(rule), method: :delete, class: "klods-button klods-button--sm", "aria-label": "#{rule.accepted ? "Undo" : "Ask me again"}: #{rule.from_account.name} to #{rule.to_account.name}, #{rule.leaving_words}#{"…" if rule.accepted}", form: { data: { turbo_confirm: ("Turn #{pluralize(count, "transfer")} back into money out and money in?" if rule.accepted) }.compact }
+
+- if @changes.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = sidebar_heading("What AI apps have changed", id: "changes")
+        = p("If you undo something, its transfers go back to being money out and money in, and I'll ask you about them again.")
+      = render layout: "shared/first_few", locals: { items: @changes, few: 3 } do |change|
+        = list_item do
+          = spread({ class: "klods-fill" }) do
+            .money-row__what
+              - change.items.each do |item|
+                %div
+                  %strong= "#{item["from"]} to #{item["to"]}"
+                  %br
+                  %small= transfer_answer(item)
+              %small= [change.app_name, change.created_at.to_fs(:day), ("undone" if change.undone_at)].compact.join(" · ")
+            - if change.undoable?
+              = button_to "Undo…", transfer_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo what #{change.app_name} said on #{change.created_at.to_fs(:day)}…", form: { data: { turbo_confirm: "Undo this? Transfers it joined up go back to being money out and money in." } }

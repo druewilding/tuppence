@@ -75,6 +75,19 @@ class TransferFinder
       .sort_by { |suggestion| [-suggestion.pairs.size, suggestion.key] }
   end
 
+  # The pairs of one kind, by its key. They're what accepting it joins, or what it would join if it's one of the suggestions.
+  def pairs_of(key) = chosen.fetch(key, [])
+
+  # The key of the kind of transfer that two payments would be, going by their movements' ids. Nil if they can't be the same money, or have been
+  # sorted or kept apart. It doesn't need to have happened a few times, as suggestions do when money changes currency.
+  def kind_of(leaving_id, arriving_id)
+    leaving, arriving = [leaving_id, arriving_id].map { |id| payments.find { |payment| payment.movement_id == id } }
+    return unless leaving && arriving && leaving.account_id != arriving.account_id
+    return if leaving.kept_apart_from.include?(arriving.id) || !could_be_pair?(leaving, arriving)
+
+    Pair.new(leaving:, arriving:).key
+  end
+
   # Joins every pair like the ones the owner has accepted. Gives how many there were.
   def join
     rules.select(&:accepted).sum { |rule| chosen.fetch(rule.key, []).count { |pair| join_pair(pair, rule) } }

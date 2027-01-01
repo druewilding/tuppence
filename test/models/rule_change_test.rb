@@ -79,6 +79,73 @@ class RuleChangeTest < ActiveSupport::TestCase
     assert CategoryRule.exists?(older.id)
   end
 
+  test "rules can take each other's words, and give them back" do
+    first, second = draft("example", "Groceries"), draft("trains", "Transport")
+    add(first, second)
+    second.words = "station"
+    first.words = "trains"
+    assert_nil RuleChange.change([first, second], user: owner, app_name: "Example App")
+    assert_equal %w[example trains], owner.category_rules.order(:id).pluck(:words)
+
+    first, second = owner.category_rules.order(:id).to_a
+    second.words = "station"
+    first.words = "trains"
+    change = RuleChange.change([second, first], user: owner, app_name: "Example App")
+    assert_equal [nil, "Groceries"], categories
+    assert_equal 2, change.undo
+    assert_equal %w[example trains], owner.category_rules.order(:id).pluck(:words)
+    assert_equal %w[Groceries Groceries], categories
+    # They're as the first app left them again, so that can be undone too.
+    assert_equal 2, RuleChange.find_by!(kind: "added").undo
+    assert_ledger_balances
+  end
+
+  test "a rule that goes back to a change that's been undone can still be undone" do
+    shop, trains = draft("shop", "Groceries"), draft("trains", "Transport")
+    added = add(shop, trains)
+    shop.category = category("Fun")
+    changed = RuleChange.change([shop], user: owner, app_name: "Example App")
+    assert_equal 1, added.undo
+    assert_not added.reload.undoable?
+    assert_equal 1, changed.undo
+    assert_predicate added.reload, :undoable?
+    assert_includes owner.rule_changes.undoable, added
+
+    # The same goes for one that was removed in between.
+    removed = RuleChange.remove([shop.reload], user: owner, app_name: "Example App")
+    added.update!(undone_at: Time.current)
+    assert_equal 1, removed.undo
+    assert_equal 1, added.reload.undo
+    assert_equal [0, [nil, nil]], [CategoryRule.count, categories]
+    assert_not added.undoable?
+  end
+
+  test "undoing a change leaves what the owner has changed since, or has no category to go back to" do
+    shop, trains, example = draft("shop", "Groceries"), draft("trains", "Transport"), draft("example", "Travel")
+    [shop, trains, example].each { it.change({}) }
+    [shop, trains, example].each { it.category = category("Fun") }
+    change = RuleChange.change([shop, trains, example], user: owner, app_name: "Example App")
+    shop.reload.change(words: "shops")
+    category("Transport").remove_category
+
+    assert_equal 1, change.undo
+    assert_equal %w[Fun Fun Travel], [shop, trains, example].map { it.reload.category.name }
+    assert_not change.undoable?
+  end
+
+  test "a change that can't be undone yet changes nothing" do
+    shop = draft("shop", "Groceries").tap { it.change({}) }
+    shop.words = "example shop"
+    change = RuleChange.change([shop], user: owner, app_name: "Example App")
+    blocker = draft("shop", "Fun").tap { it.change({}) }
+    assert_nil change.undo
+    assert_match(/already a rule for “shop”/, change.errors[:base].first)
+    assert_predicate change.reload, :undoable?
+    blocker.remove
+    assert_equal 1, change.undo
+    assert_equal "shop", shop.reload.words
+  end
+
   test "everything that can still be undone is shown, however old" do
     old = add(draft("shop", "Shopping"))
     undone = add(draft("trains", "Transport")).tap(&:undo)

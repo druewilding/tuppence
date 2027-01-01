@@ -10,6 +10,8 @@ class ConnectedApp < ApplicationRecord
   has_many :access_tokens, class_name: "OauthAccessToken", dependent: :delete_all
   has_many :plan_changes, dependent: :nullify
   has_many :bucket_changes, dependent: :nullify
+  has_many :sorting_changes, dependent: :nullify
+  has_many :transfer_changes, dependent: :nullify
 
   # The ones that work. That leaves out any that never finished connecting, whose app has been taken out of the
   # settings, or that connected when Tuppence was at another address. None do while the owner has AI features turned off.
@@ -35,8 +37,14 @@ class ConnectedApp < ApplicationRecord
 
   def active? = self.class.active.exists?(id)
 
-  # Whether the owner let it add and remove their rules.
+  # Whether the owner let it add, change and remove their rules.
   def manages_rules? = allowed?(McpEndpoint::RULES_SCOPE)
+
+  # Whether the owner let it put single payments in categories.
+  def sorts_payments? = allowed?(McpEndpoint::SORTING_SCOPE)
+
+  # Whether the owner let it say what's a transfer, and use the accounts that Tuppence can't see.
+  def manages_transfers? = allowed?(McpEndpoint::TRANSFERS_SCOPE)
 
   # Whether the owner let it make plans.
   def makes_plans? = allowed?(McpEndpoint::PLANS_SCOPE)

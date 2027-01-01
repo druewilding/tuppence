@@ -3,6 +3,8 @@ class SummarisePaymentsTool < MCP::Tool
   extend ToolAnswers
 
   MOST = 200
+  # What's always there, even if the answer is brief.
+  BRIEF = %i[name direction payments typical last_on shop_type].freeze
 
   HIDDEN_NOTE = "Names are hidden unless they look like a business. The owner can let you see them all, on Tuppence's AI apps page. " \
     "Until then, describe hidden ones by their amounts and dates, and don't guess who they are."
@@ -12,11 +14,12 @@ class SummarisePaymentsTool < MCP::Tool
   description <<~TEXT.squish
     Gathers the owner's payments by who they were to or from, such as every payment at one supermarket, with the most frequent first.
     Use it to help them sort payments into categories, or when they ask what they spend at a shop or on regular bills.
-    To help with sorting, set uncategorised_only, and suggest categories for several shops at a time. Ask about any you can't tell.
-    You can't change one payment's category: the owner does that in Tuppence, and find_payments has a link to each payment. For several payments at one shop, suggest a rule: some words from the name, and a category. For lots of small shops with the same shop_type, suggest one rule for that type. Try rules out with preview_rules.
+    To help with sorting, set uncategorised_only, and brief if there are a lot, and suggest categories for several shops at a time. Ask about any you can't tell.
+    For several payments at one shop, suggest a rule: some words from the name, and a category. For lots of small shops with the same shop_type, suggest one rule for that type. Try rules out with preview_rules.
+    For one-offs, get their ids from find_payments and try preview_sorting.
     Money sent between the owner's own accounts is left out once they've said it's a transfer. Until then it's here as money out of one account
-    and into the other: point them to Tuppence's Transfers page, which finds both ends.
-    Money to or from an account that Tuppence can't see, such as at another bank or someone else's, can be marked as a transfer there too.
+    and into the other: list_transfers finds both ends.
+    Money to or from an account that Tuppence can't see, such as at another bank or someone else's, can be marked as a transfer too, once the owner has added that account on Tuppence's Transfers page.
     Account numbers are never included, and some names are hidden.
   TEXT
 
@@ -27,6 +30,7 @@ class SummarisePaymentsTool < MCP::Tool
     properties: {
       **ToolAnswers::DAYS,
       uncategorised_only: {type: "boolean", description: "Only include payments without a category. Leaves out one side of a transfer between the owner's accounts, as Tuppence is waiting for the other. False if left out"},
+      brief: {type: "boolean", description: "Only the name, direction, number of payments, typical amount, last day and type of shop, for going through a long list. False if left out"},
       limit: {type: "integer", minimum: 1, maximum: MOST, description: "How many shops to list. 50 if left out"},
       offset: {type: "integer", minimum: 0, description: "How many shops to skip, to carry on from an earlier answer"}
     },
@@ -68,7 +72,7 @@ class SummarisePaymentsTool < MCP::Tool
               }
             }
           },
-          required: %w[name direction payments total smallest typical largest first_on last_on merchant_category_code shop_type accounts categories],
+          required: BRIEF.map(&:to_s),
           additionalProperties: false
         }
       },
@@ -83,13 +87,13 @@ class SummarisePaymentsTool < MCP::Tool
   )
 
   class << self
-    def call(server_context:, from: nil, to: nil, uncategorised_only: false, limit: 50, offset: 0)
+    def call(server_context:, from: nil, to: nil, uncategorised_only: false, brief: false, limit: 50, offset: 0)
       app = connected_app(server_context)
       all = PayeeSummary.new(app.user, days: days(from, to), uncategorised_only:, show_names: app.sees_names?).payees
       hidden = all.count { |payee| payee.name.nil? }
 
       answer_with(
-        payees: all.drop(offset).first(limit).map { |payee| describe(payee, app) },
+        payees: all.drop(offset).first(limit).map { |payee| describe(payee, app).then { |described| brief ? described.slice(*BRIEF) : described } },
         payees_in_all: all.size,
         payments_in_all: all.sum(&:count),
         next_offset: (offset + limit if offset + limit < all.size),

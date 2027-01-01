@@ -14,34 +14,15 @@ class AddRulesTool < MCP::Tool
 
   input_schema(**RuleTools::DRAFTS)
 
-  output_schema(
-    type: "object",
-    properties: {
-      rules: {
-        type: "array",
-        items: {
-          type: "object",
-          properties: {id: {type: "integer"}, **RuleTools::RULE},
-          required: ["id", *RuleTools::RULE.keys.map(&:to_s)],
-          additionalProperties: false
-        }
-      },
-      payments_in_all: {type: "integer"},
-      note: RuleTools::NOTE
-    },
-    required: %w[rules payments_in_all note],
-    additionalProperties: false
-  )
+  output_schema(**RuleTools::SAVED)
 
   class << self
     def call(server_context:, rules:)
       explaining_problems do
         app = rules_app(server_context)
-        drafts = draft(rules, app.user)
-        RuleChange.add(drafts, user: app.user, app_name: app.name) || refuse_invalid(drafts)
-        found = CategorySorter.new(app.user, names: visible_payments(app).names).tally
-        described = drafts.map { |rule| {id: rule.id, **describe_rule(rule, found[rule.id].size, app)} }
-        answer_with(rules: described, payments_in_all: described.sum { |rule| rule[:payments] }, note: note(app))
+        drafts = draft(rules, server_context)
+        RuleChange.add(drafts, user: app.user, app_name: app.name) || refuse_invalid(drafts, app)
+        answer_with(**describe_saved(drafts, app))
       end
     end
   end

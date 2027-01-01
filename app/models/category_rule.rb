@@ -9,7 +9,7 @@
 class CategoryRule < ApplicationRecord
   belongs_to :user
   belongs_to :category, class_name: "Account", optional: true
-  # When an AI app added it, unless the owner has changed it since.
+  # When an AI app added it or last changed it, unless the owner has changed it since.
   belongs_to :rule_change, optional: true
   # The payments it has sorted.
   has_many :movements, dependent: :nullify
@@ -24,8 +24,11 @@ class CategoryRule < ApplicationRecord
   validates :shop_type, inclusion: {in: ShopType::KEYS, message: "needs choosing"}, allow_nil: true
   validates :words, format: {with: /\A.*[[:alnum:]].*[[:alnum:]].*\z/, message: "needs at least two letters or numbers"}, allow_blank: true
   validate :category_is_the_owners, :amounts_make_sense, :is_the_only_one
-  before_update { self.rule_change = nil if changed? }
+  before_update { self.rule_change = nil if changed? && !rule_change_id_changed? }
   after_save { @typed = nil }
+
+  # The rule that's already there for the same thing, if that's why this one isn't valid.
+  attr_reader :twin
 
   # Saves the rule and sorts everything again. Returns false, and changes nothing, if it isn't valid.
   def change(details)
@@ -60,6 +63,9 @@ class CategoryRule < ApplicationRecord
     @patterns ||= {}
     @patterns[[words, whole_words]] ||= /(?<![[:alnum:]])#{Spelling.pattern(words)}#{word_end if whole_words?}/i
   end
+
+  # The only way it sorts money, if it doesn't sort both.
+  def only_kind = (category.kind unless category.unseen? || both_ways?)
 
   # True as soon as it's meant to be, even if the owner hasn't chosen which type yet.
   def for_shop_type? = !shop_type.nil?
@@ -132,9 +138,11 @@ class CategoryRule < ApplicationRecord
   end
 
   def is_the_only_one
+    @twin = nil
     return if errors.any?
 
     same = user.category_rules.where.not(id:).where(shop_type:, currency:, at_least_minor_units:, at_most_minor_units:).includes(:category)
-    errors.add(for_shop_type? ? :shop_type : :words, "already has a rule") if same.any? { |rule| rule.words.downcase == words.downcase && (rule.category.kind == category.kind || rule.category.unseen? || category.unseen?) }
+    @twin = same.find { |rule| rule.words.downcase == words.downcase && (rule.category.kind == category.kind || rule.category.unseen? || category.unseen?) }
+    errors.add(for_shop_type? ? :shop_type : :words, "already has a rule") if @twin
   end
 end

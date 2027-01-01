@@ -61,6 +61,8 @@ module ExpectedPaymentTools
     yield
   rescue NotAllowed, BadPayments, ToolAnswers::BadDate => error
     problem(error.message)
+  rescue ActiveRecord::StatementTimeout
+    problem(ToolAnswers::BUSY)
   end
 
   # All of these, or a problem if any aren't waiting.

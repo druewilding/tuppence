@@ -351,6 +351,23 @@ class TransferTest < ActiveSupport::TestCase
     end
   end
 
+  test "transfers that lost their rule get it back, apart from ones that never had it" do
+    send_money(FRIDAY)
+    fetch
+    accept(finder.suggestions.sole)
+    joined = owner.movements.find_by!(kind: "transfer")
+    by_hand = add_movement("transfer", "50", account: @wages, to_account_id: @lunch.id)
+    changed = add_movement("transfer", "70", account: @wages, to_account_id: @lunch.id)
+    joined.bank_transactions.each { |row| changed.bank_transactions.create!(row.attributes.except("id", "movement_id")) }
+    Movement.update_all(transfer_rule_id: nil)
+
+    require Rails.root.join("db/migrate/20270101230000_give_transfers_their_rules_back")
+    2.times { ActiveRecord::Migration.suppress_messages { GiveTransfersTheirRulesBack.new.up } }
+    assert_equal [TransferRule.sole, nil, nil], [joined, by_hand, changed].map { it.reload.transfer_rule }
+    assert joined.split
+    assert_ledger_balances
+  end
+
   private
 
   def without_joining(&) = with_join(-> { 0 }, &)

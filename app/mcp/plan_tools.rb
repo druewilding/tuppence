@@ -66,6 +66,8 @@ module PlanTools
     yield
   rescue NotAllowed, BadChange, SafeToSpendAnswer::UnknownAccount, ToolAnswers::BadDate => error
     problem(error.message)
+  rescue ActiveRecord::StatementTimeout
+    problem(ToolAnswers::BUSY)
   end
 
   def current_plan(user) = user.current_plan || raise(BadChange, NO_CURRENT_PLAN)

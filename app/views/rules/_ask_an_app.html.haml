@@ -1,12 +1,2 @@
--# For the Rules page, and for To sort, with `sorting: true`.
 = render layout: "shared/ask_an_app", locals: { can: "An AI app, such as Claude, can help you create rules to sort payments.", allowed: :manages_rules?, box: "rules", asks: RulesHelper::ASKS } do
-  %p
-    It should check with you before it adds any, and you can undo them
-    - if local_assigns[:sorting]
-      on the
-      = succeed "." do
-        = link_to "Rules page", rules_path
-      It can only make rules, so sort one-offs yourself, here.
-    - else
-      on this page.
-    It can't see people's names unless you let it.
+  %p It should check with you before it adds or changes any, and you can undo that on this page. It can't see people's names unless you let it.

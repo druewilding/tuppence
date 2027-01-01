@@ -9,7 +9,7 @@ class OauthTest < ActionDispatch::IntegrationTest
     challenge = response.headers["WWW-Authenticate"]
     assert challenge.start_with?("Bearer ")
     assert_includes challenge, %(resource_metadata="#{METADATA_ADDRESS}")
-    assert_includes challenge, %(scope="tuppence:read tuppence:rules tuppence:plans tuppence:change_plans tuppence:buckets tuppence:expected")
+    assert_includes challenge, %(scope="tuppence:read tuppence:rules tuppence:sorting tuppence:transfers tuppence:plans tuppence:change_plans tuppence:buckets tuppence:expected")
     assert_nil response.parsed_body["result"]
   end
 
@@ -18,7 +18,7 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal mcp_address, response.parsed_body["resource"]
     assert_equal "http://localhost:3000", response.parsed_body["authorization_servers"].first
-    assert_equal ["tuppence:read", "tuppence:rules", "tuppence:plans", "tuppence:change_plans", "tuppence:buckets", "tuppence:expected"], response.parsed_body["scopes_supported"]
+    assert_equal ["tuppence:read", "tuppence:rules", "tuppence:sorting", "tuppence:transfers", "tuppence:plans", "tuppence:change_plans", "tuppence:buckets", "tuppence:expected"], response.parsed_body["scopes_supported"]
 
     get "/.well-known/oauth-authorization-server"
     assert_response :success
@@ -89,24 +89,34 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_equal "tuppence:read", connect_app(scope: both)["scope"]
     assert_equal "tuppence:read", connect_app(scope: both, also: ["tuppence:write"])["scope"]
     get connect_path
-    assert_select "main .connected-app", text: /Can add and remove your rules/, count: 0
+    assert_select "main .connected-app", text: /Can add, change and remove your rules/, count: 0
 
     tokens = connect_app(scope: both, also: ["tuppence:rules"])
     assert_equal both, tokens["scope"]
     assert_equal both, refresh(tokens["refresh_token"])["scope"]
     get connect_path
-    assert_select "main .connected-app", text: /Can add and remove your rules/, count: 1
+    assert_select "main .connected-app", text: /Can add, change and remove your rules/, count: 1
   end
 
   test "each box is separate" do
     sign_in_as_owner
-    all = "tuppence:read tuppence:rules tuppence:plans"
+    all = "tuppence:read tuppence:rules tuppence:sorting tuppence:transfers tuppence:plans"
     get oauth_authorization_path(request_to_connect(scope: all))
-    assert_select "input[type=checkbox][name='also[]'][checked]", 2
+    assert_select "input[type=checkbox][name='also[]'][checked]", 4
     assert_equal "tuppence:read tuppence:plans", connect_app(scope: all, also: ["tuppence:plans"])["scope"]
     get connect_path
     assert_select "main .connected-app", text: /Can make plans until payday/, count: 1
-    assert_select "main .connected-app", text: /Can add and remove your rules/, count: 0
+    assert_select "main .connected-app", text: /Can add, change and remove your rules/, count: 0
+  end
+
+  test "sorting payments and transfers are separate" do
+    sign_in_as_owner
+    both = "tuppence:read tuppence:sorting tuppence:transfers"
+    {"tuppence:sorting" => /Can put single payments in categories/, "tuppence:transfers" => /Can say what's a transfer/}.each do |scope, words|
+      assert_equal "tuppence:read #{scope}", connect_app(scope: both, also: [scope])["scope"]
+      get connect_path
+      assert_select "main .connected-app", text: words, count: 1
+    end
   end
 
   test "making plans and changing them are separate" do

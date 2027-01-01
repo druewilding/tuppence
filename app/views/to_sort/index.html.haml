@@ -7,20 +7,52 @@
       - if @movements.any?
         = p("Tell me what each one was. This doesn't make a rule, and my rules won't change what you choose.")
     - if @movements.any?
-      = render "rules/ask_an_app", sorting: true
+      = render layout: "shared/ask_an_app", locals: { can: "An AI app, such as Claude, can work out where payments go, and put them there for you.", allowed: :sorts_payments?, box: "single payments", asks: ToSortHelper::ASKS } do
+        %p
+          It should check with you first, and you can undo it on this page. For shops you go back to, it can
+          = succeed "." do
+            = link_to "make a rule", rules_path
+          It can't see people's names unless you let it.
     #to-sort
       - if @movements.any?
         = list({ id: "to-sort-list", class: "to-sort" }) do
           - @movements.each do |movement|
             = render "payment", movement:
         - if @last_page > 1
-          %nav.pages{ "aria-label": "Pages" }
-            - if @page > 1
-              = link_to "← Newer", to_sort_index_path(page: (@page - 1 if @page > 2)), rel: "prev", class: "klods-button klods-button--sm"
-            %span.pages__here= "Page #{@page} of #{@last_page}"
-            - if @page < @last_page
-              = link_to "Older →", to_sort_index_path(page: @page + 1), rel: "next", class: "klods-button klods-button--sm"
+          = render "shared/pages", label: "Pages", page: @page, last_page: @last_page, address: ->(page) { to_sort_index_path(page: (page if page > 1)) }
         = render "more"
       - else
         = render "nothing"
     #to-sort-said.sorted-note{ role: "status" }
+
+- if @changes.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = sidebar_heading("What AI apps have changed", id: "changes")
+        = p("If you undo something, each payment goes back to where it was, unless it has changed since.")
+      = render layout: "shared/first_few", locals: { items: @changes, few: 3 } do |change|
+        - count = pluralize(change.items.size, "payment")
+        = list_item do
+          = spread({ class: "klods-fill" }) do
+            .money-row__what
+              %strong= "#{change.app_name} sorted #{count}"
+              %small= [change.created_at.to_fs(:day), ("undone" if change.undone_at)].compact.join(" · ")
+              %details.peek
+                %summary See #{change.items.one? ? "it" : "them"}
+                = stack({ gap: 2 }) do
+                  - change.items.each do |item|
+                    - movement = change.movements[item["movement_id"]]
+                    - before, after = [item["before"]["category_id"], item["after"]].map { |id| sorted_place(@categories[id]) }
+                    %div
+                      - if movement
+                        = link_to movement.description, edit_movement_path(movement), data: { modal: true }
+                        = movement_amount(movement)
+                      - else
+                        A payment that isn't here any more
+                      %br
+                      %small= safe_join([before, " → ", after])
+            - if change.undoable?
+              = button_to "Undo…", sorting_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{change.app_name} sorted #{count}…", form: { data: { turbo_confirm: "Put #{change.items.one? ? "this payment" : "these payments"} back where #{change.items.one? ? "it was" : "they were"}? Any that have changed since will stay." } }
+      - if @last_changes_page > 1
+        = render "shared/pages", label: "Pages of changes", page: @changes_page, last_page: @last_changes_page, address: ->(page) { to_sort_index_path(page: (@page if @page > 1), changes: (page if page > 1), anchor: "changes") }

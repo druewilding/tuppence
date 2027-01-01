@@ -38,12 +38,14 @@ Everything else below can come later.
 - [x] **AI apps can read it:** your categories, and your payments a shop at a time, without account numbers or people's names
 - [x] **Transfers:** both ends of moving money between your own accounts are found and joined up, so it doesn't count as spending or income
 - [x] **Your own rules:** such as "anything from this shop is Groceries". They sort old payments and new ones, but never change one you've sorted yourself. One rule can sort money both ways, such as when friends pay each other back
-- [x] **AI apps can help sort:** they try out, add and remove rules, with a separate permission, a preview, a history and a way to undo it
+- [x] **AI apps can help sort:** they try out, add, change and remove rules, with a separate permission, a preview, a history and a way to undo it
 - [x] **Money to and from accounts I can't see:** you say that some payments are transfers even though only one side is here, such as savings at a bank that can't be connected, or someone paying their share into a joint account. They don't count as spending or income
 - [x] **Rules for a type of shop:** such as "any restaurant or bar is Eating out", for banks that say what type of shop a payment was to. A rule with the shop's name in it still wins
 - [x] **Sorting by hand:** every payment without a category in one list, whichever month it's from, so you can sort one-offs without making a rule
 - [x] **AI apps can find a payment:** by name, amount, date, category or account, with a link to where you can change it
 - [x] **AI apps can see trends:** what changed, bills with a new price, and each month beside the others, the same as on the Trends page
+- [x] **AI apps can sort single payments:** they suggest where one-offs go, show you first, and put them there, with a permission of its own, a history and undo
+- [x] **AI apps can find transfers:** they go through what looks like a transfer with you, including ones Tuppence isn't sure enough to ask about, and can sort payments to accounts it can't see, with the same preview, history and undo
 - [ ] **AI apps can manage categories:** adding and renaming them, with the same history and undo
 - [x] **A page for each shop:** list everyone you've paid, by how often or how much, find one by name, and see every payment to it, from all your accounts, with refunds
 - [x] **Charts for each shop:** what you've spent there over time, month by month, with each currency kept apart

@@ -146,7 +146,7 @@ class RulesTest < ActionDispatch::IntegrationTest
 
   test "an AI app can help, once it's connected and allowed to" do
     get rules_url
-    assert_select "details:not([open])", /connect it to me.*box about rules ticked.*Always put Example Shop in Groceries.*undo them\s+on this page/m
+    assert_select "details:not([open])", /connect it to me.*box about rules ticked.*Always put Example Shop in Groceries.*undo that\s+on this page/m
     make_token(scopes: "tuppence:read tuppence:rules")
     get rules_url
     assert_select "details .asks li", RulesHelper::ASKS.size
@@ -179,6 +179,15 @@ class RulesTest < ActionDispatch::IntegrationTest
     post rules_url, params: {rule: {words: "x", category_id: @account.id, at_least_text: "lots"}}
     assert_response :unprocessable_content
     %w[words category_id at_least_text].each { |field| assert_select "#rule_#{field}-error" }
+  end
+
+  test "a second rule for the same thing leads to the first one" do
+    first = owner.category_rules.new(words: "example crafts", category: @groceries).tap { it.change({}) }
+    post rules_url, params: {rule: {words: "Example Crafts", category_id: @groceries.id}}
+    assert_response :unprocessable_content
+    assert_select "#rule_words-error", /already has a rule/
+    assert_select ".klods-alert", /It puts payments in Groceries, but only for money out\./
+    assert_select ".klods-alert a[href=?]", edit_rule_path(first), "Change that rule"
   end
 
   test "currencies are only asked about when there are several" do

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_01_210000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_230000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -417,6 +417,28 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_210000) do
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
+  create_table "sorting_changes", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "connected_app_id"
+    t.string "app_name", null: false
+    t.json "items", null: false
+    t.datetime "undone_at"
+    t.datetime "created_at", null: false
+    t.index ["connected_app_id"], name: "index_sorting_changes_on_connected_app_id"
+    t.index ["user_id"], name: "index_sorting_changes_on_user_id"
+  end
+
+  create_table "transfer_changes", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "connected_app_id"
+    t.string "app_name", null: false
+    t.json "items", null: false
+    t.datetime "undone_at"
+    t.datetime "created_at", null: false
+    t.index ["connected_app_id"], name: "index_transfer_changes_on_connected_app_id"
+    t.index ["user_id"], name: "index_transfer_changes_on_user_id"
+  end
+
   create_table "transfer_rules", force: :cascade do |t|
     t.integer "user_id", null: false
     t.integer "from_account_id", null: false
@@ -426,9 +448,11 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_210000) do
     t.boolean "accepted", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "transfer_change_id"
     t.index ["from_account_id", "to_account_id", "leaving_words", "arriving_words"], name: "index_transfer_rules_on_accounts_and_words", unique: true
     t.index ["from_account_id"], name: "index_transfer_rules_on_from_account_id"
     t.index ["to_account_id"], name: "index_transfer_rules_on_to_account_id"
+    t.index ["transfer_change_id"], name: "index_transfer_rules_on_transfer_change_id"
     t.index ["user_id"], name: "index_transfer_rules_on_user_id"
   end
 
@@ -497,7 +521,12 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_210000) do
   add_foreign_key "sent_forms", "users"
   add_foreign_key "sessions", "passkeys", on_delete: :nullify
   add_foreign_key "sessions", "users"
+  add_foreign_key "sorting_changes", "connected_apps", on_delete: :nullify
+  add_foreign_key "sorting_changes", "users"
+  add_foreign_key "transfer_changes", "connected_apps", on_delete: :nullify
+  add_foreign_key "transfer_changes", "users"
   add_foreign_key "transfer_rules", "accounts", column: "from_account_id", on_delete: :cascade
   add_foreign_key "transfer_rules", "accounts", column: "to_account_id", on_delete: :cascade
+  add_foreign_key "transfer_rules", "transfer_changes", on_delete: :nullify
   add_foreign_key "transfer_rules", "users"
 end

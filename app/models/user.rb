@@ -10,6 +10,8 @@ class User < ApplicationRecord
   has_many :transfer_rules, dependent: :destroy
   has_many :category_rules, dependent: :destroy
   has_many :rule_changes, dependent: :destroy
+  has_many :sorting_changes, dependent: :delete_all
+  has_many :transfer_changes, dependent: :delete_all
   has_many :plans, dependent: :destroy
   has_many :buckets, dependent: :destroy
   has_many :bucket_changes, dependent: :delete_all

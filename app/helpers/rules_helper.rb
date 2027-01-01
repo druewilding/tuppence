@@ -26,6 +26,24 @@ module RulesHelper
   # Everything that's special about a rule, in a few words each.
   def rule_details(rule) = [rule_amounts(rule), ("money in too" if rule.both_ways?), ("whole words only" if rule.whole_words?)].compact
 
+  # What the rule that's already there does, for when the owner tries to add another just like it.
+  def rule_twin_words(rule)
+    only = {"spending" => ", but only for money out", "income" => ", but only for money in"}[rule.only_kind]
+    "You already have a rule for #{rule.title}. It puts payments in #{category_name(rule.category)}#{only}."
+  end
+
+  # What a rule does, for the list of what AI apps have changed. The category may have gone since.
+  def rule_change_words(rule, category) = safe_join(["#{rule.title.upcase_first} in ", category ? category_label(category) : "a category you've removed", *rule_details(rule).map { |words| ", #{words}" }])
+
+  # What to ask before undoing something an AI app did.
+  def rule_change_question(change)
+    case change.kind
+    when "added" then "Take away the rules #{change.app_name} added? Any you've changed since will stay."
+    when "changed" then "Put #{change.rules.one? ? "this rule" : "these rules"} back how #{change.rules.one? ? "it was" : "they were"}? Any you've changed since will stay."
+    when "removed" then "Put back what #{change.app_name} removed?"
+    end
+  end
+
   # Whether to show the amounts in its form: if it has any, or there's something wrong with what was typed.
   def rule_about_amounts?(rule) = [rule.at_least_text, rule.at_most_text].any?(&:present?) || %i[at_least_text at_most_text currency].any? { |field| rule.errors.include?(field) }
 

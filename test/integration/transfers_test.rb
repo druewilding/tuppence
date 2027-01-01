@@ -28,6 +28,13 @@ class TransfersTest < ActionDispatch::IntegrationTest
     assert_equal 0, TransferRule.count
   end
 
+  test "an answer can be undone when there's nothing to sort" do
+    rule = owner.transfer_rules.create!(from_account: @account, to_account: add_account("Savings"), leaving_words: "a", arriving_words: "b", accepted: false)
+    delete transfer_url(rule)
+    assert_equal ["Undone.", nil], [flash[:notice], flash[:alert]]
+    assert_equal 0, TransferRule.count
+  end
+
   test "one added by hand can't be split" do
     transfer = add_movement("transfer", "50", account: @account, to_account_id: add_account("Savings").id)
     post split_movement_url(transfer)

@@ -5,6 +5,8 @@ class TransferRule < ApplicationRecord
   belongs_to :user
   belongs_to :from_account, class_name: "Account"
   belongs_to :to_account, class_name: "Account"
+  # When an AI app gave this answer, unless the owner has changed it since.
+  belongs_to :transfer_change, optional: true
   # The transfers it has made.
   has_many :movements, dependent: :nullify
 
@@ -12,19 +14,22 @@ class TransferRule < ApplicationRecord
 
   validates :leaving_words, :arriving_words, presence: true
   validate :accounts_are_the_owners
+  before_update { self.transfer_change = nil if accepted_changed? }
 
   def key = [from_account_id, to_account_id, leaving_words, arriving_words]
 
   # Forgets the answer, and turns its transfers back into money out and money in. Returns false, and changes nothing, if
   # one of them can't be.
   def undo
-    transaction do
+    # By itself, so that it all goes back even when it's part of undoing several.
+    transaction(requires_new: true) do
       movements.to_a.each do |movement|
-        next if movement.split
+        next if movement.split(sort: false)
 
         errors.add(:base, movement.errors[:base].first)
         raise ActiveRecord::Rollback
       end
+      CategorySorter.new(user).call
       destroy!
     end.present?
   end

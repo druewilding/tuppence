@@ -1,13 +1,15 @@
-# Rules that an AI app added or removed, all in one go. It's kept so that the owner can see what was changed, and undo it.
+# Rules that an AI app added, changed or removed, all in one go. It's kept so that the owner can see what was done, and undo it.
+#
+# Its `rules` are as it left them, or as they were if it removed them. One that it changed also has how it was `before`.
 class RuleChange < ApplicationRecord
-  KINDS = %w[added removed].freeze
+  KINDS = %w[added changed removed].freeze
   # The most rules in one go.
   MOST = 200
   # What's kept about each rule, which is enough to put it back. Its id settles which of two rules wins.
   KEPT = %w[id words shop_type category_id currency at_least_minor_units at_most_minor_units money_in_too whole_words rule_change_id].freeze
 
   belongs_to :user
-  # The ones it added that are still as they were. If the owner changes one, it's theirs.
+  # The ones it added or changed that are still as it left them. If the owner changes one, it's theirs, and if an app does, it's in that change.
   has_many :category_rules, dependent: :nullify
 
   scope :newest_first, -> { order(id: :desc) }
@@ -24,8 +26,7 @@ class RuleChange < ApplicationRecord
     def add(rules, user:, app_name:)
       transaction(requires_new: true) do
         change = create!(user:, app_name:, kind: "added", rules: [])
-        # Tries them all, to find every problem at once.
-        raise ActiveRecord::Rollback unless rules.map { |rule| rule.update(user:, rule_change: change) }.all?
+        raise ActiveRecord::Rollback unless save_all(rules, change)
 
         CategorySorter.new(user).call
         change.update!(rules: rules.map { |rule| rule.slice(*KEPT) })
@@ -33,12 +34,28 @@ class RuleChange < ApplicationRecord
       end
     end
 
-    # The ids of the movements that each rule would have if they were all added. Returns nil unless they're all valid. It
-    # adds them and takes them away again, so it's always right about which rule wins. CategorySorter explains `names`.
+    # Saves rules that are there already and have been given new details, in this order, and sorts everything again. Like `add`, it's all or nothing.
+    def change(rules, user:, app_name:)
+      transaction(requires_new: true) do
+        before = rules.map { |rule| KEPT.index_with { |name| rule.attribute_in_database(name) } }
+        change = create!(user:, app_name:, kind: "changed", rules: [])
+        raise ActiveRecord::Rollback unless save_all(rules, change)
+
+        CategorySorter.new(user).call
+        change.update!(rules: rules.zip(before).map { |rule, was| {**rule.slice(*KEPT), "before" => was} })
+        change
+      end
+    end
+
+    # The ids of the movements that each rule would have if they were all saved, whether they're new or changed. Returns nil unless they're all
+    # valid. It saves them and takes that back again, so it's always right about which rule wins. CategorySorter explains `names`.
     def preview(rules, user:, names: nil)
       found = nil
       transaction(requires_new: true) do
-        found = CategorySorter.new(user, names:).tally.values_at(*rules.map(&:id)) if add(rules, user:, app_name: "Preview")
+        change = create!(user:, app_name: "Preview", kind: "added", rules: [])
+        # Changes first, as one may make room for a new rule.
+        saved = save_all(rules.partition(&:persisted?).flatten, change)
+        found = CategorySorter.new(user, names:).tally.values_at(*rules.map(&:id)) if saved
         raise ActiveRecord::Rollback
       end
       found
@@ -56,21 +73,32 @@ class RuleChange < ApplicationRecord
       CategorySorter.new(user, without: rules).call
       rules.each(&:destroy!)
     end
+
+    private
+
+    # Tries them all, to find every problem at once.
+    def save_all(rules, change) = rules.map { |rule| rule.update(user: change.user, rule_change: change) }.all?
   end
 
   def added? = kind == "added"
 
-  # Whether there's anything left to undo.
-  def undoable? = undone_at.nil? && (!added? || category_rules.any?)
+  def removed? = kind == "removed"
 
-  # Takes away the rules it added, or puts back the ones it removed. Returns how many. A rule whose category has gone can't
-  # go back. If there's another like one of them by now, it returns nil and changes nothing, so that it can be undone later.
+  # Whether there's anything left to undo.
+  def undoable? = undone_at.nil? && (removed? || category_rules.any?)
+
+  # Takes away the rules it added, or puts back the ones it changed or removed. Returns how many. A rule whose category has gone
+  # can't go back. If there's another like one of them by now, it returns nil and changes nothing, so that it can be undone later.
   def undo
     transaction do
       reload(lock: true)
       next 0 unless undoable?
 
-      count = added? ? take_away_what_it_added : put_back_what_it_removed
+      count = case kind
+      when "added" then take_away_what_it_added
+      when "changed" then put_back_what_it_changed
+      when "removed" then put_back_what_it_removed
+      end
       update!(undone_at: Time.current) if count
       count
     end
@@ -82,16 +110,39 @@ class RuleChange < ApplicationRecord
     category_rules.to_a.tap { |rules| self.class.take_away(rules, user) }.size
   end
 
+  # The last one first, as an earlier one may have had its words.
+  def put_back_what_it_changed
+    left = category_rules.index_by(&:id)
+    back = rules.reverse.filter_map do |kept|
+      rule, before = left[kept["id"]], kept["before"]
+      next unless rule && user.accounts.exists?(before["category_id"])
+
+      rule.update(before) ? rule : blocked_by([rule])
+    end
+    open_again(back)
+    CategorySorter.new(user).call
+    back.size
+  end
+
   def put_back_what_it_removed
     back = rules.map { |rule| CategoryRule.new(user:, **rule) }.select(&:category)
     blocked = back.reject(&:valid?)
-    if blocked.any?
-      errors.add(:base, "There's already a rule for #{blocked.map(&:title).to_sentence}. Remove it first, or undo what added it, then try again.")
-      return
-    end
+    blocked_by(blocked) if blocked.any?
 
     back.each(&:save!)
+    open_again(back)
     CategorySorter.new(user).call
     back.size
+  end
+
+  # These rules belong to the changes they came from again. One of those may have been undone while they were away, and it has something to undo now.
+  def open_again(rules)
+    user.rule_changes.where(id: rules.filter_map(&:rule_change_id)).update_all(undone_at: nil)
+  end
+
+  # Takes back anything it has undone so far, which makes `undo` return nil.
+  def blocked_by(rules)
+    errors.add(:base, "There's already a rule for #{rules.map(&:title).to_sentence}. Remove it first, or undo what added it, then try again.")
+    raise ActiveRecord::Rollback
   end
 end
