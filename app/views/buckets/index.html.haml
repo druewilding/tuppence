@@ -10,28 +10,17 @@
       = prose do
         = p("A bucket is a label on money you already have, so nothing moves at your bank. What's in one stays there after payday, and I leave it out of what's spare.")
         = p("Each new plan puts in the amount you choose. When you want to use some, take it out. Then it's spare again, and ready to spend.")
-        = p("One bucket can have money in several of your accounts. Each currency has its own total.")
+        = p("Give a bucket a goal, and you can see how full it is. One without a goal isn't see-through, as there's nothing to fill it up to.")
+        = p("One bucket can have money in several of your accounts. Each currency has its own total, and only the goal's own currency fills it up.")
     = render "shared/ask_an_app", can: "An AI app, such as Claude, can work out how much to put aside for something, and look after your buckets for you.", allowed: :manages_buckets?, box: "your buckets", asks: BucketsHelper::ASKS
-    %div= link_to "Add a bucket", new_bucket_path, class: "klods-button klods-button--primary"
-    = render "short", money: @money
     - if @money.buckets.any?
-      = list do
+      %div= link_to "Add a bucket", new_bucket_path, class: "klods-button klods-button--primary"
+      = render "short", money: @money
+      .bucket-cards
         - @money.buckets.each do |bucket|
-          = list_item({ href: bucket_path(bucket), lead: bucket_bubble(bucket) }) do
-            = spread({ class: "klods-fill" }) do
-              .money-row__what
-                %strong= bucket.name
-                - if bucket_monthly_words(bucket)
-                  %small= bucket_monthly_words(bucket)
-              .money-row__amount
-                - totals = @money.totals(bucket)
-                - if totals.empty?
-                  %small Empty
-                - totals.each do |total|
-                  %div= money_tag(total)
+          = render "card", bucket: bucket, money: @money
     - else
-      = prose do
-        = p("You don't have any buckets yet.")
+      = render "none"
 
 - if @changes.any?
   = section do

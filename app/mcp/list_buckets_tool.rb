@@ -5,7 +5,7 @@ class ListBucketsTool < MCP::Tool
   tool_name "list_buckets"
   title "List the buckets"
   description <<~TEXT.squish
-    Lists the owner's buckets, which hold money that builds up for something past payday, such as a holiday, with what's in each and what goes in every month.
+    Lists the owner's buckets, which hold money that builds up for something past payday, such as a holiday, with what's in each, how far it is from its goal and what goes in every month.
     It also says what each account has that isn't in one.
     Use it when they ask how much they've saved up for something or whether they can afford it from a bucket, and always before change_buckets.
   TEXT

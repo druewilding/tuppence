@@ -29,12 +29,12 @@ class BucketChange < ApplicationRecord
     end
 
     # `monthly` and `start` are amounts by account.
-    def add(name:, emoji: nil, monthly: {}, start: {})
-      bucket = @change.user.buckets.new(name:, emoji:)
+    def add(name:, emoji: nil, goal: nil, monthly: {}, start: {})
+      bucket = @change.user.buckets.new(name:, emoji:, goal:)
       save(bucket)
       set_monthly(bucket, monthly)
       after = BucketChange.keep(bucket)
-      items << {bucket_id: bucket.id, before: nil, after:, words: ["Added #{bucket.name}", monthly_words(monthly)].compact.join(", with ")}
+      items << {bucket_id: bucket.id, before: nil, after:, words: ["Added #{bucket.name}", [("a goal of #{goal}" if goal), monthly_words(monthly)].compact.to_sentence.presence].compact.join(", with ")}
       start.each { |account, money| move(money, account:, to: bucket) }
       bucket
     end
@@ -42,13 +42,14 @@ class BucketChange < ApplicationRecord
     # `monthly` only has the accounts to change. Nothing stops it.
     def change(bucket, details: {}, monthly: {})
       before = BucketChange.keep(bucket)
-      was = bucket.name
+      was, was_goal = bucket.name, bucket.goal
       bucket.assign_attributes(details)
       save(bucket)
       set_monthly(bucket, monthly)
       words = []
       words << "Renamed #{was} to #{bucket.name}" if bucket.name != was
       words << "Changed the emoji of #{bucket.name} to #{bucket.shown_emoji}" if bucket.emoji != before["emoji"]
+      words << (bucket.goal ? "#{bucket.name} now has a goal of #{bucket.goal}" : "#{bucket.name} no longer has a goal") if bucket.goal != was_goal
       monthly.each do |account, money|
         words << (money.zero? ? "#{bucket.name} gets nothing more per month from #{account.name}" : "#{bucket.name} now gets #{money} per month from #{account.name}")
       end
@@ -102,7 +103,7 @@ class BucketChange < ApplicationRecord
     end
 
     # A bucket's details, as they will be once they've been saved as JSON.
-    def keep(bucket) = {name: bucket.name, emoji: bucket.emoji, monthly: bucket.amounts.to_h { |some| [some.account_id.to_s, some.minor_units] }}.as_json
+    def keep(bucket) = {name: bucket.name, emoji: bucket.emoji, goal: bucket.goal&.to_h, monthly: bucket.amounts.to_h { |some| [some.account_id.to_s, some.minor_units] }}.as_json
   end
 
   def words = items.pluck("words").reject(&:blank?)
@@ -140,7 +141,8 @@ class BucketChange < ApplicationRecord
     now = self.class.keep(bucket)
     return changed_fields(item).all? { |field| now[field] == item["after"][field] } if item["before"]
 
-    now == item["after"] && bucket.plan_lines.none? && bucket.entries.where.not(bucket_change_id: id).or(bucket.entries.where(bucket_change_id: nil)).none?
+    # One from before there were goals doesn't mention them.
+    now == {"goal" => nil, **item["after"]} && bucket.plan_lines.none? && bucket.entries.where.not(bucket_change_id: id).or(bucket.entries.where(bucket_change_id: nil)).none?
   end
 
   # Whether nothing else has taken a name that a bucket would get back.
@@ -180,7 +182,9 @@ class BucketChange < ApplicationRecord
     return bucket.destroy! unless item["before"]
 
     fields = changed_fields(item)
-    bucket.update!(item["before"].slice(*(fields - ["monthly"])))
+    details = item["before"].slice(*(fields - ["monthly"]))
+    details["goal"] &&= Money.new(**details["goal"].symbolize_keys)
+    bucket.update!(details)
     return unless fields.include?("monthly")
 
     bucket.amounts.delete_all(:delete_all)

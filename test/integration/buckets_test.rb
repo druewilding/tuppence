@@ -11,7 +11,8 @@ class BucketsTest < ActionDispatch::IntegrationTest
 
   test "adding one, with money in two currencies" do
     get buckets_url
-    assert_select "p", "You don't have any buckets yet."
+    assert_select ".feeling .bucket", 4
+    assert_select ".feeling a[href=?]", new_bucket_path(idea: "holiday")
     get new_bucket_url
     params = {sent_key: "one", bucket: {name: "Presents", emoji: ""}, amounts: {@account.id => {start: "200", monthly: "40"}, @abroad.id => {start: "15", monthly: ""}}}
     # Sending it again makes no other one.
@@ -19,12 +20,12 @@ class BucketsTest < ActionDispatch::IntegrationTest
     bucket = owner.buckets.sole
     assert_equal [[@account.id, 40_00]], bucket.amounts.pluck(:account_id, :minor_units)
     get bucket_url(bucket)
-    assert_select ".plan-tile dd", 2
-    assert_select ".plan-tile dd", "200.00kr"
-    assert_select ".plan-tile dd", "£15.00"
+    assert_select ".bucket-panel dd", 2
+    assert_select ".bucket-panel dd", "200.00kr"
+    assert_select ".bucket-panel dd", "£15.00"
     assert_select "p", "Each new plan puts in 40.00kr per month from Everyday."
     get buckets_url
-    assert_select ".klods-list a[href=?]", bucket_path(bucket), text: /Presents.*200\.00kr.*£15\.00/m
+    assert_select "a.bucket-card[href=?]", bucket_path(bucket), text: /Presents.*200\.00kr.*£15\.00/m
   end
 
   test "amounts that make no sense, or aren't there, stay on the page" do
@@ -34,6 +35,37 @@ class BucketsTest < ActionDispatch::IntegrationTest
     assert_select "input[value='lots']"
     assert_select ".plan-problem", /only has 1,000\.00kr that isn't in a bucket/
     assert_empty Bucket.all
+  end
+
+  test "a goal fills the bucket with money in its own currency" do
+    post buckets_url, params: {bucket: {name: "Holiday", emoji: ""}, goal: {amount: "400", currency: "DKK"}, amounts: {@account.id => {start: "100"}, @abroad.id => {start: "50"}}}
+    bucket = owner.buckets.sole
+    get bucket_url(bucket)
+    assert_select ".bucket-panel__note", /25% full, with 300\.00kr to go\.\s+Only what's in Danish kroner counts\./
+    assert_select ".bucket--solid", 0
+    get buckets_url
+    assert_select ".bucket-card small", "25% of 400.00kr"
+
+    {"lots" => /look like an amount/, "0" => /more than zero/, "-5" => /more than zero/, "99999999999999999" => /amount|too much/}.each do |amount, words|
+      patch bucket_url(bucket), params: {bucket: {name: "Holiday", emoji: ""}, goal: {amount:, currency: "DKK"}}
+      assert_response :unprocessable_content
+      assert_select "#goal_help .plan-problem", words
+      assert_select "#goal_amount[value=?]", amount
+    end
+    # A page from before there were goals doesn't say anything about one.
+    patch bucket_url(bucket), params: {bucket: {name: "Italy", emoji: ""}}
+    assert_equal "400.00kr", bucket.reload.goal.to_s
+    patch bucket_url(bucket), params: {bucket: {name: "Italy", emoji: ""}, goal: {amount: "40", currency: "GBP"}}
+    get bucket_url(bucket)
+    assert_select ".bucket-panel__note", /You've got there!/
+    # It has £50 by now, which is more than its goal, so it's only full.
+    get buckets_url
+    assert_select ".bucket-card small", "Full! Your goal was £40.00"
+    assert_select ".bucket-card .bucket__heap", 1
+    patch bucket_url(bucket), params: {bucket: {name: "Italy", emoji: ""}, goal: {amount: "", currency: "GBP"}}
+    assert_nil bucket.reload.goal
+    get bucket_url(bucket)
+    assert_select ".bucket--solid"
   end
 
   test "putting money in and taking it out" do

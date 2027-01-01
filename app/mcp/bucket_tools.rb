@@ -24,6 +24,18 @@ module BucketTools
             name: {type: "string"},
             emoji: {type: "string"},
             totals: {type: "array", items: ToolAnswers::AMOUNT, description: "What's in it, with one amount for each currency. None if it's empty"},
+            goal: {
+              type: "object",
+              description: "How much the owner would like to have in it. Left out if they haven't said",
+              properties: {
+                amount: ToolAnswers::AMOUNT,
+                saved: ToolAnswers::AMOUNT.merge(description: "What counts towards it, which is only what's in the same currency"),
+                still_to_save: ToolAnswers::AMOUNT,
+                percent: {type: "integer", description: "How full the bucket is, rounded down"}
+              },
+              required: %w[amount saved still_to_save percent],
+              additionalProperties: false
+            },
             in_accounts: {type: "array", items: PLACE, description: "Where that is"},
             monthly: {type: "array", items: PLACE, description: "What each new plan puts in, for each month it lasts"},
             page: {type: "string", description: "Where the owner can see and change it"}
@@ -82,10 +94,17 @@ module BucketTools
   def describe_bucket(bucket, money)
     {
       id: bucket.id, name: HiddenNumbers.hide(bucket.name), emoji: bucket.shown_emoji, totals: money.totals(bucket).map { |total| amount(total) },
+      **describe_goal(money.progress(bucket)),
       in_accounts: money.accounts(bucket).map { |account| describe_place(account, money.in_account(bucket, account)) },
       monthly: bucket.amounts.map { |some| describe_place(some.account, some.money) },
       page: "#{Rails.configuration.x.root_url}/buckets/#{bucket.id}"
     }
+  end
+
+  def describe_goal(progress)
+    return {} unless progress
+
+    {goal: {amount: amount(progress.goal), saved: amount(progress.saved), still_to_save: amount(progress.still_to_save), percent: progress.percent}}
   end
 
   def describe_place(account, money) = {account: HiddenNumbers.hide(account.name), amount: amount(money)}

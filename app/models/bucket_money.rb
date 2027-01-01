@@ -20,6 +20,9 @@ class BucketMoney
     accounts(bucket).group_by(&:currency).sort.map { |currency, some| some.map { |account| in_account(bucket, account) }.sum(Money.new(minor_units: 0, currency:)) }
   end
 
+  # How full it is, or nil if it has no goal.
+  def progress(bucket) = bucket.goal && BucketProgress.new(bucket.goal, totals(bucket))
+
   # What buckets keep back in an account, altogether. `without` is what to leave out for each, by bucket id.
   def kept(account, without: {})
     minor_units = buckets.sum { |bucket| [in_account(bucket, account).minor_units - without.fetch(bucket.id, 0), 0].max }

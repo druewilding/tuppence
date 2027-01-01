@@ -1,6 +1,7 @@
 - content_for :title, "#{@bucket.name} · Tuppence"
 - accounts = @money.accounts(@bucket)
 - totals = @money.totals(@bucket)
+- progress = @money.progress(@bucket)
 
 = section do
   = stack({ gap: 4 }) do
@@ -14,18 +15,23 @@
       = link_to "Take money out", new_bucket_move_path(@bucket, way: "out"), class: "klods-button", data: { modal: true }
       = link_to "Change this bucket", edit_bucket_path(@bucket), class: "klods-button"
     = render "short", money: @money
-    - if totals.empty?
-      = prose do
-        = p("It's empty at the moment.")
-    - else
-      %dl.plan-tiles
-        - totals.each do |total|
-          .plan-tile.paper
-            = bucket_bubble(@bucket)
-            %div
-              %dt In this bucket
-              %dd
-                %strong.money= total
+    .bucket-panel.paper
+      = render "picture", id: dom_id(@bucket), share: progress&.share, some: totals.any?(&:positive?), emoji: @bucket.shown_emoji, tint: @bucket.id
+      %dl.bucket-panel__words
+        %div
+          %dt In this bucket
+          - if totals.empty?
+            %dd Nothing yet
+          - totals.each do |total|
+            %dd= money_tag(total)
+        - if progress
+          %div
+            %dt Goal
+            %dd= progress.goal
+            %dd.bucket-panel__note
+              = progress.reached? ? "You've got there!" : "#{progress.percent}% full, with #{progress.still_to_save} to go."
+              - if progress.others?
+                = "Only what's in #{Money::NAMES.fetch(progress.goal.currency)} counts."
 
 - if accounts.any?
   = section do

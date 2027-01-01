@@ -1,0 +1,28 @@
+-# A bucket with coins in it. With `share`, from 0 to 1, it's see-through and that full. Without one it has no goal to fill up to, so it's solid, and
+-# a few coins stick out if there's `some` money in it. `id` is for this picture only. It's only for show, so the words beside it say the same.
+- share = local_assigns[:share]
+- heap = share ? share >= 1 : some
+.bucket{ class: ("bucket--solid" unless share) }
+  %svg.bucket__picture{ viewBox: "0 0 120 114", "aria-hidden": "true" }
+    %path.bucket__handle{ d: "M17 32C22-5 98-5 103 32" }
+    %ellipse.bucket__inside{ cx: 60, cy: 34, rx: 44, ry: 8 }
+    - if heap
+      %g.bucket__heap
+        %path.bucket__coins{ d: BucketsHelper::HEAP }
+        %path.bucket__middles{ d: BucketsHelper::HEAP_MIDDLES }
+    %path.bucket__wall{ d: "M16 34L26 101Q60 113 94 101L104 34A44 8 0 0 1 16 34z" }
+    - if share&.positive?
+      %clipPath{ id: "#{id}-inside" }
+        %path{ d: "M17 34L27 100Q60 111 93 100L103 34A43 8 0 0 #{heap ? 1 : 0} 17 34z" }
+      %g{ "clip-path": "url(##{id}-inside)" }
+        %g{ transform: "translate(0 #{bucket_level(share)})" }
+          %g.bucket__rising
+            %rect.bucket__coins{ x: 0, y: 8, width: 120, height: 110 }
+            %path.bucket__coins{ d: BucketsHelper::COINS }
+            %path.bucket__middles{ d: BucketsHelper::COIN_MIDDLES }
+    %path.bucket__edge{ d: "M16 34L26 101Q60 113 94 101L104 34" }
+    - if heap
+      %path.bucket__edge{ d: "M16 34A44 8 0 0 0 104 34" }
+    - else
+      %ellipse.bucket__edge{ cx: 60, cy: 34, rx: 44, ry: 8 }
+  %span.bubble.bucket__label{ class: "bubble--#{tint % LookHelper::TINTS}", "aria-hidden": "true" }= emoji

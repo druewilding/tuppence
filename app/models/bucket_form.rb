@@ -5,10 +5,12 @@ class BucketForm
   attr_reader :bucket, :accounts
 
   # `typed` has the amounts as text, by account id: {"1" => {"monthly" => "40", "start" => "100"}}.
-  def initialize(bucket, details: {}, typed: {})
+  # `goal` is text as well: {"amount" => "400", "currency" => "EUR"}. Leaving the amount blank means there isn't one.
+  def initialize(bucket, details: {}, typed: {}, goal: nil)
     @bucket = bucket
     @details = details
     @typed = typed
+    @goal = goal
     @accounts = bucket.user.accounts.money.active.starred_first.to_a
     @problems = {}
   end
@@ -17,6 +19,7 @@ class BucketForm
     monthly, start = %w[monthly start].map { |field| read(field) }
     start = {} if bucket.persisted?
     check_there_is_enough(start)
+    @details = @details.merge(read_goal)
     # Shows everything that's wrong at once.
     unless @problems.empty?
       bucket.tap { |some| some.assign_attributes(@details) }.valid?
@@ -42,11 +45,31 @@ class BucketForm
     bucket.monthly(account).then { |money| money.to_plain_s unless money.zero? }
   end
 
+  # What a goal can be in. The one it has stays, even if its account has been closed.
+  def currencies = [bucket.goal_currency_in_database, *accounts.map(&:currency)].compact.uniq
+
+  def goal_currency = (@goal || {})["currency"].presence_in(currencies) || bucket.goal_currency_in_database || currencies.first
+
+  def goal_text = @goal ? @goal["amount"] : bucket.goal&.to_plain_s
+
+  def goal_problem = @problems[:goal] || bucket.errors[:goal].first
+
   def problem(account, field) = @problems[[account.id, field]]
 
   def problems? = @problems.any? || bucket.errors.any?
 
   private
+
+  def read_goal
+    return {} unless @goal
+    return {goal: nil} if @goal["amount"].blank?
+
+    money = Money.parse(@goal["amount"], goal_currency)
+    return {goal: money} if money
+
+    @problems[:goal] = "doesn't look like an amount. Try something like 1234.50"
+    {}
+  end
 
   def read(field)
     accounts.each_with_object({}) do |account, amounts|

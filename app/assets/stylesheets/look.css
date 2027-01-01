@@ -67,6 +67,13 @@
   --bubble-1: #f8d9c8;
   --bubble-2: #fbe6b8;
   --bubble-3: #d5e6ee;
+  --bucket-edge: #4f7a8c;
+  --bucket-glass: #eaf3f5;
+  --bucket-inside: #c9dde4;
+  --bucket-solid: #8db4c3;
+  --coin: #f5c04f;
+  --coin-edge: #b87a14;
+  --coin-middle: #fbdc92;
 
   /*
    * For charts, on a card. They can be told apart from the ones beside them in a ring, including by people who see colours
@@ -116,6 +123,13 @@
     --bubble-1: #55372a;
     --bubble-2: #544420;
     --bubble-3: #29434f;
+    --bucket-edge: #86b3c5;
+    --bucket-glass: #20383b;
+    --bucket-inside: #172a2c;
+    --bucket-solid: #41697a;
+    --coin: #e0a93c;
+    --coin-edge: #7d5410;
+    --coin-middle: #f2c86e;
     --chart-1: #3fa871;
     --chart-2: #e2803c;
     --chart-3: #5b9be0;
