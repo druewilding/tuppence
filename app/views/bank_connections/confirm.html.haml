@@ -1,0 +1,15 @@
+- content_for :title, "One more step · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("One more step")
+      = p("You're signed in to Monzo. Now it needs you to say yes in its app, before I can see anything.")
+      %ol
+        %li Open the Monzo app on your phone. There should be a notification about Tuppence.
+        %li Approve it there.
+        %li Come back here within a few minutes, and press the button.
+      = p("Be quick if you can, as Monzo only gives me your full history for about five minutes.")
+    = cluster({ gap: 2 }) do
+      = button_to "I've approved it", finish_bank_connection_path(@connection), class: "klods-button klods-button--primary"
+      = link({ href: accounts_path }, "Cancel")

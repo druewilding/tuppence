@@ -50,7 +50,12 @@ Rails.application.routes.draw do
   # The bank sends the owner back to /banks/approved. EnableBanking.return_address has it too.
   resources :bank_connections, only: [:new, :create, :show, :destroy], path: "banks" do
     get :approved, on: :collection
+    # Monzo has to be approved in its own app too.
+    get :confirm, on: :member
+    post :finish, on: :member
   end
+  # Where Monzo sends the owner back to. Monzo.return_address has it too.
+  get "monzo/approved", to: "bank_connections#approved", as: :monzo_approved
   resources :bank_accounts, only: [:edit, :update, :destroy], path: "bank-accounts" do
     post :fetch, on: :member
   end

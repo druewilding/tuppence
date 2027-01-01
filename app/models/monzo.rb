@@ -1,0 +1,272 @@
+# Reads the owner's Monzo account and its pots, through Monzo's own API: https://docs.monzo.com. docs/BANKS.md explains how
+# to set it up. It's a BankSource for one connection, whose tokens it uses and renews.
+#
+# Monzo's tokens could also move money in and out of pots, so this only ever asks to read. Never add anything else.
+class Monzo
+  include AsksBanks
+
+  NAME = "Monzo"
+  COUNTRY = "GB"
+  ADDRESS = "https://api.monzo.com"
+  SIGN_IN_ADDRESS = "https://auth.monzo.com/"
+  # How long the owner's approval lasts.
+  LASTS = 90.days
+  # For a few minutes after that, there's the full history. Then it's the last 90 days, and a little less to be safe.
+  FULL_HISTORY = 5.minutes
+  SHORT_HISTORY = 88.days
+  # Before Monzo had any customers.
+  BEGINNING = Date.new(2015, 1, 1)
+  # Payments have the day they happened in the UK, as in Monzo's app, wherever the owner is.
+  ZONE = ActiveSupport::TimeZone["Europe/London"]
+
+  PER_PAGE = 100
+  MOST_PAGES = 1000
+  # In seconds, as for EnableBanking.
+  PAGE_LIMIT = 20
+
+  POT = /\Apot_\w+\z/
+  CASH_MACHINE = "6011"
+
+  class << self
+    def unused? = settings.values.all?(&:blank?)
+
+    # What's wrong with the settings, without repeating them.
+    def problem
+      missing = settings.select { |_, value| value.blank? }.keys
+      "This setting is missing: #{missing.map { |name| "TUPPENCE_#{name.upcase}" }.to_sentence}." if missing.any?
+    end
+
+    # Where Monzo sends the owner back to. Monzo has to know it, exactly.
+    def return_address = "#{Rails.configuration.x.root_url}/monzo/approved"
+
+    def settings = Rails.configuration.x.tuppence.to_h.slice(:monzo_client_id, :monzo_client_secret)
+  end
+
+  def initialize(connection = nil, address: ADDRESS, time_limit: 5.minutes, page_limit: PAGE_LIMIT)
+    @connection = connection
+    @address = URI(address)
+    @time_limit = time_limit
+    @page_ends_at = now + page_limit
+    @found = {}
+  end
+
+  def banks(_country) = [{"name" => NAME, "maximum_consent_validity" => LASTS.to_i}]
+
+  # Gives the address where the owner signs in.
+  def start(state:, **)
+    "#{SIGN_IN_ADDRESS}?#{{client_id: setting(:monzo_client_id), redirect_uri: self.class.return_address, response_type: "code", state:}.to_query}"
+  end
+
+  # Gets the first tokens. They don't open anything until the owner approves it in Monzo's app too.
+  def sign_in(code)
+    response, answer = ask_for_tokens(grant_type: "authorization_code", redirect_uri: self.class.return_address, code:)
+    raise BankSource::Error, problem_with(response, answer, otherwise: "EXPIRED_AUTHORIZATION_CODE") unless response.is_a?(Net::HTTPSuccess)
+
+    keep(answer)
+  end
+
+  # Every account and pot, as EnableBanking describes them. Raises MONZO_NOT_APPROVED until the owner has approved it.
+  def accounts
+    current = get("/accounts").fetch("accounts").reject { |account| account["closed"] }
+      .select { |account| account["type"].blank? || account["type"].start_with?("uk_retail") }
+    raise BankSource::Error, "MONZO_NOT_APPROVED" if current.empty?
+
+    current.flat_map do |account|
+      pots = pots_in(account["id"]).reject { |pot| pot["deleted"] }
+      [describe_account(account), *pots.map { |pot| describe_pot(pot, account) }]
+    end
+  end
+
+  # Ends Tuppence's access.
+  def close(_session_id)
+    response, answer = ask(@address, request(Net::HTTP::Post, "/oauth2/logout"), patience("/oauth2/logout"))
+    raise BankSource::Error, problem_with(response, answer) unless response.is_a?(Net::HTTPSuccess)
+  end
+
+  # What's in it without payments that haven't settled, which Monzo has already taken off.
+  def balances(uid, browser: {})
+    account, pot = uid.split(":")
+    if pot
+      details = pots_in(account).find { |some| some["id"] == pot && !some["deleted"] }
+      return [] unless details
+
+      minor_units, currency = details.values_at("balance", "currency")
+    else
+      minor_units, currency = get("/balance", account_id: account).values_at("balance", "currency")
+      waiting = (@found[account] || find(account, 30.days.ago.to_date)).reject { |payment| declined?(payment) || settled?(payment) }
+      minor_units -= waiting.sum { |payment| payment["amount"] }
+    end
+    [{"balance_type" => "ITBD", "balance_amount" => amount(minor_units, currency)}]
+  end
+
+  # Everything since a day, or as far back as Monzo goes, with the newest first. Monzo doesn't list what's in a pot, but
+  # the account says what went in and out of it.
+  def transactions(uid, from: nil, browser: {})
+    account, pot = uid.split(":")
+    names = pots_in(account).to_h { |some| [some["id"], some["name"]] }
+    @found[account] ||= find(account, from)
+    payments = @found[account].reject { |payment| declined?(payment) || payment["amount"].zero? }
+    payments = payments.select { |payment| pot_of(payment) == pot } if pot
+    payments.reverse.map { |payment| describe(payment, names, in_pot: pot.present?) }
+  end
+
+  private
+
+  def setting(name) = self.class.settings.fetch(name)
+
+  def describe_account(account)
+    {
+      "uid" => account["id"], "identification_hash" => account["id"], "currency" => account["currency"].presence || "GBP",
+      "details" => (account["type"] == "uk_retail_joint") ? "Monzo joint account" : NAME,
+      "account_id" => {"other" => {"identification" => account["account_number"]}}
+    }
+  end
+
+  def describe_pot(pot, account)
+    {"uid" => "#{account["id"]}:#{pot["id"]}", "identification_hash" => pot["id"], "currency" => pot["currency"], "details" => pot["name"], "cash_account_type" => "SVGS"}
+  end
+
+  # As EnableBanking would, so that BankPayment understands it. It leaves out the other person's account number.
+  def describe(payment, pot_names, in_pot:)
+    pot = pot_of(payment)
+    minor_units = in_pot ? -payment["amount"] : payment["amount"]
+    arriving = minor_units.positive?
+    merchant = payment["merchant"].is_a?(Hash) ? payment["merchant"] : {}
+    party = if pot
+      "#{arriving ? "From" : "To"} #{in_pot ? NAME : pot_names[pot].presence || "a pot"}"
+    else
+      [merchant["name"], payment.dig("counterparty", "name"), payment["description"]].find(&:present?)
+    end
+    notes = [payment["notes"], payment["description"]].compact_blank.uniq - [party, pot]
+    {
+      "entry_reference" => payment["id"],
+      "transaction_amount" => amount(minor_units.abs, payment["currency"]),
+      "credit_debit_indicator" => arriving ? "CRDT" : "DBIT",
+      "status" => settled?(payment) ? "BOOK" : "PDNG",
+      "booking_date" => Time.iso8601(payment["created"]).in_time_zone(ZONE).to_date.iso8601,
+      (arriving ? "debtor" : "creditor") => {"name" => party},
+      "remittance_information" => notes,
+      "merchant_category_code" => merchant["atm"] ? CASH_MACHINE : payment.dig("metadata", "mcc").presence,
+      "monzo" => payment.slice("scheme", "category", "local_amount", "local_currency").compact_blank
+    }.compact
+  end
+
+  def amount(minor_units, currency) = {"currency" => currency, "amount" => Money.new(minor_units:, currency:).to_plain_s}
+
+  def declined?(payment) = payment["decline_reason"].present?
+
+  # Money moves in and out of pots straight away.
+  def settled?(payment) = payment["settled"].present? || pot_of(payment).present?
+
+  def pot_of(payment) = [payment.dig("metadata", "pot_id"), payment["description"]].find { |id| id.to_s.match?(POT) }
+
+  def pots_in(account) = (@pots ||= {})[account] ||= get("/pots", current_account_id: account).fetch("pots")
+
+  # Raw payments, with the oldest first.
+  def find(account, from)
+    all_pages(account, from || BEGINNING)
+  rescue BankSource::Error => error
+    raise unless error.code == "MONZO_HISTORY_OVER"
+
+    # It's been too long since the owner approved it, so take what there is.
+    begin
+      all_pages(account, [from, SHORT_HISTORY.ago.to_date].compact.max)
+    rescue BankSource::Error => error
+      # Then it isn't about how far back it goes.
+      raise (error.code == "MONZO_HISTORY_OVER") ? BankSource::Error.new("MONZO_NOT_APPROVED") : error
+    end
+  end
+
+  # Each page starts after the last payment on the one before.
+  def all_pages(account, from)
+    give_up_at = now + @time_limit
+    found = {}
+    since = ZONE.local(from.year, from.month, from.day).utc.iso8601
+    MOST_PAGES.times do
+      page = get("/transactions", account_id: account, since:, limit: PER_PAGE, "expand[]": "merchant").fetch("transactions")
+      fresh = page.reject { |payment| found.key?(payment["id"]) }
+      fresh.each { |payment| found[payment["id"]] = payment }
+      return found.values.sort_by.with_index { |payment, index| [payment["created"], index] } if page.size < PER_PAGE || fresh.empty?
+      break if now > give_up_at
+
+      since = page.max_by { |payment| payment["created"] }["id"]
+    end
+    raise BankSource::Error, "TOO_SLOW"
+  end
+
+  def get(path, **query)
+    path_and_query = query.any? ? "#{path}?#{URI.encode_www_form(query)}" : path
+    used = tokens["access"]
+    response, answer = ask(@address, request(Net::HTTP::Get, path_and_query), patience(path))
+    if response.is_a?(Net::HTTPUnauthorized)
+      renew(used)
+      response, answer = ask(@address, request(Net::HTTP::Get, path_and_query), patience(path))
+    end
+    raise BankSource::Error, problem_with(response, answer) unless response.is_a?(Net::HTTPSuccess)
+    raise BankSource::Error, "NO_ANSWER" unless answer.is_a?(Hash)
+
+    answer
+  end
+
+  # Payments are read in the background, along with whatever is asked after them. The owner waits for everything else.
+  def patience(path) = if path == "/transactions"
+                         60
+                       else
+                         [@page_ends_at - now, (@found.any? ? 20 : 0)].max
+                       end
+
+  def request(type, path) = type.new(path, {"Authorization" => "Bearer #{tokens["access"]}", "Accept" => "application/json"})
+
+  def tokens = @connection.read_tokens || raise(BankSource::Error, "EXPIRED_SESSION")
+
+  # A refresh token only works once, and ends the access token before it. So only one process may do this at a time, and the
+  # others use what it got.
+  def renew(used)
+    File.open(Rails.root.join("tmp/monzo.lock"), File::RDWR | File::CREAT, 0o600) do |file|
+      file.flock(File::LOCK_EX)
+      @connection.reload
+      next if tokens["access"] != used
+
+      response, answer = ask_for_tokens(grant_type: "refresh_token", refresh_token: tokens["refresh"])
+      raise BankSource::Error, problem_with(response, answer, otherwise: "EXPIRED_SESSION") unless response.is_a?(Net::HTTPSuccess)
+
+      keep(answer)
+    end
+  rescue ActiveRecord::RecordNotFound
+    # The owner has disconnected it, or approved it again.
+    raise BankSource::Error, "EXPIRED_SESSION"
+  end
+
+  def ask_for_tokens(**form)
+    request = Net::HTTP::Post.new("/oauth2/token", {"Accept" => "application/json"})
+    request.set_form_data(client_id: setting(:monzo_client_id), client_secret: setting(:monzo_client_secret), **form)
+    ask(@address, request, 20)
+  end
+
+  def keep(answer)
+    access, refresh = answer.values_at("access_token", "refresh_token") if answer.is_a?(Hash)
+    raise BankSource::Error, "NO_ANSWER" if access.blank?
+    # Without one, access would end within hours.
+    raise BankSource::Error, "MONZO_NOT_CONFIDENTIAL" if refresh.blank?
+
+    @connection.write_tokens({"access" => access, "refresh" => refresh})
+  end
+
+  # Gives the code for what went wrong. `otherwise` is for when Monzo turns down a code or token without saying why.
+  def problem_with(response, answer, otherwise: nil)
+    words = answer.is_a?(Hash) ? answer.values_at("code", "error").join(" ") : ""
+    case words
+    when /insufficient_permissions/ then return "MONZO_NOT_APPROVED"
+    when /verification_required/ then return "MONZO_HISTORY_OVER"
+    when /invalid_client|bad_client/ then return "MONZO_SETTINGS"
+    end
+
+    case response
+    when Net::HTTPTooManyRequests then "ASPSP_RATE_LIMIT_EXCEEDED"
+    when Net::HTTPServerError then "ASPSP_ERROR"
+    when Net::HTTPUnauthorized then otherwise || "EXPIRED_SESSION"
+    when Net::HTTPBadRequest then otherwise || "UNKNOWN"
+    else "UNKNOWN"
+    end
+  end
+end

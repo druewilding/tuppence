@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_01_150000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_180000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -56,6 +56,8 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_150000) do
     t.datetime "updated_at", null: false
     t.string "fetch_token"
     t.datetime "last_tried_at"
+    t.json "history"
+    t.datetime "history_fetched_at"
     t.index ["account_id"], name: "index_bank_accounts_on_account_id", unique: true
     t.index ["bank_connection_id"], name: "index_bank_accounts_on_bank_connection_id"
     t.index ["identification_hash"], name: "index_bank_accounts_on_identification_hash"
@@ -71,6 +73,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_150000) do
     t.datetime "ended_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "tokens"
     t.index ["state_digest"], name: "index_bank_connections_on_state_digest", unique: true
     t.index ["user_id"], name: "index_bank_connections_on_user_id"
   end

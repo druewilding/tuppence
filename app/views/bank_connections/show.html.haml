@@ -19,6 +19,8 @@
       - if @bank_accounts.any? { |bank_account| bank_account.account.nil? }
         = prose do
           = p("Choose which accounts to bring in:")
+          - if @connection.monzo? && @bank_accounts.many?
+            = p("Bring in your pots too, and the Transfers page can match up what you put in them, so that it doesn't count as spending.")
       = list do
         - @bank_accounts.each do |bank_account|
           - if bank_account.account

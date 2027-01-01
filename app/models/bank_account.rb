@@ -11,6 +11,8 @@ class BankAccount < ApplicationRecord
   TRY_AGAIN_AFTER = 6.hours
   # How long payments can stop arriving before it's worth telling the owner.
   STUCK_AFTER = 2.days
+  # How long the owner has to choose where an account's older payments go, if they had to be fetched before that.
+  HISTORY_KEPT = 1.week
 
   belongs_to :bank_connection
   belongs_to :account, optional: true
@@ -20,7 +22,14 @@ class BankAccount < ApplicationRecord
   scope :followed, -> { joins(:account).merge(Account.active) }
 
   # Fetches from every account that hasn't been fetched since the last 5 in the morning.
-  def self.fetch_due = followed.includes(:account, :bank_connection).select(&:due?).each(&:fetch_later)
+  def self.fetch_due
+    followed.includes(:account, :bank_connection).select { |bank_account| bank_account.due? && BankSource.for(bank_account.bank_connection) }.each(&:fetch_later)
+  end
+
+  # Older payments that the owner never said where to put.
+  def self.forget_unused_history
+    where(account_id: nil, history_fetched_at: ...HISTORY_KEPT.ago).update_all(history: nil, history_fetched_at: nil)
+  end
 
   # What to keep about an account from the bank: enough to recognise it, but not its number.
   def self.describe(details)
@@ -107,6 +116,9 @@ class BankAccount < ApplicationRecord
       .update_all(fetching_since: Time.current, last_tried_at: Time.current, fetch_token: token)
     BankFetchJob.perform_later(id, token, browser) if claimed == 1
   end
+
+  # Whether a first fetch now would leave out older payments that the bank gives to those who have just approved it.
+  def history_at_risk? = last_fetched_at.nil? && history.nil? && !bank_connection.full_history?
 
   # What the bank said was in it, if it did.
   def balance = balance_minor_units && Money.new(minor_units: balance_minor_units, currency:)

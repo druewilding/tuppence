@@ -14,7 +14,7 @@ class BankFetch
   # The bank's balance without payments that are still on their way comes first, then the best of the rest.
   BALANCES = %w[ITBD CLBD XPCD ITAV CLAV].freeze
 
-  def initialize(bank_account, browser: {}, source: BankSource.current)
+  def initialize(bank_account, browser: {}, source: BankSource.for(bank_account.bank_connection))
     @bank_account = bank_account
     @account = bank_account.account
     @browser = browser
@@ -22,9 +22,9 @@ class BankFetch
   end
 
   def call
-    from = @bank_account.last_fetched_at&.to_date&.-(OVERLAP)
+    from = (@bank_account.last_fetched_at || @bank_account.history_fetched_at)&.to_date&.-(OVERLAP)
     started = Time.current
-    settled = @source.transactions(@bank_account.uid, from:, browser: @browser)
+    settled = with_history(@source.transactions(@bank_account.uid, from:, browser: @browser))
       .map { |details| BankPayment.new(details, @account.currency) }.select(&:settled?)
     payments, unreadable = settled.partition(&:readable?)
     # Banks send the newest first.
@@ -35,7 +35,7 @@ class BankFetch
     added = add(new_ones(payments))
     write do
       @bank_account.update!(last_fetched_at: started, last_added: added, last_unreadable: unreadable.size, sets_start: false,
-        problem: nil, balance_minor_units: balance&.minor_units, balance_on:)
+        problem: nil, balance_minor_units: balance&.minor_units, balance_on:, history: nil, history_fetched_at: nil)
     end
     # The other end may have arrived in an earlier fetch, from another bank.
     join_transfers
@@ -54,6 +54,13 @@ class BankFetch
 
       yield
     end
+  end
+
+  # Adds older payments that were fetched before the owner chose where they go. Only Monzo has those, and its references
+  # never change, so what it says now replaces what it said then.
+  def with_history(payments)
+    known = payments.to_set { |details| details["entry_reference"] }
+    payments + @bank_account.history.to_a.reject { |details| known.include?(details["entry_reference"]) }
   end
 
   def read_balance

@@ -74,7 +74,8 @@ Everything else below can come later.
 - [x] **A home page that says what matters:** your favourite accounts, how the plan is going, how full your buckets are, anything that needs you, how this month compares, and your latest payments
 - [x] **A front page:** what visitors see at your address, with pictures of made-up money and how to get their own Tuppence
 - [x] **Settings for what you see:** AI features and the numbers in the menu can each be turned off
-- [ ] **More UK banks:** Monzo has its own way in, and files are the backup plan for others
+- [x] **Monzo:** through its own way in, with every pot as an account of its own. It asks for approval again every 90 days
+- [ ] **More UK banks:** files are the backup plan for those that can't be connected
 
 The rest isn't built yet. It's here so that early decisions don't get in its way.
 
@@ -93,7 +94,7 @@ The rest isn't built yet. It's here so that early decisions don't get in its way
 - **Presents:** person, date and budget, worked backwards into a weekly amount.
 - **Bills:** Tuppence suggests recurring ones and you confirm. You can also add them by hand. It flags missed payments and price rises.
 - **History:** about a year imported at the start, so the charts are useful straight away. Overlapping imports must never create duplicates.
-- **Sources:** each bank source is an optional plug-in. Enable Banking comes first, then Monzo. Importing files is the backup plan. Self-hosters bring their own keys. Bank access is read-only, and Tuppence never moves real money.
+- **Sources:** each bank source is an optional plug-in. There's Enable Banking and Monzo so far. Importing files is the backup plan. Self-hosters bring their own keys. Bank access is read-only, and Tuppence never moves real money.
 - **AI apps' permissions:** they can freely add notes, categories and cash purchases. They ask before moving bucket money or deleting. Every change is logged and can be undone. They can never move real money, or connect or disconnect a bank. Account numbers are never sent to them.
 - **Categorising:** your own rules first, then guesses from earlier payments, which are marked as guesses. If there's nothing to go on, Tuppence asks. It never uses a language model for this.
 - **Visualisations:** lots of good ones, readable on a phone.

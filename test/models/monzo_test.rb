@@ -1,0 +1,257 @@
+require "test_helper"
+
+class MonzoTest < ActiveSupport::TestCase
+  include SignInHelpers
+  include LedgerHelpers
+  include BankHelpers
+  include MonzoHelpers
+  include ActiveJob::TestHelper
+
+  POT = {id: "pot_1", name: "Rainy day", balance: 50, currency: "GBP", deleted: false}.freeze
+
+  test "nothing is visible until the owner approves it in the app" do
+    with_monzo do |monzo|
+      connection = BankConnection.start(user: owner, bank_name: "Monzo", country: "GB")
+      address = URI(connection.approval_address)
+      assert_equal "auth.monzo.com", address.host
+      assert_equal "http://localhost:3000/monzo/approved", Rack::Utils.parse_query(address.query)["redirect_uri"]
+
+      connection.sign_in("code")
+      assert_equal "MONZO_NOT_APPROVED", assert_raises(BankSource::Error) { connection.finish }.code
+      assert_predicate connection.reload, :signed_in?
+      monzo.approved_at = Time.current
+      connection.finish
+      assert_predicate connection, :works?
+      assert_equal ["Monzo, ending 1234"], connection.bank_accounts.map(&:full_label)
+    end
+  end
+
+  test "tokens are encrypted, and no use without the key" do
+    with_monzo do |monzo|
+      connection = connect_monzo(monzo)
+      assert_equal({"access" => "access-1", "refresh" => "refresh-1"}, connection.read_tokens)
+      assert_no_match(/access|refresh/, connection.tokens)
+      connection.update!(tokens: "nonsense")
+      assert_nil connection.read_tokens
+      assert_predicate assert_raises(BankSource::Error) { BankSource.for(connection).balances("acc_1") }, :ended?
+    end
+  end
+
+  test "older payments are kept for when the owner has chosen where they go" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(200_00, "Example Company", at: 400.days.ago), monzo_payment(-5_00, "Example Café", at: 200.days.ago), monzo_payment(-1_00, at: 2.days.ago, settled: false)]
+      monzo.balance = 250_00
+      connection = perform_enqueued_jobs { connect_monzo(monzo) }
+      bank_account = connection.bank_accounts.reload.sole
+      assert_equal 3, bank_account.history.size
+
+      travel 1.day
+      monzo.payments.last[:settled] = Time.current.iso8601
+      monzo.payments << monzo_payment(-2_00, at: 1.hour.ago)
+      monzo.balance = 248_00
+      account = bring_in(bank_account)
+      assert_equal 4, account.movements.by_hand.count
+      assert_equal "£248.00", account.balance.to_s
+      assert_equal "56.00", account.starting_balance
+      assert_predicate bank_account.reload.difference, :zero?
+      assert_nil bank_account.history
+      assert_ledger_balances
+    end
+  end
+
+  test "without them, there's what Monzo still gives" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(200_00, at: 400.days.ago), monzo_payment(-5_00, at: 20.days.ago)]
+      bank_account = connect_monzo(monzo).bank_accounts.sole
+      assert_not bank_account.history_at_risk?
+      travel 10.minutes
+      assert_predicate bank_account.reload, :history_at_risk?
+      assert_equal 1, bring_in(bank_account).movements.by_hand.count
+    end
+  end
+
+  test "older payments that nobody wanted are forgotten" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(-5_00)]
+      bank_account = perform_enqueued_jobs { connect_monzo(monzo) }.bank_accounts.sole
+      NightlyFetchJob.perform_now
+      assert bank_account.reload.history
+      travel 8.days
+      NightlyFetchJob.perform_now
+      assert_nil bank_account.reload.history
+    end
+  end
+
+  test "declined payments and card checks never arrive, and the rest wait until they've settled" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(-9_00, decline_reason: "INSUFFICIENT_FUNDS"), monzo_payment(0), monzo_payment(-3_00, settled: false), monzo_payment(-4_00)]
+      monzo.balance = 93_00
+      bank_account = connect_monzo(monzo).bank_accounts.sole
+      account = bring_in(bank_account)
+      assert_equal [-4_00], account.bank_transactions.pluck(:minor_units)
+      # Monzo has already taken off the one that's waiting.
+      assert_equal "£96.00", account.balance.to_s
+      assert_predicate bank_account.reload.difference, :zero?
+
+      monzo.payments[2][:settled] = Time.current.iso8601
+      2.times { fetch(bank_account) }
+      assert_equal "£93.00", account.balance.to_s
+      assert_equal 2, account.movements.by_hand.count
+    end
+  end
+
+  test "more payments than fit on a page, each of them once" do
+    with_monzo do |monzo|
+      monzo.payments = Array.new(250) { |index| monzo_payment(-1_00, at: 3.days.ago + index.minutes) }
+      account = bring_in(connect_monzo(monzo).bank_accounts.sole)
+      assert_equal 250, account.movements.by_hand.count
+    end
+  end
+
+  test "a pot has the other side of what the account says" do
+    with_monzo do |monzo|
+      monzo.pots = [POT, POT.merge(id: "pot_2", name: "Gone", deleted: true)]
+      monzo.payments = [monzo_payment(-3_63), pot_payment(-37), pot_payment(-20), pot_payment(7), pot_payment(-10_00, pot: "pot_2")]
+      current, pot = connect_monzo(monzo).bank_accounts.order(:id).to_a
+      assert_equal ["Rainy day", "savings"], [pot.label, pot.kind]
+      bring_in(current)
+      savings = bring_in(pot)
+      assert_equal "£0.50", savings.balance.to_s
+      assert_equal ["From Monzo", "From Monzo", "To Monzo"], savings.movements.by_hand.map(&:description).sort
+
+      suggestions = TransferFinder.new(owner).suggestions
+      assert_equal [2, 1], suggestions.map { |suggestion| suggestion.pairs.size }
+      assert_equal ["to rainy day", "from monzo"], suggestions.first.key.last(2)
+      assert_ledger_balances
+    end
+  end
+
+  test "a payment has the day it happened in the UK, and says what it was" do
+    with_monzo do |monzo|
+      monzo.payments = [
+        monzo_payment(-4_00, "Example Café", at: Time.utc(2026, 7, 1, 23, 30), notes: "lunch"),
+        monzo_payment(-20_00, "Example Bank", merchant: {name: "Example Bank", atm: true}, metadata: {}),
+        monzo_payment(-5_00, merchant: nil, counterparty: {name: "Alex Example", account_number: "12345678"}, description: "pizza", scheme: "payport_faster_payments", metadata: {}),
+        monzo_payment(-6_00, metadata: {}),
+        monzo_payment(-7_00, merchant: nil, counterparty: {name: "Example Gym"}, scheme: "bacs", metadata: {})
+      ]
+      travel_to Time.utc(2026, 7, 2, 12)
+      connection = connect_monzo(monzo)
+      described = BankSource.for(connection).transactions("acc_1").reverse
+      cafe, cash, person, shop, gym = described.map { |details| BankPayment.new(details, "GBP") }
+      assert_equal [Date.new(2026, 7, 2), "Example Café", "5411"], [cafe.date, cafe.description, cafe.shop_kind]
+      assert_equal ["lunch", "EXAMPLE SHOP LEEDS GBR"], cafe.details["remittance_information"]
+      assert_equal "6011", cash.shop_kind
+      assert_equal ["Alex Example", false, false], [person.description, person.shop?, person.business?]
+      assert_no_match(/12345678/, described.to_json)
+      assert_equal [true, true], [shop.shop?, gym.business?]
+    end
+  end
+
+  test "access is renewed when it has run out, and only once" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(-5_00)]
+      connection = connect_monzo(monzo)
+      bank_account = connection.bank_accounts.sole
+      bring_in(bank_account)
+      monzo.expire
+      one, another = Array.new(2) { BankSource.for(BankConnection.find(connection.id)) }
+      one.balances("acc_1")
+      another.balances("acc_1")
+      assert_equal "refresh-2", connection.reload.read_tokens["refresh"]
+      assert_equal 2, monzo.asked.count { |_, path, _| path == "/oauth2/token" }
+    end
+  end
+
+  test "an approval that has run out at Monzo needs another, but a problem there doesn't" do
+    with_monzo do |monzo|
+      connection = connect_monzo(monzo)
+      bank_account = connection.bank_accounts.sole
+      bring_in(bank_account)
+      [[403, "<html>"], [500, {}], [429, {}]].each do |problem|
+        monzo.problem = problem
+        fetch(bank_account)
+        assert_predicate connection.reload, :works?
+        assert bank_account.reload.problem
+      end
+      monzo.problem = nil
+      monzo.approved_at = nil
+      fetch(bank_account)
+      assert_not connection.reload.works?
+    end
+  end
+
+  test "approving again carries on with the same accounts, and lets go of pots that are gone" do
+    with_monzo do |monzo|
+      monzo.pots = [POT]
+      monzo.payments = [monzo_payment(-5_00), pot_payment(-50)]
+      current, pot = connect_monzo(monzo).bank_accounts.order(:id).to_a
+      account, savings = bring_in(current), bring_in(pot)
+      monzo.pots = []
+      travel 80.days
+      monzo.payments << monzo_payment(-6_00)
+      again = perform_enqueued_jobs { connect_monzo(monzo) }
+
+      assert_equal [again], owner.bank_connections.to_a
+      assert_equal [current.id], again.bank_accounts.ids
+      assert_equal 3, account.movements.by_hand.count
+      assert_equal 1, savings.movements.by_hand.count
+      assert_operator again.valid_until, :>, 89.days.from_now
+    end
+  end
+
+  test "disconnecting ends Tuppence's access" do
+    with_monzo do |monzo|
+      connect_monzo(monzo).disconnect
+      assert_equal ["POST", "/oauth2/logout", {}], monzo.asked.last
+      assert_equal 0, BankConnection.count
+    end
+  end
+
+  test "it only ever reads" do
+    with_monzo do |monzo|
+      monzo.pots = [POT]
+      connection = connect_monzo(monzo)
+      connection.bank_accounts.each { |bank_account| bring_in(bank_account) }
+      assert_equal ["/oauth2/token"], monzo.asked.reject { |method, _, _| method == "GET" }.map(&:second).uniq
+    end
+  end
+
+  test "a client that isn't confidential" do
+    with_monzo do |monzo|
+      connection = BankConnection.start(user: owner, bank_name: "Monzo", country: "GB")
+      monzo.problem = [200, {access_token: "access"}]
+      assert_match(/Confidential/, assert_raises(BankSource::Error) { connection.sign_in("code") }.message)
+      monzo.problem = [401, {code: "unauthorized.bad_client"}]
+      assert_match(/client ID and secret/, assert_raises(BankSource::Error) { connection.sign_in("code") }.message)
+      monzo.problem = [400, {code: "bad_request.bad_authorization_code"}]
+      assert_equal "EXPIRED_AUTHORIZATION_CODE", assert_raises(BankSource::Error) { connection.sign_in("code") }.code
+    end
+  end
+
+  test "each country has its own source" do
+    assert_kind_of PretendBank, BankSource.in("GB")
+    with_enable_banking { assert_nil BankSource.in("GB") }
+    with_monzo do
+      assert_kind_of Monzo, BankSource.in("GB")
+      assert_kind_of PretendBank, BankSource.in("DK")
+    end
+    with_monzo(monzo_client_secret: "") do
+      assert_nil BankSource.in("GB")
+      assert_match(/TUPPENCE_MONZO_CLIENT_SECRET/, Monzo.problem)
+    end
+  end
+
+  private
+
+  def bring_in(bank_account)
+    account = bank_account.open_account(name: bank_account.label, kind: bank_account.kind)
+    fetch(bank_account)
+    account.reload
+  end
+
+  def fetch(bank_account)
+    perform_enqueued_jobs(only: BankFetchJob) { bank_account.reload.fetch_later }
+    bank_account.reload
+  end
+end

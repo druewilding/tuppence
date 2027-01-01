@@ -1,8 +1,8 @@
 - bank = bank_account.bank_connection
 - difference = bank_account.difference
-- ready = !BankSource.current.nil?
+- ready = !BankSource.for(bank).nil?
 -# Fetching now would leave out the older payments for good.
-- history_at_risk = bank_account.last_fetched_at.nil? && !bank.full_history?
+- history_at_risk = bank_account.history_at_risk?
 
 = section do
   = stack({ gap: 4 }) do
@@ -17,18 +17,21 @@
         - elsif difference.zero?
           = p("The balance matches the bank's.")
         - else
-          = p("The bank had #{bank_account.balance}, which is #{difference.abs} #{difference.positive? ? "more" : "less"} than I make it. Payments that haven't settled yet, or ones you've added or changed by hand, could be why.")
+          = p("The bank had #{bank_account.balance}, which is #{difference.abs} #{difference.positive? ? "more" : "less"} than I make it. Payments that haven't settled yet, or ones you've added or changed by hand, could be why.#{" If it's a pot that earns interest, Monzo doesn't tell me about that, so add it by hand." if bank.monzo? && bank_account.kind == "savings"}")
         - if bank_account.last_unreadable.positive?
           = p("I couldn't read #{pluralize(bank_account.last_unreadable, "payment")}, so #{(bank_account.last_unreadable == 1) ? "it isn't" : "they aren't"} here.")
       - else
         = p("I haven't fetched anything yet.")
         - if history_at_risk && bank.works?
-          = p("Many banks only give their full history for an hour after you approve them, and about 90 days after that. To get as much as I can, approve it again and I'll fetch it straight away.")
+          - if bank.monzo?
+            = p("Monzo only gives me its full history for a few minutes after you approve it, and about 90 days after that. To get as much as I can, approve it again and I'll fetch it straight away.")
+          - else
+            = p("Many banks only give their full history for an hour after you approve them, and about 90 days after that. To get as much as I can, approve it again and I'll fetch it straight away.")
     - if !bank_account.fetching?
       - if !bank.works?
         .klods-alert.klods-alert--warning{ role: "note" }= "#{bank.bank_name} no longer lets me in, until you approve it again."
       - elsif !ready
-        .klods-alert.klods-alert--danger{ role: "alert" }= "I can't talk to your bank until my settings are fixed. #{EnableBanking.problem}"
+        .klods-alert.klods-alert--danger{ role: "alert" }= "I can't talk to your bank until my settings are fixed. #{BankSource.problem_for(bank)}"
       - elsif bank_account.uid.blank?
         .klods-alert.klods-alert--warning{ role: "note" } The bank won't show me this account's payments.
       - elsif bank_account.problem

@@ -35,11 +35,13 @@ env:
     TUPPENCE_BACKUP_BUCKET: <%= ENV["TUPPENCE_BACKUP_BUCKET"].to_s.to_json %>
     TUPPENCE_BACKUP_STORAGE_KEY_ID: <%= ENV["TUPPENCE_BACKUP_STORAGE_KEY_ID"].to_s.to_json %>
     TUPPENCE_ENABLE_BANKING_APP_ID: <%= ENV["TUPPENCE_ENABLE_BANKING_APP_ID"].to_s.to_json %>
+    TUPPENCE_MONZO_CLIENT_ID: <%= ENV["TUPPENCE_MONZO_CLIENT_ID"].to_s.to_json %>
     RAILS_LOG_LEVEL: <%= setting["RAILS_LOG_LEVEL", "info"] %>
   secret:
     - SECRET_KEY_BASE
     - TUPPENCE_BACKUP_STORAGE_SECRET
     - TUPPENCE_ENABLE_BANKING_KEY
+    - TUPPENCE_MONZO_CLIENT_SECRET
 
 # The database. Kamal keeps this volume when it replaces the app.
 volumes:

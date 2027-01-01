@@ -136,7 +136,7 @@ Tuppence says so if an account has less in it than its buckets say.
 
 ### From your bank
 
-Tuppence can **fetch payments from your bank**, in most of Europe, but not in the UK. You approve it at your bank, choose which accounts to bring in, and press Fetch now whenever you want the latest. It can only look. It uses your own free account at [Enable Banking](https://enablebanking.com), and [Connecting your bank](docs/BANKS.md) goes through it.
+Tuppence can **fetch payments from your bank**, in most of Europe, and from Monzo in the UK. You approve it at your bank, choose which accounts to bring in, and press Fetch now whenever you want the latest. It can only look. It uses your own free account at [Enable Banking](https://enablebanking.com), or Monzo's own way in, and [Connecting your bank](docs/BANKS.md) goes through it.
 
 If you move money between two accounts that are both connected, one bank says it left and the other says it arrived. The **Transfers** page finds those pairs and asks you about each kind once. Say yes, and Tuppence joins them up, along with new ones as they arrive, so they don't count as spending or income. That works for money that changes currency too, once it has happened a few times. You can undo it.
 
@@ -146,7 +146,7 @@ On your own computer, there's a pretend bank to try first.
 
 ### From a NatWest file
 
-Tuppence can't connect to banks in the UK yet, but it can read the **CSV files you download from NatWest**. Choose Accounts, then Add an account, and give it a file. You see what's in it before anything is added, and Tuppence uses the balances to check that no payments are missing. Files can overlap and come in any order. [Files from NatWest](docs/BANKS.md#files-from-natwest) has the details. The home page reminds you when it's time for another file, and says which day to start from.
+Monzo is the only UK bank that Tuppence can connect to, but it can also read the **CSV files you download from NatWest**. Choose Accounts, then Add an account, and give it a file. You see what's in it before anything is added, and Tuppence uses the balances to check that no payments are missing. Files can overlap and come in any order. [Files from NatWest](docs/BANKS.md#files-from-natwest) has the details. The home page reminds you when it's time for another file, and says which day to start from.
 
 ## Ask your AI app about it
 
@@ -242,6 +242,7 @@ The rest are for whoever runs the server, and are environment variables. [`.env.
 | `TUPPENCE_ALLOWED_APPS` | The AI apps that may ask to connect      | Claude and Claude Code |
 | `TUPPENCE_BACKUP_…`  | Where to send [backups](docs/BACKUPS.md), and the key that locks them | no backups |
 | `TUPPENCE_ENABLE_BANKING_…` | Your Enable Banking application, for [fetching from your bank](docs/BANKS.md) | no banks |
+| `TUPPENCE_MONZO_…`   | Your client at Monzo, for [fetching from it](docs/BANKS.md#monzo) | no Monzo |
 | `SECRET_KEY_BASE`    | Signs cookies. Keep it secret               | none        |
 | `RAILS_LOG_LEVEL`    | How much to write in the log, in production | `info`      |
 
