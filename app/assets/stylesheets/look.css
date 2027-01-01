@@ -514,6 +514,11 @@ input[type="checkbox"]:focus-visible {
   list-style: none;
 }
 
+/* Below the button that shows more of them. */
+.klods-details > .tiles {
+  margin-block-start: var(--klods-space-3);
+}
+
 .tile {
   display: flex;
   gap: var(--klods-space-2);
