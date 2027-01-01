@@ -241,6 +241,153 @@ class MonzoTest < ActiveSupport::TestCase
     end
   end
 
+  test "disconnecting works when the token has run out" do
+    with_monzo do |monzo|
+      connection = connect_monzo(monzo)
+      monzo.expire
+      connection.disconnect
+      assert_equal %w[/oauth2/logout /oauth2/token /oauth2/logout], monzo.asked.last(3).map(&:second)
+      assert_equal 0, BankConnection.count
+    end
+  end
+
+  test "older payments still count if the owner chooses while they're arriving" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(-1_00, at: 400.days.ago), monzo_payment(-2_00)]
+      connection = connect_monzo(monzo)
+      bank_account = connection.bank_accounts.sole
+      account = nil
+      during(:pages) { account ||= bank_account.open_account(name: "Mine", kind: "current") }
+      BankHistoryJob.perform_now(connection.id)
+      assert_equal 2, bank_account.reload.history.size
+      travel 10.minutes
+      fetch(bank_account)
+      assert_equal 2, account.movements.by_hand.count
+    end
+  end
+
+  test "approving again doesn't shorten the history that's waiting" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(-1_00, at: 400.days.ago), monzo_payment(-2_00, at: 2.days.ago)]
+      perform_enqueued_jobs { connect_monzo(monzo) }
+      travel 1.day
+      monzo.payments << monzo_payment(-3_00, at: 1.hour.ago)
+      again = connect_monzo(monzo)
+      monzo.approved_at = 10.minutes.ago
+      BankHistoryJob.perform_now(again.id)
+      bank_account = again.bank_accounts.reload.sole
+      assert_equal 3, bank_account.history.size
+      assert_predicate bank_account, :whole_history?
+    end
+  end
+
+  test "a history that's cut short is kept, but the owner still hears about it" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(-1_00, at: 400.days.ago), monzo_payment(-2_00)]
+      connection = connect_monzo(monzo)
+      travel 10.minutes
+      BankHistoryJob.perform_now(connection.id)
+      bank_account = connection.bank_accounts.reload.sole
+      assert_equal 1, bank_account.history.size
+      assert_predicate bank_account, :history_at_risk?
+    end
+  end
+
+  test "a brief problem doesn't lose older payments" do
+    with_monzo do |monzo|
+      monzo.payments = [400, 200, 20].map { |days| monzo_payment(-1_00, at: days.days.ago) }
+      connection = connect_monzo(monzo)
+      bank_account = connection.bank_accounts.sole
+      asked = 0
+      during(:pages) { monzo.problem = [500, {}] if (asked += 1) == 3 }
+      clear_enqueued_jobs
+      BankHistoryJob.perform_now(connection.id)
+      assert_equal 2, bank_account.reload.history.size
+      assert_not bank_account.whole_history?
+
+      monzo.problem = nil
+      assert_enqueued_jobs 1, only: BankHistoryJob
+      perform_enqueued_jobs(only: BankHistoryJob)
+      assert_equal 3, bank_account.reload.history.size
+      assert_predicate bank_account, :whole_history?
+    end
+  end
+
+  test "days that Monzo wouldn't go back to are remembered, and filled in after approving again" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(-1_00)]
+      bank_account = connect_monzo(monzo).bank_accounts.sole
+      account = bring_in(bank_account)
+      last_fetched = Date.current
+      travel 150.days
+      monzo.payments += [monzo_payment(-2_00, at: 120.days.ago), monzo_payment(-3_00, at: 20.days.ago)]
+      connect_monzo(monzo)
+      monzo.approved_at = 10.minutes.ago
+      # Approving has already asked for a fetch.
+      perform_enqueued_jobs(only: BankFetchJob)
+      bank_account.reload
+      assert_equal 2, account.movements.by_hand.count
+      assert_equal [last_fetched, 88.days.ago.to_date], [bank_account.missing_from, bank_account.missing_until]
+
+      # Nights after that don't change it.
+      travel 2.days
+      fetch(bank_account)
+      assert_equal [last_fetched, 90.days.ago.to_date], [bank_account.missing_from, bank_account.missing_until]
+      perform_enqueued_jobs(only: BankFetchJob) { connect_monzo(monzo) }
+      assert_equal 3, account.movements.by_hand.count
+      assert_not bank_account.reload.missing_payments?
+    end
+  end
+
+  test "a payment that takes weeks to settle arrives on the day it was made" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(-1_00, at: 1.day.ago), monzo_payment(-90_00, "Example Hotel", settled: false)]
+      monzo.balance = -91_00
+      bank_account = connect_monzo(monzo).bank_accounts.sole
+      account = bring_in(bank_account)
+      made_on = Date.current
+      travel 34.days
+      fetch(bank_account)
+      assert_predicate bank_account.difference, :zero?
+      travel 1.day
+      monzo.payments.last[:settled] = Time.current.iso8601
+      fetch(bank_account)
+      assert_equal made_on, account.movements.by_hand.find_by!(description: "Example Hotel").date
+      assert_predicate bank_account.difference, :zero?
+    end
+  end
+
+  test "someone else's Monzo doesn't replace the first" do
+    first = with_monzo { |monzo| connect_monzo(monzo) }
+    second = with_monzo(MonzoHelpers::ExampleMonzo.new(account: "acc_2")) { |monzo| connect_monzo(monzo) }
+    assert_equal [first, second], owner.bank_connections.order(:id).to_a
+    assert_equal [1, 1], [first, second].map { |connection| connection.bank_accounts.count }
+  end
+
+  test "finishing twice at once doesn't list anything twice" do
+    with_monzo do |monzo|
+      monzo.pots = [POT]
+      connection = BankConnection.start(user: owner, bank_name: "Monzo", country: "GB")
+      connection.sign_in("code")
+      monzo.approved_at = Time.current
+      # Both found it before either had finished.
+      one, another = Array.new(2) { BankConnection.find(connection.id) }
+      [one, another].each(&:finish)
+      assert_equal 2, BankAccount.count
+    end
+  end
+
+  test "an account that was stopped needs its history again" do
+    with_monzo do |monzo|
+      bank_account = connect_monzo(monzo).bank_accounts.sole
+      bring_in(bank_account)
+      travel 20.days
+      assert_not bank_account.reload.history_at_risk?
+      bank_account.stop
+      assert_predicate bank_account, :history_at_risk?
+    end
+  end
+
   test "it only ever reads" do
     with_monzo do |monzo|
       monzo.pots = [POT]
@@ -276,6 +423,14 @@ class MonzoTest < ActiveSupport::TestCase
   end
 
   private
+
+  # Runs the block each time Monzo is about to be asked for this.
+  def during(name, &block)
+    BankSource.instance_variable_get(:@monzo).define_method(name) do |*args|
+      block.call
+      super(*args)
+    end
+  end
 
   def bring_in(bank_account)
     account = bank_account.open_account(name: bank_account.label, kind: bank_account.kind)

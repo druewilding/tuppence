@@ -69,7 +69,8 @@ class BankConnection < ApplicationRecord
   # The second half. Raises MONZO_NOT_APPROVED if the owner hasn't done that yet. Monzo only gives its full history for a few
   # minutes, so this fetches it straight away, even for accounts that the owner hasn't said where to put yet.
   def finish(source: BankSource.for(self))
-    take_over("monzo", source.accounts)
+    return unless take_over("monzo", source.accounts)
+
     bank_accounts.each(&:fetch_later)
     BankHistoryJob.perform_later(id)
   end
@@ -93,6 +94,9 @@ class BankConnection < ApplicationRecord
   # Counted from before the owner went to the bank, to be on the safe side.
   def full_history? = created_at > (monzo? ? Monzo::FULL_HISTORY : FULL_HISTORY).ago
 
+  # Whether the bank may still be giving its full history. It's worth asking, as it counts from when the owner said yes.
+  def just_approved? = created_at > TIME_TO_APPROVE.ago
+
   # Not for a brand new one, as some banks only give a few days.
   def runs_out_soon? = works? && valid_until < NOTICE.from_now && created_at < NOTICE.ago
 
@@ -111,16 +115,23 @@ class BankConnection < ApplicationRecord
 
   private
 
-  # Everything that approving replaced is closed in the background, as the owner is waiting.
+  # Everything that approving replaced is closed in the background, as the owner is waiting. Gives nil if the same
+  # approval has already been used, such as when a button is pressed twice.
   def take_over(session_id, accounts)
     replaced = transaction do
+      reload(lock: true)
+      next if self.session_id
+
       update!(session_id:, state_digest: nil)
       accounts.each { |details| take(details) }
-      # An account that Monzo didn't mention is a pot that's gone. Nothing could approve the old connection again.
-      user.bank_connections.approved.where.not(id:).select(&:monzo?).each(&:destroy!) if monzo?
+      # A pot that Monzo didn't mention is gone. Nothing could approve the old connection again. But one that still has a
+      # current account is from someone else's Monzo, such as a partner's, so it carries on.
+      user.bank_connections.approved.where.not(id:).select { |other| other.monzo? && other.bank_accounts.all?(&:monzo_pot?) }.each(&:destroy!) if monzo?
       # Any that this one has completely taken over.
       user.bank_connections.approved.where.not(id:).where.missing(:bank_accounts).destroy_all
     end
+    return unless replaced
+
     # Monzo ended the old one by itself.
     replaced.reject(&:monzo?).select(&:works?).each { |connection| BankCloseJob.perform_later(connection.session_id) }
   end

@@ -36,10 +36,12 @@
         .klods-alert.klods-alert--warning{ role: "note" } The bank won't show me this account's payments.
       - elsif bank_account.problem
         .klods-alert.klods-alert--danger{ role: "alert" }= bank_account.problem
+    - if bank_account.missing_payments?
+      .klods-alert.klods-alert--warning{ role: "note" }= "Payments between #{bank_account.missing_from.to_fs(:day)} and #{bank_account.missing_until.to_fs(:day)} may be missing, as #{bank.bank_name} wouldn't go back that far. To get them, approve it again. It only gives me its full history for a few minutes, so come straight back afterwards."
     = cluster({ gap: 2 }) do
-      - if !bank.works? || (history_at_risk && !bank_account.fetching?)
+      - if !bank.works? || ((history_at_risk || bank_account.missing_payments?) && !bank_account.fetching?)
         = link_to "Approve it again", new_bank_connection_path(country: bank.country, bank: bank.bank_name), class: "klods-button klods-button--primary"
       - if ready && bank_account.can_fetch? && !bank_account.fetching?
-        = button_to "Fetch now", fetch_bank_account_path(bank_account), class: "klods-button #{"klods-button--primary" unless history_at_risk}"
+        = button_to "Fetch now", fetch_bank_account_path(bank_account), class: "klods-button #{"klods-button--primary" unless history_at_risk || bank_account.missing_payments?}"
       = button_to "Stop fetching…", bank_account_path(bank_account), method: :delete, class: "klods-button", form: { data: { turbo_confirm: "Stop fetching payments for this account? Everything that's already here stays." } }
       = link({ href: bank_connection_path(bank) }, "Your accounts at #{bank.bank_name}")

@@ -22,9 +22,9 @@ class BankFetch
   end
 
   def call
-    from = (@bank_account.last_fetched_at || @bank_account.history_fetched_at)&.to_date&.-(OVERLAP)
+    from = first_day
     started = Time.current
-    settled = with_history(@source.transactions(@bank_account.uid, from:, browser: @browser))
+    settled = @bank_account.with_history(@source.transactions(@bank_account.uid, from:, browser: @browser))
       .map { |details| BankPayment.new(details, @account.currency) }.select(&:settled?)
     payments, unreadable = settled.partition(&:readable?)
     # Banks send the newest first.
@@ -35,7 +35,7 @@ class BankFetch
     added = add(new_ones(payments))
     write do
       @bank_account.update!(last_fetched_at: started, last_added: added, last_unreadable: unreadable.size, sets_start: false,
-        problem: nil, balance_minor_units: balance&.minor_units, balance_on:, history: nil, history_fetched_at: nil)
+        problem: nil, balance_minor_units: balance&.minor_units, balance_on:, history: nil, history_fetched_at: nil, **missing(from))
     end
     # The other end may have arrived in an earlier fetch, from another bank.
     join_transfers
@@ -46,6 +46,22 @@ class BankFetch
 
   private
 
+  # Where to start, or nil for as far back as the bank goes. Any days that are missing are worth another try while an
+  # approval is new.
+  def first_day
+    from = (@bank_account.last_fetched_at || @bank_account.history_fetched_at)&.to_date&.-(OVERLAP)
+    from = [from, @bank_account.missing_from].min if from && @bank_account.missing_from && @bank_account.bank_connection.just_approved?
+    from
+  end
+
+  # The days that the bank wouldn't go back to, if there were payments before them. Otherwise the account starts after them.
+  def missing(from)
+    known_until = @bank_account.last_fetched_at&.to_date
+    return {missing_from: nil, missing_until: nil} unless known_until
+
+    @bank_account.still_missing(known_until:, reached: @source.try(:reached, @bank_account.uid) || from)
+  end
+
   # Everything is written through this, which checks that the account is still this fetch's to write to.
   def write
     BankAccount.transaction do
@@ -54,13 +70,6 @@ class BankFetch
 
       yield
     end
-  end
-
-  # Adds older payments that were fetched before the owner chose where they go. Only Monzo has those, and its references
-  # never change, so what it says now replaces what it said then.
-  def with_history(payments)
-    known = payments.to_set { |details| details["entry_reference"] }
-    payments + @bank_account.history.to_a.reject { |details| known.include?(details["entry_reference"]) }
   end
 
   def read_balance

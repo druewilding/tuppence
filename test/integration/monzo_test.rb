@@ -47,6 +47,19 @@ class MonzoPagesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "an account's page says which days are missing" do
+    with_monzo do |monzo|
+      bank_account = connect_monzo(monzo).bank_accounts.sole
+      account = bank_account.open_account(name: "Mine", kind: "current")
+      get account_url(account)
+      assert_select "[role=note]", text: /may be missing/, count: 0
+      bank_account.update!(last_fetched_at: Time.current, last_added: 0, last_unreadable: 0, missing_from: Date.new(2026, 8, 3), missing_until: Date.new(2026, 10, 5))
+      get account_url(account)
+      assert_select "[role=note]", text: /between Mon 3 Aug 2026 and Mon 5 Oct 2026 may be missing/
+      assert_select "a", text: "Approve it again"
+    end
+  end
+
   test "the last step can't be used too late, twice or for another bank" do
     with_monzo do |monzo|
       connection = sign_in_to_monzo

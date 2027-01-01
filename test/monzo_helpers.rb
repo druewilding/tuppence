@@ -5,7 +5,8 @@ module MonzoHelpers
     attr_accessor :payments, :pots, :balance, :approved_at, :expires, :problem
     attr_reader :asked, :access, :refresh
 
-    def initialize
+    def initialize(account: "acc_1")
+      @account = account
       @payments, @pots, @asked = [], [], []
       @balance = 0
       @tokens = 0
@@ -21,7 +22,7 @@ module MonzoHelpers
       return [403, {code: "forbidden.insufficient_permissions"}] unless approved_at
 
       case uri.path
-      when "/accounts" then [200, {accounts: [{id: "acc_1", type: "uk_retail", currency: "GBP", created: 5.years.ago.iso8601, description: "user_1", account_number: "00001234"}, {id: "acc_old", type: "uk_prepaid", closed: true}]}]
+      when "/accounts" then [200, {accounts: [{id: @account, type: "uk_retail", currency: "GBP", created: 5.years.ago.iso8601, description: "user_1", account_number: "00001234"}, {id: "acc_old", type: "uk_prepaid", closed: true}]}]
       when "/pots" then [200, {pots:}]
       when "/balance" then [200, {balance:, currency: "GBP"}]
       when "/transactions" then page(query)

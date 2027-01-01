@@ -49,7 +49,7 @@ class Monzo
     @address = URI(address)
     @time_limit = time_limit
     @page_ends_at = now + page_limit
-    @found = {}
+    @found, @reached, @stopped_by = {}, {}, {}
   end
 
   def banks(_country) = [{"name" => NAME, "maximum_consent_validity" => LASTS.to_i}]
@@ -81,7 +81,7 @@ class Monzo
 
   # Ends Tuppence's access.
   def close(_session_id)
-    response, answer = ask(@address, request(Net::HTTP::Post, "/oauth2/logout"), patience("/oauth2/logout"))
+    response, answer = ask_with_token(Net::HTTP::Post, "/oauth2/logout", patience("/oauth2/logout"))
     raise BankSource::Error, problem_with(response, answer) unless response.is_a?(Net::HTTPSuccess)
   end
 
@@ -95,22 +95,28 @@ class Monzo
       minor_units, currency = details.values_at("balance", "currency")
     else
       minor_units, currency = get("/balance", account_id: account).values_at("balance", "currency")
-      waiting = (@found[account] || find(account, 30.days.ago.to_date)).reject { |payment| declined?(payment) || settled?(payment) }
+      waiting = (@found[account] || find(account, SHORT_HISTORY.ago.to_date)).reject { |payment| declined?(payment) || settled?(payment) }
       minor_units -= waiting.sum { |payment| payment["amount"] }
     end
     [{"balance_type" => "ITBD", "balance_amount" => amount(minor_units, currency)}]
   end
 
   # Everything since a day, or as far back as Monzo goes, with the newest first. Monzo doesn't list what's in a pot, but
-  # the account says what went in and out of it.
-  def transactions(uid, from: nil, browser: {})
+  # the account says what went in and out of it. If older payments stop coming because of a problem, `partly` gives those
+  # that did arrive, and `stopped_by` says what it was.
+  def transactions(uid, from: nil, browser: {}, partly: false)
     account, pot = uid.split(":")
     names = pots_in(account).to_h { |some| [some["id"], some["name"]] }
-    @found[account] ||= find(account, from)
+    @found[account] ||= find(account, from, partly:)
     payments = @found[account].reject { |payment| declined?(payment) || payment["amount"].zero? }
     payments = payments.select { |payment| pot_of(payment) == pot } if pot
     payments.reverse.map { |payment| describe(payment, names, in_pot: pot.present?) }
   end
+
+  # The day it has everything from, if Monzo wouldn't go back as far as it was asked to. Otherwise nil.
+  def reached(uid) = @reached[uid.split(":").first]
+
+  def stopped_by(uid) = @stopped_by[uid.split(":").first]
 
   private
 
@@ -166,18 +172,23 @@ class Monzo
 
   # Raw payments, with the oldest first. Monzo refuses to list more than about a year at once, so this starts with what it
   # always gives, and then goes back a piece at a time. It stops where Monzo does, as the full history may be over by then.
-  def find(account, from)
+  # It always looks back that far, as payments have the day they were made, and a hotel's can take weeks to settle.
+  def find(account, from, partly: false)
     give_up_at = now + @time_limit
-    from ||= opened_on(account)
-    start = [from, SHORT_HISTORY.ago.to_date].max
+    start = SHORT_HISTORY.ago.to_date
+    from = [from || opened_on(account), start].min
     found = pages(account, start, nil, give_up_at)
     while start > from
       before, start = start, [from, start - PIECE].max
       begin
         found = pages(account, start, before, give_up_at).merge(found)
       rescue BankSource::Error => error
-        break if error.code == "MONZO_NOT_APPROVED" || error.code.start_with?("FORBIDDEN")
-        raise
+        over = error.code == "MONZO_NOT_APPROVED" || error.code.start_with?("FORBIDDEN")
+        raise unless over || partly
+
+        @reached[account] = before
+        @stopped_by[account] = error unless over
+        break
       end
     end
     found.values.sort_by.with_index { |payment, index| [payment["created"], index] }
@@ -210,16 +221,21 @@ class Monzo
 
   def get(path, **query)
     path_and_query = query.any? ? "#{path}?#{URI.encode_www_form(query)}" : path
-    used = tokens["access"]
-    response, answer = ask(@address, request(Net::HTTP::Get, path_and_query), patience(path))
-    if response.is_a?(Net::HTTPUnauthorized)
-      renew(used)
-      response, answer = ask(@address, request(Net::HTTP::Get, path_and_query), patience(path))
-    end
+    response, answer = ask_with_token(Net::HTTP::Get, path_and_query, patience(path))
     raise BankSource::Error, problem_with(response, answer) unless response.is_a?(Net::HTTPSuccess)
     raise BankSource::Error, "NO_ANSWER" unless answer.is_a?(Hash)
 
     answer
+  end
+
+  # A token only lasts a few hours, so this gets another if it has run out.
+  def ask_with_token(type, path, patience)
+    used = tokens["access"]
+    response, answer = ask(@address, request(type, path), patience)
+    return [response, answer] unless response.is_a?(Net::HTTPUnauthorized)
+
+    renew(used)
+    ask(@address, request(type, path), patience)
   end
 
   # Payments are read in the background, along with whatever is asked after them. The owner waits for everything else.
@@ -234,9 +250,9 @@ class Monzo
   def tokens = @connection.read_tokens || raise(BankSource::Error, "EXPIRED_SESSION")
 
   # A refresh token only works once, and ends the access token before it. So only one process may do this at a time, and the
-  # others use what it got.
+  # others use what it got. The lock is next to the database, as the old and new containers share that during a deploy.
   def renew(used)
-    File.open(Rails.root.join("tmp/monzo.lock"), File::RDWR | File::CREAT, 0o600) do |file|
+    File.open(Rails.root.join("storage/monzo.lock"), File::RDWR | File::CREAT, 0o600) do |file|
       file.flock(File::LOCK_EX)
       @connection.reload
       next if tokens["access"] != used

@@ -103,6 +103,7 @@ bin/kamal deploy
 ### Good to know about Monzo
 
 - **It lasts 90 days.** The home page tells you a week before. Approving it again takes the same steps, and Tuppence carries on with the same accounts.
+- **If it has been off for more than about three months,** some payments may be too old for Monzo to give any more. The account's page says which days could be missing. Approve it again, and press the button within five minutes, to fill them in.
 - **Each pot is an account of its own.** Bring it in, and the Transfers page finds what you move in and out of it, such as when Monzo rounds up what you pay. Say yes once for each direction, and it no longer counts as spending or income. If you'd rather not bring a pot in, add it under "Accounts I can't see" instead.
 - **Interest in a pot** isn't something Monzo tells Tuppence about. The account's page says when the bank has more than Tuppence makes it, and you can add the difference by hand.
 - **A new pot** shows up the next time you approve Monzo. If you delete one, what's already here stays.
