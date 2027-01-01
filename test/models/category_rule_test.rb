@@ -255,11 +255,11 @@ class CategoryRuleTest < ActiveSupport::TestCase
     assert rule.change({})
     assert_equal 5, rule.movements.count
 
-    asked = 0
+    compared = []
     sorter = CategorySorter.new(owner)
-    sorter.send(:rules).sole.define_singleton_method(:fits_name?) { |*names| (asked += 1) && super(*names) }
+    sorter.define_singleton_method(:with_words) { |words, rules| compared.push(words) && super(words, rules) }
     assert_equal 5, sorter.tally[rule.id].size
-    assert_equal 1, asked
+    assert_equal ["Example Shop"], compared
   end
 
   private

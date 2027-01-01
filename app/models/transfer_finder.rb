@@ -218,13 +218,17 @@ class TransferFinder
       .where("entries.account_id = bank_transactions.account_id AND entries.minor_units = bank_transactions.minor_units").merge(@among)
   end
 
-  def all_rows = BankTransaction.where(account: @user.accounts.money).joins(movement: :entries).includes(:account).order(:id)
+  def all_rows = BankTransaction.where(account: @user.accounts.money).joins(movement: :entries).order(:id)
 
   def read(rows)
-    rows.reject { |row| row.payment.shop? }
-      .map { |row| Payment.new(id: row.id, movement_id: row.movement_id, account_id: row.account_id, date: row.date, money: row.payment.money, words: row.payment.kind_of_words, name: row.payment.description, kept_apart_from: row.kept_apart_from) }
-      .uniq(&:movement_id)
+    # The menu needs this on every page, and there can be thousands, so it only reads the columns that matter.
+    rows.pluck(:id, :movement_id, :account_id, :date, :details, :kept_apart_from).uniq(&:first).filter_map do |id, movement_id, account_id, date, details, kept_apart_from|
+      payment = BankPayment.new(details, currencies.fetch(account_id))
+      Payment.new(id:, movement_id:, account_id:, date:, money: payment.money, words: payment.kind_of_words, name: payment.description, kept_apart_from:) unless payment.shop?
+    end.uniq(&:movement_id)
   end
+
+  def currencies = @currencies ||= @user.accounts.money.pluck(:id, :currency).to_h
 
   # The movements that one of the owner's rules has put in a category, among those that Tuppence may still join up.
   def sorted?(payment)

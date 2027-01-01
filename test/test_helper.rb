@@ -23,6 +23,15 @@ module ActiveSupport
       AttemptLimits::STORE.clear
       Doorkeeper::OAuth::ClientIdMetadataDocument.cache.clear
     end
+
+    # Gives a class another method of its own until the block ends.
+    def replace_method(owner, name, body)
+      replacement = Module.new { define_method(name, &body) }
+      owner.singleton_class.prepend(replacement)
+      yield
+    ensure
+      replacement.remove_method(name)
+    end
   end
 end
 

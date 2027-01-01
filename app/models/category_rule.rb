@@ -51,6 +51,12 @@ class CategoryRule < ApplicationRecord
 
   def fits_money?(payment) = (category.unseen? || payment.kind == category.kind) && amount_fits?(payment.money.abs)
 
+  # Its words, from the start of a word.
+  def pattern
+    @patterns ||= {}
+    @patterns[words] ||= /(?<![[:alnum:]])#{Spelling.pattern(words)}/i
+  end
+
   # True as soon as it's meant to be, even if the owner hasn't chosen which type yet.
   def for_shop_type? = !shop_type.nil?
 
@@ -84,12 +90,6 @@ class CategoryRule < ApplicationRecord
   end
 
   def letters = Spelling.words(words)
-
-  # Its words, from the start of a word.
-  def pattern
-    @patterns ||= {}
-    @patterns[words] ||= /(?<![[:alnum:]])#{Spelling.pattern(words)}/i
-  end
 
   def category_is_the_owners
     if !category || category.user_id != user_id || !category.sorted_into? || category.uncategorised?

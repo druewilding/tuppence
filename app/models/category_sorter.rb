@@ -50,7 +50,16 @@ class CategorySorter
   def by_name(payment, rules)
     @by_name ||= {}.compare_by_identity
     names = @by_name[rules] ||= {}
-    names[[payment.words, payment.shop_type]] ||= rules.select { |rule| rule.fits_name?(payment.words, payment.shop_type) }
+    names[[payment.words, payment.shop_type]] ||= begin
+      for_types, for_words = (@by_kind ||= {}.compare_by_identity)[rules] ||= rules.partition(&:for_shop_type?)
+      [*(names[payment.words] ||= with_words(payment.words, for_words)), *for_types.select { |rule| rule.fits_name?(nil, payment.shop_type) }]
+    end
+  end
+
+  # Each rule's pattern is only looked up once, as there can be hundreds of thousands of these.
+  def with_words(words, rules)
+    patterns = (@patterns ||= {}.compare_by_identity)[rules] ||= rules.map { |rule| [rule, rule.pattern] }
+    patterns.filter_map { |rule, pattern| rule if words.match?(pattern) }
   end
 
   def match(name, payments)
@@ -75,22 +84,20 @@ class CategorySorter
       movements = @user.movements.merge(Movement.waiting_for_rules(@user).or(Movement.where.not(category_rule_id: nil)))
       movements = movements.where(id: @only) if @only
       movements = movements.where(id: @names.keys) if @names
-      movements.includes(:bank_transactions, entries: :account).map { |movement| describe(movement) }
+      PaymentReader.read(@user, movements).map { |row| describe(row) }
     end
   end
 
-  def describe(movement)
-    row = movement.bank_transactions.first
-    bank_payment = BankPayment.new(row.details, movement.money_entries.first.currency) if row
-    Payment.new(movement_id: movement.id, kind: movement.kind, category_id: movement.category.id, rule_id: movement.category_rule_id,
-      words: (@names ? @names.fetch(movement.id) : words(movement, bank_payment)).unicode_normalize,
-      shop_type: ShopType.for_code(bank_payment&.shop_kind)&.key, name: movement.description, date: movement.date, money: movement.money_entries.first.money)
+  def describe(row)
+    Payment.new(movement_id: row.movement_id, kind: row.kind, category_id: row.category.id, rule_id: row.rule_id,
+      words: (@names ? @names.fetch(row.movement_id) : words(row.description, row.bank_payment)).unicode_normalize,
+      shop_type: ShopType.for_code(row.bank_payment&.shop_kind)&.key, name: row.description, date: row.date, money: row.money)
   end
 
   # What the bank called it, as the owner may have changed that, and shops are recognised by it. PayeeSummary shows the
   # same names, so that a rule made from one of them fits.
-  def words(movement, payment)
-    return movement.description unless payment
+  def words(description, payment)
+    return description unless payment
 
     (payment.words unless payment.only_a_number?) || payment.description
   end

@@ -20,9 +20,9 @@ class ShopsController < ApplicationController
 
     @month = MoneyMonth.parse_start(params[:month])
     @histories = @shop.histories(showing: @month || Date.current).select(&:any?)
-    movements = @month ? @shop.during(@month.all_month).movements : @shop.movements
-    @last_page = [(movements.size / MOST.to_f).ceil, 1].max
+    shop = @month ? @shop.during(@month.all_month) : @shop
+    @last_page = [(shop.movement_ids.size / MOST.to_f).ceil, 1].max
     @page = params[:page].to_i.clamp(1, @last_page)
-    @movements = movements.drop((@page - 1) * MOST).first(MOST)
+    @movements = shop.movements.offset((@page - 1) * MOST).limit(MOST).to_a
   end
 end
