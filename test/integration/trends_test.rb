@@ -19,6 +19,16 @@ class TrendsPageTest < ActionDispatch::IntegrationTest
     assert_select "main h2", 0
   end
 
+  test "it says when nothing has been spent yet this month" do
+    account = add_account(opened_on: Date.new(2024, 12, 1))
+    pay(account, "100", "Example Café", days { |date| date.day == 1 })
+    pay(account, "50", "Example Café", days { |date| date.day == 3 })
+    travel_to Date.new(2027, 1, 1).noon
+    sign_in_as_owner
+    get trends_url
+    assert_select "#so-far + p", "You haven't spent anything yet, which is about 100kr less than usual by the 1st."
+  end
+
   test "it shows what changed, new prices and the charts" do
     add_example_accounts
     pay(@here, "100", "Example Café", days { |date| date.day == 3 && date < Date.new(2026, 11, 1) }, category: "Eating out")

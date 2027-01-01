@@ -17,13 +17,14 @@ class BucketsController < ApplicationController
   end
 
   def new
-    @form = BucketForm.new(Current.user.buckets.new)
+    idea = BucketsHelper::IDEAS[params[:idea]] || {}
+    @form = BucketForm.new(Current.user.buckets.new(idea.slice(:name, :emoji)))
   end
 
   def create
-    @form = BucketForm.new(Current.user.buckets.new, details:, typed:)
+    @form = BucketForm.new(Current.user.buckets.new, details:, typed:, goal:)
     # It has money in it, so sending the same form again mustn't make another.
-    case SentForm.once(Current.user, key: params[:sent_key], contents: [details, typed]) { @form.save }
+    case SentForm.once(Current.user, key: params[:sent_key], contents: [details, typed, goal]) { @form.save }
     when :saved then redirect_to bucket_path(@form.bucket), notice: "Your #{@form.bucket.name} bucket is ready."
     when :again, :changed then redirect_to buckets_path, notice: "I already had that one, so I haven't added it twice."
     else render :new, status: :unprocessable_content
@@ -35,7 +36,7 @@ class BucketsController < ApplicationController
   end
 
   def update
-    @form = BucketForm.new(@bucket, details:, typed:)
+    @form = BucketForm.new(@bucket, details:, typed:, goal:)
     return redirect_to(bucket_path(@bucket), status: :see_other, notice: "Saved #{@bucket.name}.") if @form.save
 
     render :edit, status: :unprocessable_content
@@ -57,6 +58,8 @@ class BucketsController < ApplicationController
   end
 
   def details = params.expect(bucket: [:name, :emoji]).to_h
+
+  def goal = params[:goal].is_a?(ActionController::Parameters) ? params[:goal].to_unsafe_h.slice("amount", "currency").transform_values(&:to_s) : nil
 
   def typed
     amounts = params[:amounts]

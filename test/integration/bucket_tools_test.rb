@@ -82,6 +82,44 @@ class BucketToolsTest < ActionDispatch::IntegrationTest
     assert_select "button", text: "Undo…", count: 0
   end
 
+  test "an app can set a goal, change it and take it away, and the owner can undo that" do
+    use "change_buckets", add: [{name: "Holiday", goal: {minor_units: 4000_00, currency: "DKK"}, start: [sum(1000_00)]}]
+    goal = use("list_buckets")["buckets"].sole["goal"]
+    assert_equal ["4,000.00kr", "1,000.00kr", "3,000.00kr", 25], [*goal.values_at("amount", "saved", "still_to_save").pluck("formatted"), goal["percent"]]
+    bucket = owner.buckets.sole
+    use "change_buckets", change: [{id: bucket.id, goal: {minor_units: 5000_00, currency: "DKK"}}]
+    assert_not use("change_buckets", change: [{id: bucket.id, goal: {minor_units: 0, currency: "DKK"}}])["buckets"].sole.key?("goal")
+    added, raised, removed = BucketChange.order(:id).to_a
+    assert_equal ["Added Holiday, with a goal of 4,000.00kr", "Holiday now has a goal of 5,000.00kr", "Holiday no longer has a goal"], [added, raised, removed].map { |change| change.words.first }
+    assert_not raised.undo
+    assert removed.undo
+    assert_equal 5000_00, bucket.reload.goal.minor_units
+    assert raised.undo
+    assert_equal 4000_00, bucket.reload.goal.minor_units
+    assert added.undo
+    assert_empty Bucket.all
+  end
+
+  test "a goal comes back even if its account has been closed since" do
+    abroad = add_account("Abroad", currency: "GBP")
+    bucket = owner.buckets.create!(name: "Holiday", goal: Money.new(minor_units: 400_00, currency: "GBP"))
+    use "change_buckets", change: [{id: bucket.id, goal: {minor_units: 4000_00, currency: "DKK"}}]
+    assert abroad.close
+    assert BucketChange.sole.undo
+    assert_equal "£400.00", bucket.reload.goal.to_s
+  end
+
+  test "a bucket that an app added before there were goals can be undone until it has one" do
+    use "change_buckets", add: [{name: "Holiday"}]
+    change = BucketChange.sole
+    change.update!(items: change.items.map { |item| item.merge("after" => item["after"].except("goal")) })
+    bucket = owner.buckets.sole
+    bucket.update!(goal: Money.new(minor_units: 1, currency: "DKK"))
+    assert_not change.undoable?
+    bucket.update!(goal: nil)
+    assert change.undo
+  end
+
   test "a new bucket can be undone until it's been used" do
     2.times { |index| use "change_buckets", add: [{name: "Bucket #{index}", start: [sum(100_00)], monthly: [sum(10_00)]}] }
     first, second = BucketChange.order(:id).to_a
@@ -186,6 +224,7 @@ class BucketToolsTest < ActionDispatch::IntegrationTest
     {
       {} => /say what to add/,
       {add: [good, {name: "holiday"}]} => /already used by another bucket/,
+      {add: [{**good, goal: {minor_units: 1, currency: "GBP"}}]} => /Goal needs an open account in GBP/,
       {add: [good, {name: "Big", start: [sum(5900_01)]}]} => /only has 5,900\.00kr that isn't in a bucket/,
       {add: [{**good, emoji: "ok"}]} => /one emoji/,
       {add: [{**good, monthly: [{account: "Everyday", minor_units: 1, currency: "GBP"}]}]} => /is in DKK, not GBP/,

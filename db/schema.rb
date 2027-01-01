@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_01_120000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_150000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -134,6 +134,8 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_120000) do
     t.string "emoji"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "goal_minor_units"
+    t.string "goal_currency"
     t.index ["user_id"], name: "index_buckets_on_user_id"
   end
 

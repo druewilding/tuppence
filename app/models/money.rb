@@ -24,6 +24,9 @@ Money = Data.define(:minor_units, :currency) do
   # Such as "£5,249.50" or "5,249.50kr".
   def to_s = "#{"-" if negative?}#{Money.written(abs.digits(delimiter: ","), currency)}"
 
+  # Without the decimals if there aren't any, such as "300kr" but "300.50kr", for where there's little room. Never rounded.
+  def to_short_s = to_s.sub(/\.0+(?=\D*\z)/, "")
+
   # Such as "5249.50", for a form.
   def to_plain_s = digits(delimiter: "")
 

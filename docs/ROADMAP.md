@@ -57,6 +57,7 @@ Everything else below can come later.
 - [x] **A summary of your plan:** what the money is for, what's left, and what's still to come. Changing the plan has its own page
 - [x] **A plan at a glance:** Tuppence walks to payday past a flag for each bill, with what's left for everyday spending, what's next to pay and what has gone to savings
 - [x] **Buckets:** money that builds up for something, such as a holiday, and stays there past payday. One can have money in several accounts and currencies. Each plan puts in what you chose, and it's never spare until you take it out to use it
+- [x] **Goals for buckets:** choose how much you'd like to have in one, and watch it fill up
 - [x] **AI apps can look after buckets:** tell yours what you'd like to save up for, and it works out how much to put aside each payday and where there's room. It has a permission of its own, a history and undo
 - [x] **Expected payments:** what you've spent, or are about to, comes off your plan before your bank says so, and is ticked off when it arrives. You can tell your AI app "I just spent about this much here, and it's a present"
 - [x] **A real "safe to spend":** ask your AI app, and it says what your plan leaves you, for each account in it and altogether in each currency
@@ -70,7 +71,7 @@ Everything else below can come later.
 - [x] **Favourite accounts:** choose the ones you use most, so they come first and are on the home page
 - [x] **On your home screen:** add Tuppence to your phone or computer like an app, with an icon of its own
 - [x] **A page for when you're offline:** Tuppence says so, and goes back to where you were once you're connected again. None of your money is kept on your device for it
-- [x] **A home page that says what matters:** your favourite accounts, how the plan is going, anything that needs you, how this month compares, and your latest payments
+- [x] **A home page that says what matters:** your favourite accounts, how the plan is going, how full your buckets are, anything that needs you, how this month compares, and your latest payments
 - [x] **A front page:** what visitors see at your address, with pictures of made-up money and how to get their own Tuppence
 - [x] **Settings for what you see:** AI features and the numbers in the menu can each be turned off
 - [ ] **More UK banks:** Monzo has its own way in, and files are the backup plan for others
@@ -85,7 +86,7 @@ The rest isn't built yet. It's here so that early decisions don't get in its way
 
 - **Charts:** they show currencies separately, with an optional combined view in a main currency.
 - **Ownership:** every record belongs to a user and every query is limited to that user, even though there's only one user now.
-- **Goals:** an amount to reach, for a bucket or for the whole balance of an account, and how far along it is.
+- **Goals for accounts:** an amount to reach for the whole balance of an account, and how far along it is. Buckets have them already.
 - **Low balance warnings:** choose an amount for a bucket or an account, and Tuppence warns you when it has less than that.
 - **Budget period:** from one pay day to the next. Charts can still compare calendar months.
 - **Safe to spend:** the headline number, after upcoming bills and bucket contributions.

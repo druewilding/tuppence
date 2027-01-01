@@ -1,0 +1,16 @@
+-# A bucket that's `share` full, from 0 to 1, with `words` in it. Without a share it has no goal to fill up to, so it's pale all over. `id` is for
+-# this picture only.
+- share, words = local_assigns.values_at(:share, :words)
+- shape = bucket_shape(share, words)
+%svg.bucket{ viewBox: "13 0 114 106", class: ("bucket--no-goal" unless share), "aria-hidden": "true" }
+  %clipPath{ id: "#{id}-inside" }
+    %path{ d: BucketsHelper::BUCKET }
+  %path.bucket__inside{ d: BucketsHelper::BUCKET }
+  - if share&.positive?
+    %g{ "clip-path": "url(##{id}-inside)" }
+      %rect.bucket__fill{ x: 0, y: shape.level, width: 140, height: 106 }
+  %path.bucket__edge{ d: BucketsHelper::BUCKET }
+  - if words
+    %text{ x: 70, y: shape.words_at, "font-size": shape.words_size, class: ("bucket__words--on-fill" if share && shape.words_inside) }= words
+- if words
+  %span.klods-sr-only= (words == "Empty") ? words : "#{words} in it"

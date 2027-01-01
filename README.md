@@ -129,6 +129,7 @@ A plan only lasts until payday. A **bucket** is for money that builds up over se
 - **Each new plan puts in** the amount you chose for each month, and you can change it there. You can also put money in or take it out at any time, or move it between buckets.
 - **What's in a bucket stays there** after payday, and isn't spare or safe to spend.
 - **When you want to use some, take it out.** Then it's spare again, and you spend it as usual.
+- **It can have a goal,** such as what the holiday costs, and you see it fill up. Only money in the goal's own currency counts. Your buckets are on the home page too.
 - **It can have money in several accounts,** with a total for each currency.
 
 Tuppence says so if an account has less in it than its buckets say.
@@ -163,7 +164,7 @@ It's at `/mcp`, and has these tools:
 | `start_plan`                | Makes a plan until payday, when you don't have one that's still going                                   |
 | `show_plan`                 | Lists what's in your plan, how much of it has been used and what's left                                 |
 | `change_plan`               | Adds things to your plan, changes their amounts or takes them out                                       |
-| `list_buckets`              | Lists your buckets, with what's in each and what goes in every month                                    |
+| `list_buckets`              | Lists your buckets, with what's in each, its goal and what goes in every month                          |
 | `work_out_saving`           | Works out how much to put aside each payday for something you want later                                |
 | `change_buckets`            | Adds and changes buckets, and moves money in, out and between them                                      |
 | `list_expected_payments`    | Lists what you've spent that your bank hasn't said yet, and what has arrived lately                     |
@@ -183,7 +184,7 @@ The others each need a permission. They're all ticked when you connect an app, s
 
 The ones for **changing your plan** are for whatever you think of after that, such as "I have to pay the dentist 800 kr before payday, so take it from eating out". Your app does what you ask straight away, and should check with you first if it has to choose something itself. It can see everything in the plan you're using, even if that's someone's name, but what your buckets are called and what goes in them is only for apps that may look after those. It can't delete the plan, change its payday or add an account. The plan's page lists what each app changed, with a button to undo it.
 
-The ones for **buckets** help you save up. Tell your app "I want to go on holiday in July, and it'll cost about 12,000 kr". Tuppence counts the paydays until then, works out how much to put aside each time and says which accounts have room for it in your plan, so your app can suggest a bucket and ask where the money should come from. It can also change what goes in, move money between buckets and take it out when you've used it, but it can't remove one. It sees their names, even if one is someone's name. The Buckets page lists what each app did, with a button to undo it.
+The ones for **buckets** help you save up. Tell your app "I want to go on holiday in July, and it'll cost about 12,000 kr". Tuppence counts the paydays until then, works out how much to put aside each time and says which accounts have room for it in your plan, so your app can suggest a bucket and ask where the money should come from. It can also set a goal or change it, change what goes in, move money between buckets and take it out when you've used it, but it can't remove one. It sees their names, even if one is someone's name. The Buckets page lists what each app did, with a button to undo it.
 
 The ones for **expected payments** are for the days before your bank says what you've spent. Tell your app "I spent about 2,500 kr on dinner at Example Bistro last night", and that comes off your plan straight away. When the payment arrives, Tuppence ticks it off and puts it in the category you said. If it isn't sure, your app or you can say which payment it was. You can do all of this yourself on the Expected page too, and undo what an app did there.
 

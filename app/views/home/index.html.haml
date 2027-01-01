@@ -99,6 +99,16 @@
             %small.muted-note Spent something? Tell me now, as your bank may take a few days.
           %div= link_to "Expect a payment", new_expected_payment_path, class: "klods-button", data: { modal: true }
 
+      - if @overview.buckets.any?
+        = section do
+          = stack({ gap: 3 }) do
+            = spread do
+              %h2 Buckets
+              = link_to "See all buckets", buckets_path
+            .bucket-glances.paper
+              - @overview.buckets.each do |bucket|
+                = render "bucket", bucket: bucket, money: @overview.bucket_money
+
     .overview__column
       - if @overview.pace || @overview.price_change
         = render "trends", pace: @overview.pace, price_change: @overview.price_change

@@ -7,8 +7,8 @@ class WorkOutSavingTool < MCP::Tool
   description <<~TEXT.squish
     Works out how much to put aside now and every payday to have enough for something by a certain day, and which accounts have room for it in the plan. It changes nothing.
     Use it whenever the owner mentions something they'd like to do or buy later, such as "I want to go on holiday in July and it'll cost about 12000 kr", even if they don't mention buckets. Never work it out yourself.
-    Look at list_buckets too, in case they have a bucket for it already. If so, give what's in that as already_saved.
-    Then suggest a bucket, with a short name such as "Holiday" and the amount for each month. Say how that fits in with their plan in each account that could do it, and ask which one to use.
+    Look at list_buckets too, in case they have a bucket for it already. If so, give what's in that as already_saved, and use its goal as the cost if they don't say another.
+    Then suggest a bucket, with a short name such as "Holiday" the cost as its goal, and the amount for each month. Say how that fits in with their plan in each account that could do it, and ask which one to use.
     If no account has room, say so, and offer a smaller amount over a longer time, or to find room in the plan.
     Only make it with change_buckets once they've said yes.
   TEXT

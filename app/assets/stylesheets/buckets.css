@@ -1,0 +1,269 @@
+/* A bucket that fills up, in the charts' colours. */
+.bucket {
+  display: block;
+  width: 100%;
+  max-width: 7.75rem;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+.bucket__inside { fill: var(--klods-color-surface-2); }
+.bucket__fill { fill: var(--klods-color-accent); }
+.bucket--no-goal .bucket__inside { fill: var(--klods-button-bg); }
+
+.bucket__edge {
+  fill: none;
+  stroke: var(--klods-color-muted);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bucket text {
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--klods-color-fg);
+}
+
+.bucket .bucket__words--on-fill { fill: var(--klods-color-accent-fg); }
+
+/* Small cards side by side, with two beside each other on the smallest phones. */
+.bucket-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr));
+  gap: var(--klods-space-4);
+}
+
+/* Cards beside each other share their rows, so that their buckets line up even if a name is long. */
+.bucket-card {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-row: span 4;
+  row-gap: 0;
+  justify-items: center;
+  min-width: 0;
+  padding: var(--klods-space-4);
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.bucket-card:hover {
+  background: color-mix(in srgb, var(--klods-color-accent) 8%, var(--klods-color-surface));
+}
+
+.bucket-card:focus-visible {
+  outline: 2px solid var(--klods-color-accent);
+}
+
+.bucket-card > *,
+.bucket-steps small {
+  max-width: 100%;
+}
+
+.bucket-card__name {
+  display: flex;
+  gap: var(--klods-space-2);
+  align-items: center;
+  text-align: start;
+}
+
+.bucket-card__name .bubble {
+  width: 2rem;
+  height: 2rem;
+  font-size: 1rem;
+}
+
+.bucket-card .bucket {
+  margin-block: var(--klods-space-3) var(--klods-space-2);
+}
+
+.bucket-card__picture {
+  width: 100%;
+}
+
+.bucket-card__more {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+
+.bucket-card__percent {
+  font-size: 1.125rem;
+}
+
+.bucket-card small,
+.bucket-steps small {
+  color: var(--klods-color-muted);
+}
+
+@media (max-width: 40rem) {
+  .bucket-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--klods-space-3);
+  }
+
+  .bucket-card {
+    padding: var(--klods-space-3);
+  }
+}
+
+/* Tiny ones for the home page. */
+.bucket-glances {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--klods-space-2);
+  padding: var(--klods-space-3);
+}
+
+.bucket-glance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: center;
+  padding: var(--klods-space-2) var(--klods-space-1);
+  font-size: var(--klods-font-size-sm);
+  line-height: 1.35;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  border-radius: var(--klods-radius-sm);
+}
+
+.bucket-glance:hover {
+  background: color-mix(in srgb, var(--klods-color-accent) 8%, transparent);
+}
+
+.bucket-glance:focus-visible {
+  outline: 2px solid var(--klods-color-accent);
+}
+
+.bucket-glance .bucket {
+  width: 2.5rem;
+  margin-block-end: var(--klods-space-2);
+}
+
+.bucket-glance .bucket__edge {
+  stroke-width: 6;
+}
+
+.bucket-glance small {
+  color: var(--klods-color-muted);
+}
+
+/* One bucket, on its own page. */
+.bucket-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--klods-space-5) var(--klods-space-6);
+  align-items: center;
+}
+
+.bucket-panel .bucket {
+  flex: 0 1 10rem;
+  max-width: 10rem;
+  margin-inline: 0;
+}
+
+.bucket-panel__words {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: var(--klods-space-4);
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bucket-panel dt {
+  font-size: var(--klods-font-size-sm);
+  font-weight: 600;
+  color: var(--klods-color-muted);
+}
+
+.bucket-panel dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.bucket-panel .bucket-panel__note {
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+@media (max-width: 40rem) {
+  .bucket-panel {
+    justify-content: center;
+  }
+}
+
+.bucket-goal {
+  display: flex;
+  gap: var(--klods-space-2);
+  align-items: center;
+  max-width: 20rem;
+}
+
+.bucket-goal > .klods-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Until there is one: how a bucket fills up, and what it could be for. */
+.bucket-start {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.bucket-steps,
+.bucket-ideas {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  list-style: none;
+}
+
+.bucket-steps {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--klods-space-4);
+  max-width: 38rem;
+}
+
+.bucket-steps li {
+  display: grid;
+  gap: var(--klods-space-2);
+  align-content: start;
+}
+
+.bucket-ideas {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--klods-space-2);
+  max-width: 38rem;
+}
+
+.bucket-idea {
+  display: flex;
+  gap: var(--klods-space-3);
+  align-items: center;
+  padding: var(--klods-space-2) var(--klods-space-3);
+  font-weight: 600;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  background: var(--klods-color-surface-2);
+  border-radius: var(--klods-radius-md);
+}
+
+.bucket-idea:hover {
+  background: var(--klods-button-bg);
+}
+
+@media (max-width: 40rem) {
+  .bucket-steps {
+    grid-template-columns: repeat(2, minmax(0, 8rem));
+    justify-content: center;
+  }
+}

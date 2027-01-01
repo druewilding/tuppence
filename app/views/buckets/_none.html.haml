@@ -1,0 +1,18 @@
+-# What a bucket is for, and how it fills up, until the owner has one.
+.feeling.paper.bucket-start
+  = render "shared/mascot", mood: :happy
+  %h2 What would you like to save up for?
+  %p Put a little in a bucket each payday, and watch it fill up.
+  %ol.bucket-steps
+    - [["1st payday", 0.25], ["2nd payday", 0.5], ["3rd payday", 0.75], ["Off you go!", 1.0]].each_with_index do |(words, share), index|
+      %li
+        = render "buckets/picture", id: "example-#{index}", share: share
+        %small= words
+  = link_to "Add a bucket", new_bucket_path, class: "klods-button klods-button--primary"
+  %p Or start with one of these:
+  %ul.bucket-ideas
+    - BucketsHelper::IDEAS.each_with_index do |(key, idea), index|
+      %li
+        = link_to new_bucket_path(idea: key), class: "bucket-idea" do
+          = bubble(idea[:emoji], tint: index)
+          = idea[:words]

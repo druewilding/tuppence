@@ -6,15 +6,18 @@ class ChangeBucketsTool < MCP::Tool
   # Such as {account: "Everyday", minor_units: 100000, currency: "DKK"}.
   SUM = {account: {type: "string", description: "The name of the owner's account, from list_buckets"}, minor_units: {type: "integer", minimum: 0, maximum: 10**15}, currency: {type: "string", enum: Money::DECIMAL_PLACES.keys}}.freeze
   SUMS = {type: "array", minItems: 1, maxItems: BucketChange::MOST, items: {type: "object", properties: SUM, required: %w[account minor_units currency], additionalProperties: false}}.freeze
+  # How much to have in a bucket, such as {minor_units: 400000, currency: "DKK"}.
+  GOAL = {type: "object", properties: SUM.slice(:minor_units, :currency), required: %w[minor_units currency], additionalProperties: false}.freeze
   NAME = {type: "string", minLength: 1, maxLength: 60}.freeze
 
   tool_name "change_buckets"
   title "Change the buckets"
   description <<~TEXT.squish
-    Adds buckets, changes their names and monthly amounts, and moves money in, out and between them. It answers with all of the owner's buckets as they are now.
+    Adds buckets, changes their names, goals and monthly amounts, and moves money in, out and between them. It answers with all of the owner's buckets as they are now.
     A bucket is a label on money that's already in an account, so nothing moves at the bank. What's in one stays there past payday, and isn't spare or safe to spend until it's taken out.
     Use it when they want to put money aside for something, put more or less in, or use some. Look at list_buckets first. If they're saving up for something, use work_out_saving first too.
     Do what they asked for straight away, but if you'd have to choose the account, the amount or the name, suggest one and wait for them to say yes.
+    If they say how much they need altogether, such as what a holiday costs, make that the goal. Then the Buckets page shows how full the bucket is. If it turns out to cost something else, change the goal.
     When they've used money from a bucket, or are about to, take it out of the bucket. Then it's spare again, and the payment comes out of that.
     Send everything that belongs together at once: if one part has a problem, nothing is changed.
     Afterwards, say what's in the bucket and what spare_in_plan is now. If that's less than zero, say that the plan no longer fits.
@@ -34,6 +37,7 @@ class ChangeBucketsTool < MCP::Tool
           properties: {
             name: NAME.merge(description: "What it's for, such as Holiday"),
             emoji: {type: "string", description: "One emoji that suits it"},
+            goal: GOAL.merge(description: "How much they'd like to have in it altogether, if they've said. Only money in this currency counts towards it"),
             start: SUMS.merge(description: "What to put in now, which has to be in the account already"),
             monthly: SUMS.merge(description: "What each new plan puts in, for each month it lasts")
           },
@@ -49,6 +53,7 @@ class ChangeBucketsTool < MCP::Tool
             id: {type: "integer", description: "From list_buckets"},
             name: NAME,
             emoji: {type: "string"},
+            goal: GOAL.merge(description: "The new goal. Zero means it no longer has one"),
             monthly: SUMS.merge(description: "New monthly amounts. Zero stops it for that account. Accounts you leave out stay as they are")
           },
           required: %w[id],
@@ -82,7 +87,7 @@ class ChangeBucketsTool < MCP::Tool
         app = bucket_app(server_context)
         refuse("say what to add, change or move") if [add, change, move].all?(&:empty?)
         BucketChange.make(app) do |recorder|
-          add.each { |details| recorder.add(name: details[:name], emoji: details[:emoji], monthly: sums(app.user, details[:monthly]), start: sums(app.user, details[:start]).reject { |_, money| money.zero? }) }
+          add.each { |details| recorder.add(name: details[:name], emoji: details[:emoji], goal: goal(details), monthly: sums(app.user, details[:monthly]), start: sums(app.user, details[:start]).reject { |_, money| money.zero? }) }
           change.each { |details| change_bucket(recorder, app.user, details) }
           move.each { |details| move_money(recorder, app.user, details) }
         end
@@ -95,9 +100,11 @@ class ChangeBucketsTool < MCP::Tool
     private
 
     def change_bucket(recorder, user, details)
-      refuse("say what to change about the bucket with the id #{details[:id]}") unless details.keys.intersect?(%i[name emoji monthly])
-      recorder.change(bucket_with(user, details[:id]), details: details.slice(:name, :emoji), monthly: sums(user, details[:monthly]))
+      refuse("say what to change about the bucket with the id #{details[:id]}") unless details.keys.intersect?(%i[name emoji goal monthly])
+      recorder.change(bucket_with(user, details[:id]), details: {**details.slice(:name, :emoji), **(details.key?(:goal) ? {goal: goal(details)} : {})}, monthly: sums(user, details[:monthly]))
     end
+
+    def goal(details) = details[:goal]&.then { |goal| Money.new(**goal.slice(:minor_units, :currency)) unless goal[:minor_units].zero? }
 
     def move_money(recorder, user, details)
       from, to = details.values_at(:from_bucket, :to_bucket).map { |id| bucket_with(user, id) if id }

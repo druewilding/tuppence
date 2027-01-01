@@ -1,0 +1,17 @@
+-# A bucket, with how full it is. The whole card leads to its page. It has four parts, which are rows shared with the cards beside it (buckets.css).
+- progress = money.progress(bucket)
+- words, others = bucket_contents(money.totals(bucket), progress)
+= link_to bucket_path(bucket), class: "bucket-card paper" do
+  %strong.bucket-card__name
+    = bucket_bubble(bucket)
+    = bucket.name
+  %small= progress ? "Goal: #{progress.goal.to_short_s}" : "No goal"
+  .bucket-card__picture
+    = render "buckets/picture", id: dom_id(bucket), share: progress&.share, words: words
+  .bucket-card__more
+    - others.each do |total|
+      %small= "and #{total.to_short_s}"
+    - if progress
+      %strong.bucket-card__percent= progress.reached? ? "Full!" : "#{progress.percent}%"
+    - bucket_monthly_totals(bucket).each do |monthly|
+      %small= monthly
