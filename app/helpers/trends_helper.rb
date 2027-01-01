@@ -34,7 +34,8 @@ module TrendsHelper
     else
       "about #{about(difference.abs)} #{difference.positive? ? "more" : "less"} than usual"
     end
-    "You've spent #{about(now.spent)} by now, which is #{compared} by the #{now.date.day.ordinalize}."
+    spent = now.spent.zero? ? "You haven't spent anything yet" : "You've spent #{about(now.spent)} by now"
+    "#{spent}, which is #{compared} by the #{now.date.day.ordinalize}."
   end
 
   # What sparkline_controller.js says about each day, and where its mark goes.
