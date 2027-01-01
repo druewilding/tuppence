@@ -10,6 +10,7 @@ require_relative "connected_app_helpers"
 require_relative "backup_helpers"
 require_relative "ledger_helpers"
 require_relative "bank_helpers"
+require_relative "monzo_helpers"
 require_relative "natwest_helpers"
 require_relative "plan_helpers"
 
@@ -21,6 +22,15 @@ module ActiveSupport
     setup do
       AttemptLimits::STORE.clear
       Doorkeeper::OAuth::ClientIdMetadataDocument.cache.clear
+    end
+
+    # Gives a class another method of its own until the block ends.
+    def replace_method(owner, name, body)
+      replacement = Module.new { define_method(name, &body) }
+      owner.singleton_class.prepend(replacement)
+      yield
+    ensure
+      replacement.remove_method(name)
     end
   end
 end

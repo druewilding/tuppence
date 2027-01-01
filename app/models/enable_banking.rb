@@ -1,4 +1,3 @@
-require "net/http"
 require "jwt"
 
 # Reads the owner's bank accounts through Enable Banking. docs/BANKS.md explains how to set it up.
@@ -6,6 +5,8 @@ require "jwt"
 # It can only read: nothing here asks for payments to be made. The names and codes are from
 # https://enablebanking.com/docs/api/reference/
 class EnableBanking
+  include AsksBanks
+
   ADDRESS = "https://api.enablebanking.com"
   MOST_PAGES = 1000
   # In seconds. Kamal's proxy gives up on a page after 30, so everything that one page asks for has to fit in this.
@@ -104,8 +105,6 @@ class EnableBanking
     raise BankSource::Error, "TOO_SLOW"
   end
 
-  def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-
   def escape(part) = ERB::Util.url_encode(part)
 
   def get(path, browser: {}, **query)
@@ -128,20 +127,11 @@ class EnableBanking
       request.body = body.to_json
     end
     patience = path.start_with?("/accounts/") ? 60 : @page_ends_at - now
-    raise BankSource::Error, "NO_ANSWER" unless patience.positive?
-
-    response = Net::HTTP.start(@address.host, @address.port, use_ssl: @address.scheme == "https",
-      open_timeout: [5, patience].min, read_timeout: patience, max_retries: 0) do |http|
-      http.request(request)
-    end
-    answer = response.body.present? ? JSON.parse(response.body) : {}
+    response, answer = ask(@address, request, patience)
     raise BankSource::Error, answer.is_a?(Hash) ? answer["error"] : nil unless response.is_a?(Net::HTTPSuccess)
     raise BankSource::Error, "NO_ANSWER" unless answer.is_a?(Hash)
 
     answer
-  rescue JSON::ParserError, SystemCallError, SocketError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, Net::ProtocolError,
-    Net::HTTPBadResponse, Net::HTTPHeaderSyntaxError
-    raise BankSource::Error, "NO_ANSWER"
   end
 
   # Says which application is asking, for a few minutes.

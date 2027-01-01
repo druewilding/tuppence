@@ -706,6 +706,15 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal 0, RuleChange.count
   end
 
+  test "says to try again if something else is writing to the database" do
+    allow_rules
+    replace_method(RuleChange, :preview, ->(*, **) { raise ActiveRecord::StatementTimeout, "database is locked" }) do
+      use("preview_rules", rules: [{words: "shop", category: "Fun"}])
+    end
+    assert_equal true, result["isError"]
+    assert_match(/Try again in a moment/, result.dig("content", 0, "text"))
+  end
+
   test "trying out rules shows what they'd sort, and changes nothing" do
     allow_rules
     fetch_payments(bank_payment("-100", "Example Shop A/S"), bank_payment("-40", "Example Shop A/S"), bank_payment("-20", "Example Shoppers"), bank_payment("-5", "Alex Example"))

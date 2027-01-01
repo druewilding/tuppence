@@ -1,4 +1,4 @@
-# Makes sense of a transaction as Enable Banking describes it, which NatwestFile does too. Which details a bank fills in varies a lot.
+# Makes sense of a transaction as Enable Banking describes it, which NatwestFile and Monzo do too. Which details a bank fills in varies a lot.
 class BankPayment
   # How many digits before it's worth hiding most of them.
   LONG_NUMBER = 8
@@ -15,6 +15,9 @@ class BankPayment
   # What NatWest's files call card payments and direct debits. They don't say what kind of shop it was.
   NATWEST_CARD = "POS"
   NATWEST_DIRECT_DEBIT = "D/D"
+  # How Monzo says the same. Money that leaves through Bacs is always a direct debit.
+  MONZO_CARD = "mastercard"
+  MONZO_BACS = "bacs"
 
   MONTHS = /(?<![[:alpha:]])(januar[iy]?|februar[iy]?|mars|marts|march|märz|april|maj|mai|may|jun[ei]|jul[iy]|augusti?|september|o[ck]tober|november|de[cs]ember|dezember)(?![[:alpha:]])/i
   MONTH_OR_NAME = /\A(april|may|maj|mai|june|juni|juli)\z/i
@@ -99,9 +102,9 @@ class BankPayment
 
   # Whether it was a card payment at a shop, rather than to a person or an account.
   def shop?
-    return true if shop_kind.present? && !MAYBE_A_PERSON.include?(shop_kind)
+    return !MAYBE_A_PERSON.include?(shop_kind) if shop_kind
 
-    natwest_type == NATWEST_CARD && !paid_through?
+    (natwest_type == NATWEST_CARD || monzo_scheme == MONZO_CARD) && !paid_through?
   end
 
   # Its words without any dates and references, so that regular payments say the same each time. If that's all there is,
@@ -121,7 +124,7 @@ class BankPayment
     return false if name.empty?
 
     # Only organisations can collect direct debits.
-    name.match?(COMPANY) || ((shop? || natwest_type == NATWEST_DIRECT_DEBIT) && !paid_through?)
+    name.match?(COMPANY) || ((shop? || direct_debit?) && !paid_through?)
   end
 
   # Whether the description doesn't name a person: it's a business, the end of a number, or Tuppence's own words.
@@ -130,6 +133,10 @@ class BankPayment
   private
 
   def natwest_type = details.dig("natwest", "type")
+
+  def monzo_scheme = details.dig("monzo", "scheme")
+
+  def direct_debit? = natwest_type == NATWEST_DIRECT_DEBIT || (monzo_scheme.to_s.start_with?(MONZO_BACS) && details["credit_debit_indicator"] == "DBIT")
 
   def paid_through? = party.to_s.squish.match?(PAID_THROUGH)
 

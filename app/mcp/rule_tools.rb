@@ -57,6 +57,8 @@ module RuleTools
     "or let you see every name on its AI apps page."
   NOTE = {type: ["string", "null"]}.freeze
 
+  BUSY = "Nothing was changed, because Tuppence was busy with something else. Try again in a moment, and send one request about rules at a time."
+
   class NotAllowed < StandardError; end
   class BadRules < StandardError; end
 
@@ -79,6 +81,9 @@ module RuleTools
     yield
   rescue NotAllowed, BadRules => error
     problem(error.message)
+  rescue ActiveRecord::StatementTimeout
+    # Even a preview writes to the database before it takes everything back, and only one thing can do that at a time.
+    problem(BUSY)
   end
 
   # Turns what an app sent into rules that aren't saved yet.

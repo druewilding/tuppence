@@ -7,6 +7,11 @@
       = h1("Bring in #{@bank_account.full_label}")
       = h2("As a new account") if others.any?
       = p("I'll fetch as much history as #{@bank_account.bank_name} gives me, and work out what was in it to begin with.")
+    - if @bank_account.bank_connection.monzo? && @bank_account.history_at_risk?
+      .klods-alert.klods-alert--warning{ role: "note" }
+        I can only get about the last 90 days now, as Monzo gives its full history for a few minutes after you approve it. To get the rest,
+        = succeed "." do
+          = link_to "approve it again first", new_bank_connection_path(country: Monzo::COUNTRY, bank: Monzo::NAME)
     = form_with model: @account, url: bank_account_path(@bank_account), method: :patch do |f|
       = stack({ gap: 4 }) do
         = f.klods_field :name, label: "Name", help: "What you call it. Leave out account numbers.", required: true, maxlength: 60, autocomplete: "off"

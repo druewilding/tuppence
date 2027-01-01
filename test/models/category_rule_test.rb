@@ -248,6 +248,20 @@ class CategoryRuleTest < ActiveSupport::TestCase
     assert_equal [nil, nil, nil], CategoryRule.find(rule.id).then { |plain| [plain.currency, plain.at_least, plain.at_most] }
   end
 
+  test "payments with the same name are only compared with a rule once" do
+    5.times { add_movement("spending", "10", account: @account, description: "Example Shop") }
+    add_movement("spending", "500", account: @account, description: "Example Shop")
+    rule = owner.category_rules.new(words: "example", category: category("Groceries"), currency: "DKK", at_most_text: "100")
+    assert rule.change({})
+    assert_equal 5, rule.movements.count
+
+    compared = []
+    sorter = CategorySorter.new(owner)
+    sorter.define_singleton_method(:with_words) { |words, rules| compared.push(words) && super(words, rules) }
+    assert_equal 5, sorter.tally[rule.id].size
+    assert_equal ["Example Shop"], compared
+  end
+
   private
 
   def fetch(*payments)

@@ -174,6 +174,23 @@ class PlanChangeTest < ActiveSupport::TestCase
     assert_not change.reload.undoable?
   end
 
+  test "only looks up which names an app may see for one that would fit its line" do
+    PlanChange.make(@plan, app: @app, added: [new_line("Dentist")])
+    @app.destroy!
+    travel 1.minute
+    asked = 0
+    replace_method(PayeeSummary, :new, ->(*args, **options) { (asked += 1) && allocate.tap { it.send(:initialize, *args, **options) } }) do
+      add_movement("spending", "800", account: @account, description: "Bakery")
+      done = @plan.reload.progress.leaving(@plan.lines.find_by!(name: "Dentist"))
+      assert_equal [[], 0], [done.payments, asked]
+
+      # The app might not be allowed to see this one, and the owner typed it in, so it could be a person.
+      add_movement("spending", "800", account: @account, description: "Dentist")
+      done = @plan.reload.progress.leaving(@plan.lines.find_by!(name: "Dentist"))
+      assert_equal [[], 1], [done.payments, asked]
+    end
+  end
+
   test "it stays when its app is disconnected, and goes with its plan" do
     change = PlanChange.make(@plan, app: @app, added: [new_line("Dentist")])
     @app.destroy!

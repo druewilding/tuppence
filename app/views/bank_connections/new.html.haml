@@ -9,13 +9,13 @@
     = prose do
       = h1("Connect a bank")
       = p("Your bank asks you to approve it, and then I can see your balance and payments. I can't move money, and I never see how you sign in there.")
-    - if BankSource.current.nil?
-      .klods-alert.klods-alert--info{ role: "note" }= EnableBanking.unused? ? "I need a free Enable Banking account to talk to your bank, and that isn't set up yet." : EnableBanking.problem
+    - if !BankSource.any?
+      .klods-alert.klods-alert--info{ role: "note" }= [EnableBanking, Monzo].reject(&:unused?).first&.problem || "I need a free Enable Banking account to talk to your bank, or a few details from Monzo, and that isn't set up yet."
       %div= link_to "How to set it up", guide, class: "klods-button klods-button--primary"
     - else
-      - if EnableBanking.unused?
+      - if BankSource.current.is_a?(PretendBank)
         .klods-alert.klods-alert--info{ role: "note" }
-          This is a pretend bank with made-up money, for trying things out. It's in every country.
+          This is a pretend bank with made-up money, for trying things out. It's in every country that isn't set up yet.
           = link_to "Use a real one", guide
       -# If there's a problem, Turbo would load the page again without saying what it was.
       = form_with url: new_bank_connection_path, method: :get, data: { turbo: false } do |f|
@@ -31,4 +31,16 @@
             = f.submit "Go to my bank", class: "klods-button klods-button--primary"
       - elsif @banks
         = p("I don't know any banks there.")
+      - elsif @country && BankSource.in(@country).nil?
+        .klods-alert.klods-alert--info{ role: "note" }
+          - if @country == Monzo::COUNTRY
+            = Monzo.unused? ? "Monzo is the only bank I can connect to there, and it isn't set up yet." : Monzo.problem
+          - else
+            = EnableBanking.unused? ? "I need a free Enable Banking account to talk to banks there, and that isn't set up yet." : EnableBanking.problem
+        %div= link_to "How to set it up", guide, class: "klods-button klods-button--primary"
+      - if @country == Monzo::COUNTRY
+        = p do
+          For NatWest,
+          = succeed "." do
+            = link_to "bring in a file instead", new_file_import_path
     %div= link({ href: accounts_path }, "All accounts")

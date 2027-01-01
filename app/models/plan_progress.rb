@@ -201,7 +201,16 @@ class PlanProgress
   def named?(line, payment)
     return named_in?(line.name, payment.name) unless line.plan_change
 
-    named_in?(*[line.name, name_for_app(line.plan_change.connected_app, payment)].map { |name| HiddenNumbers.hide(name) })
+    name = HiddenNumbers.hide(line.name)
+    # Finding out which names an app may see takes years of payments, so it's only for a name that would fit.
+    could_be_named?(name, payment) && named_in?(name, HiddenNumbers.hide(name_for_app(line.plan_change.connected_app, payment)))
+  end
+
+  # Whether the line has one of the names that an app could see for this payment.
+  def could_be_named?(name, payment)
+    return true unless payment.movement
+
+    [payment.name, PayeeSummary.shown_name(payment.movement.description, payment.movement.bank_transactions.first&.payment)].any? { |shown| named_in?(name, HiddenNumbers.hide(shown)) }
   end
 
   # `app` is nil if it's been disconnected. It gets no more than any other app then, as it may be back.

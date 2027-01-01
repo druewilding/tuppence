@@ -11,6 +11,8 @@ class BankAccount < ApplicationRecord
   TRY_AGAIN_AFTER = 6.hours
   # How long payments can stop arriving before it's worth telling the owner.
   STUCK_AFTER = 2.days
+  # How long the owner has to choose where an account's older payments go, if they had to be fetched before that.
+  HISTORY_KEPT = 1.week
 
   belongs_to :bank_connection
   belongs_to :account, optional: true
@@ -20,7 +22,14 @@ class BankAccount < ApplicationRecord
   scope :followed, -> { joins(:account).merge(Account.active) }
 
   # Fetches from every account that hasn't been fetched since the last 5 in the morning.
-  def self.fetch_due = followed.includes(:account, :bank_connection).select(&:due?).each(&:fetch_later)
+  def self.fetch_due
+    followed.includes(:account, :bank_connection).select { |bank_account| bank_account.due? && BankSource.for(bank_account.bank_connection) }.each(&:fetch_later)
+  end
+
+  # Older payments that the owner never said where to put.
+  def self.forget_unused_history
+    where(account_id: nil, history_fetched_at: ...HISTORY_KEPT.ago).update_all(history: nil, history_fetched_at: nil, missing_from: nil, missing_until: nil)
+  end
 
   # What to keep about an account from the bank: enough to recognise it, but not its number.
   def self.describe(details)
@@ -108,6 +117,55 @@ class BankAccount < ApplicationRecord
     BankFetchJob.perform_later(id, token, browser) if claimed == 1
   end
 
+  # Whether a first fetch now would leave out older payments that the bank gives to those who have just approved it.
+  # One that the owner has stopped starts again when they bring it back in.
+  def history_at_risk? = (account_id.nil? || last_fetched_at.nil?) && !whole_history? && !bank_connection.full_history?
+
+  # Whether everything from before the first fetch is waiting here already.
+  def whole_history? = !history.nil? && missing_from.nil?
+
+  # Keeps older payments for the first fetch. They add to any from an earlier approval, which may go back further.
+  # `reached` is the day they start, if the bank wouldn't go back any further.
+  def keep_history(payments, reached:, at:)
+    transaction do
+      reload(lock: true)
+      # The first fetch got there before this.
+      next if account_id && last_fetched_at
+
+      missing = if history
+        still_missing(known_until: history_fetched_at.to_date, reached:)
+      else
+        {missing_from: (Monzo::BEGINNING if reached), missing_until: reached}
+      end
+      update!(history: with_history(payments), history_fetched_at: at, **missing)
+    end
+  end
+
+  # These payments and the older ones that were kept. Only Monzo has those, and its references never change, so what it
+  # says now replaces what it said then.
+  def with_history(payments)
+    known = payments.to_set { |details| details["entry_reference"] }
+    payments + history.to_a.reject { |details| known.include?(details["entry_reference"]) }
+  end
+
+  # Which days are missing once there's everything since `reached`, or everything there is if that's nil. Before this,
+  # there was everything until `known_until`, apart from any days that were already missing.
+  def still_missing(known_until:, reached:)
+    if reached && known_until < reached
+      {missing_from: missing_from || known_until, missing_until: reached}
+    elsif reached && missing_from && missing_from < reached
+      {missing_from:, missing_until: [missing_until, reached].min}
+    else
+      {missing_from: nil, missing_until: nil}
+    end
+  end
+
+  # Whether payments from before the last fetch never arrived, and approving the bank again could bring them in.
+  def missing_payments? = last_fetched_at.present? && missing_from.present?
+
+  # Monzo's pots are known by their account's id and their own.
+  def monzo_pot? = uid.to_s.include?(":")
+
   # What the bank said was in it, if it did.
   def balance = balance_minor_units && Money.new(minor_units: balance_minor_units, currency:)
 
@@ -120,6 +178,6 @@ class BankAccount < ApplicationRecord
 
   def follow(chosen, sets_start:)
     update!(account: chosen, sets_start:, fetching_since: nil, fetch_token: nil, last_fetched_at: nil, last_added: nil, last_unreadable: nil,
-      problem: nil, balance_minor_units: nil, balance_on: nil)
+      problem: nil, balance_minor_units: nil, balance_on: nil, missing_from: (missing_from if history), missing_until: (missing_until if history))
   end
 end

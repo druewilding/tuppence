@@ -1,12 +1,14 @@
 # Connecting your bank
 
-Tuppence can fetch your payments and balances from your bank, so you don't have to type them in. It does this through [Enable Banking](https://enablebanking.com), a licensed company that talks to banks in most of Europe. Free applications can't use UK banks, but you can bring in [files from NatWest](#files-from-natwest). It's free for reading your own accounts.
+Tuppence can fetch your payments and balances from your bank, so you don't have to type them in. It does this through [Enable Banking](https://enablebanking.com), a licensed company that talks to banks in most of Europe. It's free for reading your own accounts. Free applications can't use UK banks, but Tuppence can [connect to Monzo](#monzo) without it, and you can bring in [files from NatWest](#files-from-natwest).
 
 - **It can only look.** Tuppence never asks for permission to make payments, and you sign in at your bank, not in Tuppence.
 - **You use your own Enable Banking account.** Your payments pass through Enable Banking on their way to your server, and nobody else's.
 - **You approve each bank yourself,** and again when the approval runs out. That's after about 180 days at most banks.
 
 On your own computer there's a pretend bank with made-up money, so you can try it all before setting anything up. It goes away once the settings below are filled in, and it's never there in production.
+
+For Monzo, skip to [its own section](#monzo). Everything from here to there is for Enable Banking, though [Good to know](#good-to-know) is for both.
 
 ## 1. Make an application at Enable Banking
 
@@ -66,6 +68,49 @@ The home page tells you a week before, and again if your bank stops letting Tupp
 - **Stop fetching** and **Disconnect** both leave everything that has already arrived.
 - **Tuppence keeps what the bank said about each payment** in its database, including any account numbers at the other end. That's in your encrypted backups too. AI apps you've connected see shops, amounts and dates, but never account numbers. Who you paid is hidden unless it looks like a business, or you choose to show them on the AI apps page.
 - When you press Fetch now, your bank is told your IP address and which browser you use. That's how it knows you're there, and banks limit how often apps can ask without you.
+
+## Monzo
+
+Monzo is in the UK, which Enable Banking doesn't offer to free applications. But it has [its own way in](https://docs.monzo.com) for reading your own account, and it's free. You don't need Enable Banking for it.
+
+### 1. Make a client at Monzo
+
+Sign in at [developers.monzo.com](https://developers.monzo.com) with the email address you use for Monzo, and approve it in Monzo's app. Then choose **Clients → New OAuth Client**:
+
+- **Name:** Tuppence
+- **Logo URL:** `https://tuppence.example.com/icon-square.png`, with your own address
+- **Redirect URL:** `https://tuppence.example.com/monzo/approved`, with your own address. It has to match exactly
+- **Description:** anything
+- **Confidentiality:** Confidential. Otherwise Tuppence is only let in for a few hours
+
+If nothing happens when you submit it, look in Monzo's app for something to approve, and try again.
+
+### 2. Fill in your settings
+
+In `.env`, set `TUPPENCE_MONZO_CLIENT_ID` and `TUPPENCE_MONZO_CLIENT_SECRET` to what Monzo gives you. Keep the secret in your password manager too. Then deploy:
+
+```sh
+bin/kamal deploy
+```
+
+### 3. Connect
+
+1. In Tuppence, choose **Accounts → Add an account → Connect a bank**, then United Kingdom and Monzo.
+2. Sign in to Monzo. It sends you an email with a link, so open that in the same browser.
+3. Tuppence asks you to approve it in Monzo's app. Do that, then come back and press the button. **Do it within five minutes,** as Monzo only gives its full history for that long, and about 90 days after that.
+4. Choose which accounts to bring in. There's no hurry with this part: Tuppence keeps your older payments for a week while you decide.
+
+### Good to know about Monzo
+
+- **It lasts 90 days.** The home page tells you a week before. Approving it again takes the same steps, and Tuppence carries on with the same accounts.
+- **If it has been off for more than about three months,** some payments may be too old for Monzo to give any more. The account's page says which days could be missing. Approve it again, and press the button within five minutes, to fill them in.
+- **Each pot is an account of its own.** Bring it in, and the Transfers page finds what you move in and out of it, such as when Monzo rounds up what you pay. Say yes once for each direction, and it no longer counts as spending or income. If you'd rather not bring a pot in, add it under "Accounts I can't see" instead.
+- **Interest in a pot** isn't something Monzo tells Tuppence about. The account's page says when the bank has more than Tuppence makes it, and you can add the difference by hand.
+- **A new pot** shows up the next time you approve Monzo. If you delete one, what's already here stays.
+- **Payments show up once they've settled,** like with other banks, but on the day you made them. Declined ones never do.
+- **Tuppence only reads, but Monzo doesn't have a way to promise that.** What it gives Tuppence could also move money between your own account and your pots, though not to anyone else. Tuppence has no code for that. It keeps its way in encrypted with a key made from `SECRET_KEY_BASE`, which isn't in the database or its backups. If you change `SECRET_KEY_BASE`, approve Monzo again.
+- **To stop it,** choose Disconnect in Tuppence. You can also remove it in Monzo's app.
+- It reads your own account and joint accounts, but not Flex, loans or business accounts.
 
 ## Files from NatWest
 

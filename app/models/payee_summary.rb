@@ -14,8 +14,9 @@ class PayeeSummary
   #
   # Shops often come with a branch or receipt number, which differs each time. For anyone else, a number may be all that
   # tells one from another. Without `dates`, the rent for December is to the same payee as the rent for November.
-  def self.key(movement, bank_payment, dates: true)
-    words = (bank_payment&.words || movement.description).downcase
+  # `description` is what the movement is called, in case the bank said nothing.
+  def self.key(description, bank_payment, dates: true)
+    words = (bank_payment&.words || description).downcase
     return words.gsub(/[^[:alnum:]]/, "") if bank_payment&.only_a_number?
 
     unless bank_payment&.business?
@@ -24,6 +25,10 @@ class PayeeSummary
 
     business_key(bank_payment.description) || words
   end
+
+  # What to call a payment, if its name isn't hidden. It's the bank's words rather than the owner's, who may have added who they
+  # were with.
+  def self.shown_name(description, bank_payment) = HiddenNumbers.hide(bank_payment&.description || description)
 
   # Without its numbers, or nil if there's nothing else.
   def self.business_key(name)
@@ -85,8 +90,7 @@ class PayeeSummary
   # The keys of everyone that isn't a person. A refund may not say it's from a shop, but it's the same name as when the owner
   # paid there, which could have been before these days.
   def known
-    @known ||= BankTransaction.where(movement_id: sortable.select(:id)).includes(:account, :movement)
-      .filter_map { |row| PayeeSummary.key(row.movement, row.payment) if row.payment.nobody_private? }.to_set
+    @known ||= PaymentReader.read(@user, @among).filter_map { |row| PayeeSummary.key(row.description, row.bank_payment) if row.bank_payment&.nobody_private? }.to_set
   end
 
   # The same as on the To sort page, if it's only those without a category.
@@ -97,22 +101,11 @@ class PayeeSummary
     everything.select { |payment| payment.category.uncategorised? && !waiting.include?(payment.movement_id) }
   end
 
-  # Transfers and starting balances have no category, so there's nothing to sort.
-  def sortable = @among.where(kind: %w[spending income])
+  def everything = @everything ||= PaymentReader.read(@user, @among.where(date: @days).order(:date, :id)).map { |row| describe(row) }
 
-  def everything
-    @everything ||= begin
-      movements = sortable.where(date: @days)
-      from_bank = BankTransaction.where(movement_id: movements.select(:id)).includes(:account).index_by(&:movement_id)
-      movements.includes(entries: :account).order(:date, :id).map { |movement| describe(movement, from_bank[movement.id]&.payment) }
-    end
-  end
-
-  def describe(movement, bank_payment)
-    # The bank's words rather than the owner's, who may have added who they were with.
-    name = HiddenNumbers.hide(bank_payment&.description || movement.description)
-    entry = movement.money_entries.first
-    Payment.new(movement_id: movement.id, name:, key: PayeeSummary.key(movement, bank_payment), date: movement.date, money: entry.money,
-      account: entry.account, category: movement.category, shop_kind: bank_payment&.shop_kind)
+  def describe(row)
+    name = PayeeSummary.shown_name(row.description, row.bank_payment)
+    Payment.new(movement_id: row.movement_id, name:, key: PayeeSummary.key(row.description, row.bank_payment), date: row.date, money: row.money,
+      account: row.account, category: row.category, shop_kind: row.bank_payment&.shop_kind)
   end
 end

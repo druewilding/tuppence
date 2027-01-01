@@ -44,11 +44,17 @@ class CategoryRule < ApplicationRecord
     end
   end
 
-  def fits?(payment)
-    return false unless category.unseen? || payment.kind == category.kind
-    return false unless amount_fits?(payment.money.abs)
+  def fits?(payment) = fits_name?(payment.words, payment.shop_type) && fits_money?(payment)
 
-    for_shop_type? ? payment.shop_type == shop_type : payment.words.match?(pattern)
+  # The slow half, which is the same for every payment with this name at this type of shop.
+  def fits_name?(name, type) = for_shop_type? ? type == shop_type : name.match?(pattern)
+
+  def fits_money?(payment) = (category.unseen? || payment.kind == category.kind) && amount_fits?(payment.money.abs)
+
+  # Its words, from the start of a word.
+  def pattern
+    @patterns ||= {}
+    @patterns[words] ||= /(?<![[:alnum:]])#{Spelling.pattern(words)}/i
   end
 
   # True as soon as it's meant to be, even if the owner hasn't chosen which type yet.
@@ -84,12 +90,6 @@ class CategoryRule < ApplicationRecord
   end
 
   def letters = Spelling.words(words)
-
-  # Its words, from the start of a word.
-  def pattern
-    @patterns ||= {}
-    @patterns[words] ||= /(?<![[:alnum:]])#{Spelling.pattern(words)}/i
-  end
 
   def category_is_the_owners
     if !category || category.user_id != user_id || !category.sorted_into? || category.uncategorised?

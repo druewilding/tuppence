@@ -32,8 +32,8 @@ class CategorySorter
 
   # What a rule would sort if it were saved as it is now, with the most frequent first.
   def preview(draft)
-    others = rules.reject { |rule| rule.id == draft.id }
-    payments.select { |payment| best(payment, [*others, draft]).equal?(draft) }
+    with_draft = [*rules.reject { |rule| rule.id == draft.id }, draft]
+    payments.select { |payment| best(payment, with_draft).equal?(draft) }
       .group_by { |payment| [payment.name, payment.money.currency] }
       .map { |(name, _), some| match(name, some) }
       .sort_by { |match| [-match.count, match.name] }
@@ -43,7 +43,24 @@ class CategorySorter
 
   def rules = @rules ||= @user.category_rules.where.not(id: @without).includes(:category).to_a
 
-  def best(payment, rules) = rules.select { |rule| rule.fits?(payment) }.max_by(&:strength)
+  def best(payment, rules) = by_name(payment, rules).select { |rule| rule.fits_money?(payment) }.max_by(&:strength)
+
+  # Most payments have the same name as many others, so each name only has to be compared with the rules once. Otherwise,
+  # years of payments and a few hundred rules would take too long for a page.
+  def by_name(payment, rules)
+    @by_name ||= {}.compare_by_identity
+    names = @by_name[rules] ||= {}
+    names[[payment.words, payment.shop_type]] ||= begin
+      for_types, for_words = (@by_kind ||= {}.compare_by_identity)[rules] ||= rules.partition(&:for_shop_type?)
+      [*(names[payment.words] ||= with_words(payment.words, for_words)), *for_types.select { |rule| rule.fits_name?(nil, payment.shop_type) }]
+    end
+  end
+
+  # Each rule's pattern is only looked up once, as there can be hundreds of thousands of these.
+  def with_words(words, rules)
+    patterns = (@patterns ||= {}.compare_by_identity)[rules] ||= rules.map { |rule| [rule, rule.pattern] }
+    patterns.filter_map { |rule, pattern| rule if words.match?(pattern) }
+  end
 
   def match(name, payments)
     amounts = payments.map { |payment| payment.money.abs }.minmax_by(&:minor_units)
@@ -67,22 +84,20 @@ class CategorySorter
       movements = @user.movements.merge(Movement.waiting_for_rules(@user).or(Movement.where.not(category_rule_id: nil)))
       movements = movements.where(id: @only) if @only
       movements = movements.where(id: @names.keys) if @names
-      movements.includes(:bank_transactions, entries: :account).map { |movement| describe(movement) }
+      PaymentReader.read(@user, movements).map { |row| describe(row) }
     end
   end
 
-  def describe(movement)
-    row = movement.bank_transactions.first
-    bank_payment = BankPayment.new(row.details, movement.money_entries.first.currency) if row
-    Payment.new(movement_id: movement.id, kind: movement.kind, category_id: movement.category.id, rule_id: movement.category_rule_id,
-      words: (@names ? @names.fetch(movement.id) : words(movement, bank_payment)).unicode_normalize,
-      shop_type: ShopType.for_code(bank_payment&.shop_kind)&.key, name: movement.description, date: movement.date, money: movement.money_entries.first.money)
+  def describe(row)
+    Payment.new(movement_id: row.movement_id, kind: row.kind, category_id: row.category.id, rule_id: row.rule_id,
+      words: (@names ? @names.fetch(row.movement_id) : words(row.description, row.bank_payment)).unicode_normalize,
+      shop_type: ShopType.for_code(row.bank_payment&.shop_kind)&.key, name: row.description, date: row.date, money: row.money)
   end
 
   # What the bank called it, as the owner may have changed that, and shops are recognised by it. PayeeSummary shows the
   # same names, so that a rule made from one of them fits.
-  def words(movement, payment)
-    return movement.description unless payment
+  def words(description, payment)
+    return description unless payment
 
     (payment.words unless payment.only_a_number?) || payment.description
   end
