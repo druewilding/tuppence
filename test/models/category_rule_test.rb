@@ -132,6 +132,62 @@ class CategoryRuleTest < ActiveSupport::TestCase
     assert_equal %w[Gifts Groceries], sorted_categories
   end
 
+  test "one rule can sort money both ways, and what comes back is a refund" do
+    fetch bank_payment("-300.00", "Robin Example"), bank_payment("200.00", "Robin Example")
+    balance = @account.balance
+    rule = add_rule("robin", "Fun")
+    assert_equal 1, rule.movements.count
+
+    assert rule.change(money_in_too: true)
+    assert_equal %w[Fun Fun], sorted_categories
+    assert_predicate owner.movements.find_by!(kind: "income"), :refund?
+    assert_equal "100.00kr", MoneyMonth.new(owner, start: owner.movements.by_hand.first.date).by_category("spending").sole.last.to_s
+    assert_equal balance, @account.balance
+    assert_ledger_balances
+
+    # One that's made for money in wins, however it came about, but only for money in.
+    gifts = add_rule("robin", "Gifts")
+    assert_equal %w[Fun Gifts], sorted_categories
+    gifts.remove
+    assert_equal %w[Fun Fun], sorted_categories
+    assert rule.change(money_in_too: false)
+    assert_equal 1, rule.movements.count
+    assert_ledger_balances
+  end
+
+  test "a rule made for money in beats one with amounts that's for both ways" do
+    fetch bank_payment("200.00", "Robin Example")
+    add_rule("robin", "Gifts")
+    add_rule("robin", "Fun", money_in_too: true, at_least_text: "1", currency: "DKK")
+    assert_equal %w[Gifts], sorted_categories
+  end
+
+  test "money in too makes no difference to a category for money in" do
+    fetch bank_payment("-300.00", "Robin Example"), bank_payment("200.00", "Robin Example")
+    rule = add_rule("robin", "Gifts", money_in_too: true)
+    assert_not rule.both_ways?
+    assert_equal "income", rule.movements.sole.kind
+  end
+
+  test "a type of shop can sort refunds too" do
+    fetch bank_payment("90.00", "Example Bistro refund", merchant_category_code: "5812")
+    add_type_rule("eating_out", "Eating out", money_in_too: true)
+    assert_equal({"Example Bistro refund" => "Eating out"}, sorted)
+  end
+
+  test "whole words don't fit the start of a longer one" do
+    {
+      "H&M" => [["H&M", "HM DK0801", "H & M, Somewhere", "HM0801"], ["Hms Example", "Hmong Café"]],
+      "bar" => [["Juice Bar", "BAR/123", "Bar's"], ["Barber", "Barbår"]],
+      "coop 365" => [["Coop365", "Coop 365 Somewhere"], ["Coop 3650", "Coop 365discount"]],
+      "føtex" => [["F?TEX HERLEV", "FOETEX"], ["Føtexen"]]
+    }.each do |words, (fitting, others)|
+      rule = CategoryRule.new(words:, whole_words: true, category: category("Groceries"))
+      fitting.each { |name| assert rule.fits?(payment(name)), "#{words} should fit #{name}" }
+      others.each { |name| assert_not rule.fits?(payment(name)), "#{words} shouldn't fit #{name}" }
+    end
+  end
+
   test "removing a category takes its rules, and what they sorted goes to the next that fits" do
     fetch bank_payment("-10.00", "Example Shop"), bank_payment("-10.00", "Example Cinema")
     add_rule("example", "Shopping")

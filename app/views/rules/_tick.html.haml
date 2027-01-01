@@ -1,0 +1,8 @@
+-# A choice that's on or off. Without a tick, the hidden field says so. It's written out as klods' own checkbox puts the id and description on its label.
+- help_id = form.field_id(name, :help)
+.rule-tick
+  = form.hidden_field name, value: "0", id: nil
+  %label.klods-checkbox
+    = check_box_tag form.field_name(name), "1", form.object[name], id: form.field_id(name), "aria-describedby": help_id
+    %span= label
+  %small.klods-help{ id: help_id }= help

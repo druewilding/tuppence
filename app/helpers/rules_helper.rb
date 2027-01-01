@@ -23,6 +23,9 @@ module RulesHelper
     end
   end
 
+  # Everything that's special about a rule, in a few words each.
+  def rule_details(rule) = [rule_amounts(rule), ("money in too" if rule.both_ways?), ("whole words only" if rule.whole_words?)].compact
+
   # Whether to show the amounts in its form: if it has any, or there's something wrong with what was typed.
   def rule_about_amounts?(rule) = [rule.at_least_text, rule.at_most_text].any?(&:present?) || %i[at_least_text at_most_text currency].any? { |field| rule.errors.include?(field) }
 

@@ -598,6 +598,13 @@ input[type="checkbox"]:focus-visible {
   font: inherit;
 }
 
+/* A box to tick in a form, with what it does under its words. */
+.rule-tick .klods-help {
+  display: block;
+  margin-block-start: var(--klods-space-1);
+  margin-inline-start: calc(var(--tick-size) + var(--klods-space-2));
+}
+
 /* A switch that's a button, so that it can save itself and ask first. klods' own is a checkbox. */
 .setting {
   padding: 0;

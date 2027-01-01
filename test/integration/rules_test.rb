@@ -45,6 +45,28 @@ class RulesTest < ActionDispatch::IntegrationTest
     assert_equal 0, CategoryRule.count
   end
 
+  test "a new rule sorts money both ways unless that's unticked, and older ones don't" do
+    add_movement("spending", "30", account: @account, description: "Robin Example")
+    add_movement("income", "20", account: @account, description: "Robin Example")
+    get new_rule_url
+    assert_select "#rule_money_in_too[checked]"
+    assert_select "#rule_whole_words:not([checked])"
+    details = {words: "robin", category_id: @groceries.id, whole_words: "1", money_in_too: "1"}
+    post rules_url, params: {preview: "See what fits", rule: details}
+    assert_equal ["1 payment in", "1 payment out"], css_select("#fits ~ *, .klods-list small").map { it.text[/1 payment (in|out)/] }.compact.uniq.sort
+
+    post rules_url, params: {rule: details}
+    rule = owner.category_rules.sole
+    assert_equal [true, true, 2], [rule.money_in_too, rule.whole_words, rule.movements.count]
+    get rules_url
+    assert_select "small", /money in too · whole words only · 2 payments/
+
+    patch rule_url(rule), params: {rule: details.merge(money_in_too: "0", whole_words: "0")}
+    assert_equal [false, false, 1], [rule.reload.money_in_too, rule.whole_words, rule.movements.count]
+    get edit_rule_url(rule)
+    assert_select "#rule_money_in_too:not([checked])"
+  end
+
   test "a form opened before a rule sorted the payment leaves the category alone" do
     shop = add_movement("spending", "12", account: @account, description: "Example Shop")
     get edit_movement_url(shop)

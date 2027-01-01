@@ -6,7 +6,9 @@
       = f.klods_select :shop_type, shop_type_choices, label: "Type of shop", required: true, help: "This only works for card payments, and only if the bank says what type of shop it was. A rule with a shop's own name always wins over this one."
     - else
       = f.klods_field :words, label: "When the bank says", required: true, maxlength: 100, autocomplete: "off", help: "Part of the name is enough, from the start of a word. Capitals, spaces and punctuation don't matter, and I know that føtex, FOETEX and F?TEX are the same."
+      = render "tick", form: f, name: :whole_words, label: "Only whole words", help: "For short names, so that “bar” fits Juice Bar, but not Barber."
     = f.klods_select :category_id, rule_category_choices(@rule), label: "Put it in", required: true, help: ("A rule for an account I can't see works for money out and money in." if !@rule.for_shop_type? && Current.user.accounts.unseen.any?)
+    = render "tick", form: f, name: :money_in_too, label: "Sort money in too", help: "For refunds, or friends paying you back. It comes off what you've spent in that category. This only matters for categories for money out."
     - if currencies.any?
       %details.fold.paper{ open: rule_about_amounts?(@rule) }
         %summary Only for some amounts
@@ -39,7 +41,7 @@
               .money-row__what
                 %strong= match.name
                 %br
-                %small= "#{pluralize(match.count, "payment")} · last on #{match.last_on.to_fs(:day)}"
+                %small= "#{pluralize(match.count, "payment")} #{(match.kind == "income") ? "in" : "out"} · last on #{match.last_on.to_fs(:day)}"
               .money-row__amount= safe_join([match.smallest, match.largest].uniq.map { |money| money_tag(money) }, " to ")
       - if @matches.size > 30
         = prose do

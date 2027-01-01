@@ -5,8 +5,8 @@
 class CategorySorter
   Payment = Data.define(:movement_id, :kind, :category_id, :rule_id, :words, :shop_type, :name, :date, :money)
 
-  # Payments that would go to a rule, under the name they have in Tuppence.
-  Match = Data.define(:name, :count, :smallest, :largest, :last_on)
+  # Payments that would go to a rule, under the name they have in Tuppence. `kind` says if they're money out or in.
+  Match = Data.define(:name, :kind, :count, :smallest, :largest, :last_on)
 
   # Leaves out the rule or rules in `without`, and looks at nothing but the movements in `only`, if they're given.
   #
@@ -34,16 +34,16 @@ class CategorySorter
   def preview(draft)
     with_draft = [*rules.reject { |rule| rule.id == draft.id }, draft]
     payments.select { |payment| best(payment, with_draft).equal?(draft) }
-      .group_by { |payment| [payment.name, payment.money.currency] }
-      .map { |(name, _), some| match(name, some) }
-      .sort_by { |match| [-match.count, match.name] }
+      .group_by { |payment| [payment.name, payment.kind, payment.money.currency] }
+      .map { |(name, kind, _), some| match(name, kind, some) }
+      .sort_by { |match| [-match.count, match.name, match.kind] }
   end
 
   private
 
   def rules = @rules ||= @user.category_rules.where.not(id: @without).includes(:category).to_a
 
-  def best(payment, rules) = by_name(payment, rules).select { |rule| rule.fits_money?(payment) }.max_by(&:strength)
+  def best(payment, rules) = by_name(payment, rules).select { |rule| rule.fits_money?(payment) }.max_by { |rule| rule.strength(payment.kind) }
 
   # Most payments have the same name as many others, so each name only has to be compared with the rules once. Otherwise,
   # years of payments and a few hundred rules would take too long for a page.
@@ -62,9 +62,9 @@ class CategorySorter
     patterns.filter_map { |rule, pattern| rule if words.match?(pattern) }
   end
 
-  def match(name, payments)
+  def match(name, kind, payments)
     amounts = payments.map { |payment| payment.money.abs }.minmax_by(&:minor_units)
-    Match.new(name:, count: payments.size, smallest: amounts.first, largest: amounts.last, last_on: payments.map(&:date).max)
+    Match.new(name:, kind:, count: payments.size, smallest: amounts.first, largest: amounts.last, last_on: payments.map(&:date).max)
   end
 
   # Only the ledger's side changes, and by the same amounts, so this doesn't need to go through each movement.

@@ -23,13 +23,13 @@ class RulesController < ApplicationController
 
   # With a shop_type, even an empty one, it's a rule for a type of shop.
   def new
-    @rule = Current.user.category_rules.new(category_id: params[:category], shop_type: params[:shop_type])
+    @rule = new_rule(category_id: params[:category], shop_type: params[:shop_type])
   end
 
   # Also shows what a rule would do before it's added. That isn't a GET, as addresses end up in logs and the browser's
   # history. Those buttons are outside Turbo, which would expect to be sent somewhere else.
   def create
-    @rule = Current.user.category_rules.new(rule_params)
+    @rule = new_rule(rule_params)
     return render(:new) if params.key?(:start)
     return preview(:new) if params.key?(:preview)
 
@@ -63,6 +63,9 @@ class RulesController < ApplicationController
 
   private
 
+  # It sorts what comes back too, unless the owner unticks that.
+  def new_rule(details) = Current.user.category_rules.new(money_in_too: true).tap { |rule| rule.assign_attributes(details) }
+
   def find_rule
     @rule = Current.user.category_rules.find(params[:id])
     # As it's saved, whatever the form says.
@@ -86,7 +89,7 @@ class RulesController < ApplicationController
 
   # Without a choice of currencies, it's the only one there is.
   def rule_params
-    details = params.expect(rule: [:words, :shop_type, :category_id, :at_least_text, :at_most_text, :currency])
+    details = params.expect(rule: [:words, :whole_words, :money_in_too, :shop_type, :category_id, :at_least_text, :at_most_text, :currency])
     details[:currency] ||= helpers.rule_currencies(@rule).first if details.key?(:at_least_text) || details.key?(:at_most_text)
     details
   end

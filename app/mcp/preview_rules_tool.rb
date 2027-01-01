@@ -14,7 +14,8 @@ class PreviewRulesTool < MCP::Tool
     If several rules fit a payment, the one with the longest words wins, so a rule that sorts nothing may have lost to another.
     A rule can be for a type of shop instead of words, which suits many small shops that the owner rarely goes back to. Any rule with words beats it.
     It only fits card payments at banks that say what type of shop it was.
-    Rules never change what the owner has sorted themselves. A rule for a spending category only sorts money out, and one for an income category only money in.
+    Rules never change what the owner has sorted themselves. A rule for a spending category sorts money out, and money in too unless you say not to, which comes off what was spent.
+    One for an income category only sorts money in, and it wins over a spending one with the same words.
   TEXT
 
   annotations read_only_hint: true, destructive_hint: false, idempotent_hint: true, open_world_hint: false
@@ -37,12 +38,13 @@ class PreviewRulesTool < MCP::Tool
                 type: "object",
                 properties: {
                   name: {type: "string"},
+                  direction: {type: "string", enum: %w[out in]},
                   payments: {type: "integer"},
                   smallest: ToolAnswers::AMOUNT,
                   largest: ToolAnswers::AMOUNT,
                   last_on: {type: "string", format: "date"}
                 },
-                required: %w[name payments smallest largest last_on],
+                required: %w[name direction payments smallest largest last_on],
                 additionalProperties: false
               }
             },
@@ -75,7 +77,7 @@ class PreviewRulesTool < MCP::Tool
     def describe(rule, ids, visible, app)
       payees = visible.payees_of(ids.to_set)
       names = payees.first(NAMES).map do |payee|
-        {name: payee.name, payments: payee.count, smallest: amount(payee.smallest), largest: amount(payee.largest), last_on: payee.last_on.iso8601}
+        {name: payee.name, direction: payee.direction, payments: payee.count, smallest: amount(payee.smallest), largest: amount(payee.largest), last_on: payee.last_on.iso8601}
       end
       {**describe_rule(rule, ids.size, app), names:, more_names: payees.size - names.size}
     end
