@@ -100,6 +100,26 @@ class RuleChangeTest < ActiveSupport::TestCase
     assert_ledger_balances
   end
 
+  test "a rule that goes back to a change that's been undone can still be undone" do
+    shop, trains = draft("shop", "Groceries"), draft("trains", "Transport")
+    added = add(shop, trains)
+    shop.category = category("Fun")
+    changed = RuleChange.change([shop], user: owner, app_name: "Example App")
+    assert_equal 1, added.undo
+    assert_not added.reload.undoable?
+    assert_equal 1, changed.undo
+    assert_predicate added.reload, :undoable?
+    assert_includes owner.rule_changes.undoable, added
+
+    # The same goes for one that was removed in between.
+    removed = RuleChange.remove([shop.reload], user: owner, app_name: "Example App")
+    added.update!(undone_at: Time.current)
+    assert_equal 1, removed.undo
+    assert_equal 1, added.reload.undo
+    assert_equal [0, [nil, nil]], [CategoryRule.count, categories]
+    assert_not added.undoable?
+  end
+
   test "undoing a change leaves what the owner has changed since, or has no category to go back to" do
     shop, trains, example = draft("shop", "Groceries"), draft("trains", "Transport"), draft("example", "Travel")
     [shop, trains, example].each { it.change({}) }

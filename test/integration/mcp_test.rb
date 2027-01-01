@@ -834,6 +834,8 @@ class McpTest < ActionDispatch::IntegrationTest
 
   test "rules with a problem change nothing, and say why" do
     allow_rules
+    # Otherwise, it isn't told which rule is in the way.
+    ConnectedApp.last.update!(sees_names: true)
     taken = add_rule("taken", "Groceries")
     owner.accounts.create!(kind: "income", name: "Fun")
     good = {words: "example", category: "Groceries"}
@@ -953,6 +955,8 @@ class McpTest < ActionDispatch::IntegrationTest
 
   test "changes to rules with a problem change nothing, and say why" do
     allow_rules
+    # Otherwise, it isn't told which rule is in the way.
+    ConnectedApp.last.update!(sees_names: true)
     shop, trains = add_rule("shop", "Groceries"), add_rule("trains", "Transport")
     good = {id: trains.id, category: "Travel"}
     before = rules_now
@@ -984,8 +988,14 @@ class McpTest < ActionDispatch::IntegrationTest
       assert_match(/words are hidden from you/, result.dig("content", 0, "text"))
       assert_no_match(/zelda/i, response.body)
     end
-    use "add_rules", rules: [{words: "zelda bank", category: "Fun"}]
-    assert_match(/only the owner can change/, result.dig("content", 0, "text"))
+    # It's the same answer for a rule that isn't hidden, so it doesn't say that this was a good guess.
+    add_rule("trains", "Transport")
+    refusals = ["zelda bank", "trains"].map do |words|
+      use "add_rules", rules: [{words:, category: "Transport"}]
+      result.dig("content", 0, "text").sub(words, "")
+    end
+    assert_match(/already has a rule\. Look for it with list_rules/, refusals.first)
+    assert_equal 1, refusals.uniq.size
     use "list_rules", words: "zelda"
     assert_empty answer["rules"]
 

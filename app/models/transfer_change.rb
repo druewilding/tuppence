@@ -24,7 +24,7 @@ class TransferChange < ApplicationRecord
       app.user.with_lock do
         change = create!(user: app.user, connected_app: app, app_name: app.name, items: [])
         rules = add_rules(app.user, answers, transfer_change: change)
-        TransferFinder.new(app.user).join
+        join_all(app.user, rules)
         change.update!(items: rules.map { |rule| keep(rule) })
         change
       end
@@ -56,6 +56,17 @@ class TransferChange < ApplicationRecord
         rule = user.transfer_rules.new(accepted:, **names, **details)
         rule.save ? rule : raise(Problem, rule.errors.full_messages.to_sentence)
       end
+    end
+
+    # TransferFinder carries on without a pair that it can't join, but then an app would say that it's done when it isn't.
+    def join_all(user, rules)
+      finder = TransferFinder.new(user)
+      wanted = rules.select(&:accepted).to_h { |rule| [rule, finder.pairs_of(rule.key).size] }
+      finder.join
+      left = wanted.sum { |rule, pairs| pairs - rule.movements.count }
+      return if left.zero?
+
+      raise Problem, "#{left} of the #{wanted.values.sum} pairs couldn't be joined up. Look again with preview_transfers. If it keeps happening, the owner can answer on Tuppence's Transfers page."
     end
 
     def keep(rule)

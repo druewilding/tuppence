@@ -20,13 +20,16 @@ class AnswerTransfersTool < MCP::Tool
     def call(server_context:, answers:)
       explaining_problems do
         app = transfers_app(server_context)
-        wanted = read_answers(answers, app.user)
-        found = TransferChange.preview(app.user, wanted)
-        check_pairs(answers, found, app.user)
-        # The names are only there until they're joined up.
-        answer = describe_answers(wanted, found, app)
-        TransferChange.make(app, wanted)
-        answer_with(**answer)
+        # All at once, so that nothing else can change a payment after this has said what will be joined.
+        app.user.with_lock do
+          wanted = read_answers(answers, app.user)
+          found = TransferChange.preview(app.user, wanted)
+          check_pairs(answers, found, app.user)
+          # The names are only there until they're joined up.
+          answer = describe_answers(wanted, found, app)
+          TransferChange.make(app, wanted)
+          answer_with(**answer)
+        end
       end
     end
   end

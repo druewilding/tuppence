@@ -204,7 +204,8 @@ module RuleTools
     # If it isn't saved, it was one of the others that the app sent.
     there = app.user.category_rules.includes(:category).find_by(id: twin.id)
     return "two of the rules you sent would be the same" unless there
-    return "it already has a rule, which only the owner can change" if words_hidden?(there, app)
+    # The same whether or not its words are hidden, or this would say that an app had guessed them.
+    return "it already has a rule. Look for it with list_rules, and change it with change_rules. If it isn't there, only the owner can change it" unless app.sees_names?
 
     only = {"spending" => ", but only money out", "income" => ", but only money in"}[there.only_kind]
     "it already has a rule, with the id #{there.id}, which puts it in #{sorted_name(there.category, app)}#{only}. You can change that one with change_rules"

@@ -119,6 +119,7 @@ class RuleChange < ApplicationRecord
 
       rule.update(before) ? rule : blocked_by([rule])
     end
+    open_again(back)
     CategorySorter.new(user).call
     back.size
   end
@@ -129,8 +130,14 @@ class RuleChange < ApplicationRecord
     blocked_by(blocked) if blocked.any?
 
     back.each(&:save!)
+    open_again(back)
     CategorySorter.new(user).call
     back.size
+  end
+
+  # These rules belong to the changes they came from again. One of those may have been undone while they were away, and it has something to undo now.
+  def open_again(rules)
+    user.rule_changes.where(id: rules.filter_map(&:rule_change_id)).update_all(undone_at: nil)
   end
 
   # Takes back anything it has undone so far, which makes `undo` return nil.

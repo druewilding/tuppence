@@ -208,6 +208,29 @@ class SortingToolsTest < ActionDispatch::IntegrationTest
     assert_ledger_balances
   end
 
+  test "nothing is answered if a pair can't be joined after all" do
+    connect_accounts
+    2.times { |week| send_money(week.weeks.ago.to_date - 10) }
+    allow "transfers"
+    use "list_transfers"
+    wanted = [{suggestion_id: answer["suggestions"].sole["suggestion_id"], transfer: true}]
+    before = movements_now
+
+    joined = 0
+    join = Movement.instance_method(:join)
+    Movement.define_method(:join) { |arrival, rule:| ((joined += 1) > 1) ? false : join.bind_call(self, arrival, rule:) }
+    begin
+      assert_match(/Nothing was changed\. 1 of the 2 pairs/, refusal("answer_transfers", answers: wanted))
+    ensure
+      Movement.define_method(:join, join)
+    end
+    assert_equal [before, 0, 0], [movements_now, TransferRule.count, TransferChange.count]
+
+    use "answer_transfers", answers: wanted
+    assert_equal 2, owner.movements.where(kind: "transfer").count
+    assert_ledger_balances
+  end
+
   test "a suggestion can be turned down, and only the owner can change their own answer" do
     connect_accounts
     left, arrived = send_money(Date.current - 10)
