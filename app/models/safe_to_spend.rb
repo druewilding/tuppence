@@ -66,7 +66,7 @@ class SafeToSpend
 
   # The accounts in the plan together, with one total for each currency.
   def totals
-    lines.select(&:planned?).group_by { |line| line.account.currency }.sort.map do |currency, some|
+    lines.select(&:planned?).group_by { |line| line.account.currency }.sort_by { |currency, _| @user.currency_order(currency) }.map do |currency, some|
       together = sum(some.map(&:towards_total), currency)
       Total.new(amount: together.with(minor_units: [together.minor_units, 0].max), expected: sum(some.map(&:expected), currency), arriving: sum(some.map(&:arriving), currency), once_arrived: sum(some.map(&:once_arrived), currency), pots: shared_pots(some.flat_map(&:pots), currency))
     end

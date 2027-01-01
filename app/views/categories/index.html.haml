@@ -15,8 +15,11 @@
       = sidebar_heading("Where it went in #{@month.start.strftime("%B %Y")}", id: "where", label: "Where it went")
       - if @spending.empty?
         = p("Nothing went out this month.")
-    - @spending.each_value do |rows|
-      = render "spending", rows: rows, month: @month
+    - @spending.each do |currency, rows|
+      %div
+        - if @spending.many?
+          %h3.currency-name= in_currency(currency)
+        = render "spending", rows: rows, month: @month
     = render "movements/month_links", month: @month, address: ->(month) { categories_path(month:) }
 
 - { "spending" => "Money out", "income" => "Money in" }.each do |kind, title|

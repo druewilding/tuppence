@@ -149,7 +149,7 @@ class Account < ApplicationRecord
   # The money to and from an account that Tuppence can't see, for each currency. Its own side of the ledger is what went there.
   def flows
     sums = [entries.where(minor_units: ...0), entries.where(minor_units: 1..)].map { |some| some.group(:currency).sum(:minor_units) }
-    sums.flat_map(&:keys).uniq.sort.map do |currency|
+    sums.flat_map(&:keys).uniq.sort_by { |currency| user.currency_order(currency) }.map do |currency|
       came, went = sums.map { |sum| Money.new(minor_units: sum.fetch(currency, 0).abs, currency:) }
       Flow.new(came:, went:)
     end

@@ -5,10 +5,11 @@ class SettingsController < ApplicationController
   def show
   end
 
-  # Each switch sends only its own setting. The one for AI features also says which apps it asked about, as another may
+  # Each part of the page sends only its own setting. The switch for AI features also says which apps it asked about, as another may
   # have connected since the page was opened. If so, nothing changes until the owner has been asked about that one too.
   def update
-    name, value = params.expect(user: NAMES.keys).to_h.first
+    name, value = params.expect(user: [*NAMES.keys, "main_currency"]).to_h.first
+    return change_main_currency(value) if name == "main_currency"
     return head :bad_request unless value.in?(%w[true false])
 
     if name == "ai_features" && value == "false" && (missed = apps_not_asked_about).any?
@@ -20,6 +21,14 @@ class SettingsController < ApplicationController
   end
 
   private
+
+  # Blank means that they'd rather not have one.
+  def change_main_currency(currency)
+    return head :bad_request unless currency.blank? || currency.in?(helpers.main_currency_choices)
+
+    Current.user.update!(main_currency: currency.presence)
+    redirect_to settings_path, status: :see_other, notice: currency.present? ? "#{Money::NAMES.fetch(currency).upcase_first} come first now." : "You don't have a main currency now."
+  end
 
   def apps_not_asked_about
     asked = Array.wrap(params[:apps]).map(&:to_s)

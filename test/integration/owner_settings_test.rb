@@ -125,6 +125,44 @@ class OwnerSettingsTest < ActionDispatch::IntegrationTest
     assert_select "main strong", "1 payment to sort"
   end
 
+  test "the main currency comes first everywhere" do
+    abroad = add_account("Abroad", currency: "GBP")
+    groceries = category("Groceries")
+    2.times { add_movement("spending", "10", account: @account, category_id: groceries.id) }
+    add_movement("spending", "4", account: abroad, category_id: groceries.id)
+    get settings_url
+    assert_equal ["No main currency", "British pounds", "Danish kroner"], css_select("#user_main_currency option").map(&:text)
+    assert_currencies "Danish kroner", "British pounds"
+
+    choose_main_currency "GBP"
+    assert_select "[role=status]", "British pounds come first now."
+    assert_select "#user_main_currency option[selected]", "British pounds"
+    assert_currencies "British pounds", "Danish kroner"
+
+    choose_main_currency ""
+    assert_nil owner.reload.main_currency
+    assert_currencies "Danish kroner", "British pounds"
+  end
+
+  test "with one currency there's nothing to choose, or to tell apart" do
+    add_movement("spending", "10", account: @account, category_id: category("Groceries").id)
+    get settings_url
+    assert_select "#user_main_currency", 0
+    get categories_url
+    assert_select ".currency-name", 0
+    get movements_url
+    assert_select ".currency-name", 0
+  end
+
+  test "a main currency that no account has is refused" do
+    add_account("Abroad", currency: "GBP")
+    %w[EUR nonsense].each do |currency|
+      patch settings_path, params: {user: {main_currency: currency}}
+      assert_response :bad_request
+    end
+    assert_nil owner.reload.main_currency
+  end
+
   test "anything else is refused" do
     [{}, {user: {passkey_handle: "mine"}}, {user: {ai_features: ""}}, {user: "ai_features"}].each do |params|
       patch settings_path, params: params
@@ -138,6 +176,29 @@ class OwnerSettingsTest < ActionDispatch::IntegrationTest
   def turn(name, on, apps: [])
     patch settings_path, params: {user: {name => on}, apps:}
     assert_redirected_to settings_url
+  end
+
+  def choose_main_currency(currency)
+    patch settings_path, params: {user: {main_currency: currency}}
+    assert_redirected_to settings_url
+    follow_redirect!
+  end
+
+  def assert_currencies(*names)
+    headings = names.map { |name| "In #{name}" }
+    get categories_url
+    assert_equal headings, css_select(".currency-name").map(&:text)
+    get category_url(category("Groceries"))
+    assert_equal headings, css_select(".category-history h3").map(&:text)
+    get movements_url
+    assert_equal names, css_select("tbody th").map(&:text)
+    assert_equal headings, css_select(".currency-name").map(&:text)
+    get shops_url(order: "spent")
+    assert_equal headings, css_select(".shops h2").map(&:text)
+    get root_url
+    assert_equal names.map { |name| "#{name}:" }, css_select(".totals__currency").map(&:text)
+    get trends_url
+    assert_select ".choice [aria-current=true]", names.first
   end
 
   def category(name) = owner.accounts.categories.find_by!(name:)

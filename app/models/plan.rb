@@ -137,7 +137,7 @@ class Plan < ApplicationRecord
   def per_week(money) = money.with(minor_units: money.minor_units * 7 / [days_left, 7].max)
 
   # In the order they're shown.
-  def ordered_accounts = @ordered_accounts ||= accounts.sort_by { |account| [account.currency, account.name] }
+  def ordered_accounts = @ordered_accounts ||= accounts.sort_by { |account| [user.currency_order(account.currency), account.name] }
 
   def balance(account) = (@balances ||= Account.balances(ordered_accounts)).fetch(account.id)
 

@@ -17,7 +17,7 @@ class BucketMoney
 
   # All of a bucket, with one amount for each currency.
   def totals(bucket)
-    accounts(bucket).group_by(&:currency).sort.map { |currency, some| some.map { |account| in_account(bucket, account) }.sum(Money.new(minor_units: 0, currency:)) }
+    accounts(bucket).group_by(&:currency).sort_by { |currency, _| @user.currency_order(currency) }.map { |currency, some| some.map { |account| in_account(bucket, account) }.sum(Money.new(minor_units: 0, currency:)) }
   end
 
   # How full it is, or nil if it has no goal.

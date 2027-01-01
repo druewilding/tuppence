@@ -14,13 +14,13 @@ module ShopsHelper
   end
 
   # Each list of shops, with its heading if there are several. Amounts in different currencies can't be compared, so the
-  # biggest are listed for each one. Its amounts are what to show beside each shop.
+  # biggest are listed for each one: the main currency, and then the one with the most shops. Its amounts are what to show beside each shop.
   def shop_lists(shops, order)
     return {nil => shops.map { |shop| [shop, shop.spent] }} if order == "often"
 
     lists = shops.flat_map { |shop| shop.spent.map { |money| [shop, [money]] } }.group_by { |_, (money)| money.currency }
-    lists.sort_by { |currency, some| [-some.size, currency] }.to_h do |currency, some|
-      [("In #{Money::NAMES.fetch(currency)}" if lists.many?), some.sort_by.with_index { |(_, (money)), index| [-money.minor_units, index] }]
+    lists.sort_by { |currency, some| [(currency == Current.user.main_currency) ? 0 : 1, -some.size, currency] }.to_h do |currency, some|
+      [(in_currency(currency) if lists.many?), some.sort_by.with_index { |(_, (money)), index| [-money.minor_units, index] }]
     end
   end
 

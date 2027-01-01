@@ -73,7 +73,7 @@ Everything else below can come later.
 - [x] **A page for when you're offline:** Tuppence says so, and goes back to where you were once you're connected again. None of your money is kept on your device for it
 - [x] **A home page that says what matters:** your favourite accounts, how the plan is going, how full your buckets are, anything that needs you, how this month compares, and your latest payments
 - [x] **A front page:** what visitors see at your address, with pictures of made-up money and how to get their own Tuppence
-- [x] **Settings for what you see:** AI features and the numbers in the menu can each be turned off
+- [x] **Settings for what you see:** AI features and the numbers in the menu can each be turned off, and your main currency comes first
 - [x] **Monzo:** through its own way in, with every pot as an account of its own. It asks for approval again every 90 days
 - [ ] **More UK banks:** files are the backup plan for those that can't be connected
 

@@ -28,7 +28,7 @@ class CategoryHistory
   # One for each currency with something in it. `sums` are by currency and month, such as ["DKK", "2026-12"].
   def self.build(user, sums, days:)
     opened = user.accounts.money.group(:currency).minimum(:opened_on)
-    sums.keys.map(&:first).uniq.sort.map do |currency|
+    sums.keys.map(&:first).uniq.sort_by { |currency| user.currency_order(currency) }.map do |currency|
       # Nothing is known from before then, which isn't the same as spending nothing.
       since = [days.first, opened[currency]].compact.max
       months = (since.beginning_of_month..days.last).select { |day| day.day == 1 }.map do |start|

@@ -13,3 +13,8 @@
         The AI apps page, and tips about what an app can help with. No app can connect to me while this is off.
       = render "switch", name: "number_labels", title: "Show number labels", question: nil, apps: [] do
         How many payments are waiting, beside To sort and Expected in the menu, and on the home page.
+    - if main_currency_choices.many?
+      = form_with model: Current.user, url: settings_path, method: :patch, class: "paper" do |f|
+        = stack({ gap: 4 }) do
+          = f.klods_select :main_currency, [["No main currency", ""], *main_currency_choices.map { |currency| [Money::NAMES.fetch(currency).upcase_first, currency] }], label: "Main currency", help: "It comes first wherever I list more than one, and Trends opens with it. Without one, Trends opens with the one you use most."
+          %div= f.klods_submit "Save"

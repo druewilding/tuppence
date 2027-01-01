@@ -17,7 +17,7 @@ class CategoryTotals
       # Income leaves the ledger's side to reach the owner, so it's negative there.
       sign = (category.kind == "income") ? -1 : 1
       own = sums.filter_map { |(id, currency), sum| Money.new(minor_units: sign * sum, currency:) if id == category.id }
-      yield category, counts.fetch(category.id, 0), own.sort_by(&:currency)
+      yield category, counts.fetch(category.id, 0), own.sort_by { |money| @user.currency_order(money.currency) }
     end
   end
 end

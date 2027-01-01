@@ -104,5 +104,5 @@ class Shop
 
   def paid = @paid ||= spending.select(&:paid?)
 
-  def in_each_currency(payments) = payments.map(&:money).group_by(&:currency).sort.map { |_, amounts| yield amounts }
+  def in_each_currency(payments) = payments.map(&:money).group_by(&:currency).sort_by { |currency, _| @user.currency_order(currency) }.map { |_, amounts| yield amounts }
 end
