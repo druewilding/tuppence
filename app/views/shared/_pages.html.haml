@@ -1,0 +1,7 @@
+-# Links to the newer and older parts of a long list. `address` is a lambda that takes a page number.
+%nav.pages{ "aria-label": label }
+  - if page > 1
+    = link_to "← Newer", address.call(page - 1), rel: "prev", class: "klods-button klods-button--sm"
+  %span.pages__here= "Page #{page} of #{last_page}"
+  - if page < last_page
+    = link_to "Older →", address.call(page + 1), rel: "next", class: "klods-button klods-button--sm"

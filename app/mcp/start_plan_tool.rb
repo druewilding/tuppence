@@ -45,6 +45,8 @@ class StartPlanTool < MCP::Tool
       safe_to_spend_answer(app, may_plan: true, may_expect: server_context.auth_info.scope?(McpEndpoint::EXPECTED_SCOPE))
     rescue CannotStart, SafeToSpendAnswer::UnknownAccount, ToolAnswers::BadDate => error
       problem(error.message)
+    rescue ActiveRecord::StatementTimeout
+      problem(ToolAnswers::BUSY)
     end
 
     private

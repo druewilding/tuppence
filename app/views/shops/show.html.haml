@@ -39,9 +39,4 @@
                 .money-row__amount= movement_amount(movement)
     - if @last_page > 1
       - address = ->(page) { shop_path(@shop.id, month: @month&.strftime("%Y-%m"), page: (page if page > 1), anchor: "payments") }
-      %nav.pages{ "aria-label": "Pages" }
-        - if @page > 1
-          = link_to "← Newer", address.call(@page - 1), rel: "prev", class: "klods-button klods-button--sm"
-        %span.pages__here= "Page #{@page} of #{@last_page}"
-        - if @page < @last_page
-          = link_to "Older →", address.call(@page + 1), rel: "next", class: "klods-button klods-button--sm"
+      = render "shared/pages", label: "Pages", page: @page, last_page: @last_page, address: address

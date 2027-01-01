@@ -15,6 +15,10 @@ class RuleChangesController < ApplicationController
     return "I've taken away #{rules}." if change.added?
 
     lost = change.rules.size - count
+    unless change.removed?
+      return "I've put #{rules} back how #{(count == 1) ? "it was" : "they were"}.#{" I left #{helpers.pluralize(lost, "other")} alone, as something has changed since." if lost.positive?}"
+    end
+
     "I've put back #{rules}.#{" #{helpers.pluralize(lost, "rule")} couldn't go back, as the category has gone." if lost.positive?}"
   end
 end

@@ -74,8 +74,7 @@
                 %summary See #{change.rules.one? ? "it" : "them"}
                 = stack({ gap: 1 }) do
                   - change.rules.each do |rule|
-                    - category = @categories[rule["category_id"]]
-                    - details = rule_details(CategoryRule.new(rule))
-                    %div= safe_join(["#{CategoryRule.new(rule).title.upcase_first} in ", category ? category_label(category) : "a category you've removed", *details.map { |words| ", #{words}" }])
+                    - steps = [rule["before"], rule.except("before")].compact.map { |kept| rule_change_words(CategoryRule.new(kept), @categories[kept["category_id"]]) }
+                    %div= safe_join(steps, " → ")
             - if change.undoable?
-              = button_to "Undo…", rule_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{change.app_name} #{change.kind} #{count}…", form: { data: { turbo_confirm: change.added? ? "Take away the rules #{change.app_name} added? Any you've changed since will stay." : "Put back what #{change.app_name} removed?" } }
+              = button_to "Undo…", rule_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{change.app_name} #{change.kind} #{count}…", form: { data: { turbo_confirm: rule_change_question(change) } }

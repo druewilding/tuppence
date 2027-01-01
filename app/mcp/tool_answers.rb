@@ -33,6 +33,9 @@ module ToolAnswers
 
   UNSEEN_ID = {type: "integer", description: "Instead of a category, the id of an account that Tuppence can't see, from list_transfers. Those payments are then transfers to or from it, rather than spending or income"}.freeze
 
+  # For when something else is writing to the database, and it took too long.
+  BUSY = "Nothing was changed, because Tuppence was busy with something else. Try again in a moment."
+
   class BadDate < StandardError; end
   class NoSuchAccount < StandardError; end
 

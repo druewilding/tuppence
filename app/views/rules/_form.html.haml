@@ -2,6 +2,10 @@
 - address = @rule.new_record? ? rules_path : rule_path(@rule)
 = form_with model: @rule, scope: :rule, url: address do |f|
   = stack({ gap: 4 }) do
+    - if @rule.twin
+      .klods-alert.klods-alert--info{ role: "note" }
+        = rule_twin_words(@rule.twin)
+        = link_to "Change that rule", edit_rule_path(@rule.twin)
     - if @rule.for_shop_type?
       = f.klods_select :shop_type, shop_type_choices, label: "Type of shop", required: true, help: "This only works for card payments, and only if the bank says what type of shop it was. A rule with a shop's own name always wins over this one."
     - else

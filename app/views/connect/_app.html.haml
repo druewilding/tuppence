@@ -10,7 +10,7 @@
       %li Can see your payments, balances and what's safe to spend
       %li= app.sees_names? ? "Sees everyone's names" : "Doesn't see who you've paid or been paid by, unless it looks like a business"
       - if app.manages_rules?
-        %li Can add and remove your rules
+        %li Can add, change and remove your rules
       - if app.sorts_payments?
         %li Can put single payments in categories
       - if app.manages_transfers?

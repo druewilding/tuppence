@@ -23,8 +23,18 @@
         add them when you tell it what you've spent, and tick them off when they arrive
       %li
         %strong Look after your rules:
-        add and remove them. The
+        add, change and remove them. The
         = link_to "Rules page", rules_path
+        shows what it did, and lets you undo it
+      %li
+        %strong Sort single payments:
+        put them in categories, even ones you've sorted yourself. The
+        = link_to "To sort page", to_sort_index_path
+        shows what it did, and lets you undo it
+      %li
+        %strong Say what's a transfer:
+        tell me which payments were you moving money between your own accounts, and sort payments into accounts I can't see. The
+        = link_to "Transfers page", transfers_path
         shows what it did, and lets you undo it
     %h3 Never
     %ul

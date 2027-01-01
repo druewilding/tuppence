@@ -38,7 +38,7 @@ Everything else below can come later.
 - [x] **AI apps can read it:** your categories, and your payments a shop at a time, without account numbers or people's names
 - [x] **Transfers:** both ends of moving money between your own accounts are found and joined up, so it doesn't count as spending or income
 - [x] **Your own rules:** such as "anything from this shop is Groceries". They sort old payments and new ones, but never change one you've sorted yourself. One rule can sort money both ways, such as when friends pay each other back
-- [x] **AI apps can help sort:** they try out, add and remove rules, with a separate permission, a preview, a history and a way to undo it
+- [x] **AI apps can help sort:** they try out, add, change and remove rules, with a separate permission, a preview, a history and a way to undo it
 - [x] **Money to and from accounts I can't see:** you say that some payments are transfers even though only one side is here, such as savings at a bank that can't be connected, or someone paying their share into a joint account. They don't count as spending or income
 - [x] **Rules for a type of shop:** such as "any restaurant or bar is Eating out", for banks that say what type of shop a payment was to. A rule with the shop's name in it still wins
 - [x] **Sorting by hand:** every payment without a category in one list, whichever month it's from, so you can sort one-offs without making a rule

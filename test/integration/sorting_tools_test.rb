@@ -88,6 +88,25 @@ class SortingToolsTest < ActionDispatch::IntegrationTest
     assert_ledger_balances
   end
 
+  test "older changes are on pages of their own, so they can always be undone" do
+    payment = add("10")
+    (ToSortController::CHANGES + 1).times { |time| use "sort_payments", payments: [{payment_id: payment.id, category: time.even? ? "Fun" : "Travel"}] }
+    oldest = SortingChange.order(:id).first
+    other = add("20")
+    oldest.update!(items: [{movement_id: other.id, before: {category_id: other.category.id, by_rule: false, kept_from_rules: false}, after: category("Fun").id}])
+    other.sort_into(category("Fun"))
+
+    get to_sort_index_url
+    assert_select "form[action=?]", sorting_change_path(oldest), 0
+    assert_select "nav[aria-label='Pages of changes'] a[rel=next][href=?]", to_sort_index_path(changes: 2, anchor: "changes")
+    [2, 99].each do |page|
+      get to_sort_index_url(changes: page)
+      assert_select "form[action=?]", sorting_change_path(oldest)
+    end
+    delete sorting_change_url(oldest)
+    assert_predicate other.reload.category, :uncategorised?
+  end
+
   test "the owner's choice of no category comes back too" do
     kept = add("10", category: "Fun")
     form = MovementForm.for(kept)
@@ -195,7 +214,11 @@ class SortingToolsTest < ActionDispatch::IntegrationTest
     allow "transfers", sees_names: true
     use "list_transfers"
     assert_equal "To Robin", answer["suggestions"].sole["pairs"].sole.dig("left", "name")
-    use "answer_transfers", answers: [{suggestion_id: answer["suggestions"].sole["suggestion_id"], transfer: false}]
+    answers = [{suggestion_id: answer["suggestions"].sole["suggestion_id"], transfer: false}]
+    %w[preview_transfers answer_transfers].each do |tool|
+      use(tool, answers:)
+      assert_equal [false, 1, [left.id]], answer["answers"].sole.then { [*it.values_at("transfer", "times"), it["pairs"].map { |pair| pair.dig("left", "payment_id") }] }
+    end
     assert_equal 0, owner.movements.where(kind: "transfer").count
     assert_match(/already said/, refusal("answer_transfers", answers: [{leaving_payment_id: left.id, arriving_payment_id: arrived.id, transfer: true}]))
 

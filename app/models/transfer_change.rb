@@ -33,12 +33,14 @@ class TransferChange < ApplicationRecord
     # The pairs that each answer is about, by its key: what would be joined up, or left alone. It adds the answers and takes them away again, so
     # it's always right about which payments go together.
     def preview(user, answers)
+      # These have to be found before the answers are added, as the ones turned down aren't looked for after that.
       before = TransferFinder.new(user)
+      refused = answers.reject { |_, accepted| accepted }.to_h { |key, _| [key, before.pairs_of(key)] }
       found = nil
       transaction(requires_new: true) do
         add_rules(user, answers)
         after = TransferFinder.new(user)
-        found = answers.to_h { |key, accepted| [key, (accepted ? after : before).pairs_of(key)] }
+        found = answers.to_h { |key, _| [key, refused.fetch(key) { after.pairs_of(key) }] }
         raise ActiveRecord::Rollback
       end
       found

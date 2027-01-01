@@ -43,7 +43,7 @@ class ConnectedAppsTest < ApplicationSystemTestCase
     assert_text "Untick anything else you don't want Claude Code to be able to do."
     assert_field "See your payments", checked: true, disabled: true
     assert_field "Make a plan until payday", checked: true
-    uncheck "Add and remove your rules", allow_label_click: true
+    uncheck "Add, change and remove your rules", allow_label_click: true
     assert_field "See everyone's names", checked: false
     check "See everyone's names", allow_label_click: true
     on_a_phone { assert_no_sideways_scrolling }

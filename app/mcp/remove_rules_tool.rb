@@ -6,7 +6,7 @@ class RemoveRulesTool < MCP::Tool
   title "Remove rules"
   description <<~TEXT.squish
     Removes some of the owner's rules for sorting payments. What they had sorted goes to the next rule that fits, or becomes uncategorised.
-    Use it when the owner has asked for those rules to go. To change a rule, remove it and add another.
+    Use it when the owner has asked for those rules to go. To change a rule, use change_rules.
     The owner can undo it on Tuppence's Rules page.
   TEXT
 

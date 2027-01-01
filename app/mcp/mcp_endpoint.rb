@@ -3,7 +3,7 @@
 module McpEndpoint
   INSTRUCTIONS = <<~TEXT.squish
     Tuppence keeps count of its owner's money. You can read their categories and payments, what's different about their spending lately, what's in their accounts, and what's safe to spend until payday. If they let you, you can also look after their rules for sorting payments, put single payments in categories, say which payments are transfers between their accounts, make a plan until payday when they don't have one, change the plan they're using, look after their buckets and look after the payments they're expecting, but nothing else, and you can never move money.
-    Before you add or remove rules, sort payments, answer about transfers, or make a plan, show the owner what you would do and wait for them to say yes.
+    Before you add, change or remove rules, sort payments, answer about transfers, or make a plan, show the owner what you would do and wait for them to say yes.
     Change their plan when they ask you to, but if you'd have to choose what to change, say what you would do and wait for them to say yes.
     When they want to save up for something, work it out with work_out_saving, suggest a bucket, and ask which account the money should come from.
     When they mention something they've just spent, or are about to, add it with add_expected_payments without asking, as their bank takes a few days to say so.
@@ -69,7 +69,7 @@ module McpEndpoint
       version: Rails.configuration.x.version,
       instructions: INSTRUCTIONS,
       tools: [ListCategoriesTool, SummarisePaymentsTool, FindPaymentsTool, ShowTrendsTool, SafeToSpendTool, StartPlanTool, ShowPlanTool, ChangePlanTool, ListBucketsTool, WorkOutSavingTool, ChangeBucketsTool, ListExpectedPaymentsTool, AddExpectedPaymentsTool, TickOffExpectedPaymentTool, RemoveExpectedPaymentsTool,
-        ListRulesTool, PreviewRulesTool, AddRulesTool, RemoveRulesTool, PreviewSortingTool, SortPaymentsTool, ListTransfersTool, PreviewTransfersTool, AnswerTransfersTool],
+        ListRulesTool, PreviewRulesTool, AddRulesTool, ChangeRulesTool, RemoveRulesTool, PreviewSortingTool, SortPaymentsTool, ListTransfersTool, PreviewTransfersTool, AnswerTransfersTool],
       configuration: MCP::Configuration.new(
         validate_tool_call_results: true,
         exception_reporter: ->(error, _context) { log(error) }

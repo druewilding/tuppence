@@ -37,7 +37,7 @@ class ConnectedApp < ApplicationRecord
 
   def active? = self.class.active.exists?(id)
 
-  # Whether the owner let it add and remove their rules.
+  # Whether the owner let it add, change and remove their rules.
   def manages_rules? = allowed?(McpEndpoint::RULES_SCOPE)
 
   # Whether the owner let it put single payments in categories.

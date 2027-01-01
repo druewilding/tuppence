@@ -172,8 +172,9 @@ It's at `/mcp`, and has these tools:
 | `tick_off_expected_payment` | Says which payment an expected one turned out to be                                                     |
 | `remove_expected_payments`  | Stops waiting for payments that aren't coming                                                           |
 | `list_rules`                | Lists your rules for sorting payments                                                                   |
-| `preview_rules`             | Shows which payments some new rules would sort, without changing anything                               |
+| `preview_rules`             | Shows what new rules or changes to your rules would do, without changing anything                       |
 | `add_rules`                 | Adds rules, and sorts your payments with them                                                           |
+| `change_rules`              | Changes rules, and sorts your payments again                                                            |
 | `remove_rules`              | Removes rules                                                                                           |
 | `preview_sorting`           | Shows what putting single payments in some categories would do, without changing anything               |
 | `sort_payments`             | Puts single payments in your categories                                                                 |
@@ -193,7 +194,7 @@ The ones for **buckets** help you save up. Tell your app "I want to go on holida
 
 The ones for **expected payments** are for the days before your bank says what you've spent. Tell your app "I spent about 2,500 kr on dinner at Example Bistro last night", and that comes off your plan straight away. When the payment arrives, Tuppence ticks it off and puts it in the category you said. If it isn't sure, your app or you can say which payment it was. You can do all of this yourself on the Expected page too, and undo what an app did there.
 
-The ones for **rules** have a permission of their own. Your plan, buckets, expected payments, rules, transfers and which category a payment is in are all an app can ever change, and it can never move money. Rules leave alone the payments you've sorted yourself. With this permission it can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
+The ones for **rules** have a permission of their own. Your plan, buckets, expected payments, rules, transfers and which category a payment is in are all an app can ever change, and it can never move money. Rules leave alone the payments you've sorted yourself. With this permission it can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added, changed and removed, with a button to undo it.
 
 The ones for **single payments** are for one-offs that aren't worth a rule. Ask "help me sort the payments that don't have a category", and your app shows you where each one would go before it does anything. It can move payments you've sorted yourself too, and the preview says which those are. The To sort page lists what each app sorted, with a button that puts it back.
 

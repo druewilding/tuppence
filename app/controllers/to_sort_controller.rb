@@ -2,7 +2,7 @@
 class ToSortController < ApplicationController
   # How many are on a page. As each one is sorted, the next one takes its place.
   MOST = 25
-  # How many of the latest things that AI apps have done to show.
+  # How many of the things that AI apps have done are on a page. Older ones are on the next, as they can still be undone.
   CHANGES = 10
 
   before_action :find_page
@@ -13,7 +13,7 @@ class ToSortController < ApplicationController
     @last_page = [(@count / MOST.to_f).ceil, 1].max
     @page = [@page, @last_page].min
     @movements = waiting.offset((@page - 1) * MOST).limit(MOST).to_a
-    @changes = Current.user.sorting_changes.newest_first.limit(CHANGES).to_a
+    find_changes
     @categories = Current.user.accounts.any_category.or(Current.user.accounts.unseen).index_by(&:id) if @changes.any?
   end
 
@@ -37,6 +37,13 @@ class ToSortController < ApplicationController
 
   def find_page
     @page = params[:page].to_i.clamp(1, 1_000_000)
+  end
+
+  def find_changes
+    changes = Current.user.sorting_changes.newest_first
+    @last_changes_page = [(changes.count / CHANGES.to_f).ceil, 1].max
+    @changes_page = params[:changes].to_i.clamp(1, @last_changes_page)
+    @changes = changes.offset((@changes_page - 1) * CHANGES).limit(CHANGES).to_a
   end
 
   def here = to_sort_index_path(page: (@page if @page > 1))

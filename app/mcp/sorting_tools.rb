@@ -5,8 +5,6 @@ module SortingTools
   NOT_ALLOWED = "The owner hasn't let you sort single payments. If they'd like you to, they need to disconnect you from Tuppence, connect you again, " \
     "and leave the box about single payments ticked when Tuppence asks. Until then, give them the link to each payment, from find_payments, so that they can do it."
 
-  BUSY = "Nothing was changed, because Tuppence was busy with something else. Try again in a moment."
-
   # What an app would like to do.
   CHOICES = {
     type: "object",

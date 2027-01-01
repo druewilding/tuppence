@@ -5,8 +5,6 @@ module TransferTools
   NOT_ALLOWED = "The owner hasn't let you look after their transfers, or the accounts that Tuppence can't see. If they'd like you to, they need to disconnect you from Tuppence, " \
     "connect you again, and leave the box about moving money between accounts ticked when Tuppence asks. Until then, point them to Tuppence's Transfers page."
 
-  BUSY = "Nothing was changed, because Tuppence was busy with something else. Try again in a moment."
-
   HIDDEN_NOTE = "Some names are hidden, because they could be a person's. Describe those by their accounts, amounts and dates, and don't guess who they are."
 
   ANSWERS = {
