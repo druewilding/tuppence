@@ -14,6 +14,8 @@ class Monzo
   # For a few minutes after that, there's the full history. Then it's the last 90 days, and a little less to be safe.
   FULL_HISTORY = 5.minutes
   SHORT_HISTORY = 88.days
+  # How much of the older history to ask for at once.
+  PIECE = 180
   # Before Monzo had any customers.
   BEGINNING = Date.new(2015, 1, 1)
   # Payments have the day they happened in the UK, as in Monzo's app, wherever the owner is.
@@ -162,36 +164,48 @@ class Monzo
 
   def pots_in(account) = (@pots ||= {})[account] ||= get("/pots", current_account_id: account).fetch("pots")
 
-  # Raw payments, with the oldest first.
+  # Raw payments, with the oldest first. Monzo refuses to list more than about a year at once, so this starts with what it
+  # always gives, and then goes back a piece at a time. It stops where Monzo does, as the full history may be over by then.
   def find(account, from)
-    all_pages(account, from || BEGINNING)
-  rescue BankSource::Error => error
-    raise unless error.code == "MONZO_HISTORY_OVER"
-
-    # It's been too long since the owner approved it, so take what there is.
-    begin
-      all_pages(account, [from, SHORT_HISTORY.ago.to_date].compact.max)
-    rescue BankSource::Error => error
-      # Then it isn't about how far back it goes.
-      raise (error.code == "MONZO_HISTORY_OVER") ? BankSource::Error.new("MONZO_NOT_APPROVED") : error
+    give_up_at = now + @time_limit
+    from ||= opened_on(account)
+    start = [from, SHORT_HISTORY.ago.to_date].max
+    found = pages(account, start, nil, give_up_at)
+    while start > from
+      before, start = start, [from, start - PIECE].max
+      begin
+        found = pages(account, start, before, give_up_at).merge(found)
+      rescue BankSource::Error => error
+        break if error.code == "MONZO_NOT_APPROVED" || error.code.start_with?("FORBIDDEN")
+        raise
+      end
     end
+    found.values.sort_by.with_index { |payment, index| [payment["created"], index] }
   end
 
-  # Each page starts after the last payment on the one before.
-  def all_pages(account, from)
-    give_up_at = now + @time_limit
+  # Payments by their ids, from the start of one day until the start of another, or until now. Each page starts after the
+  # last payment on the one before.
+  def pages(account, from, before, give_up_at)
     found = {}
-    since = ZONE.local(from.year, from.month, from.day).utc.iso8601
+    # Monzo leaves out what happened exactly then, so it's a second early.
+    since = (midnight(from) - 1.second).iso8601
     MOST_PAGES.times do
-      page = get("/transactions", account_id: account, since:, limit: PER_PAGE, "expand[]": "merchant").fetch("transactions")
+      page = get("/transactions", account_id: account, since:, **{before: before && midnight(before).iso8601}.compact, limit: PER_PAGE, "expand[]": "merchant").fetch("transactions")
       fresh = page.reject { |payment| found.key?(payment["id"]) }
       fresh.each { |payment| found[payment["id"]] = payment }
-      return found.values.sort_by.with_index { |payment, index| [payment["created"], index] } if page.size < PER_PAGE || fresh.empty?
+      return found if page.size < PER_PAGE || fresh.empty?
       break if now > give_up_at
 
       since = page.max_by { |payment| payment["created"] }["id"]
     end
     raise BankSource::Error, "TOO_SLOW"
+  end
+
+  def midnight(date) = ZONE.local(date.year, date.month, date.day).utc
+
+  def opened_on(account)
+    created = get("/accounts").fetch("accounts").find { |some| some["id"] == account }&.dig("created")
+    created.present? ? Time.iso8601(created).in_time_zone(ZONE).to_date : BEGINNING
   end
 
   def get(path, **query)
@@ -252,12 +266,12 @@ class Monzo
     @connection.write_tokens({"access" => access, "refresh" => refresh})
   end
 
-  # Gives the code for what went wrong. `otherwise` is for when Monzo turns down a code or token without saying why.
+  # Gives the code for what went wrong, which is Monzo's own if it isn't one that Tuppence knows, such as
+  # BAD_REQUEST_INVALID_TIME_RANGE. `otherwise` is for when Monzo turns down a code or token without saying why.
   def problem_with(response, answer, otherwise: nil)
     words = answer.is_a?(Hash) ? answer.values_at("code", "error").join(" ") : ""
     case words
-    when /insufficient_permissions/ then return "MONZO_NOT_APPROVED"
-    when /verification_required/ then return "MONZO_HISTORY_OVER"
+    when /insufficient_permissions|verification_required/ then return "MONZO_NOT_APPROVED"
     when /invalid_client|bad_client/ then return "MONZO_SETTINGS"
     end
 
@@ -265,8 +279,11 @@ class Monzo
     when Net::HTTPTooManyRequests then "ASPSP_RATE_LIMIT_EXCEEDED"
     when Net::HTTPServerError then "ASPSP_ERROR"
     when Net::HTTPUnauthorized then otherwise || "EXPIRED_SESSION"
-    when Net::HTTPBadRequest then otherwise || "UNKNOWN"
-    else "UNKNOWN"
+    when Net::HTTPBadRequest then otherwise || own_code(words)
+    when Net::HTTPForbidden then "FORBIDDEN_#{own_code(words).delete_prefix("FORBIDDEN_")}"
+    else own_code(words)
     end
   end
+
+  def own_code(words) = words.split.first.to_s.upcase.gsub(/[^A-Z]+/, "_")[0, 50].presence || "UNKNOWN"
 end

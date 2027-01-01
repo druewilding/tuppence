@@ -108,6 +108,39 @@ class MonzoTest < ActiveSupport::TestCase
     end
   end
 
+  test "years of payments, even at the very start of a day" do
+    with_monzo do |monzo|
+      monzo.payments = (0..1400).step(7).map { |days| monzo_payment(-1_00, at: Monzo::ZONE.local(2027, 1, 1) - days.days) }.reverse
+      monzo.payments += Array.new(150) { monzo_payment(-1_00, at: 300.days.ago) }
+      monzo.payments.sort_by! { |payment| payment[:created] }
+      travel_to Time.utc(2027, 1, 1, 12)
+      # Some are right where one piece ends and another starts.
+      monzo.payments.unshift(monzo_payment(-1_00, at: Monzo::ZONE.local(2027, 1, 1) - (88 + 180).days)).sort_by! { |payment| payment[:created] }
+      connection = connect_monzo(monzo)
+      assert_equal monzo.payments.size, BankSource.for(connection).transactions("acc_1").size
+    end
+  end
+
+  test "if the full history ends halfway, it keeps what it has" do
+    with_monzo do |monzo|
+      monzo.payments = [400, 200, 20].map { |days| monzo_payment(-1_00, at: days.days.ago) }
+      source = BankSource.for(connect_monzo(monzo))
+      source.define_singleton_method(:pages) do |account, from, before, give_up_at|
+        super(account, from, before, give_up_at).tap { monzo.approved_at = 1.hour.ago if from < 100.days.ago }
+      end
+      assert_equal 2, source.transactions("acc_1").size
+    end
+  end
+
+  test "a problem that Tuppence doesn't know says what Monzo calls it" do
+    with_monzo do |monzo|
+      bank_account = connect_monzo(monzo).bank_accounts.sole
+      bank_account.open_account(name: "Mine", kind: "current")
+      monzo.problem = [400, {code: "bad_request.something_odd", message: "secret"}]
+      assert_equal "That didn't work (BAD_REQUEST_SOMETHING_ODD).", fetch(bank_account).problem
+    end
+  end
+
   test "a pot has the other side of what the account says" do
     with_monzo do |monzo|
       monzo.pots = [POT, POT.merge(id: "pot_2", name: "Gone", deleted: true)]
@@ -127,6 +160,7 @@ class MonzoTest < ActiveSupport::TestCase
   end
 
   test "a payment has the day it happened in the UK, and says what it was" do
+    travel_to Time.utc(2026, 7, 2, 12)
     with_monzo do |monzo|
       monzo.payments = [
         monzo_payment(-4_00, "Example Café", at: Time.utc(2026, 7, 1, 23, 30), notes: "lunch"),
@@ -135,7 +169,6 @@ class MonzoTest < ActiveSupport::TestCase
         monzo_payment(-6_00, metadata: {}),
         monzo_payment(-7_00, merchant: nil, counterparty: {name: "Example Gym"}, scheme: "bacs", metadata: {})
       ]
-      travel_to Time.utc(2026, 7, 2, 12)
       connection = connect_monzo(monzo)
       described = BankSource.for(connection).transactions("acc_1").reverse
       cafe, cash, person, shop, gym = described.map { |details| BankPayment.new(details, "GBP") }

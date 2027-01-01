@@ -21,7 +21,7 @@ module MonzoHelpers
       return [403, {code: "forbidden.insufficient_permissions"}] unless approved_at
 
       case uri.path
-      when "/accounts" then [200, {accounts: [{id: "acc_1", type: "uk_retail", currency: "GBP", description: "user_1", account_number: "00001234"}, {id: "acc_old", type: "uk_prepaid", closed: true}]}]
+      when "/accounts" then [200, {accounts: [{id: "acc_1", type: "uk_retail", currency: "GBP", created: 5.years.ago.iso8601, description: "user_1", account_number: "00001234"}, {id: "acc_old", type: "uk_prepaid", closed: true}]}]
       when "/pots" then [200, {pots:}]
       when "/balance" then [200, {balance:, currency: "GBP"}]
       when "/transactions" then page(query)
@@ -45,9 +45,14 @@ module MonzoHelpers
     def page(query)
       since = query["since"]
       index = payments.index { |payment| payment[:id] == since }
-      return [403, {code: "forbidden.verification_required"}] if !index && approved_at < 5.minutes.ago && Time.iso8601(since) < 90.days.ago
+      from = Time.iso8601(index ? payments[index][:created] : since)
+      before = query["before"] ? Time.iso8601(query["before"]) : Time.current + 1.second
+      return [400, {code: "bad_request.invalid_time_range"}] if before - from > 365.days
+      return [403, {code: "forbidden"}] if approved_at < 5.minutes.ago && from < 90.days.ago
 
-      rest = index ? payments.drop(index + 1) : payments.select { |payment| Time.iso8601(payment[:created]) >= Time.iso8601(since) }
+      # Both ends are left out.
+      rest = index ? payments.drop(index + 1) : payments.select { |payment| Time.iso8601(payment[:created]) > from }
+      rest = rest.select { |payment| Time.iso8601(payment[:created]) < before }
       [200, {transactions: rest.first(query["limit"].to_i)}]
     end
   end
