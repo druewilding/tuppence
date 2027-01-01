@@ -50,5 +50,5 @@
           = spread({ class: "klods-fill" }) do
             .money-row__what
               %strong= entry.name
-              %small= "#{entry.made_on.to_fs(:day)} · #{entry.account.name}"
+              %small= [entry.made_on.to_fs(:day), entry.account.name, ("#{entry.bucket_change.app_name} did this" if entry.bucket_change)].compact.join(" · ")
             .money-row__amount= money_tag(entry.money, change: true)

@@ -37,7 +37,7 @@ class BucketsTest < ActionDispatch::IntegrationTest
   end
 
   test "putting money in and taking it out" do
-    bucket = owner.buckets.create!(name: "Tattoos")
+    bucket = owner.buckets.create!(name: "Holiday")
     {in: "Put money in", out: "Take money out"}.each do |way, words|
       get new_bucket_move_url(bucket, way:)
       assert_select "h1", words
@@ -49,7 +49,7 @@ class BucketsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     post bucket_moves_url(bucket), params: {sent_key: "b", bucket_move: {way: "out", amount: "100", account_id: @account.id}}
     assert_redirected_to bucket_url(bucket)
-    assert_equal "Took 100.00kr out of Tattoos.", flash[:notice]
+    assert_equal "Took 100.00kr out of Holiday.", flash[:notice]
   end
 
   test "changing and removing one" do
@@ -65,7 +65,7 @@ class BucketsTest < ActionDispatch::IntegrationTest
   end
 
   test "a plan shows what it puts in, and what was there already" do
-    bucket = owner.buckets.create!(name: "Tattoos")
+    bucket = owner.buckets.create!(name: "Holiday")
     bucket.amounts.create!(account: @account, minor_units: 40_00)
     bucket.entries.create!(account: @account, minor_units: 100_00, name: "Put in", made_on: Date.current)
     plan = Plan.start(owner, account_ids: [@account.id], ends_on: 20.days.from_now.to_date)

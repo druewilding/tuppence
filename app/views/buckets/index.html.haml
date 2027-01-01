@@ -4,13 +4,14 @@
   = stack({ gap: 4 }) do
     = prose do
       = h1("Buckets")
-      = p("Money that builds up for something, such as presents, until you want to use it.")
+      = p("Money that builds up for something, such as a holiday, until you want to use it.")
     %details.fold.paper
       %summary How this works
       = prose do
         = p("A bucket is a label on money you already have, so nothing moves at your bank. What's in one stays there after payday, and I leave it out of what's spare.")
         = p("Each new plan puts in the amount you choose. When you want to use some, take it out. Then it's spare again, and ready to spend.")
         = p("One bucket can have money in several of your accounts. Each currency has its own total.")
+    = render "shared/ask_an_app", can: "An AI app, such as Claude, can work out how much to put aside for something, and look after your buckets for you.", allowed: :manages_buckets?, box: "your buckets", asks: BucketsHelper::ASKS
     %div= link_to "Add a bucket", new_bucket_path, class: "klods-button klods-button--primary"
     = render "short", money: @money
     - if @money.buckets.any?
@@ -31,3 +32,19 @@
     - else
       = prose do
         = p("You don't have any buckets yet.")
+
+- if @changes.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = sidebar_heading("What AI apps have changed", id: "changes")
+      = list do
+        - @changes.each do |change|
+          = list_item do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                - change.words.each do |words|
+                  %div= words
+                %small= [change.app_name, change.created_at.to_fs(:day), ("undone" if change.undone_at)].compact.join(" · ")
+              - if change.undoable?
+                = button_to "Undo…", bucket_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{change.words.to_sentence}…", form: { data: { turbo_confirm: "Undo this? Your buckets go back to how they were before it." } }

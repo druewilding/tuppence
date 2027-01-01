@@ -5,6 +5,8 @@ class BucketEntry < ApplicationRecord
   belongs_to :account
   belongs_to :plan, optional: true
   belongs_to :plan_line, optional: true
+  # If an AI app did it.
+  belongs_to :bucket_change, optional: true
 
   validates :name, presence: true
 

@@ -3,13 +3,17 @@ class BucketsController < ApplicationController
   before_action :find_bucket, except: [:index, :new, :create]
   before_action :needs_an_account, only: [:new, :create]
 
+  # How many of the things that AI apps did to show.
+  LATEST_CHANGES = 10
+
   def index
     @money = BucketMoney.new(Current.user)
+    @changes = Current.user.bucket_changes.newest_first.limit(LATEST_CHANGES).to_a
   end
 
   def show
     @money = BucketMoney.new(Current.user)
-    @entries = @bucket.entries.includes(:account).order(made_on: :desc, id: :desc).to_a
+    @entries = @bucket.entries.includes(:account, :bucket_change).order(made_on: :desc, id: :desc).to_a
   end
 
   def new

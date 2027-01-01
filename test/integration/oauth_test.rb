@@ -9,7 +9,7 @@ class OauthTest < ActionDispatch::IntegrationTest
     challenge = response.headers["WWW-Authenticate"]
     assert challenge.start_with?("Bearer ")
     assert_includes challenge, %(resource_metadata="#{METADATA_ADDRESS}")
-    assert_includes challenge, %(scope="tuppence:read tuppence:rules tuppence:plans tuppence:change_plans tuppence:expected")
+    assert_includes challenge, %(scope="tuppence:read tuppence:rules tuppence:plans tuppence:change_plans tuppence:buckets tuppence:expected")
     assert_nil response.parsed_body["result"]
   end
 
@@ -18,7 +18,7 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal mcp_address, response.parsed_body["resource"]
     assert_equal "http://localhost:3000", response.parsed_body["authorization_servers"].first
-    assert_equal ["tuppence:read", "tuppence:rules", "tuppence:plans", "tuppence:change_plans", "tuppence:expected"], response.parsed_body["scopes_supported"]
+    assert_equal ["tuppence:read", "tuppence:rules", "tuppence:plans", "tuppence:change_plans", "tuppence:buckets", "tuppence:expected"], response.parsed_body["scopes_supported"]
 
     get "/.well-known/oauth-authorization-server"
     assert_response :success
@@ -134,9 +134,9 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_select "main small", text: /can still show it names/, count: 0
 
     # Leaving it unticked doesn't hide the names that the other boxes say they show.
-    %w[tuppence:rules tuppence:change_plans tuppence:expected].each do |scope|
+    %w[tuppence:rules tuppence:change_plans tuppence:buckets tuppence:expected].each do |scope|
       get oauth_authorization_path(request_to_connect(scope: "tuppence:read #{scope}"))
-      assert_select "main small", text: /can still show it names that are in your rules, your plan or the payments you're expecting/, count: 1
+      assert_select "main small", text: /can still show it names that are in your rules, your plan, your buckets or the payments you're expecting/, count: 1
     end
 
     connect_app

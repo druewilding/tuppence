@@ -26,7 +26,7 @@ class BucketTest < ActiveSupport::TestCase
   test "money that isn't there can't go in, or come out" do
     assert_not move(way: "in", amount: "10000.01").save
     assert move(way: "in", amount: "10000").save
-    another = owner.buckets.create!(name: "Tattoos")
+    another = owner.buckets.create!(name: "Holiday")
     assert_not move(bucket: another, way: "in", amount: "1").save
     assert_not move(way: "out", amount: "10000.01").save
     assert_not move(bucket: another, way: "in", amount: "1", other_id: 0).save
@@ -52,7 +52,7 @@ class BucketTest < ActiveSupport::TestCase
     left = plan.left(@here)
     assert_equal 7000_00, left.minor_units
     travel_to 5.days.from_now
-    pay(@here, "2500", "Example Tattoos", Date.current, category: "Fun")
+    pay(@here, "2500", "Example Travel", Date.current, category: "Fun")
     assert_equal 3000_00, inside
     assert_equal 4500_00, Plan.find(plan.id).left(@here).minor_units
     assert move(way: "out", amount: "2500").save

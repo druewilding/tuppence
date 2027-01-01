@@ -1,4 +1,4 @@
-# Money that builds up for something, such as presents. It's only a label on what's in the owner's accounts already, so it isn't in the ledger.
+# Money that builds up for something, such as a holiday. It's only a label on what's in the owner's accounts already, so it isn't in the ledger.
 class CreateBuckets < ActiveRecord::Migration[8.1]
   def change
     create_table :buckets do |t|

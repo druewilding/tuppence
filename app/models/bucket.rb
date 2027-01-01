@@ -1,4 +1,4 @@
-# Money that builds up for something, such as presents or a tattoo, until the owner wants to use it. It's only a label on money that's in
+# Money that builds up for something, such as a holiday or presents, until the owner wants to use it. It's only a label on money that's in
 # their accounts already, so it never touches the ledger. It can have some in several accounts, and in several currencies, which are
 # never added together.
 #

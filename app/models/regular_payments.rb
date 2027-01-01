@@ -84,9 +84,22 @@ class RegularPayments
   # few days away, as someone who plans just before payday means the one after.
   def self.next_payday(user, today: Date.current, at_least: 10)
     from = today + at_least
-    pay = new(user, user.accounts.money.active, coming_in: true, today:).all.select { |regular| regular.rhythm.name == "month" }.max_by { |regular| ExchangePrice.rough_worth(regular.money) }
-    pay&.due(from + 62, today:)&.find { |date| date >= from } || [today, today >> 1].map { |date| last_working_day(date) }.find { |date| date >= from }
+    monthly_pay(user, today)&.due(from + 62, today:)&.find { |date| date >= from } || [today, today >> 1].map { |date| last_working_day(date) }.find { |date| date >= from }
   end
+
+  # Every one of those days from one day to another, as far as anyone can tell.
+  def self.paydays(user, from:, to:, today: Date.current)
+    return [] if to < from
+
+    pay = monthly_pay(user, today)
+    days = pay ? pay.due(to, today:) : (0..((to.year - from.year) * 12 + to.month - from.month)).map { |months| last_working_day(from.beginning_of_month >> months) }
+    days.select { |day| day.between?(from, to) }
+  end
+
+  def self.monthly_pay(user, today)
+    new(user, user.accounts.money.active, coming_in: true, today:).all.select { |regular| regular.rhythm.name == "month" }.max_by { |regular| ExchangePrice.rough_worth(regular.money) }
+  end
+  private_class_method :monthly_pay
 
   # What payments of the same kind have in common, from what the bank said if it said anything.
   def self.words(description, bank_payment) = bank_payment&.kind_of_words || description.downcase

@@ -15,6 +15,8 @@
         %li Can make plans until payday
       - if app.changes_plans?
         %li Can see and change what's in your plan
+      - if app.manages_buckets?
+        %li Can look after your buckets
       - if app.expects_payments?
         %li Can look after the payments you're expecting
     = cluster({ gap: 2 }) do

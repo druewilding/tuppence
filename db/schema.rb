@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_230000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_120000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -100,6 +100,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_230000) do
     t.index ["bucket_id", "account_id"], name: "index_bucket_amounts_on_bucket_id_and_account_id", unique: true
   end
 
+  create_table "bucket_changes", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "connected_app_id"
+    t.string "app_name", null: false
+    t.json "items", null: false
+    t.datetime "undone_at"
+    t.datetime "created_at", null: false
+    t.index ["connected_app_id"], name: "index_bucket_changes_on_connected_app_id"
+    t.index ["user_id"], name: "index_bucket_changes_on_user_id"
+  end
+
   create_table "bucket_entries", force: :cascade do |t|
     t.integer "bucket_id", null: false
     t.integer "account_id", null: false
@@ -109,7 +120,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_230000) do
     t.string "name", null: false
     t.date "made_on", null: false
     t.datetime "created_at", null: false
+    t.integer "bucket_change_id"
     t.index ["account_id"], name: "index_bucket_entries_on_account_id"
+    t.index ["bucket_change_id"], name: "index_bucket_entries_on_bucket_change_id"
     t.index ["bucket_id"], name: "index_bucket_entries_on_bucket_id"
     t.index ["plan_id"], name: "index_bucket_entries_on_plan_id"
     t.index ["plan_line_id"], name: "index_bucket_entries_on_plan_line_id", unique: true
@@ -427,7 +440,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_230000) do
   add_foreign_key "bank_transactions", "movements", on_delete: :nullify
   add_foreign_key "bucket_amounts", "accounts", on_delete: :cascade
   add_foreign_key "bucket_amounts", "buckets", on_delete: :cascade
+  add_foreign_key "bucket_changes", "connected_apps", on_delete: :nullify
+  add_foreign_key "bucket_changes", "users"
   add_foreign_key "bucket_entries", "accounts", on_delete: :cascade
+  add_foreign_key "bucket_entries", "bucket_changes", on_delete: :nullify
   add_foreign_key "bucket_entries", "buckets", on_delete: :cascade
   add_foreign_key "bucket_entries", "plan_lines", on_delete: :nullify
   add_foreign_key "bucket_entries", "plans", on_delete: :nullify

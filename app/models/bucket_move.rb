@@ -9,7 +9,8 @@ class BucketMove
   attribute :amount, :string
   attribute :account_id, :integer
   attribute :other_id, :integer
-  attr_accessor :bucket
+  # `change` is what it's part of, if an AI app is doing it.
+  attr_accessor :bucket, :change
 
   validates :way, inclusion: {in: WAYS.keys}
   validate :it_makes_sense
@@ -24,8 +25,8 @@ class BucketMove
       next false unless valid?
 
       into, from = (way == "in") ? [bucket, other] : [other, bucket]
-      from&.entries&.create!(account:, minor_units: -money.minor_units, name: into ? "Moved to #{into.name}" : "Taken out", made_on: Date.current)
-      into&.entries&.create!(account:, minor_units: money.minor_units, name: from ? "Moved from #{from.name}" : "Put in", made_on: Date.current)
+      from&.entries&.create!(account:, minor_units: -money.minor_units, name: into ? "Moved to #{into.name}" : "Taken out", made_on: Date.current, bucket_change: change)
+      into&.entries&.create!(account:, minor_units: money.minor_units, name: from ? "Moved from #{from.name}" : "Put in", made_on: Date.current, bucket_change: change)
       true
     end
   end

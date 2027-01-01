@@ -81,6 +81,7 @@ Rails.application.routes.draw do
   resources :buckets do
     resources :moves, only: [:new, :create], controller: "bucket_moves"
   end
+  resources :bucket_changes, only: [:destroy], path: "bucket-changes"
   # From one payday to the next.
   resources :plans do
     patch "accounts/:account_id", action: :preview_account, as: :preview_account, on: :member

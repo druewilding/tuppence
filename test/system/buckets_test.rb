@@ -8,7 +8,7 @@ class BucketsSystemTest < ApplicationSystemTestCase
     sign_in_browser
     visit buckets_path
     click_on "Add a bucket"
-    fill_in "What is it for?", with: "Tattoos"
+    fill_in "What is it for?", with: "Holiday"
     fill_in "To start with in Everyday", with: "100"
     fill_in "Each month in Everyday", with: "40"
     click_on "Add bucket"
@@ -30,7 +30,7 @@ class BucketsSystemTest < ApplicationSystemTestCase
     plan = Plan.start(owner, account_ids: [account.id], ends_on: 20.days.from_now.to_date)
     visit edit_plan_path(plan)
     assert_selector ".plan-left__amount", text: "830.00kr"
-    fill_in "Amount in DKK: Tattoos", with: "60"
+    fill_in "Amount in DKK: Holiday", with: "60"
     assert_selector ".plan-left__amount", text: "810.00kr"
     first(:button, "Save").click
     assert_selector ".plan-tile", text: "60.00kr"
