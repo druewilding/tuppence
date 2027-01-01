@@ -10,11 +10,11 @@ class TrendsSystemTest < ApplicationSystemTestCase
     visit root_url
     within("aside") { click_on "Trends" }
     assert_selector "h1", text: "Trends"
-    find(".sparkline-days").hover
-    assert_selector ".sparkline-days__note", text: /#{Date.current.year}: .*usually 100kr/
+    find(".klods-line-chart .klods-chart__items").hover
+    assert_selector ".klods-chart__words", text: /#{Date.current.year}: .*usually 100kr/, count: 1
     assert_no_browser_problems
 
-    find(".columns--pairs li:nth-last-child(2) a").click
+    first(".klods-column-chart li:nth-last-child(2) a").click
     assert_selector "h1", text: "Money"
     assert_text "Example Shop"
   end

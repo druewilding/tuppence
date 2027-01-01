@@ -8,5 +8,5 @@
       %small= words
     .account-row__balance
       - if history.any?
-        = render "charts/sparkline", sparkline: history.sparkline, id: "line-#{account.id}"
+        = sparkline({ values: history.days.map { |day| day.money.minor_units }, below_zero: "danger" })
       .money-row__amount= money_tag(balance)

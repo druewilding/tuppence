@@ -6,7 +6,7 @@
   - items.first(few).each do |item|
     = yield item
 - if items.size > few
-  %details.more
+  = details({ variant: "button" }) do
     %summary Show the other #{items.size - few}
     = list do
       - items.drop(few).each do |item|

@@ -20,7 +20,7 @@ class ShopsTest < ActionDispatch::IntegrationTest
     assert_select ".klods-list > li", /Corner Shop\s+3 times\s+30.00kr/
     get shops_url(order: "spent")
     assert_equal ["Sofa Shop", "Corner Shop"], shown
-    assert_select ".choice a[aria-current]", 2
+    assert_select ".klods-segmented a[aria-current]", 2
     get shops_url(order: "spent", period: "3-months")
     assert_equal ["Corner Shop"], shown
     get shops_url(period: "always")
@@ -52,7 +52,7 @@ class ShopsTest < ActionDispatch::IntegrationTest
       assert_equal ["December 2026", "November 2026"], css_select(".day__name").map(&:text)
       assert_equal ["Today, Wed 30 Dec 2026", "Tue 3 Nov 2026"], css_select(".day strong").map(&:text)
     end
-    assert_select ".columns a[href=?]", shop_path(first, month: "2026-11", anchor: "payments")
+    assert_select ".klods-column-chart a[href=?]", shop_path(first, month: "2026-11", anchor: "payments")
 
     get shop_url(first, month: "2026-11")
     assert_select "#payments", "Payments in November 2026"
@@ -70,7 +70,7 @@ class ShopsTest < ActionDispatch::IntegrationTest
     get shop_url(id, page: 2)
     assert_select ".day .klods-list > li", 1
     get shop_url(id, page: 99)
-    assert_select ".pages__here", "Page 2 of 2"
+    assert_select ".klods-pagination__current", "Page 2 of 2"
   end
 
   test "a payment leads to its shop, if it's to one" do
@@ -88,17 +88,17 @@ class ShopsTest < ActionDispatch::IntegrationTest
 
   test "it says what to ask an AI app, and to connect one first" do
     get shops_url
-    assert_select "details.fold .asks li", ShopsHelper::ASKS.size
-    assert_select "details.fold a", "connect it to me"
+    assert_select "details.klods-details .klods-chat__line--you", ShopsHelper::ASKS.size
+    assert_select "details.klods-details a", "connect it to me"
     make_token(scopes: "tuppence:read")
     get shops_url
-    assert_select "details.fold a", text: "connect it to me", count: 0
-    assert_select "details.fold p", "Ask it something like:"
+    assert_select "details.klods-details a", text: "connect it to me", count: 0
+    assert_select "details.klods-details p", "Ask it something like:"
   end
 
   test "without any payments, it says so" do
     get shops_url
-    assert_select ".feeling", /You haven't paid anyone in the last 12 months/
+    assert_select ".klods-empty-state", /You haven't paid anyone in the last 12 months/
   end
 
   private

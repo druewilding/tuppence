@@ -20,10 +20,10 @@ class HomeTest < ApplicationSystemTestCase
       visit root_url
 
       assert_no_selector "aside.klods-sidebar"
-      within(".bottom-menu") { click_on "Accounts" }
+      within(".klods-bottom-nav") { click_on "Accounts" }
       assert_selector "h1", text: "Accounts"
-      assert_selector ".bottom-menu [aria-current=page]", text: "Accounts"
-      assert_no_selector ".bottom-menu button[aria-current]"
+      assert_selector ".klods-bottom-nav [aria-current=page]", text: "Accounts"
+      assert_no_selector ".klods-bottom-nav button[aria-current]"
       click_on "More pages"
       assert_selector "aside.klods-sidebar", text: "Security"
       within("aside") { click_on "Rules" }

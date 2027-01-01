@@ -1,12 +1,3 @@
-.money {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.money--in {
-  color: var(--klods-color-success);
-}
-
 .money--big {
   font-size: var(--klods-font-size-2xl);
   font-weight: 800;
@@ -51,7 +42,7 @@
 
 /* "See the rest" takes the place of the pages when there's nothing left in the list. */
 #to-sort-list:has(li) ~ .to-sort__more,
-#to-sort-list:not(:has(li)) ~ .pages {
+#to-sort-list:not(:has(li)) ~ .klods-pagination {
   display: none;
 }
 
@@ -93,46 +84,14 @@
 /* Stays in sight at the bottom of the window, however far down the list the payment was. */
 .sorted-note {
   position: sticky;
-  bottom: var(--klods-space-4);
+  bottom: calc(var(--klods-bottom-inset) + var(--klods-space-3));
 }
 
-/* Above the menu along the bottom. */
-@media (max-width: 48rem) {
-  .sorted-note {
-    bottom: calc(var(--bottom-menu-height) + var(--klods-space-2));
-  }
-}
-
-/* A few ways to look at the same page, beside each other, with the one in use on paper. */
+/* A few ways to look at the same page, beside each other. */
 .choices {
   display: flex;
   flex-wrap: wrap;
   gap: var(--klods-space-2) var(--klods-space-4);
-}
-
-.choice {
-  display: inline-flex;
-  gap: var(--klods-space-1);
-  padding: var(--klods-space-1);
-  background: var(--klods-button-bg);
-  border-radius: var(--klods-button-radius);
-}
-
-.choice a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.25rem;
-  padding-inline: var(--klods-space-3);
-  font-size: var(--klods-font-size-sm);
-  font-weight: 700;
-  color: var(--klods-button-fg);
-  text-decoration: none;
-  border-radius: var(--klods-button-radius);
-}
-
-.choice a[aria-current] {
-  color: var(--klods-color-fg);
-  background: var(--klods-color-surface);
 }
 
 .shops > h2 {
@@ -140,21 +99,15 @@
 }
 
 /* Between the first few and the button for the others. */
-.shops > .more:not(.more--finding) {
+.shops > .klods-details:not(.finding) {
   margin-block-start: var(--klods-space-3);
 }
 
 /* What's found is shown in full, so there's nothing to unfold. */
 .shops [hidden],
 .shops[hidden],
-.more--finding > summary {
+.finding > summary {
   display: none;
-}
-
-@media (pointer: coarse) {
-  .choice a {
-    min-height: 2.75rem;
-  }
 }
 
 /* What the owner is looking for takes the place of the month, and of the links to its parts. */

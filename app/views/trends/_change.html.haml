@@ -1,12 +1,9 @@
-- wide = ->(money) { (100 * money.minor_units.clamp(0, scale).fdiv(scale)).round(2) }
 = list_item({ href: category_path(change.category, month: month.strftime("%Y-%m")), lead: category_bubble(change.category) }) do
   .bar-row.klods-fill
     .bar-row__words
       %strong.money-row__what= category_name(change.category)
       = money_tag(change.money)
     %small= change_words(change).upcase_first
-    %svg.chart-bar.chart-bar--usual{ viewBox: "0 0 100 1", preserveAspectRatio: "none", "aria-hidden": "true" }
-      %rect.chart-colour-used{ width: wide.call(change.money), height: 1 }
-      %path{ d: "M #{wide.call(change.usual)} -0.4 V 1.4" }
+    = bar({ value: change.money.minor_units, max: scale, mark: change.usual.minor_units })
     - change_details(change, month).each do |words|
       %small= words

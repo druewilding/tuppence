@@ -25,7 +25,6 @@
   --klods-button-radius: 14px;
   --klods-card-border: transparent;
   --klods-button-border: transparent;
-  --bottom-menu-height: calc(4.25rem + env(safe-area-inset-bottom));
 
   /* By day. */
   --klods-color-bg: #f5f4e8;
@@ -72,14 +71,14 @@
    * For charts, on a card. They can be told apart from the ones beside them in a ring, including by people who see colours
    * differently. Check them again after changing one, or their order. Amounts are never told by colour alone.
    */
-  --chart-1: #2c7a4b;
-  --chart-2: #d9772b;
-  --chart-3: #3f7fc4;
-  --chart-4: #b8860b;
-  --chart-5: #c4508a;
-  --chart-6: #6b5bb5;
-  --chart-7: #a8481f;
-  --chart-rest: #8f9982;
+  --klods-chart-1: #2c7a4b;
+  --klods-chart-2: #d9772b;
+  --klods-chart-3: #3f7fc4;
+  --klods-chart-4: #b8860b;
+  --klods-chart-5: #c4508a;
+  --klods-chart-6: #6b5bb5;
+  --klods-chart-7: #a8481f;
+  --klods-chart-rest: #8f9982;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -116,16 +115,32 @@
     --bubble-1: #55372a;
     --bubble-2: #544420;
     --bubble-3: #29434f;
-    --chart-1: #3fa871;
-    --chart-2: #e2803c;
-    --chart-3: #5b9be0;
-    --chart-4: #bd8f1a;
-    --chart-5: #e0609a;
-    --chart-6: #8a74e0;
-    --chart-7: #b86a3e;
-    --chart-rest: #5d7567;
+    --klods-chart-1: #3fa871;
+    --klods-chart-2: #e2803c;
+    --klods-chart-3: #5b9be0;
+    --klods-chart-4: #bd8f1a;
+    --klods-chart-5: #e0609a;
+    --klods-chart-6: #8a74e0;
+    --klods-chart-7: #b86a3e;
+    --klods-chart-rest: #5d7567;
   }
 }
+
+/* A soft circle, for klods' avatar with an emoji, or for the mascot in a message. */
+.bubble {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.25rem;
+  background: var(--bubble-0);
+  border-radius: 50%;
+}
+
+.bubble--1 { background: var(--bubble-1); }
+.bubble--2 { background: var(--bubble-2); }
+.bubble--3 { background: var(--bubble-3); }
 
 h1, h2, h3 {
   margin: 0;
@@ -157,8 +172,10 @@ strong, b { font-weight: 700; }
   stroke-linejoin: round;
 }
 
-.icon--more {
-  stroke-width: 4;
+/* As big as the one klods has for "More", so that the words line up. */
+.klods-bottom-nav .icon {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .mascot {
@@ -168,40 +185,11 @@ strong, b { font-weight: 700; }
 }
 
 /* A big Tuppence, for when a page has something to be happy or sad about. */
-.feeling {
-  display: grid;
-  gap: var(--klods-space-3);
-  justify-items: center;
-  padding: var(--klods-space-5) var(--klods-space-4);
-  text-align: center;
-}
-
-.feeling > * {
-  margin: 0;
-}
-
-.feeling .klods-alert {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-
-.feeling .mascot {
+.klods-empty-state .mascot {
   width: 8rem;
 }
 
-/* For good news that stays for a while, so it's beside the words and keeps still. */
-.feeling--small {
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  padding: var(--klods-space-3) var(--klods-space-4);
-  text-align: start;
-}
-
-.feeling--small > p {
-  justify-self: start;
-}
-
-.feeling--small .mascot {
+.klods-empty-state--small .mascot {
   width: 4rem;
 }
 
@@ -210,7 +198,7 @@ strong, b { font-weight: 700; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .feeling:not(.feeling--small) .mascot--happy {
+  .klods-empty-state:not(.klods-empty-state--small) .mascot--happy {
     animation: hop 0.5s ease-out 2;
   }
 }
@@ -218,25 +206,6 @@ strong, b { font-weight: 700; }
 @keyframes hop {
   40% { transform: translateY(-0.75rem) rotate(-4deg); }
 }
-
-/* The emoji font comes first, as the page's own would put them too high. */
-.bubble {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  font-size: 1.25rem;
-  font-weight: 400;
-  line-height: 1;
-  background: var(--bubble-0);
-  border-radius: 50%;
-}
-
-.bubble--1 { background: var(--bubble-1); }
-.bubble--2 { background: var(--bubble-2); }
-.bubble--3 { background: var(--bubble-3); }
 
 .title {
   display: flex;
@@ -350,13 +319,8 @@ strong, b { font-weight: 700; }
   font-size: 0.8em;
 }
 
-.bottom-menu {
-  display: none;
-}
-
 @media (max-width: 48rem) {
   .klods-page--with-sidebar > .klods-header {
-    z-index: auto;
     display: flex;
     min-height: 3.5rem;
   }
@@ -366,56 +330,7 @@ strong, b { font-weight: 700; }
   }
 
   .klods-page--with-sidebar > .klods-content {
-    padding-block: var(--klods-space-1) calc(var(--bottom-menu-height) + var(--klods-space-5));
-  }
-
-  .klods-page--with-sidebar > .bottom-menu {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 4;
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    height: var(--bottom-menu-height);
-    gap: 0.25rem;
-    padding: 0.375rem 0.375rem calc(0.375rem + env(safe-area-inset-bottom));
-    background: var(--klods-color-surface);
-    border-block-start: 1px solid var(--klods-color-border);
-  }
-
-  .bottom-menu__item {
-    display: grid;
-    gap: 0;
-    place-content: center;
-    place-items: center;
-    padding: 0;
-    font: inherit;
-    font-size: 0.75rem;
-    font-weight: 700;
-    line-height: 1.4;
-    color: var(--klods-color-muted);
-    text-decoration: none;
-    background: none;
-    border: 0;
-    border-radius: var(--klods-radius-md);
-  }
-
-  .bottom-menu__item:focus-visible {
-    outline: 2px solid var(--klods-color-accent);
-    outline-offset: -2px;
-  }
-
-  .bottom-menu__item.klods-sidebar-toggle::before {
-    content: none;
-  }
-
-  .bottom-menu__icon {
-    display: grid;
-    padding-block: 0.125rem;
-  }
-
-  .bottom-menu__item[aria-current] {
-    color: var(--klods-button-fg);
-    background: var(--klods-button-bg);
+    padding-block-start: var(--klods-space-1);
   }
 
   .klods-sidebar {
@@ -554,33 +469,6 @@ input[type="checkbox"]:focus-visible {
   }
 }
 
-/* Something said in a chat with an AI app. The owner's side is on the right. */
-.chat__line {
-  justify-self: start;
-  max-width: 85%;
-  padding: var(--klods-space-3) var(--klods-space-4);
-  margin: 0;
-  background: var(--klods-color-surface-2);
-  border-radius: 1.25rem 1.25rem 1.25rem 0.375rem;
-  /* Without one word by itself on the last line. */
-  text-wrap: pretty;
-}
-
-.chat__line--you {
-  justify-self: end;
-  color: var(--klods-button-fg);
-  background: var(--klods-button-bg);
-  border-radius: 1.25rem 1.25rem 0.375rem;
-}
-
-.asks {
-  display: grid;
-  gap: var(--klods-space-2);
-  max-width: 40rem;
-  margin: 0;
-  list-style: none;
-}
-
 /* What an app may do, with each box beside the first line of what it's for. */
 .permissions {
   display: grid;
@@ -605,132 +493,13 @@ input[type="checkbox"]:focus-visible {
   margin-inline-start: calc(var(--tick-size) + var(--klods-space-2));
 }
 
-/* A switch that's a button, so that it can save itself and ask first. klods' own is a checkbox. */
-.setting {
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  text-align: start;
-  background: none;
-  border: 0;
-}
-
-.setting__about {
-  display: block;
-}
-
-.setting[aria-checked="true"] .klods-switch__track {
-  background: var(--klods-color-accent);
-}
-
-.setting[aria-checked="true"] .klods-switch__track::after {
-  transform: translateX(1rem);
-}
-
-@media (forced-colors: active) {
-  .setting[aria-checked="true"] .klods-switch__track {
-    background: Highlight;
-    box-shadow: inset 0 0 0 1px Highlight;
-  }
-
-  .setting[aria-checked="true"] .klods-switch__track::after {
-    background: HighlightText;
-  }
-}
-
-/* More about something, for whoever wants it. */
-.fold summary {
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* In line with the words, so that the browser's own arrow stays. */
-.fold summary .icon {
-  display: inline-block;
-  margin-inline: var(--klods-space-1);
-  vertical-align: middle;
-}
-
-.fold.paper {
-  padding: var(--klods-space-3) var(--klods-space-4);
-}
-
-.fold > :not(summary) {
-  margin-block-start: var(--klods-space-3);
-}
-
-/* The rest of a long list, behind what looks like a button. */
-.more > summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.25rem;
-  padding: var(--klods-space-1) var(--klods-space-3);
-  font-size: var(--klods-font-size-sm);
-  font-weight: 800;
-  color: var(--klods-button-fg);
-  cursor: pointer;
-  background: var(--klods-button-bg);
-  border-radius: var(--klods-button-radius);
-}
-
-.more > :not(summary) {
-  margin-block-start: var(--klods-space-3);
-}
-
-/* A few words more, inside a row. */
-.peek summary {
-  font-size: var(--klods-font-size-sm);
-  font-weight: 600;
-  color: var(--klods-color-accent);
-  cursor: pointer;
-}
-
 /* A name with its bubble, which opens to show what's in it. */
-.group.paper {
-  padding: 0;
-  overflow: hidden;
-}
-
-.group > summary {
-  display: flex;
-  gap: var(--klods-space-3);
-  align-items: center;
-  padding: var(--klods-space-3) var(--klods-space-4);
-  list-style: none;
-  cursor: pointer;
-}
-
-.group > summary::-webkit-details-marker {
-  display: none;
-}
-
-.group > summary::after {
-  flex: none;
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-inline: auto var(--klods-space-1);
-  content: "";
-  border: solid var(--klods-color-muted);
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-
-.group[open] > summary::after {
-  transform: rotate(-135deg);
-}
-
-.group > summary:focus-visible {
-  outline: 2px solid var(--klods-color-accent);
-  outline-offset: -2px;
-  border-radius: var(--klods-card-radius);
-}
-
 .group small {
   display: block;
 }
 
 .group > .klods-list {
-  border-block-start: 1px solid var(--klods-color-border);
+  padding: 0;
   border-radius: 0;
   box-shadow: none;
 }
@@ -829,19 +598,6 @@ input[type="checkbox"]:focus-visible {
   gap: var(--klods-space-3);
 }
 
-.pages {
-  display: flex;
-  gap: var(--klods-space-3);
-  align-items: center;
-  justify-content: center;
-  margin-block-start: var(--klods-space-4);
-}
-
-.pages__here {
-  font-size: var(--klods-font-size-sm);
-  color: var(--klods-color-muted);
-}
-
 .klods-toast {
   align-items: center;
   color: var(--klods-button-fg);
@@ -864,12 +620,6 @@ input[type="checkbox"]:focus-visible {
 .klods-toast--problem .klods-toast__close:is(:hover, :focus-visible) {
   background: rgb(0 0 0 / 18%);
   outline-color: currentcolor;
-}
-
-@media (max-width: 48rem) {
-  .klods-page--with-sidebar .klods-toast-region {
-    bottom: calc(var(--bottom-menu-height) + var(--klods-space-2));
-  }
 }
 
 .klods-modal__title {
@@ -954,8 +704,6 @@ form + .klods-section {
 .klods-card .klods-input,
 .klods-card .klods-select,
 form.paper .klods-input,
-.fold .klods-input,
-.fold .klods-select,
 .klods-list .klods-select {
   background: var(--klods-color-bg);
 }
@@ -1015,13 +763,8 @@ form.paper .klods-input,
 
 /* Easier to press with a finger. */
 @media (pointer: coarse) {
-  .klods-button--sm,
-  .more > summary {
+  .klods-button--sm {
     min-height: 2.75rem;
-  }
-
-  summary {
-    padding-block: var(--klods-space-2);
   }
 
   /* On their own, rather than in a sentence. */

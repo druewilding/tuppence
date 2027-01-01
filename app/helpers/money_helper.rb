@@ -12,7 +12,7 @@ module MoneyHelper
   # An amount that stays on one line and lines up with others.
   def money_tag(money, change: false)
     text = (change && money.positive?) ? "+#{money}" : money.to_s
-    tag.span(text, class: ["money", ("money--in" if change && money.positive?)])
+    numeric({variant: ("success" if change && money.positive?)}, text)
   end
 
   # The heading for what's in one currency, wherever there are several.

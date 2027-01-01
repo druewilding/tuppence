@@ -24,15 +24,15 @@ class LedgerSystemTest < ApplicationSystemTestCase
     account = add_account(starting_balance: "100")
     add_movement("spending", "130", account:, date: 20.days.ago.to_date)
     visit account_url(account)
-    assert_no_selector ".sparkline-days__note"
-    line = find(".sparkline-days")
+    assert_no_selector ".klods-chart__words"
+    line = find(".klods-chart__items")
     half = line.native.size.width / 2
     page.driver.browser.action.move_to(line.native, 1 - half, 0).perform
-    assert_selector ".sparkline-days__note", text: "#{Date.current.months_ago(3).to_fs(:day)}: 100.00kr"
+    assert_selector ".klods-chart__words", text: "#{Date.current.months_ago(3).to_fs(:day)}: 100.00kr", count: 1
     page.driver.browser.action.move_to(line.native, half - 1, 0).perform
-    assert_selector ".sparkline-days__note", text: "#{Date.current.to_fs(:day)}: -30.00kr"
+    assert_selector ".klods-chart__words", text: "#{Date.current.to_fs(:day)}: -30.00kr", count: 1
     find("h1").hover
-    assert_no_selector ".sparkline-days__note"
+    assert_no_selector ".klods-chart__words"
     assert_no_browser_problems
   end
 
@@ -40,7 +40,7 @@ class LedgerSystemTest < ApplicationSystemTestCase
     add_account("Budgetkonto", starting_balance: "12345.67")
     on_a_phone do
       visit accounts_url
-      assert_selector ".sparkline"
+      assert_selector ".klods-sparkline"
       lines = page.evaluate_script("[...document.querySelectorAll('.klods-list .money-row__what strong, .klods-list .money-row__what small')].map((words) => words.getClientRects().length)")
       assert_equal [1, 1], lines
       assert_no_sideways_scrolling

@@ -19,22 +19,7 @@ class SpendingPace
 
   def now = days.find { |day| day.date == @today }
 
-  def chart = @chart ||= ColumnChart.new(days.flat_map { |day| [day.spent, day.usual] }.compact.map(&:minor_units))
-
-  # Both lines, for a box that's 100 wide and 100 high.
-  def spent_line = line(days.filter_map(&:spent))
-
-  def usual_line = line(days.map(&:usual))
-
-  # How far across a day is, as a percentage.
-  def across(place) = (100 * place.fdiv(days.size - 1)).round(2)
-
   private
-
-  # Straight up on the day that something was spent, and level until the next.
-  def line(amounts)
-    amounts.each_with_index.map { |amount, place| "#{place.zero? ? "M" : "H"} #{across(place)} #{"#{"V " unless place.zero?}#{chart.down(amount.minor_units)}"}" }.join(" ")
-  end
 
   # Months aren't all as long, so the last day of this one is beside the last day of each of the others.
   def usual(date)

@@ -88,7 +88,7 @@ class ModalTest < ApplicationSystemTestCase
 
   test "the news about it stays in sight for a moment, wherever the page is scrolled to" do
     30.times { |day| add_movement("spending", "5", account: @account, description: "Tea #{day}", date: Date.current) }
-    in_sight = -> { page.evaluate_script("(() => { const box = document.querySelector('.klods-toast').getBoundingClientRect(); return box.top >= 0 && box.bottom <= document.querySelector('.bottom-menu').getBoundingClientRect().top })()") }
+    in_sight = -> { page.evaluate_script("(() => { const box = document.querySelector('.klods-toast').getBoundingClientRect(); return box.top >= 0 && box.bottom <= document.querySelector('.klods-bottom-nav').getBoundingClientRect().top })()") }
     on_a_phone do
       visit account_url(@account)
       open_payment "Tea 9"

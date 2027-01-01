@@ -38,14 +38,8 @@ module TrendsHelper
     "#{spent}, which is #{compared} by the #{now.date.day.ordinalize}."
   end
 
-  # What sparkline_controller.js says about each day, and where its mark goes.
-  def pace_points(pace)
-    pace.days.each_with_index.map do |day, place|
-      [pace.across(place), pace.chart.down((day.spent || day.usual).minor_units), "#{day.date.to_fs(:day)}: #{"#{about(day.spent)}, " if day.spent}usually #{about(day.usual)}"]
-    end
-  end
-
-  def flow_words(flow) = "#{month_words(flow)}: #{flow.in} in, #{flow.out} out"
+  # What the chart says about a day. What's spent is only known until today.
+  def pace_day_words(day) = [(about(day.spent) if day.spent), "usually #{about(day.usual)}"].compact.join(", ")
 
   # Such as "Was €19.00, went up to €21.00 on Thu 8 Oct 2026. That's €24.00 more per year".
   def price_words(change)

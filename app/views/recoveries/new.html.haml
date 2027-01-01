@@ -7,7 +7,7 @@
   = form_with url: recover_path do |f|
     = f.klods_field :code, label: "Recovery code", required: true, autocomplete: "off", autocapitalize: "characters", spellcheck: false
     = f.klods_submit "Get back in", class: "klods-button--lg"
-  %details.fold
+  = details do
     %summary No codes left?
     %p Make one on the computer I'm running on:
     = code_block("bin/rails tuppence:recovery_code")

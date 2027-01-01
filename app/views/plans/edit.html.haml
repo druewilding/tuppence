@@ -56,21 +56,22 @@
                       = render "tick", name: "plan[lines][#{line.id}][arrived]", label: "Arrived: #{line.name}", text: line.name, done: done
                       %small= "From #{line.account.name}"
                       = render "payments", done: done
-                    %span.money{ data: { plan_target: "arrives" } }= line.arriving_total
+                    %span.klods-numeric{ data: { plan_target: "arrives" } }= line.arriving_total
             - plan_sections(@plan, account).each do |title, lines|
               .plan-section
                 %h3= title
                 = render partial: "line", collection: lines
             - if @forgotten[account]
-              %details.plan-section{ open: true }
+              = details({ variant: "plain", class: "plan-section", open: true }) do
                 %summary Have you thought of these?
-                - @forgotten[account].each do |suggestion|
-                  .plan-line
-                    .plan-line__what
-                      = suggestion.name
-                      %small= suggestion.why
-                    = money_tag(suggestion.money)
-                    %button.klods-button.klods-button--sm{ type: "submit", name: "do", value: "remember-#{suggestion.key}", "aria-label": "Add #{suggestion.name}" } Add
+                %div
+                  - @forgotten[account].each do |suggestion|
+                    .plan-line
+                      .plan-line__what
+                        = suggestion.name
+                        %small= suggestion.why
+                      = money_tag(suggestion.money)
+                      %button.klods-button.klods-button--sm{ type: "submit", name: "do", value: "remember-#{suggestion.key}", "aria-label": "Add #{suggestion.name}" } Add
             - if @plan.ordered_accounts.many? && !@plan.over?
               %div
                 %button.klods-button.klods-button--sm{ type: "submit", name: "do", value: "exclude-#{account.id}", data: { turbo_confirm: "Remove #{account.name} from this plan? What you planned there goes, including any money it sends to your other accounts. Money they send to #{account.name} stays in the plan." } }= "Remove #{account.name} from this plan…"

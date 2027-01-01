@@ -38,9 +38,9 @@ class PhoneTest < ApplicationSystemTestCase
         trends_path, trends_path(currency: "GBP"), rules_path, new_rule_path, edit_rule_path(owner.category_rules.sole), transfers_path, unseen_account_path(unseen), connect_path, backups_path, settings_path, security_path, new_file_import_path].each do |path|
         visit path
         assert_selector "h1"
-        page.execute_script("document.querySelectorAll('.peek').forEach((details) => details.open = true)")
+        page.execute_script("document.querySelectorAll('.klods-details--plain').forEach((details) => details.open = true)")
         assert_equal 360, page.evaluate_script("document.documentElement.scrollWidth"), "#{path} is too wide"
-        assert_selector ".bottom-menu [aria-current]", count: 1 unless path == root_path
+        assert_selector ".klods-bottom-nav [aria-current]", count: 1 unless path == root_path
       end
     end
   end
@@ -53,11 +53,11 @@ class PhoneTest < ApplicationSystemTestCase
     path = shop_path(owner.movements.find_by!(description: "Example Shop"))
 
     visit path
-    assert_selector ".columns__month", text: /\ANov/
+    assert_selector ".klods-column-chart .klods-chart__item", text: /\ANov/
     on_a_phone do
       visit path
-      assert_selector ".columns__month", text: /\AN$/
-      assert_no_selector ".columns__month", text: "Nov"
+      assert_selector ".klods-column-chart .klods-chart__item", text: /\AN$/
+      assert_no_selector ".klods-column-chart .klods-chart__item", text: "Nov"
     end
   end
 

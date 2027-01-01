@@ -11,9 +11,6 @@
           .bar-row.klods-fill
             %strong= ["This month so far", (in_currency(currency).downcase_first if Current.user.currencies.many?)].compact.join(", ")
             %small= pace_words(pace)
-            %svg.pace__chart.pace__chart--small{ viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" }
-              %path.chart-line{ d: "M 0 #{pace.chart.down(0)} H 100" }
-              = render "trends/pace_lines", pace: pace
-            %small The dashed line is what's usual.
+            = render "trends/pace_chart", pace: pace, small: true
       - if price_change
         = render "trends/price", change: price_change

@@ -18,7 +18,7 @@ class ToSortTest < ActionDispatch::IntegrationTest
 
     assert_select "#to-sort-list strong", 2
     assert_select "details:not([open]) summary", "Your AI app can help"
-    assert_select "details .asks li", ToSortHelper::ASKS.size
+    assert_select "details .klods-chat__line--you", ToSortHelper::ASKS.size
     assert_select "details a[href=?]", rules_path
     assert_select ".mascot--happy", 0
     assert_select "#to-sort-list li:first-child", /Found it/
@@ -140,20 +140,20 @@ class ToSortTest < ActionDispatch::IntegrationTest
     most = ToSortController::MOST
     movements = Array.new(most * 2 + 1) { |index| add_movement("spending", "1", account: @account, description: "Snack #{index}") }
     get to_sort_index_url
-    assert_select ".pages__here", "Page 1 of 3"
-    assert_select ".pages a[rel=prev]", 0
-    assert_select ".pages a[rel=next][href=?]", to_sort_index_path(page: 2)
+    assert_select ".klods-pagination__current", "Page 1 of 3"
+    assert_select ".klods-pagination a[rel=prev]", 0
+    assert_select ".klods-pagination a[rel=next][href=?]", to_sort_index_path(page: 2)
 
     get to_sort_index_url(page: 2)
     assert_select "#to-sort-list li:first-child", /Snack #{most}/
-    assert_select ".pages a[rel=prev][href=?]", to_sort_index_path
+    assert_select ".klods-pagination a[rel=prev][href=?]", to_sort_index_path
     assert_select "#to-sort-list input[name=page][value='2']", most
     sort movements[most], @fun, page: 2
     assert_select "turbo-stream[action=append][target=to-sort-list]", /Snack 0/
 
     # The last page has gone by now, so its address shows the one before.
     get to_sort_index_url(page: 99)
-    assert_select ".pages__here", "Page 2 of 2"
+    assert_select ".klods-pagination__current", "Page 2 of 2"
     assert_select "#to-sort-list ~ .to-sort__more a[href=?]", to_sort_index_path, text: "See the rest"
     # Even when the others would fill the pages before exactly, what's still on this one stays.
     movements.first(most - 1).each { |movement| assert movement.destroy }

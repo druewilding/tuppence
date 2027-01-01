@@ -132,20 +132,12 @@
     %p Connect me to an AI app, such as Claude, on your phone or your computer. Then ask what's safe to spend, or anything else about your money. If you let it, it can make a plan until payday and suggest rules for sorting your payments too.
     %p You choose which apps get in. They can never move money, and I always hide account numbers. Just so you know, what I tell an app becomes part of your chat, so the company behind it sees that too.
   -# The amounts match the picture of the plan, so check them after running bin/screenshots.
-  %figure.chat
-    .chat__lines
-      %p.chat__line.chat__line--you
-        %span.klods-sr-only You:
-        What can I spend on eating out this week?
-      %p.chat__line
-        %span.klods-sr-only The app:
-        About €20. You have €45 left for it until payday, and that spreads it evenly.
-      %p.chat__line.chat__line--you
-        %span.klods-sr-only You:
-        Could I have a €30 dinner on Friday?
-      %p.chat__line
-        %span.klods-sr-only The app:
-        Yes, but it would leave only €15 for eating out until payday.
+  %figure.example-chat
+    = chat({ class: "paper" }) do
+      = chat_bubble({ you: true }, "What can I spend on eating out this week?")
+      = chat_bubble({ name: "The app", name_hidden: true }, "About €20. You have €45 left for it until payday, and that spreads it evenly.")
+      = chat_bubble({ you: true }, "Could I have a €30 dinner on Friday?")
+      = chat_bubble({ name: "The app", name_hidden: true }, "Yes, but it would leave only €15 for eating out until payday.")
     %figcaption An example of a chat with an AI app
 
 %section.welcome-part.welcome-privacy#privacy
@@ -173,10 +165,11 @@
     %h2 Get your own Tuppence
     %p This one already has an owner, but there's plenty of me to go round. I'm free. To have me online, you pay for a small server and a domain name, and it helps if you've used a terminal before.
   .get-yours
-    %details.fold.paper.get-yours__try
+    = details do
       %summary
-        %h3 Try me on your computer first
-        %p A few commands to copy, and no server needed.
+        %div
+          %h3 Try me on your computer first
+          %p A few commands to copy, and no server needed.
       %p
         You'll need
         = succeed "." do
@@ -189,10 +182,11 @@
         Open
         = link_to "localhost:3000", "http://localhost:3000"
         and type it in.
-    %details.fold.paper.get-yours__online
+    = details do
       %summary
-        %h3 Then put me online
-        %p Six steps, from getting a server to settling in.
+        %div
+          %h3 Then put me online
+          %p Six steps, from getting a server to settling in.
       = steps({ flush: true }) do
         = step do
           %strong Get a small server and a domain name

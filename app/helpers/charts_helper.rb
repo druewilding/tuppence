@@ -1,17 +1,9 @@
 module ChartsHelper
-  # A mark on the axis up the side: how far down it is, as a percentage, and what to call it.
-  Tick = Data.define(:down, :words, :zero)
+  # How a chart writes the amounts up its side, which are minor units. They leave out ".00" to save room.
+  def chart_amounts(currency) = ->(minor_units) { Money.new(minor_units:, currency:).to_s.sub(/\.00(?!\d)/, "") }
 
-  # For a Sparkline or a ColumnChart. Amounts leave out ".00" to save room.
-  def chart_ticks(chart, currency)
-    chart.ticks.map do |number|
-      words = Money.new(minor_units: number, currency:).to_s.sub(/\.00(?!\d)/, "")
-      Tick.new(down: chart.down(number), words:, zero: number.zero?)
-    end
-  end
-
-  # Its colour is in look.css. Without one, it's grey.
-  def chart_colour(number) = number ? "chart-colour-#{number}" : "chart-colour-rest"
+  # A Doughnut's parts, for klods' donut and the list beside it. One without a colour is grey.
+  def doughnut_items(doughnut) = doughnut.parts.map { |part| {label: part.name, value: part.money.minor_units, amount: part.money.to_s, color: part.colour || "rest", href: part.href} }
 
   def share_words(share, short: false)
     return "#{(share * 100).round}%" if share >= 0.01
@@ -21,11 +13,8 @@ module ChartsHelper
 
   def month_words(month) = "#{month.start.strftime("%B %Y")}#{" so far" if month.current?}"
 
-  # "Jan", or only "J" under a narrow column.
-  def short_month(month)
-    name = month.start.strftime("%b")
-    safe_join([name.first, tag.span(name[1..], class: "columns__rest")])
-  end
+  # A month in a column chart. Its year is under the first one and every January.
+  def month_column(month, place, **rest) = {label: month.start.strftime("%b"), name: month_words(month), note: (month.start.year if place.zero? || month.start.month == 1), **rest}
 
   # What went to each category in one currency, which come with the biggest first.
   def spending_doughnut(rows, month)

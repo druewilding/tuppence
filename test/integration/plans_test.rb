@@ -149,7 +149,7 @@ class PlansTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "form.plan", false
     assert_select "p", /30 days to go until payday\. 1 payment to go, and it all fits/
-    assert_select ".doughnut__slice", 2
+    assert_select ".klods-donut__slice", 2
     assert_select ".plan-line", /Shoes/
   end
 
@@ -161,7 +161,7 @@ class PlansTest < ActionDispatch::IntegrationTest
     get plan_url(plan)
     assert_select "p", /This plan is finished/
     assert_select "h3", "I never saw these paid"
-    assert_select ".doughnut", false
+    assert_select ".klods-donut", false
   end
 
   test "the owner sees what an app changed, and can undo it" do
@@ -274,7 +274,7 @@ class PlansTest < ActionDispatch::IntegrationTest
     plan = Plan.start(owner, account_ids: [account.id], ends_on: Date.new(2027, 1, 29))
     plan.lines.create!(account:, kind: "transfer", name: "To Pocket", regular_key: "to:#{pocket.id}", amount: "1500", paid: true)
     preview(plan, pocket, plan: {ends_on: Date.new(2027, 2, 26)})
-    assert_select ".plan-line .money", "2 × 49.00kr"
+    assert_select ".plan-line .klods-numeric", "2 × 49.00kr"
     assert_select ".plan-line--paid", /To Pocket.*Done.*0\.00kr/m
   end
 

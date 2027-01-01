@@ -2,9 +2,10 @@
 - total = rows.map(&:last).reduce(:+)
 - address = month.start.strftime("%Y-%m")
 - doughnut = spending_doughnut(rows, address)
-.chart-pair.paper{ data: { currency: total.currency } }
+= chart_pair({ class: "paper", data: { currency: total.currency } }) do
   - if doughnut.any?
-    = render "charts/doughnut", doughnut: doughnut, title: "Where your money went", amount: total, label: "out"
+    = donut({ items: doughnut_items(doughnut) }) do
+      = stat({ label: "Out" }, total.to_s)
   = list({ class: "chart-rows" }) do
     - rows.each.with_index(1) do |(category, money), place|
       = list_item({ href: category_path(category, month: address), lead: category_bubble(category) }) do
@@ -13,4 +14,4 @@
             %strong.money-row__what= category_name(category)
             = money_tag(money)
             %small.bar-row__share= money.positive? ? share_words(doughnut.share(money), short: true) : "Refunded"
-          = render "charts/bar", share: doughnut.any? ? doughnut.share(money) : 0, colour: chart_colour((place if place <= Doughnut::BIGGEST))
+          = bar({ value: doughnut.any? ? doughnut.share(money) : 0, color: (place <= Doughnut::BIGGEST) ? place : "rest" })

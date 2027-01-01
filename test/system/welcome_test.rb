@@ -12,10 +12,10 @@ class WelcomeSystemTest < ApplicationSystemTestCase
     # Both parts start closed, so that they don't overwhelm anyone.
     assert_no_selector ".get-yours pre"
     find("summary", text: "Then put me online").click
-    assert_selector ".get-yours__online pre", text: "bin/kamal setup-code"
+    assert_selector ".get-yours pre", text: "bin/kamal setup-code"
     find("summary", text: "Try me on your computer first").click
-    within(".get-yours__try") { first("button").click }
-    assert_text(/Copied|Selected, now copy it/)
+    within(".get-yours") { first("button").click }
+    assert_text "Copied"
     assert_no_browser_problems
   end
 

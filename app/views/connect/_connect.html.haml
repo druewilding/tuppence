@@ -8,7 +8,7 @@
       .klods-alert.klods-alert--info{ role: "note" } This address only works on the computer I'm running on, so your phone and apps on the web can't reach it. Use an app on that computer, such as Claude Code, or put me online first.
     -# Nobody needs the steps every time once an app is connected.
     - if @connected_apps.any?
-      %details.more
+      = details({ variant: "button" }) do
         %summary Show me how
         = render "steps"
     - else

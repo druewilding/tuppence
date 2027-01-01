@@ -8,6 +8,6 @@
         %strong= payee.name
         %small
           = "#{pluralize(payee.count, "payment")} #{payee.direction},"
-          %span.money= "#{payee.total} in all"
+          %span.klods-numeric= "#{payee.total} in all"
       - if words.present?
         = button_to "Make a rule", rules_path, params: { start: true, rule: { words:, category_id: category&.id }.compact }, class: "klods-button klods-button--sm", "aria-label": "Make a rule for #{payee.name}", form: { data: { turbo: false } }

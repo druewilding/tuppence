@@ -70,7 +70,7 @@ class PlansSystemTest < ApplicationSystemTestCase
     fill_in "Amount in DKK: New shoes", with: "550"
     click_on "Save"
     assert_text "Saved."
-    assert_css ".doughnut", count: 2
+    assert_css ".klods-donut", count: 2
     within("aside") { click_on "Rules" }
     within("aside") { click_on "Plan" }
     click_on "Change the plan"
@@ -96,7 +96,7 @@ class PlansSystemTest < ApplicationSystemTestCase
       assert_link "Example Café"
     end
     # A little off the middle of the picture, as asking for the middle fails when a link is on top.
-    row.find(".bubble").click(x: 1, y: 1)
+    row.find(".klods-avatar").click(x: 1, y: 1)
     assert_selector "h1", text: "Eating out"
   end
 
@@ -142,7 +142,7 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_text "Saved."
     plan.reload
     assert_equal left - dkk(170_00) + dkk(3000_00), plan.left(@here)
-    assert_css "[data-summary='#{@here.id}'] .doughnut__amount", text: plan.left(@here).to_s
+    assert_css "[data-summary='#{@here.id}'] .klods-donut .klods-stat__value", text: plan.left(@here).to_s
     click_on "Change the plan"
     assert_left plan.left(@here), plan.left(@abroad)
   end
@@ -153,10 +153,10 @@ class PlansSystemTest < ApplicationSystemTestCase
     PlanChange.make(plan, app: make_token.connected_app, added: [PlanLine.new(plan:, account: @here, kind: "other", name: "Dentist", minor_units: 800_00)])
     visit plan_url(plan)
     assert_text "Added Dentist in Here: 800.00kr"
-    assert_text "#{before - dkk(800_00)}\nspare"
+    assert_text "Spare\n#{before - dkk(800_00)}"
     accept_confirm { click_on "Undo: Added Dentist" }
     assert_text "Undone."
-    assert_text "#{before}\nspare"
+    assert_text "Spare\n#{before}"
     assert_no_button "Undo: Added Dentist"
   end
 

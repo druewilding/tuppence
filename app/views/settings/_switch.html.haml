@@ -1,8 +1,8 @@
 -# One setting, which changes as soon as it's pressed. It asks first if there's a `question`, and sends the ids of the `apps` that was about. The block says what it's for.
 - on = Current.user[name]
+- about = capture { yield }
 = list_item do
-  = button_to settings_path, method: :patch, params: { user: { name => !on }, apps: apps.map(&:id) }, id: name, class: "klods-switch klods-switch--reverse setting", role: "switch", "aria-checked": on.to_s, "aria-labelledby": "#{name}-title", "aria-describedby": "#{name}-about", form: { class: "klods-fill", data: { turbo_confirm: question } } do
-    %span.klods-switch__track
-    %span
-      %strong{ id: "#{name}-title" }= title
-      %small.setting__about{ id: "#{name}-about" }= yield
+  = form_with url: settings_path, method: :patch, class: "klods-fill", data: { turbo_confirm: question } do
+    - apps.each do |app|
+      = hidden_field_tag "apps[]", app.id, id: nil
+    = switch_button({ id: name, name: "user[#{name}]", value: (!on).to_s, checked: on, reverse: true, label: tag.strong(title), note: about })

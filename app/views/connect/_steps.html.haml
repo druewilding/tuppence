@@ -3,7 +3,7 @@
   = prose do
     = p("This is my address, which every app needs:")
   = render "copyable", text: @address, label: "Copy address"
-  %details.fold.paper{ open: @connected_apps.none? }
+  = details({ open: @connected_apps.none? }) do
     %summary Claude
     = prose do
       = p("Do this part in a browser. Once I'm connected, I'm in the Claude apps on your phone and computer too.")
@@ -37,7 +37,7 @@
             %strong Allow
       = p("If Claude doesn't seem to know me in a chat, press the + button, choose Connectors and check I'm turned on.")
 
-  %details.fold.paper
+  = details do
     %summary Claude Code
     = stack({ gap: 4 }) do
       = prose do
@@ -46,7 +46,7 @@
       = prose do
         = p("The second one opens me in your browser. Sign in with your passkey, check that it's Claude Code asking, untick anything it may not do for you, and choose Allow.")
 
-  %details.fold.paper
+  = details do
     %summary Another app
     = stack({ gap: 4 }) do
       = prose do

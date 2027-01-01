@@ -12,10 +12,10 @@
           = link_to "AI apps page", connect_path
     .choices
       - { order: ["Put first", ShopsController::ORDERS], period: ["How far back", ShopsController::PERIODS.transform_values(&:first)] }.each do |name, (label, choices)|
-        %nav.choice{ "aria-label": label }
+        = segmented_nav({ "aria-label": label }) do
           - here = { order: @order, period: @period }
           - choices.each do |value, words|
-            = link_to words, shops_path(here.merge(name => value)), "aria-current": ("true" if here[name] == value)
+            = segmented_link({ href: shops_path(here.merge(name => value)), active: here[name] == value }, words)
     - if @shops.any?
       -# It only works with JavaScript, so that script shows it.
       %input.klods-input{ type: "search", hidden: true, placeholder: "Find a shop or person", "aria-label": "Find a shop or person", autocomplete: "off", data: { find_target: "box", action: "find#find" } }
@@ -34,6 +34,5 @@
                     %div= money_tag(money)
       %p.muted-note{ role: "status", data: { find_target: "nothing" } }
     - else
-      .feeling.paper
-        = render "shared/mascot", mood: :asleep
-        %p= (@period == "always") ? "You haven't paid anyone yet." : "You haven't paid anyone in the last #{ShopsController::PERIODS.fetch(@period).first}."
+      = empty_state({ class: "paper", picture: render("shared/mascot", mood: :asleep) }) do
+        = (@period == "always") ? "You haven't paid anyone yet." : "You haven't paid anyone in the last #{ShopsController::PERIODS.fetch(@period).first}."

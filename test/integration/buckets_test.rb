@@ -11,8 +11,8 @@ class BucketsTest < ActionDispatch::IntegrationTest
 
   test "adding one, with money in two currencies" do
     get buckets_url
-    assert_select ".feeling .bucket", 4
-    assert_select ".feeling a[href=?]", new_bucket_path(idea: "holiday")
+    assert_select ".bucket-start .bucket", 4
+    assert_select ".bucket-start a[href=?]", new_bucket_path(idea: "holiday")
     get new_bucket_url
     params = {sent_key: "one", bucket: {name: "Presents", emoji: ""}, amounts: {@account.id => {start: "200", monthly: "40"}, @abroad.id => {start: "15", monthly: ""}}}
     # Sending it again makes no other one.

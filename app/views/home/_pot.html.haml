@@ -5,6 +5,6 @@
   .bar-row.klods-fill
     = spread do
       %strong.money-row__what= category ? category.name : row.name
-      %span.money= "of #{done.planned}"
-    = render "charts/bar", share: row.share, colour: done.over.zero? ? "chart-colour-used" : "chart-colour-over"
+      %span.klods-numeric= "of #{done.planned}"
+    = bar({ value: row.share, color: ("danger" unless done.over.zero?) })
     %small= done.payments.any? || !done.extra.zero? ? plan_done_words(done) : "Nothing yet"

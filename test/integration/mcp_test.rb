@@ -946,7 +946,7 @@ class McpTest < ActionDispatch::IntegrationTest
     get rules_url
     assert_select "#changes"
     assert_select "strong", "Claude changed 2 rules"
-    assert_select ".peek", /“example trains” in.*Fun.* → “station” in.*Transport/
+    assert_select ".klods-details--plain", /“example trains” in.*Fun.* → “station” in.*Transport/
     delete rule_change_url(RuleChange.sole)
     assert_equal "Undone. I've put 2 rules back how they were.", flash[:notice]
     assert_equal before, rules_now

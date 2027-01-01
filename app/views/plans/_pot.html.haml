@@ -10,8 +10,8 @@
           = link_to category_name(row.line.category), category_path(row.line.category), class: "plan-pot__link"
         - else
           = row.name
-      %span.money= "of #{done.planned}"
-    = render "charts/bar", share: row.share, colour: done.over.zero? ? "chart-colour-used" : "chart-colour-over"
+      %span.klods-numeric= "of #{done.planned}"
+    = bar({ value: row.share, color: ("danger" unless done.over.zero?) })
     - if done.payments.any? || !done.extra.zero?
       = render "plans/payments", done: done
     - else

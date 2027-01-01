@@ -1,4 +1,1 @@
-.feeling.paper
-  = render "shared/mascot", mood: :happy
-  %h2 All sorted!
-  %p Nothing left to sort!
+= empty_state({ class: "paper", picture: render("shared/mascot", mood: :happy), heading: tag.h2("All sorted!") }, "Nothing left to sort!")

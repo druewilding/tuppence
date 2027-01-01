@@ -9,7 +9,7 @@ class BackupsTest < ActionDispatch::IntegrationTest
   test "the page says when backups aren't set up, and home doesn't nag" do
     get backups_url
     assert_select "[role=note]", text: /not making backups yet/
-    assert_select ".feeling .mascot--sad"
+    assert_select ".klods-empty-state .mascot--sad"
     assert_select "form[action='#{backups_path}']", count: 0
 
     get root_url
@@ -21,15 +21,15 @@ class BackupsTest < ActionDispatch::IntegrationTest
     with_backups do
       Backup.create!(name: "tuppence-example.sqlite3.age", bytes: 2048, created_at: 2.hours.ago)
       get backups_url
-      assert_select ".feeling .mascot--sad", 0
-      assert_select ".feeling:has(.mascot--happy)", text: /All safe!\s+My last good backup was about 2 hours ago/
+      assert_select ".klods-empty-state .mascot--sad", 0
+      assert_select ".klods-empty-state:has(.mascot--happy)", text: /All safe!\s+My last good backup was about 2 hours ago/
       assert_select "li", text: /tuppence-example.*2 KB/
       assert_select "li strong", text: 2.hours.ago.strftime("%a %-d %b %Y, %H:%M")
 
       travel 1.day
       Backup.create!(error: "No <b>luck</b>")
       get backups_url
-      assert_select ".feeling:has(.mascot--sad) .klods-alert--danger", text: /last good backup was 1 day ago. I try again every hour/
+      assert_select ".klods-empty-state:has(.mascot--sad) .klods-alert--danger", text: /last good backup was 1 day ago. I try again every hour/
       assert_select "li", text: /No <b>luck/
     end
   end
@@ -53,8 +53,8 @@ class BackupsTest < ActionDispatch::IntegrationTest
   test "the page is sad when the settings aren't finished, and says what's missing" do
     with_backups(backup_bucket: "") do
       get backups_url
-      assert_select ".feeling .mascot--sad"
-      assert_select ".feeling [role=note]", text: /TUPPENCE_BACKUP_BUCKET/
+      assert_select ".klods-empty-state .mascot--sad"
+      assert_select ".klods-empty-state [role=note]", text: /TUPPENCE_BACKUP_BUCKET/
     end
   end
 

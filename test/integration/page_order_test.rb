@@ -5,7 +5,7 @@ class PageOrderTest < ActionDispatch::IntegrationTest
   include LedgerHelpers
   include BackupHelpers
 
-  ORDER = {"h1" => 0, "details.fold" => 1, ".klods-button" => 2, ".klods-list, .klods-table-wrap, .feeling" => 3}.freeze
+  ORDER = {"h1" => 0, ".klods-details" => 1, ".klods-button" => 2, ".klods-list, .klods-table-wrap, .klods-empty-state" => 3}.freeze
 
   test "pages start with their title, then help, then buttons, then everything else" do
     sign_in_as_owner
@@ -26,7 +26,7 @@ class PageOrderTest < ActionDispatch::IntegrationTest
         assert_response :success
         section = css_select("main section").first
         # A button that's part of what's there doesn't count, nor does the one that replaces an empty list.
-        order = section.css(ORDER.keys.join(", ")).reject { |part| part.ancestors(".klods-list, .feeling, details, .to-sort__more").any? }
+        order = section.css(ORDER.keys.join(", ")).reject { |part| part.ancestors(".klods-list, .klods-empty-state, .klods-details, .klods-pagination, .to-sort__more").any? }
           .map { |part| ORDER.find { |selector, _| part.matches?(selector) }.last }
         assert_equal order.sort, order, "#{path} is in a different order"
         assert_operator order.size, :>, 1, path
