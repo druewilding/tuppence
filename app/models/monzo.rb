@@ -14,6 +14,9 @@ class Monzo
   # For a few minutes after that, there's the full history. Then it's the last 90 days, and a little less to be safe.
   FULL_HISTORY = 5.minutes
   SHORT_HISTORY = 88.days
+  # Some payments never settle, though Monzo has taken them off for good. After this long they count as settled: longer than
+  # a hotel takes, and while a fetch without the full history can still see them.
+  SETTLED_AFTER = 60.days
   # How much of the older history to ask for at once.
   PIECE = 180
   # Before Monzo had any customers.
@@ -49,7 +52,9 @@ class Monzo
     @address = URI(address)
     @time_limit = time_limit
     @page_ends_at = now + page_limit
-    @found, @reached, @stopped_by = {}, {}, {}
+    @found, @reached, @stopped_by, @complete_from = {}, {}, {}, {}
+    # Worked out once, so that a payment can't be waiting in the list and settled in the balance.
+    @settled_before = SETTLED_AFTER.ago
   end
 
   def banks(_country) = [{"name" => NAME, "maximum_consent_validity" => LASTS.to_i}]
@@ -118,6 +123,9 @@ class Monzo
 
   def stopped_by(uid) = @stopped_by[uid.split(":").first]
 
+  # The day from which the last list had everything, so that a payment since then that isn't in it is gone.
+  def complete_from(uid) = @complete_from[uid.split(":").first]
+
   private
 
   def setting(name) = self.class.settings.fetch(name)
@@ -155,7 +163,7 @@ class Monzo
       (arriving ? "debtor" : "creditor") => {"name" => party},
       "remittance_information" => notes,
       "merchant_category_code" => merchant["atm"] ? CASH_MACHINE : payment.dig("metadata", "mcc").presence,
-      "monzo" => payment.slice("scheme", "category", "local_amount", "local_currency").compact_blank
+      "monzo" => payment.slice("scheme", "category", "local_amount", "local_currency").merge("only_old" => only_old?(payment)).compact_blank
     }.compact
   end
 
@@ -164,7 +172,12 @@ class Monzo
   def declined?(payment) = payment["decline_reason"].present?
 
   # Money moves in and out of pots straight away.
-  def settled?(payment) = payment["settled"].present? || pot_of(payment).present?
+  def settled?(payment) = said_settled?(payment) || only_old?(payment)
+
+  def said_settled?(payment) = payment["settled"].present? || pot_of(payment).present?
+
+  # Whether it only counts as settled because it's been so long.
+  def only_old?(payment) = !said_settled?(payment) && Time.iso8601(payment["created"]) <= @settled_before
 
   def pot_of(payment) = [payment.dig("metadata", "pot_id"), payment["description"]].find { |id| id.to_s.match?(POT) }
 
@@ -186,11 +199,12 @@ class Monzo
         over = error.code == "MONZO_NOT_APPROVED" || error.code.start_with?("FORBIDDEN")
         raise unless over || partly
 
-        @reached[account] = before
+        @reached[account] = start = before
         @stopped_by[account] = error unless over
         break
       end
     end
+    @complete_from[account] = start
     found.values.sort_by.with_index { |payment, index| [payment["created"], index] }
   end
 

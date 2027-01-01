@@ -357,6 +357,155 @@ class MonzoTest < ActiveSupport::TestCase
     end
   end
 
+  test "old payments that never settled come with the full history" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(50_00, at: 300.days.ago), monzo_payment(-7_00, "Example Ferry", at: 200.days.ago, settled: false),
+        monzo_payment(-3_00, "Example Bar", at: 190.days.ago, settled: false), monzo_payment(3_00, "Example Bar", at: 190.days.ago, settled: false)]
+      monzo.balance = 43_00
+      bank_account = connect_monzo(monzo).bank_accounts.sole
+      account = bring_in(bank_account)
+      assert_equal 4, account.movements.by_hand.count
+      assert_equal "0.00", account.starting_balance
+      travel 3.days
+      fetch(bank_account)
+      assert_equal "£43.00", account.balance.to_s
+      assert_predicate bank_account.difference, :zero?
+    end
+  end
+
+  test "a payment that never settles arrives in the end, and only once" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(50_00, at: 1.day.ago), monzo_payment(-7_00, "Example Ferry", settled: false)]
+      monzo.balance = 43_00
+      bank_account = connect_monzo(monzo).bank_accounts.sole
+      account = bring_in(bank_account)
+      [[59, 1], [2, 2], [20, 2], [30, 2]].each do |days, payments|
+        travel days.days
+        # It may say so after all.
+        monzo.payments.last[:settled] = Time.current.iso8601 if days == 20
+        fetch(bank_account)
+        assert_equal payments, account.movements.by_hand.count
+        assert_predicate bank_account.difference, :zero?
+      end
+    end
+  end
+
+  test "a payment the owner added while Monzo was waiting isn't added again" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(50_00, at: 1.day.ago), monzo_payment(-7_00, "Example Ferry", settled: false)]
+      monzo.balance = 43_00
+      bank_account = connect_monzo(monzo).bank_accounts.sole
+      account = bring_in(bank_account)
+      add_movement("spending", "7.00", account:)
+      travel 61.days
+      fetch(bank_account)
+      assert_equal 2, account.movements.by_hand.count
+      assert_predicate bank_account.difference, :zero?
+    end
+  end
+
+  test "one that settles late for another amount changes, and keeps its category" do
+    with_old_payment do |monzo, bank_account, account, movement|
+      movement.sort_into(groceries = owner.accounts.categories.find_by!(name: "Groceries"))
+      monzo.payments.last.merge!(amount: -5_00, settled: Time.current.iso8601)
+      monzo.balance = 45_00
+      2.times { fetch(bank_account) }
+      assert_equal [-5_00], account.bank_transactions.where.not(minor_units: 50_00).pluck(:minor_units)
+      assert_equal ["£5.00", groceries], [movement.reload.leaving.money.abs.to_s, movement.category]
+      assert_not account.bank_transactions.find_by!(minor_units: -5_00).payment.only_old?
+      assert_predicate bank_account.difference, :zero?
+      assert_ledger_balances
+    end
+  end
+
+  {"is nothing now" => {amount: 0}, "was declined after all" => {decline_reason: "OTHER"}, "isn't listed any more" => nil}.each do |what, change|
+    test "one that #{what} is taken out again" do
+      with_old_payment do |monzo, bank_account, account, movement|
+        change ? monzo.payments.last.merge!(change) : monzo.payments.pop
+        monzo.balance = 50_00
+        2.times { fetch(bank_account) }
+        assert_not Movement.exists?(movement.id)
+        assert_equal 1, account.bank_transactions.count
+        assert_predicate bank_account.difference, :zero?
+        assert_ledger_balances
+      end
+    end
+  end
+
+  test "one that turns into money in is another payment" do
+    with_old_payment do |monzo, bank_account, account, _|
+      monzo.payments.last.merge!(amount: 2_00, settled: Time.current.iso8601)
+      monzo.balance = 52_00
+      fetch(bank_account)
+      assert_equal 2, account.movements.by_hand.count
+      assert_predicate bank_account.difference, :zero?
+    end
+  end
+
+  test "one that's too old for Monzo to list stays" do
+    with_old_payment do |_, bank_account, account, movement|
+      travel 40.days
+      fetch(bank_account)
+      assert Movement.exists?(movement.id)
+      assert_predicate bank_account.difference, :zero?
+    end
+  end
+
+  test "one that has settled stays, whatever Monzo lists" do
+    with_old_payment do |monzo, bank_account, account, movement|
+      monzo.payments.last[:settled] = Time.current.iso8601
+      fetch(bank_account)
+      monzo.payments.pop
+      fetch(bank_account)
+      assert Movement.exists?(movement.id)
+    end
+  end
+
+  test "an amount that the owner changed stays" do
+    with_old_payment do |monzo, bank_account, account, movement|
+      movement.sort_into(movement.category, amount: Money.new(minor_units: 6_00, currency: "GBP"))
+      monzo.payments.last.merge!(amount: -5_00, settled: Time.current.iso8601)
+      fetch(bank_account)
+      assert_equal "£6.00", movement.reload.leaving.money.abs.to_s
+    end
+  end
+
+  test "one that the owner deleted doesn't come back when it changes" do
+    with_old_payment do |monzo, bank_account, account, movement|
+      movement.destroy!
+      monzo.payments.last.merge!(amount: -5_00, settled: Time.current.iso8601)
+      2.times { fetch(bank_account) }
+      assert_equal 1, account.movements.by_hand.count
+    end
+  end
+
+  test "one that was joined up as a transfer leaves the other side as it was" do
+    with_old_payment do |monzo, bank_account, account, movement|
+      other = add_account("Savings", currency: "GBP")
+      arrival = add_movement("income", "7.00", account: other)
+      other.bank_transactions.create!(movement: arrival, date: arrival.date, minor_units: 7_00, source: "other", details: bank_payment("7.00"))
+      rule = owner.transfer_rules.create!(from_account: account, to_account: other, leaving_words: "example ferry", arriving_words: "example", accepted: true)
+      assert movement.join(arrival, rule:)
+      monzo.payments.pop
+      monzo.balance = 50_00
+      fetch(bank_account)
+      assert_equal "£7.00", other.balance.to_s
+      assert_predicate bank_account.difference, :zero?
+      assert_ledger_balances
+    end
+  end
+
+  test "a payment can't be waiting in the list and settled in the balance" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(-7_00, at: 60.days.ago + 1.minute, settled: false)]
+      monzo.balance = -7_00
+      source = BankSource.for(connect_monzo(monzo))
+      assert_equal ["PDNG"], source.transactions("acc_1").pluck("status")
+      travel 2.minutes
+      assert_equal "0.00", source.balances("acc_1").sole.dig("balance_amount", "amount")
+    end
+  end
+
   test "someone else's Monzo doesn't replace the first" do
     first = with_monzo { |monzo| connect_monzo(monzo) }
     second = with_monzo(MonzoHelpers::ExampleMonzo.new(account: "acc_2")) { |monzo| connect_monzo(monzo) }
@@ -423,6 +572,20 @@ class MonzoTest < ActiveSupport::TestCase
   end
 
   private
+
+  # Gives an account with £50.00 in, and £7.00 out that only counts as settled because it's so old.
+  def with_old_payment
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(50_00, at: 1.day.ago), monzo_payment(-7_00, "Example Ferry", settled: false)]
+      monzo.balance = 43_00
+      bank_account = connect_monzo(monzo).bank_accounts.sole
+      account = bring_in(bank_account)
+      travel 61.days
+      fetch(bank_account)
+      assert_predicate bank_account.difference, :zero?
+      yield monzo, bank_account, account, account.movements.find_by!(kind: "spending")
+    end
+  end
 
   # Runs the block each time Monzo is about to be asked for this.
   def during(name, &block)

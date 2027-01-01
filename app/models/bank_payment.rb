@@ -69,6 +69,9 @@ class BankPayment
   # Payments that haven't settled can still change or disappear.
   def settled? = details["status"] == "BOOK"
 
+  # Whether it only counts as settled because it's so old. Until Monzo says it has settled, it can still change or disappear.
+  def only_old? = !!details.dig("monzo", "only_old")
+
   def readable? = !!(date && money)
 
   # When it reached the account, like on a statement.
