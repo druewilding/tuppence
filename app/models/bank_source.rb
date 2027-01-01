@@ -8,7 +8,7 @@
 #   balances(uid, browser:), transactions(uid, from:, browser:)
 #
 # Monzo is a little different, as the owner approves it in two steps: see BankConnection#sign_in. It can also say that it
-# wouldn't go back as far as it was asked to: see Monzo#reached.
+# wouldn't go back as far as it was asked to (see Monzo#reached), and from which day it has everything (Monzo#complete_from).
 module BankSource
   # Its message is for the owner, so it never repeats what the bank said.
   class Error < StandardError

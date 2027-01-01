@@ -75,11 +75,12 @@ class Movement < ApplicationRecord
     end
   end
 
-  # Puts money in or out in this category, and changes nothing else. Returns false if it can't.
-  def sort_into(category)
+  # Puts money in or out in this category, and changes nothing else, apart from the amount if there's another. Returns
+  # false if it can't.
+  def sort_into(category, amount: money_entries.sole.money.abs)
     entry = money_entries.sole
     from, to = entry.money.positive? ? [category, entry.account] : [entry.account, category]
-    record(description:, date:, from:, to:, amount: entry.money.abs)
+    record(description:, date:, from:, to:, amount:)
   end
 
   # Sets where the money goes, replacing any entries it had. When the accounts have different currencies, `arriving` is

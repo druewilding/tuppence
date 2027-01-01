@@ -107,7 +107,7 @@ bin/kamal deploy
 - **Each pot is an account of its own.** Bring it in, and the Transfers page finds what you move in and out of it, such as when Monzo rounds up what you pay. Say yes once for each direction, and it no longer counts as spending or income. If you'd rather not bring a pot in, add it under "Accounts I can't see" instead.
 - **Interest in a pot** isn't something Monzo tells Tuppence about. The account's page says when the bank has more than Tuppence makes it, and you can add the difference by hand.
 - **A new pot** shows up the next time you approve Monzo. If you delete one, what's already here stays.
-- **Payments show up once they've settled,** like with other banks, but on the day you made them. Monzo never says that about a few of them, so after 60 days they count as settled anyway. Declined ones never show up.
+- **Payments show up once they've settled,** like with other banks, but on the day you made them. Monzo never says that about a few of them, so after 60 days they count as settled anyway. If Monzo changes one or lets it go after that, so does Tuppence, as long as it's still in the last 88 days. Declined ones never show up.
 - **Tuppence only reads, but Monzo doesn't have a way to promise that.** What it gives Tuppence could also move money between your own account and your pots, though not to anyone else. Tuppence has no code for that. It keeps its way in encrypted with a key made from `SECRET_KEY_BASE`, which isn't in the database or its backups. If you change `SECRET_KEY_BASE`, approve Monzo again.
 - **To stop it,** choose Disconnect in Tuppence. You can also remove it in Monzo's app.
 - It reads your own account and joint accounts, but not Flex, loans or business accounts.

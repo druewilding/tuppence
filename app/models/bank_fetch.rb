@@ -24,14 +24,16 @@ class BankFetch
   def call
     from = first_day
     started = Time.current
-    settled = @bank_account.with_history(@source.transactions(@bank_account.uid, from:, browser: @browser))
-      .map { |details| BankPayment.new(details, @account.currency) }.select(&:settled?)
+    everything = @bank_account.with_history(@source.transactions(@bank_account.uid, from:, browser: @browser))
+      .map { |details| BankPayment.new(details, @account.currency) }
+    settled = everything.select(&:settled?)
     payments, unreadable = settled.partition(&:readable?)
     # Banks send the newest first.
     payments = payments.reverse.sort_by.with_index { |payment, index| [payment.date, index] }
     balance, balance_on = read_balance
 
     write { set_start(payments, balance, balance_on) } if @bank_account.sets_start?
+    write { update_old_ones(everything) }
     added = add(new_ones(payments))
     write do
       @bank_account.update!(last_fetched_at: started, last_added: added, last_unreadable: unreadable.size, sets_start: false,
@@ -89,6 +91,42 @@ class BankFetch
     return if @account.change(opened_on:, starting_balance: start.to_plain_s)
 
     raise Failed, "I couldn't work out what was in it to begin with."
+  end
+
+  # Payments that only counted as settled because they were so old may have settled since, for another amount, or been let
+  # go. `everything` is what the bank has now, including what's still waiting.
+  def update_old_ones(everything)
+    complete_from = @source.try(:complete_from, @bank_account.uid)
+    return unless complete_from
+
+    now = everything.index_by(&:reference)
+    @account.bank_transactions.where(source: source_name, date: complete_from..).select { |row| row.payment.only_old? }.each do |row|
+      payment = now[row.payment.reference]
+      # Going the other way, it's as good as another payment.
+      if payment.nil? || (payment.readable? && payment.money.positive? != row.payment.money.positive?)
+        row.destroy! if change_amount(row, nil)
+      elsif payment.settled? && payment.readable? && (payment.money == row.payment.money || change_amount(row, payment.money))
+        row.update!(minor_units: payment.money.minor_units, details: payment.details)
+      end
+    end
+  end
+
+  # Gives a stored payment's movement another amount, or deletes it if there's none. If the owner has changed the amount
+  # or deleted it, that stays as it is. Returns false if it can't, and then the next fetch tries again.
+  def change_amount(row, money)
+    movement = row.movement
+    return true if movement.nil? || movement.entry_for(@account)&.minor_units != row.minor_units
+
+    if movement.joined?
+      return false unless movement.split(sort: false)
+
+      movement = row.reload.movement
+    end
+    # One that the owner made themselves, so the other account has its money too.
+    return true if movement.kind == "transfer"
+    return !!movement.destroy unless money
+
+    movement.sort_into(movement.category, amount: money.abs)
   end
 
   # The payments that weren't in an earlier fetch. Banks' own references can be missing, repeated or changed, so this
