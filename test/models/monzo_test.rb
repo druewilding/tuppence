@@ -357,6 +357,53 @@ class MonzoTest < ActiveSupport::TestCase
     end
   end
 
+  test "old payments that never settled come with the full history" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(50_00, at: 300.days.ago), monzo_payment(-7_00, "Example Ferry", at: 200.days.ago, settled: false),
+        monzo_payment(-3_00, "Example Bar", at: 190.days.ago, settled: false), monzo_payment(3_00, "Example Bar", at: 190.days.ago, settled: false)]
+      monzo.balance = 43_00
+      bank_account = connect_monzo(monzo).bank_accounts.sole
+      account = bring_in(bank_account)
+      assert_equal 4, account.movements.by_hand.count
+      assert_equal "0.00", account.starting_balance
+      travel 3.days
+      fetch(bank_account)
+      assert_equal "£43.00", account.balance.to_s
+      assert_predicate bank_account.difference, :zero?
+    end
+  end
+
+  test "a payment that never settles arrives in the end, and only once" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(50_00, at: 1.day.ago), monzo_payment(-7_00, "Example Ferry", settled: false)]
+      monzo.balance = 43_00
+      bank_account = connect_monzo(monzo).bank_accounts.sole
+      account = bring_in(bank_account)
+      [[59, 1], [2, 2], [20, 2], [30, 2]].each do |days, payments|
+        travel days.days
+        # It may say so after all.
+        monzo.payments.last[:settled] = Time.current.iso8601 if days == 20
+        fetch(bank_account)
+        assert_equal payments, account.movements.by_hand.count
+        assert_predicate bank_account.difference, :zero?
+      end
+    end
+  end
+
+  test "a payment the owner added while Monzo was waiting isn't added again" do
+    with_monzo do |monzo|
+      monzo.payments = [monzo_payment(50_00, at: 1.day.ago), monzo_payment(-7_00, "Example Ferry", settled: false)]
+      monzo.balance = 43_00
+      bank_account = connect_monzo(monzo).bank_accounts.sole
+      account = bring_in(bank_account)
+      add_movement("spending", "7.00", account:)
+      travel 61.days
+      fetch(bank_account)
+      assert_equal 2, account.movements.by_hand.count
+      assert_predicate bank_account.difference, :zero?
+    end
+  end
+
   test "someone else's Monzo doesn't replace the first" do
     first = with_monzo { |monzo| connect_monzo(monzo) }
     second = with_monzo(MonzoHelpers::ExampleMonzo.new(account: "acc_2")) { |monzo| connect_monzo(monzo) }

@@ -14,6 +14,9 @@ class Monzo
   # For a few minutes after that, there's the full history. Then it's the last 90 days, and a little less to be safe.
   FULL_HISTORY = 5.minutes
   SHORT_HISTORY = 88.days
+  # Some payments never settle, though Monzo has taken them off for good. After this long they count as settled: longer than
+  # a hotel takes, and while a fetch without the full history can still see them.
+  SETTLED_AFTER = 60.days
   # How much of the older history to ask for at once.
   PIECE = 180
   # Before Monzo had any customers.
@@ -164,7 +167,9 @@ class Monzo
   def declined?(payment) = payment["decline_reason"].present?
 
   # Money moves in and out of pots straight away.
-  def settled?(payment) = payment["settled"].present? || pot_of(payment).present?
+  def settled?(payment)
+    payment["settled"].present? || pot_of(payment).present? || Time.iso8601(payment["created"]) <= SETTLED_AFTER.ago
+  end
 
   def pot_of(payment) = [payment.dig("metadata", "pot_id"), payment["description"]].find { |id| id.to_s.match?(POT) }
 
