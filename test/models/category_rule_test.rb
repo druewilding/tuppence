@@ -178,8 +178,8 @@ class CategoryRuleTest < ActiveSupport::TestCase
   test "whole words don't fit the start of a longer one" do
     {
       "H&M" => [["H&M", "HM DK0801", "H & M, Somewhere", "HM0801"], ["Hms Example", "Hmong Café"]],
-      "bar" => [["Juice Bar", "BAR/123", "Bar's"], ["Barber", "Barbår"]],
-      "coop 365" => [["Coop365", "Coop 365 Somewhere"], ["Coop 3650", "Coop 365discount"]],
+      "bar" => [["Juice Bar", "BAR/123", "Bar's", "Which Bar?", "BAR-CAFE"], ["Barber", "Baråben", "BAR?BEN", "BAR±BEN"]],
+      "coop 365" => [["Coop365", "Coop 365 Somewhere"], ["Coop 3650", "Coop 365discount", "Coop 365?BEN"]],
       "føtex" => [["F?TEX HERLEV", "FOETEX"], ["Føtexen"]]
     }.each do |words, (fitting, others)|
       rule = CategoryRule.new(words:, whole_words: true, category: category("Groceries"))
@@ -198,6 +198,20 @@ class CategoryRuleTest < ActiveSupport::TestCase
     category("Shopping").remove_category
     assert_equal({"Example Shop" => nil, "Example Cinema" => nil}, sorted)
     assert_equal 0, CategoryRule.count
+    assert_ledger_balances
+  end
+
+  test "removing a category lets go of money in that its rule had sorted, but not of the owner's refunds" do
+    fetch bank_payment("-300.00", "Robin Example"), bank_payment("200.00", "Robin Example"), bank_payment("50.00", "Example Shop")
+    add_rule("robin", "Fun", money_in_too: true)
+    refund = owner.movements.find_by!(description: "Example Shop")
+    assert refund.record(description: refund.description, date: refund.date, from: category("Fun"), to: @account, amount: refund.money_entries.sole.money)
+    category("Fun").remove_category
+
+    assert_equal [200_00, 300_00], Movement.waiting_for_rules(owner).map { |movement| movement.money_entries.sole.minor_units.abs }.sort
+    assert_predicate refund.reload, :refund?
+    add_rule("robin", "Shopping", money_in_too: true)
+    assert_equal 2, owner.category_rules.sole.movements.count
     assert_ledger_balances
   end
 

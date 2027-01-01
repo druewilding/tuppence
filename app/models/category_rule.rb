@@ -86,7 +86,8 @@ class CategoryRule < ApplicationRecord
 
   def made_for?(kind) = category.unseen? || category.kind == kind
 
-  def word_end = words.match?(/\d[^[:alnum:]]*\z/) ? "(?![[:alnum:]])" : "(?![[:alpha:]])"
+  # A garbled letter is part of the word too.
+  def word_end = "(?!#{words.match?(/\d[^[:alnum:]]*\z/) ? "[[:alnum:]]" : "[[:alpha:]]"}|#{Spelling::MID_WORD})"
 
   def typed = @typed ||= {}
 
