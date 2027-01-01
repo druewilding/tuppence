@@ -9,7 +9,7 @@
       .klods-alert.klods-alert--danger{ role: "alert" } I haven't saved anything yet, because something needs another look.
     = f.klods_field :name, label: "What is it for?", required: true, maxlength: 60, autocomplete: "off"
     = f.klods_field :emoji, label: "Emoji", autocomplete: "off", placeholder: Bucket::EMOJI, help: "Just one, if you like. Without one, it has its category's."
-    = f.klods_select :category_id, bucket_category_choices(bucket), label: "Which payments come out of it?", help: "Every payment in this category, from today."
+    = f.klods_select :category_id, bucket_category_choices(bucket), label: "Category", help: "From now on, payments in this category come out of the bucket."
     %fieldset.bucket-amounts
       %legend.klods-label How much goes in?
       %p.plan-note
