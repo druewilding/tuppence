@@ -188,8 +188,10 @@ class Account < ApplicationRecord
       update!(closed_on: nil) if closed?
       movements.includes(entries: :account).to_a.each { |movement| movement.leave_out(self) }
       destroy!
-      # There's nothing left to plan with.
-      user.plans.where.missing(:plan_accounts).destroy_all
+      # There's nothing left to plan with. What those plans put in buckets in other accounts is still there.
+      empty = user.plans.where.missing(:plan_accounts).to_a
+      BucketEntry.where(plan: empty).update_all(plan_id: nil, plan_line_id: nil)
+      empty.each(&:destroy!)
       true
     end
   end

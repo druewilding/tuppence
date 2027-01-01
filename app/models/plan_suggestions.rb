@@ -25,6 +25,8 @@ class PlanSuggestions
   # Everything Tuppence expects before payday. What the owner decided for themselves comes from their last plan.
   def fill
     fill_from(accounts)
+    # Money for a bucket can be in an account that isn't in the plan, such as savings.
+    buckets.each { |bucket| bucket.amounts.map(&:account).reject { |account| account.closed? || accounts.include?(account) }.each { |account| put_in(bucket, account) } }
   end
 
   # The same for an account that joins a plan later. Only what leaves that account is new. Money that the others were already
@@ -63,6 +65,30 @@ class PlanSuggestions
 
   def regulars = history.all
 
+  def buckets = @plan.bucket_money.buckets
+
+  # What a bucket gets from this account in a plan as long as this. Plans that last beyond today may have put some in already, as this one
+  # takes over from those, so it only gets what's for the months after them.
+  def for_bucket(bucket, account)
+    earlier = @user.plans.where(ends_on: (@plan.starts_on + 1)..).where.not(id: @plan.id).where(id: BucketEntry.where(bucket:, account:).select(:plan_id)).to_a
+    return times(bucket.monthly(account), months) if earlier.empty?
+
+    from, to = earlier.map(&:starts_on).min, earlier.map(&:ends_on).max
+    times(bucket.monthly(account), [months_between(from, @plan.ends_on) - months_between(from, to), 0].max)
+  end
+
+  def put_in(bucket, account)
+    money = for_bucket(bucket, account)
+    bucket.entries.create!(account:, plan: @plan, minor_units: money.minor_units, name: "With your plan", made_on: @plan.starts_on) if money.positive?
+  end
+
+  # What the plan has put in from this account already, if it wasn't in the plan until now.
+  def fill_buckets(account)
+    buckets.select { |bucket| bucket.monthly(account).positive? }.each do |bucket|
+      add(kind: "bucket", account:, name: bucket.name, bucket:, money: @plan.bucket_entries.find_by(bucket:, account:, plan_line: nil)&.money || for_bucket(bucket, account))
+    end
+  end
+
   def add(account:, name:, kind:, money: nil, to_account: nil, **)
     to_account = nil unless accounts.include?(to_account)
     @plan.lines.create!(account:, name: name.truncate(200), kind:, to_account:, minor_units: money&.minor_units || 0, **)
@@ -85,13 +111,16 @@ class PlanSuggestions
     usual, leftover = usual_spending(account)
     usual.sort_by { |category, money| [-money.minor_units, category.name] }
       .each { |category, money| add(kind: "category", account:, name: category.name, category:, money: for_this_long(account, before(account, "category", category)) || times(money, months)) }
+    fill_buckets(account)
     add(kind: "unexpected", account:, name: "Unexpected", money: for_this_long(account, before(account, "unexpected")) || times(leftover, months))
     add(kind: "savings", account:, name: "Savings", money: before(account, "savings"))
     add(kind: "buffer", account:, name: "Buffer", money: before(account, "buffer"))
   end
 
   # How many months of spending a plan needs.
-  def months(plan = @plan) = [((plan.ends_on - plan.starts_on - LONG_MONTH) / MONTH).ceil, 1].max
+  def months(plan = @plan) = months_between(plan.starts_on, plan.ends_on)
+
+  def months_between(from, to) = [((to - from - LONG_MONTH) / MONTH).ceil, 1].max
 
   def times(money, number) = money.with(minor_units: (money.minor_units * number).round)
 

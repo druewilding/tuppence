@@ -1,20 +1,27 @@
 - field = "plan[lines][#{line.id}]"
 - done = @plan.progress.leaving(line)
+-# What a plan that's over put in a bucket can only be changed there.
+- settled = line.kind == "bucket" && @plan.over?
 .plan-line{ id: "line_#{line.id}", class: [("plan-line--paid" if done.finished?), ("plan-line--wide" if line.repeats || line.exchange?)], data: plan_line_data(line, done) }
   .plan-line__what
-    = render "tick", name: "#{field}[paid]", label: "Done: #{line.name}", text: line.name, done: done
+    - if line.kind == "bucket"
+      = line.bucket ? link_to(line.name, bucket_path(line.bucket)) : line.name
+      %small Stays there after payday
+    - else
+      = render "tick", name: "#{field}[paid]", label: "Done: #{line.name}", text: line.name, done: done
     - details = plan_line_details(line, done)
     - if details.present?
       %small= details
-    = render "payments", done: done
+    = render "payments", done: done unless line.kind == "bucket"
     - if line.errors.any?
       %small.plan-problem= line.errors.map(&:message).to_sentence
   .plan-line__amounts
     - if line.repeats
       = number_field_tag "#{field}[times]", line.times, id: nil, min: 1, max: 31, required: true, class: "klods-input plan-line__times", "aria-label": "How many times: #{line.name}", data: { plan_target: "times" }
       %span{ "aria-hidden": "true" } ×
-    = text_field_tag "#{field}[amount]", line.amount, id: nil, class: "klods-input plan-line__amount", autocomplete: "off", "aria-label": "Amount in #{line.account.currency}: #{line.name}", "aria-invalid": (true if line.errors.include?(:amount)), data: { plan_target: "amount" }
+    = text_field_tag "#{field}[amount]", line.amount, id: nil, class: "klods-input plan-line__amount", autocomplete: "off", "aria-label": "Amount in #{line.account.currency}: #{line.name}", "aria-invalid": (true if line.errors.include?(:amount)), readonly: settled, data: { plan_target: "amount" }
     - if line.exchange?
       %span{ "aria-hidden": "true" } →
       = text_field_tag "#{field}[arriving]", line.arriving, id: nil, class: "klods-input plan-line__amount", autocomplete: "off", placeholder: line.to_account.currency, "aria-label": "Arriving in #{line.to_account.currency}: #{line.name}", "aria-invalid": (true if line.errors.include?(:arriving)), data: { plan_target: "arriving" }
-    %button.plan-line__remove{ type: "submit", name: "do", value: "remove-#{line.id}", "aria-label": "Take out #{line.name}", title: "Take out" } ×
+    - unless settled
+      %button.plan-line__remove{ type: "submit", name: "do", value: "remove-#{line.id}", "aria-label": "Take out #{line.name}", title: "Take out" } ×

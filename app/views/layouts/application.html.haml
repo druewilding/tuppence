@@ -37,7 +37,10 @@
               = toc do
                 - SidebarHelper::MAIN_PAGES.each do |name, (path, picture)|
                   = render "layouts/menu_item", name: name, path: public_send(path), picture: picture
-              = toc({ class: "menu__settings", "aria-label": "Other pages" }) do
+              = toc({ class: "menu__group", "aria-label": "What your money is for" }) do
+                - SidebarHelper::MONEY_FOR_PAGES.each do |name, (path, picture)|
+                  = render "layouts/menu_item", name: name, path: public_send(path), picture: picture
+              = toc({ class: "menu__group", "aria-label": "Other pages" }) do
                 - other_pages.each do |name, (path, picture)|
                   = render "layouts/menu_item", name: name, path: public_send(path), picture: picture
             .menu__end

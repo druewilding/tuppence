@@ -1,0 +1,35 @@
+- bucket = @form.bucket
+- fields = { "monthly" => "Each month" }
+- fields = { "start" => "To start with", **fields } unless bucket.persisted?
+= form_with model: bucket do |f|
+  - unless bucket.persisted?
+    = render "shared/sent_once"
+  = stack({ gap: 4 }) do
+    - if @form.problems?
+      .klods-alert.klods-alert--danger{ role: "alert" } I haven't saved anything yet, because something needs another look.
+    = f.klods_field :name, label: "What is it for?", required: true, maxlength: 60, autocomplete: "off"
+    = f.klods_field :emoji, label: "Emoji", autocomplete: "off", placeholder: Bucket::EMOJI, help: "Just one, if you like."
+    %fieldset.bucket-amounts
+      %legend.klods-label How much goes in?
+      %p.plan-note
+        = "Each new plan puts in the monthly amount, and you can change it there."
+        - unless bucket.persisted?
+          = "What's in it to start with has to be in the account already."
+      - @form.accounts.each do |account|
+        .plan-line
+          .plan-line__what
+            %strong= account.name
+            %small= account.currency
+          - fields.each do |field, label|
+            - id = "amounts_#{account.id}_#{field}"
+            - problem = @form.problem(account, field)
+            .klods-field.bucket-amounts__field
+              = label_tag id, class: "klods-label" do
+                = label
+                %span.klods-sr-only= "in #{account.name}"
+              = text_field_tag "amounts[#{account.id}][#{field}]", @form.text(account, field), id: id, class: "klods-input", inputmode: "decimal", autocomplete: "off", placeholder: "0.00", "aria-invalid": (true if problem), "aria-describedby": ("#{id}_problem" if problem)
+              - if problem
+                %small.plan-problem{ id: "#{id}_problem" }= "This #{problem}."
+    = cluster({ gap: 2 }) do
+      = f.klods_submit bucket.persisted? ? "Save" : "Add bucket"
+      = link({ href: bucket.persisted? ? bucket_path(bucket) : buckets_path }, "Cancel")

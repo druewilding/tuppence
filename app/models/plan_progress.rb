@@ -79,7 +79,11 @@ class PlanProgress
 
   # What left the line's own account.
   def leaving(line)
-    extra = (line.kind == "unexpected") ? overspent(line.account_id, line.money) : nothing(line.money)
+    extra = case line.kind
+    when "unexpected" then overspent(line.account_id, line.money)
+    when "bucket" then line.bucket ? @plan.bucket_shortage(line) : nothing(line.money)
+    else nothing(line.money)
+    end
     Done.new(way: line.way, planned: line.money, times: line.times, payments: @claimed[line], ticked: line.paid, extra:, enough: enough(line))
   end
 

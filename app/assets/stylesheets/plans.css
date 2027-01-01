@@ -382,7 +382,7 @@
 
 .plan-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: var(--klods-space-4);
   margin: 0;
 }
@@ -434,5 +434,32 @@
 
   .plan-tile {
     padding: var(--klods-space-3) var(--klods-space-4);
+  }
+}
+
+/* What goes in a bucket from each account. */
+.bucket-amounts {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.bucket-amounts legend {
+  padding: 0;
+}
+
+.bucket-amounts__field {
+  width: 8.5rem;
+}
+
+@media (max-width: 40rem) {
+  .bucket-amounts .plan-line__what {
+    flex-basis: 100%;
+  }
+
+  .bucket-amounts__field {
+    flex: 1 1 0;
+    min-width: 0;
   }
 }

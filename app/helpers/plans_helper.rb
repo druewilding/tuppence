@@ -96,7 +96,9 @@ module PlansHelper
 
   # How far a line has come, for reading.
   def plan_preview_details(line, done, from: nil)
-    how_far = if done.payments.any? || !done.extra.zero?
+    how_far = if line.kind == "bucket"
+      nil
+    elsif done.payments.any? || !done.extra.zero?
       plan_done_words(done)
     elsif done.ticked
       "Done"
@@ -106,7 +108,7 @@ module PlansHelper
 
   # What the script on the page needs to keep count.
   def plan_line_data(line, done)
-    {plan_target: "line", account: line.account_id, to: line.to_account_id, exchange: line.exchange?.to_s, kind: line.kind, **plan_done_data(done)}.compact
+    {plan_target: "line", account: line.account_id, to: line.to_account_id, exchange: line.exchange?.to_s, kind: line.kind, **plan_done_data(done), **((line.kind == "bucket") ? {used: done.used.minor_units} : {})}.compact
   end
 
   # `extra` depends on what's typed, so the script works that out itself.

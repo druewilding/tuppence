@@ -103,6 +103,7 @@ The **Plan** page helps you decide what to do with your money when you've just b
 - **Moving money** to your other accounts, even in another currency. You type how much leaves and how much arrives, so you can compare what it costs.
 - **Everyday spending,** such as groceries, at about what you usually spend. A plan for several months has several months of it.
 - **Putting aside:** savings, something for the unexpected, and a buffer. Your next plan for that account starts with the same amounts.
+- **Buckets:** what you've chosen to put in each one every month.
 
 Change anything until it fits. What's spare in each account changes as you type, with each currency side by side. Put a minus in front of money that's coming in, such as from your savings.
 
@@ -120,6 +121,17 @@ Open any line to see which payments it counted. You can also tick things off you
 It also asks **"Have you thought of these?"**, with quarterly and yearly payments due soon after payday, and the biggest things you paid around this time last year.
 
 A plan never changes your payments or balances.
+
+### Buckets
+
+A plan only lasts until payday. A **bucket** is for money that builds up over several, such as for a holiday or presents. It's a label on money you already have, so nothing moves at your bank.
+
+- **Each new plan puts in** the amount you chose for each month, and you can change it there. You can also put money in or take it out at any time, or move it between buckets.
+- **What's in a bucket stays there** after payday, and isn't spare or safe to spend.
+- **When you want to use some, take it out.** Then it's spare again, and you spend it as usual.
+- **It can have money in several accounts,** with a total for each currency.
+
+Tuppence says so if an account has less in it than its buckets say.
 
 ### From your bank
 
@@ -151,6 +163,9 @@ It's at `/mcp`, and has these tools:
 | `start_plan`                | Makes a plan until payday, when you don't have one that's still going                                   |
 | `show_plan`                 | Lists what's in your plan, how much of it has been used and what's left                                 |
 | `change_plan`               | Adds things to your plan, changes their amounts or takes them out                                       |
+| `list_buckets`              | Lists your buckets, with what's in each and what goes in every month                                    |
+| `work_out_saving`           | Works out how much to put aside each payday for something you want later                                |
+| `change_buckets`            | Adds and changes buckets, and moves money in, out and between them                                      |
 | `list_expected_payments`    | Lists what you've spent that your bank hasn't said yet, and what has arrived lately                     |
 | `add_expected_payments`     | Allows for something you've just spent, or are about to, until its payment arrives                      |
 | `tick_off_expected_payment` | Says which payment an expected one turned out to be                                                     |
@@ -166,11 +181,13 @@ The first five only read. **Finding payments** works by name, amount, date, cate
 
 The others each need a permission. They're all ticked when you connect an app, so untick any you don't want it to have. **`start_plan`** makes a plan when you don't have one that's still going, filled in from what you usually pay. Your app should check the accounts and the payday with you first. The Plan page says which app made it.
 
-The ones for **changing your plan** are for whatever you think of after that, such as "I have to pay the dentist 800 kr before payday, so take it from eating out". Your app does what you ask straight away, and should check with you first if it has to choose something itself. It can see everything in the plan you're using, even if that's someone's name, but it can't delete the plan, change its payday or add an account. The plan's page lists what each app changed, with a button to undo it.
+The ones for **changing your plan** are for whatever you think of after that, such as "I have to pay the dentist 800 kr before payday, so take it from eating out". Your app does what you ask straight away, and should check with you first if it has to choose something itself. It can see everything in the plan you're using, even if that's someone's name, but what your buckets are called and what goes in them is only for apps that may look after those. It can't delete the plan, change its payday or add an account. The plan's page lists what each app changed, with a button to undo it.
+
+The ones for **buckets** help you save up. Tell your app "I want to go on holiday in July, and it'll cost about 12,000 kr". Tuppence counts the paydays until then, works out how much to put aside each time and says which accounts have room for it in your plan, so your app can suggest a bucket and ask where the money should come from. It can also change what goes in, move money between buckets and take it out when you've used it, but it can't remove one. It sees their names, even if one is someone's name. The Buckets page lists what each app did, with a button to undo it.
 
 The ones for **expected payments** are for the days before your bank says what you've spent. Tell your app "I spent about 2,500 kr on dinner at Example Bistro last night", and that comes off your plan straight away. When the payment arrives, Tuppence ticks it off and puts it in the category you said. If it isn't sure, your app or you can say which payment it was. You can do all of this yourself on the Expected page too, and undo what an app did there.
 
-The ones for **rules** have a permission of their own. Your plan, expected payments and rules are all an app can ever change: it can't touch payments you've sorted yourself, or move money. With this permission it can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
+The ones for **rules** have a permission of their own. Your plan, buckets, expected payments and rules are all an app can ever change: it can't touch payments you've sorted yourself, or move money. With this permission it can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
 
 What the tools answer becomes part of your chat, so the company behind your AI app sees it too. Tuppence **always hides account numbers**, along with anything that could be one. It also **hides who you've paid or been paid by, unless it looks like a business**, going by what your bank says. That can miss someone who takes cards under their own name. Some banks don't say enough to tell, so every name is hidden: if that hides too many shops, let that app see everyone's names, with the box when you connect it or Show names on the AI apps page. The names of your own categories and accounts are always shared, and so are those of the payments you're expecting, with any app that may look after them.
 

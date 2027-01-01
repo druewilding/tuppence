@@ -130,7 +130,7 @@ export default class extends Controller {
   stillNeeded(line, { planned, times, used }) {
     const box = line.querySelector('[data-plan-target="paid"]')
     // One that can't be changed was ticked because of its payments, so they decide.
-    const ticked = box.checked && !box.disabled
+    const ticked = box && box.checked && !box.disabled
     const { way, seen } = line.dataset
     const rest = planned < 0 ? Math.min(Math.max(planned - used, planned), 0) : Math.max(Math.min(planned - used, planned), 0)
 

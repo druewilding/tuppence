@@ -1,0 +1,54 @@
+- content_for :title, "#{@bucket.name} · Tuppence"
+- accounts = @money.accounts(@bucket)
+- totals = @money.totals(@bucket)
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      %h1.title
+        = bucket_bubble(@bucket)
+        = @bucket.name
+      = p(bucket_monthly_words(@bucket) ? "Each new plan puts in #{bucket_monthly_words(@bucket)}." : "You put money in this bucket yourself.")
+    .button-row.button-row--pair
+      = link_to "Put money in", new_bucket_move_path(@bucket, way: "in"), class: "klods-button klods-button--primary", data: { modal: true }
+      = link_to "Take money out", new_bucket_move_path(@bucket, way: "out"), class: "klods-button", data: { modal: true }
+      = link_to "Change this bucket", edit_bucket_path(@bucket), class: "klods-button"
+    = render "short", money: @money
+    - if totals.empty?
+      = prose do
+        = p("It's empty at the moment.")
+    - else
+      %dl.plan-tiles
+        - totals.each do |total|
+          .plan-tile.paper
+            = bucket_bubble(@bucket)
+            %div
+              %dt In this bucket
+              %dd
+                %strong.money= total
+
+- if accounts.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = sidebar_heading("Where it is", id: "where")
+      = list do
+        - accounts.each do |account|
+          = list_item({ href: account_path(account), lead: account_bubble(account) }) do
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                %strong= account.name
+              .money-row__amount= money_tag(@money.in_account(@bucket, account))
+
+- if @entries.any?
+  = section do
+    = stack({ gap: 4 }) do
+      = prose do
+        = sidebar_heading("In and out", id: "history")
+      = render layout: "shared/first_few", locals: { items: @entries, few: 10 } do |entry|
+        = list_item({ lead: bucket_bubble(@bucket) }) do
+          = spread({ class: "klods-fill" }) do
+            .money-row__what
+              %strong= entry.name
+              %small= [entry.made_on.to_fs(:day), entry.account.name, ("#{entry.bucket_change.app_name} did this" if entry.bucket_change)].compact.join(" · ")
+            .money-row__amount= money_tag(entry.money, change: true)

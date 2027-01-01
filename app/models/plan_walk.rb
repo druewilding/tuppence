@@ -73,6 +73,9 @@ class PlanWalk
   # What the plan puts aside, and regular transfers to a savings account. It hasn't moved while it's only expected.
   def savings = pots(leaving.select { |row| row.line.kind == "savings" || savings_keys.include?(row.line.key) }) { |row| row.expected.map(&:money) }
 
+  # What this plan puts in buckets, in each currency.
+  def buckets = pots(leaving.select { |row| row.line.kind == "bucket" }).map(&:planned)
+
   private
 
   def across(date)

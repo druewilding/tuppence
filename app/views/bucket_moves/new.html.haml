@@ -1,0 +1,3 @@
+- content_for :title, "#{@bucket.name} · Tuppence"
+
+= render "movements/page", title: BucketMove::WAYS.fetch(@move.way, @bucket.name), body: "bucket_moves/form"

@@ -36,11 +36,11 @@ class McpTest < ActionDispatch::IntegrationTest
       list_tools.call
 
       assert_response :success
-      assert_equal %w[list_categories summarise_payments find_payments show_trends safe_to_spend start_plan show_plan change_plan list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
+      assert_equal %w[list_categories summarise_payments find_payments show_trends safe_to_spend start_plan show_plan change_plan list_buckets work_out_saving change_buckets list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
 
       result["tools"].each do |tool|
-        assert_equal %w[start_plan change_plan add_expected_payments tick_off_expected_payment remove_expected_payments add_rules remove_rules].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
-        assert_equal %w[change_plan remove_expected_payments remove_rules].include?(tool["name"]), tool.dig("annotations", "destructiveHint")
+        assert_equal %w[start_plan change_plan change_buckets add_expected_payments tick_off_expected_payment remove_expected_payments add_rules remove_rules].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
+        assert_equal %w[change_plan change_buckets remove_expected_payments remove_rules].include?(tool["name"]), tool.dig("annotations", "destructiveHint")
         assert_match(/Use it (when|to)/, tool["description"])
       end
     end

@@ -3,7 +3,7 @@ class PlanChange < ApplicationRecord
   # The most lines in one go.
   MOST = 50
   # What's kept about a line, which is enough to put it back as it was.
-  KEPT = %w[id account_id to_account_id category_id kind name minor_units arriving_minor_units times repeats paid arrived due_on regular_key plan_change_id created_at].freeze
+  KEPT = %w[id account_id to_account_id category_id bucket_id kind name minor_units arriving_minor_units times repeats paid arrived due_on regular_key plan_change_id created_at].freeze
 
   belongs_to :plan
   # Who made it, unless that app has been disconnected since.
@@ -98,7 +98,8 @@ class PlanChange < ApplicationRecord
   # arrived, it wouldn't be the app's any more.
   def comparable(kept)
     to = kept["to_account_id"]
-    kept.except("to_account_id", "arrived").merge("regular_key" => to ? "to:#{to}" : kept["regular_key"])
+    # What was kept before there were buckets doesn't mention them.
+    {"bucket_id" => nil}.merge(kept.except("to_account_id", "arrived")).merge("regular_key" => to ? "to:#{to}" : kept["regular_key"])
   end
 
   # A line as it was, but if its money goes to an account that has joined the plan since, it arrives there (PlanSuggestions#fill_in).
@@ -113,11 +114,11 @@ class PlanChange < ApplicationRecord
 
   # Not if its category has gone, or there's another line for the same thing by now.
   def can_go_back?(line)
-    return false if line.category_id && line.category.nil?
+    return false if (line.category_id && line.category.nil?) || (line.bucket_id && line.bucket.nil?)
 
     others = PlanLine.where(plan_id:, account_id: line.account_id)
     # An account only has one of each of these, and one for each category.
-    return false if (line.way == "pot" || line.kind == "savings") && others.exists?(line.slice(:kind, :category_id))
+    return false if (line.way == "pot" || line.kind == "savings") && others.exists?(line.slice(:kind, :category_id, :bucket_id))
     # There can be several regular payments to the same place, so only a line that's newer than this change replaces it.
     return false if line.key && others.where(created_at: created_at..).any? { |other| other.key == line.key }
 

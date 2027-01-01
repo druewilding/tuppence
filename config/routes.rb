@@ -77,6 +77,11 @@ Rails.application.routes.draw do
     end
   end
   resources :transfers, only: [:index, :create, :destroy]
+  # Money that builds up past payday.
+  resources :buckets do
+    resources :moves, only: [:new, :create], controller: "bucket_moves"
+  end
+  resources :bucket_changes, only: [:destroy], path: "bucket-changes"
   # From one payday to the next.
   resources :plans do
     patch "accounts/:account_id", action: :preview_account, as: :preview_account, on: :member

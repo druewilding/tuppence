@@ -28,7 +28,7 @@ Doorkeeper.configure do
 
   issuer Rails.configuration.x.root_url
 
-  use_client_id_metadata_documents scopes: %w[tuppence:read tuppence:rules tuppence:plans tuppence:change_plans tuppence:expected]
+  use_client_id_metadata_documents scopes: %w[tuppence:read tuppence:rules tuppence:plans tuppence:change_plans tuppence:buckets tuppence:expected]
   allow_client_id_metadata_document ->(client_id) { Rails.configuration.x.tuppence.allowed_apps.include?(client_id) }
   client_authentication :none
 
@@ -40,7 +40,7 @@ Doorkeeper.configure do
   force_ssl_in_redirect_uri true
 
   default_scopes "tuppence:read"
-  optional_scopes "tuppence:rules", "tuppence:plans", "tuppence:change_plans", "tuppence:expected"
+  optional_scopes "tuppence:rules", "tuppence:plans", "tuppence:change_plans", "tuppence:buckets", "tuppence:expected"
   enforce_configured_scopes
 
   # Tokens only work at /mcp, so an app has to say that's what it wants one for.

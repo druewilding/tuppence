@@ -1,7 +1,7 @@
 -# The plan at a glance, for all of its accounts together. Different currencies are never added up, so each has a line of its own.
 - plan = walk.plan
 - upcoming = walk.next_payment unless plan.over?
-- if walk.everyday.any? || upcoming || walk.savings.any?
+- if walk.everyday.any? || upcoming || walk.savings.any? || walk.buckets.any?
   %dl.plan-tiles
     - if walk.everyday.any?
       .plan-tile.paper
@@ -33,3 +33,11 @@
             %dd
               %strong.money= pot.used
               %small= "of #{pot.planned}"
+    - if walk.buckets.any?
+      .plan-tile.paper
+        = bubble(Bucket::EMOJI, tint: 2)
+        %div
+          %dt Put in buckets
+          - walk.buckets.each do |money|
+            %dd
+              %strong.money= money

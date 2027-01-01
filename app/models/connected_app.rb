@@ -9,6 +9,7 @@ class ConnectedApp < ApplicationRecord
   has_many :access_grants, class_name: "OauthAccessGrant", dependent: :delete_all
   has_many :access_tokens, class_name: "OauthAccessToken", dependent: :delete_all
   has_many :plan_changes, dependent: :nullify
+  has_many :bucket_changes, dependent: :nullify
 
   # The ones that work. That leaves out any that never finished connecting, whose app has been taken out of the
   # settings, or that connected when Tuppence was at another address. None do while the owner has AI features turned off.
@@ -42,6 +43,9 @@ class ConnectedApp < ApplicationRecord
 
   # Whether the owner let it change the plan they're using.
   def changes_plans? = allowed?(McpEndpoint::CHANGE_PLANS_SCOPE)
+
+  # Whether the owner let it look after their buckets.
+  def manages_buckets? = allowed?(McpEndpoint::BUCKETS_SCOPE)
 
   # Whether the owner let it look after the payments they expect.
   def expects_payments? = allowed?(McpEndpoint::EXPECTED_SCOPE)
