@@ -25,6 +25,9 @@ class PhoneTest < ApplicationSystemTestCase
     bucket.amounts.create!(account:, minor_units: 12345_67)
     [account, abroad].each { |some| bucket.entries.create!(account: some, minor_units: 1234567_89, name: "Put in", made_on: Date.current) }
     plan.lines.create!(kind: "bucket", name: bucket.name, bucket:, account:, minor_units: 12345_67)
+    app = make_token.connected_app
+    SortingChange.make(app, [owner.movements.find_by!(description: "ImaginaryShopWithoutAnySpacesInItsName")].to_h { |movement| [movement.id, owner.accounts.find_by!(name: "Somethingveryspecificwithoutanyspaces")] })
+    TransferChange.make(app, {[account.id, abroad.id, "ImaginaryShopWithoutAnySpacesInItsName", "ImaginarySavingsWithoutAnySpacesInTheirName"] => false})
     make_token(client_id: CLAUDE_CODE, scopes: "tuppence:read tuppence:rules tuppence:expected")
     sign_in_browser
 
@@ -35,6 +38,7 @@ class PhoneTest < ApplicationSystemTestCase
         trends_path, trends_path(currency: "GBP"), rules_path, new_rule_path, edit_rule_path(owner.category_rules.sole), transfers_path, unseen_account_path(unseen), connect_path, backups_path, settings_path, security_path, new_file_import_path].each do |path|
         visit path
         assert_selector "h1"
+        page.execute_script("document.querySelectorAll('.peek').forEach((details) => details.open = true)")
         assert_equal 360, page.evaluate_script("document.documentElement.scrollWidth"), "#{path} is too wide"
         assert_selector ".bottom-menu [aria-current]", count: 1 unless path == root_path
       end

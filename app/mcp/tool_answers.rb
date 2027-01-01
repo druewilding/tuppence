@@ -21,7 +21,20 @@ module ToolAnswers
     to: {type: "string", format: "date", description: "The last day to include. Leave it out to go up to today"}
   }.freeze
 
+  # How an answer describes a single payment.
+  PAYMENT = {
+    payment_id: {type: "integer"},
+    name: {type: ["string", "null"], description: "Null if it's hidden"},
+    direction: {type: "string", enum: %w[in out], description: "Whether the money came in or went out"},
+    amount: AMOUNT,
+    date: {type: "string", format: "date"},
+    account: {type: "string"}
+  }.freeze
+
+  UNSEEN_ID = {type: "integer", description: "Instead of a category, the id of an account that Tuppence can't see, from list_transfers. Those payments are then transfers to or from it, rather than spending or income"}.freeze
+
   class BadDate < StandardError; end
+  class NoSuchAccount < StandardError; end
 
   # The app that's asking, which belongs to the owner it's asking about.
   def connected_app(server_context) = ConnectedApp.find(server_context.auth_info.claims.fetch("connected_app_id"))
@@ -42,6 +55,24 @@ module ToolAnswers
   def problem(text) = MCP::Tool::Response.new([{type: "text", text:}], error: true)
 
   def amount(money) = {minor_units: money.minor_units, currency: money.currency, formatted: money.to_s}
+
+  def describe_payment(payment)
+    {
+      payment_id: payment.movement_id,
+      name: payment.name,
+      direction: payment.direction,
+      amount: amount(payment.money.abs),
+      date: payment.date.iso8601,
+      account: HiddenNumbers.hide(payment.account.name)
+    }
+  end
+
+  # An account that Tuppence can't see, which only an app that may look after transfers can use.
+  def unseen_account(id, user, server_context)
+    raise NoSuchAccount, TransferTools::NOT_ALLOWED unless server_context.auth_info.scope?(McpEndpoint::TRANSFERS_SCOPE)
+
+    user.accounts.unseen.find_by(id:) || raise(NoSuchAccount, "Nothing was changed, because there's no account that Tuppence can't see with the id #{id}. Use list_transfers to see them.")
+  end
 
   def days(from, to) = read_day(from)..read_day(to)
 

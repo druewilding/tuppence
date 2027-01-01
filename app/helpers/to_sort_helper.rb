@@ -1,4 +1,14 @@
 module ToSortHelper
+  # Things to say to an AI app about them.
+  ASKS = [
+    "Help me sort the payments that don't have a category",
+    "Put yesterday's €20 at Example Shop in Presents",
+    "Is anything in the wrong category?"
+  ].freeze
+
+  # Where an AI app moved a payment from or to. It may have gone since.
+  def sorted_place(category) = category ? category_label(category) : "something you've removed"
+
   # How many payments need a category, for the menu.
   def to_sort_count = @to_sort_count ||= Current.to_sort.count
 

@@ -13,10 +13,11 @@ class SummarisePaymentsTool < MCP::Tool
     Gathers the owner's payments by who they were to or from, such as every payment at one supermarket, with the most frequent first.
     Use it to help them sort payments into categories, or when they ask what they spend at a shop or on regular bills.
     To help with sorting, set uncategorised_only, and suggest categories for several shops at a time. Ask about any you can't tell.
-    You can't change one payment's category: the owner does that in Tuppence, and find_payments has a link to each payment. For several payments at one shop, suggest a rule: some words from the name, and a category. For lots of small shops with the same shop_type, suggest one rule for that type. Try rules out with preview_rules.
+    For several payments at one shop, suggest a rule: some words from the name, and a category. For lots of small shops with the same shop_type, suggest one rule for that type. Try rules out with preview_rules.
+    For one-offs, get their ids from find_payments and try preview_sorting.
     Money sent between the owner's own accounts is left out once they've said it's a transfer. Until then it's here as money out of one account
-    and into the other: point them to Tuppence's Transfers page, which finds both ends.
-    Money to or from an account that Tuppence can't see, such as at another bank or someone else's, can be marked as a transfer there too.
+    and into the other: list_transfers finds both ends.
+    Money to or from an account that Tuppence can't see, such as at another bank or someone else's, can be marked as a transfer too, once the owner has added that account on Tuppence's Transfers page.
     Account numbers are never included, and some names are hidden.
   TEXT
 

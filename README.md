@@ -140,7 +140,7 @@ Tuppence can **fetch payments from your bank**, in most of Europe, and from Monz
 
 If you move money between two accounts that are both connected, one bank says it left and the other says it arrived. The **Transfers** page finds those pairs and asks you about each kind once. Say yes, and Tuppence joins them up, along with new ones as they arrive, so they don't count as spending or income. That works for money that changes currency too, once it has happened a few times. You can undo it.
 
-Sometimes only one side is there, such as savings at a bank that can't be connected, or someone paying their share into a joint account. On the same page, **add an account I can't see**, give it a name, and make a rule for the payments to and from it. They no longer count as spending or income, and you can see how much has gone each way. AI apps don't see its name, or the words in its rules, unless you let them see everyone's names. They can't add rules for it.
+Sometimes only one side is there, such as savings at a bank that can't be connected, or someone paying their share into a joint account. On the same page, **add an account I can't see**, give it a name, and make a rule for the payments to and from it. They no longer count as spending or income, and you can see how much has gone each way. AI apps don't see its name, or the words in its rules, unless you let them see everyone's names. They can add rules for it if you let them, but only you can add the account itself.
 
 On your own computer, there's a pretend bank to try first.
 
@@ -175,8 +175,13 @@ It's at `/mcp`, and has these tools:
 | `preview_rules`             | Shows which payments some new rules would sort, without changing anything                               |
 | `add_rules`                 | Adds rules, and sorts your payments with them                                                           |
 | `remove_rules`              | Removes rules                                                                                           |
+| `preview_sorting`           | Shows what putting single payments in some categories would do, without changing anything               |
+| `sort_payments`             | Puts single payments in your categories                                                                 |
+| `list_transfers`            | Lists payments that look like transfers, what you've said about them, and accounts Tuppence can't see   |
+| `preview_transfers`         | Shows which payments would be joined up as transfers, without changing anything                         |
+| `answer_transfers`          | Says which payments are transfers, and joins them up                                                    |
 
-The first five only read. **Finding payments** works by name, amount, date, category or account, so you can ask "is anything in the wrong category?" and open each payment your app suggests to change it yourself. **Trends** are the same as on the Trends page, so you can ask "what's different about November?" or "which bills have gone up?".
+The first five only read. **Finding payments** works by name, amount, date, category or account, so you can ask "is anything in the wrong category?" and open each payment your app suggests to change it yourself, or let your app do it. **Trends** are the same as on the Trends page, so you can ask "what's different about November?" or "which bills have gone up?".
 
 **What's safe to spend** comes from your plan until payday: what's in each account, without what still has to be paid, is for everyday spending, is put aside or is expected to leave. Money that's still on its way doesn't count until it arrives, but you also get what's left once it has. It's never less than zero: if nothing is spare yet, you hear whether the plan is only waiting for money, or really short. You also get what's left for each kind of everyday spending, such as eating out, and what that is per week until payday. You can ask about only one currency or some of your accounts, such as while you're abroad. Without a plan, you only get your balances.
 
@@ -188,7 +193,11 @@ The ones for **buckets** help you save up. Tell your app "I want to go on holida
 
 The ones for **expected payments** are for the days before your bank says what you've spent. Tell your app "I spent about 2,500 kr on dinner at Example Bistro last night", and that comes off your plan straight away. When the payment arrives, Tuppence ticks it off and puts it in the category you said. If it isn't sure, your app or you can say which payment it was. You can do all of this yourself on the Expected page too, and undo what an app did there.
 
-The ones for **rules** have a permission of their own. Your plan, buckets, expected payments and rules are all an app can ever change: it can't touch payments you've sorted yourself, or move money. With this permission it can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
+The ones for **rules** have a permission of their own. Your plan, buckets, expected payments, rules, transfers and which category a payment is in are all an app can ever change, and it can never move money. Rules leave alone the payments you've sorted yourself. With this permission it can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added and removed, with a button to undo it.
+
+The ones for **single payments** are for one-offs that aren't worth a rule. Ask "help me sort the payments that don't have a category", and your app shows you where each one would go before it does anything. It can move payments you've sorted yourself too, and the preview says which those are. The To sort page lists what each app sorted, with a button that puts it back.
+
+The ones for **transfers** look for money moving between your own accounts. Your app sees what Tuppence would ask you about on the Transfers page, and can answer once you've seen which payments would be joined up. It can also try two payments that Tuppence isn't sure enough to ask about, such as money that has only changed currency once. With this permission, and the ones for rules or single payments, it can sort payments into the accounts Tuppence can't see. The Transfers page lists what each app said, with a button to undo it.
 
 What the tools answer becomes part of your chat, so the company behind your AI app sees it too. Tuppence **always hides account numbers**, along with anything that could be one. It also **hides who you've paid or been paid by, unless it looks like a business**, going by what your bank says. That can miss someone who takes cards under their own name. Some banks don't say enough to tell, so every name is hidden: if that hides too many shops, let that app see everyone's names, with the box when you connect it or Show names on the AI apps page. The names of your own categories and accounts are always shared, and so are those of the payments you're expecting, with any app that may look after them.
 
@@ -230,7 +239,7 @@ For the curious: this is OAuth 2.1, as the [MCP specification](https://modelcont
 
 The cog beside Sign out has the settings for what you see. They're the same everywhere you sign in, and the first two are on to start with:
 
-- **Show AI features.** Turn it off if you don't want anything to do with AI. The AI apps page and every tip about them go away, any connected app is disconnected, and no app can connect. If an app has changed your plan or rules, you can still see that and undo it there.
+- **Show AI features.** Turn it off if you don't want anything to do with AI. The AI apps page and every tip about them go away, any connected app is disconnected, and no app can connect. If an app has changed something, such as your plan or rules, you can still see that and undo it there.
 - **Show number labels.** Turn it off to hide how many payments are waiting, in the menu and on the home page.
 - **Main currency.** Choose which one comes first, if your accounts have several. Trends opens with it too. It only changes the order: different currencies are never added together or converted.
 

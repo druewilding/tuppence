@@ -16,6 +16,7 @@ class PreviewRulesTool < MCP::Tool
     It only fits card payments at banks that say what type of shop it was.
     Rules never change what the owner has sorted themselves. A rule for a spending category sorts money out, and money in too unless you say not to, which comes off what was spent.
     One for an income category only sorts money in, and it wins over a spending one with the same words.
+    One for an account that Tuppence can't see always sorts both ways, and makes those payments transfers.
   TEXT
 
   annotations read_only_hint: true, destructive_hint: false, idempotent_hint: true, open_world_hint: false
@@ -65,7 +66,7 @@ class PreviewRulesTool < MCP::Tool
     def call(server_context:, rules:)
       explaining_problems do
         app = rules_app(server_context)
-        drafts = draft(rules, app.user)
+        drafts = draft(rules, server_context)
         visible = visible_payments(app)
         found = RuleChange.preview(drafts, user: app.user, names: visible.names) || refuse_invalid(drafts)
         answer_with(rules: drafts.zip(found).map { |rule, ids| describe(rule, ids, visible, app) }, payments_in_all: found.sum(&:size), note: note(app))

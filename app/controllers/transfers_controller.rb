@@ -1,13 +1,17 @@
 # Payments that look like the owner moving money between their own accounts, and what they've said about them.
 class TransfersController < ApplicationController
+  # How many of the latest things that AI apps have done to show.
+  CHANGES = 10
+
   def index
     finder = TransferFinder.new(Current.user)
     @suggestions = finder.suggestions
     @one_sided = finder.one_sided
-    @rules = Current.user.transfer_rules.includes(:from_account, :to_account).order(:id).to_a
+    @rules = Current.user.transfer_rules.includes(:from_account, :to_account, :transfer_change).order(:id).to_a
     @counts = Current.user.movements.where(transfer_rule: @rules).group(:transfer_rule_id).count
     @unseen = Current.user.accounts.unseen.order(:name).to_a
     @accounts = Current.user.accounts.money.index_by(&:id)
+    @changes = Current.user.transfer_changes.newest_first.limit(CHANGES).includes(:transfer_rules).to_a
   end
 
   def create

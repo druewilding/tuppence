@@ -37,7 +37,7 @@ class AddRulesTool < MCP::Tool
     def call(server_context:, rules:)
       explaining_problems do
         app = rules_app(server_context)
-        drafts = draft(rules, app.user)
+        drafts = draft(rules, server_context)
         RuleChange.add(drafts, user: app.user, app_name: app.name) || refuse_invalid(drafts)
         found = CategorySorter.new(app.user, names: visible_payments(app).names).tally
         described = drafts.map { |rule| {id: rule.id, **describe_rule(rule, found[rule.id].size, app)} }

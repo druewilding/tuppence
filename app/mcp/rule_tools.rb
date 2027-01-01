@@ -27,13 +27,13 @@ module RuleTools
           properties: {
             words: {type: "string", maxLength: 100, description: "What the payment's name has in it, such as part of a shop's name. Leave it out if there's a shop_type"},
             shop_type: {type: "string", enum: ShopType::KEYS, description: "Instead of words, for every card payment at one type of shop. Only for spending categories. The types are #{SHOP_TYPES}"},
-            category: {type: "string", description: "The name of one of the owner's categories, from list_categories. Only the owner can add rules for accounts that Tuppence can't see"},
+            category: {type: "string", description: "The name of one of the owner's categories, from list_categories. Leave it out if there's an unseen_account_id"},
+            unseen_account_id: ToolAnswers::UNSEEN_ID,
             kind: {type: "string", enum: Account::CATEGORY_KINDS, description: "Only needed if there's a spending category and an income one with that name"},
             money_in_too: {type: "boolean", description: "For a spending category: whether to sort money in as well, such as refunds, or friends paying the owner back. It comes off what was spent there. True if left out. Other categories ignore it"},
             whole_words: {type: "boolean", description: "Whether the words have to end where a word does. Use it for short names, so that “bar” fits Juice Bar but not Barber. False if left out"},
             **AMOUNTS
           },
-          required: %w[category],
           additionalProperties: false
         }
       }
@@ -83,7 +83,7 @@ module RuleTools
 
   def explaining_problems
     yield
-  rescue NotAllowed, BadRules => error
+  rescue NotAllowed, BadRules, ToolAnswers::NoSuchAccount => error
     problem(error.message)
   rescue ActiveRecord::StatementTimeout
     # Even a preview writes to the database before it takes everything back, and only one thing can do that at a time.
@@ -91,10 +91,18 @@ module RuleTools
   end
 
   # Turns what an app sent into rules that aren't saved yet.
-  def draft(rules, user)
+  def draft(rules, server_context)
+    user = connected_app(server_context).user
     categories = user.accounts.categories.to_a
     problems = []
     drafts = rules.map do |rule|
+      unless rule.key?(:category) ^ rule.key?(:unseen_account_id)
+        refuse(["#{CategoryRule.new(words: rule[:words], shop_type: rule[:shop_type]).title}: it needs either a category or an unseen_account_id"])
+      end
+      if (id = rule[:unseen_account_id])
+        next CategoryRule.new(user:, category: unseen_account(id, user, server_context), **rule.except(:unseen_account_id, :kind, :money_in_too))
+      end
+
       # Compares what apps are shown.
       fitting = categories.select { |category| HiddenNumbers.hide(category.name).casecmp?(rule[:category].squish) && [nil, category.kind].include?(rule[:kind]) }
       drafted = CategoryRule.new(user:, category: fitting.first, money_in_too: true, **rule.except(:category, :kind))

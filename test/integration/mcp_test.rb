@@ -36,10 +36,10 @@ class McpTest < ActionDispatch::IntegrationTest
       list_tools.call
 
       assert_response :success
-      assert_equal %w[list_categories summarise_payments find_payments show_trends safe_to_spend start_plan show_plan change_plan list_buckets work_out_saving change_buckets list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules remove_rules], result["tools"].pluck("name")
+      assert_equal %w[list_categories summarise_payments find_payments show_trends safe_to_spend start_plan show_plan change_plan list_buckets work_out_saving change_buckets list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules remove_rules preview_sorting sort_payments list_transfers preview_transfers answer_transfers], result["tools"].pluck("name")
 
       result["tools"].each do |tool|
-        assert_equal %w[start_plan change_plan change_buckets add_expected_payments tick_off_expected_payment remove_expected_payments add_rules remove_rules].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
+        assert_equal %w[start_plan change_plan change_buckets add_expected_payments tick_off_expected_payment remove_expected_payments add_rules remove_rules sort_payments answer_transfers].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
         assert_equal %w[change_plan change_buckets remove_expected_payments remove_rules].include?(tool["name"]), tool.dig("annotations", "destructiveHint")
         assert_match(/Use it (when|to)/, tool["description"])
       end
@@ -852,7 +852,7 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal "income", answer["rules"].sole["kind"]
   end
 
-  test "accounts that Tuppence can't see keep their names, and apps can't add rules for them" do
+  test "accounts that Tuppence can't see keep their names, and apps need permission to add rules for them" do
     allow_rules
     other = owner.accounts.create!(kind: "unseen", name: "Zelda")
     fetch_payments(bank_payment("-100", "Zelda Bank A/S"))
@@ -869,6 +869,8 @@ class McpTest < ActionDispatch::IntegrationTest
 
     use "add_rules", rules: [{words: "shop", category: "Zelda"}]
     assert_match(/no category called “Zelda”/, result.dig("content", 0, "text"))
+    use "add_rules", rules: [{words: "shop", unseen_account_id: other.id}]
+    assert_match(/leave the box about moving money between accounts ticked/, result.dig("content", 0, "text"))
     use "list_categories"
     assert_no_match(/zelda/i, response.body)
 
