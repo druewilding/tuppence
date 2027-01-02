@@ -28,7 +28,7 @@
               = spread({ class: "klods-fill" }) do
                 .money-row__what
                   %strong= shop.name
-                  %small= shop_details(shop)
+                  %small= shop_details(shop, @period)
                 .money-row__amount
                   - amounts.each do |money|
                     %div= money_tag(money)

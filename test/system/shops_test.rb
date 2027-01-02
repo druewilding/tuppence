@@ -55,7 +55,7 @@ class ShopsSystemTest < ApplicationSystemTestCase
         fill_in "Find a shop or person", with: words
         assert_selector ".klods-list > li", count:
       end
-      assert_text "Once · Online Payment"
+      assert_text "Once in 12 months · Online Payment"
       assert_no_sideways_scrolling
       click_on "Example Cloud"
       assert_selector "h1", text: "Example Cloud"
