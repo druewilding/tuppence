@@ -117,6 +117,12 @@ class McpTest < ActionDispatch::IntegrationTest
     plan.lines.last.update!(amount: "600")
     use "safe_to_spend", currency: "GBP"
     assert_equal ["short", "£0.00", "-£80.00", "£80.00"], answer["accounts"].sole.then { |some| [some["plan_status"], *some.values_at("safe_to_spend", "once_it_arrives", "short_by").pluck("formatted")] }
+    assert_not answer["accounts"].sole.key?("runs_short")
+    plan.lines.last.update!(amount: "510", due_on: Date.current + 3)
+    use_current "safe_to_spend", currency: "GBP"
+    day = (Date.current + 3).iso8601
+    assert_equal({"on" => day, "by" => "£10.00", "worst_on" => day, "worst_by" => "£10.00", "may_come_too_late" => "£20.00", "enough_if_in_time" => true}, formatted(answer["accounts"].sole["runs_short"]))
+    assert_no_match "Example Storage", response.body
     plan.lines.last.destroy!
 
     use_current "safe_to_spend", accounts: ["abroad"]
@@ -414,7 +420,15 @@ class McpTest < ActionDispatch::IntegrationTest
     use "safe_to_spend"
     assert_equal "7,308.00kr", answer["totals"].sole.dig("safe_to_spend", "formatted")
     assert_no_match(/spent_but_not_arrived|expected_payments/, response.body)
+
+    # Nor does it get the day of one from when the account runs out.
+    vet = owner.expected_payments.create!(name: "Example Vet", amount: "9000", account:, paid_on: 3.days.from_now.to_date)
+    use "safe_to_spend"
+    assert_no_match(/runs_short/, response.body)
     @token = allowed
+    use "safe_to_spend"
+    assert_equal vet.paid_on.iso8601, answer["accounts"].first.dig("runs_short", "on")
+    vet.destroy!
 
     add_movement("spending", "2450", account:, description: "Cecilie's")
     payment = add_movement("spending", "192", account:, description: "Alex Example")

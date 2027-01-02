@@ -14,6 +14,10 @@
         = link_to "Expect a payment", new_expected_payment_path, class: "klods-button", data: { modal: true }
       - unless @time_for_next
         = link_to "Make another plan", new_plan_path, class: "klods-button"
+    - @short_on_the_way.each do |short|
+      .klods-alert.klods-alert--warning{ role: "note" }
+        %strong= "#{short_on_the_way_title(short)}."
+        = "#{short_on_the_way_words(short)} Everyday spending comes on top of that."
     - if @forgotten.any?
       .klods-alert.klods-alert--info{ role: "note" }
         = "Have you thought of #{plan_forgotten_words(@forgotten)}?"

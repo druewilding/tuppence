@@ -11,6 +11,7 @@ class SafeToSpendTool < MCP::Tool
     To say whether they can afford something everyday, such as a meal out, look at what's left in that category of everyday_categories first: in totals for every account together, or in accounts for each one. They can spend that even if safe_to_spend is nothing, as long as the balance covers it.
     If they ask about this week, use per_week, which spreads what's left evenly until payday. They can spend more than that in one week, but it leaves less for the others.
     still_to_arrive isn't in safe_to_spend, so mention it separately. If plan_status is waiting, the plan fits and there's nothing to worry about: say what's spare once that money is here. If it's short, the plan doesn't fit, so say by how much.
+    If an account has runs_short, always say so, whatever they asked, as a payment could fail: say by which day money has to be there and how much. It can happen even if plan_status is fits or waiting. You can't move money, so they have to.
     spent_but_not_arrived is what the owner has said they've spent. It's still in the balance, but every other amount already allows for it, so never take it off again.
     If expected_payments says that some may have arrived, look at list_expected_payments.
     Payments after checked_on may be missing, so say so if that's more than a few days ago.

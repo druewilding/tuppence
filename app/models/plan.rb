@@ -174,6 +174,14 @@ class Plan < ApplicationRecord
 
   def expected(account) = expected_from(account).sum(Money.new(minor_units: 0, currency: account.currency), &:money)
 
+  # How often a line is paid, if it's for a regular payment that Tuppence knows. It's the most often, if there are several with the same words.
+  def rhythm_of(line)
+    return unless line.regular_key
+
+    @regular_payments ||= RegularPayments.new(user, ordered_accounts, today: starts_on).all
+    @regular_payments.select { |regular| regular.account.id == line.account_id && regular.key == line.regular_key }.map(&:rhythm).min_by { |rhythm| rhythm.days.first }
+  end
+
   # What has happened since it was made.
   def progress = @progress ||= PlanProgress.new(self)
 

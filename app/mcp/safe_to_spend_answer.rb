@@ -97,6 +97,20 @@ module SafeToSpendAnswer
             safe_to_spend: ToolAnswers::AMOUNT.merge(description: "What's spare now, before still_to_arrive is here. Never less than zero"),
             plan_status: {type: "string", enum: %w[fits waiting short], description: "'waiting' isn't a problem: the plan fits, but nothing's spare until still_to_arrive is here. 'short' is when the plan needs more than there'll be"},
             short_by: ToolAnswers::AMOUNT.merge(description: "How much more the plan needs. Only there if it's short"),
+            runs_short: {
+              type: "object",
+              description: "Only there if this account runs out before payday, going by the days things are due, even if the plan fits. Everyday spending comes on top, and anything in the plan without a day isn't counted",
+              properties: {
+                on: {type: "string", format: "date", description: "The first day there isn't enough, so money has to be there before it"},
+                by: ToolAnswers::AMOUNT.merge(description: "How much is missing that day"),
+                worst_on: {type: "string", format: "date", description: "The day it's short by the most, which can be the same one"},
+                worst_by: ToolAnswers::AMOUNT.merge(description: "How much is missing by then, so it's what has to be moved there altogether if nothing in the plan comes sooner"),
+                may_come_too_late: ToolAnswers::AMOUNT.merge(description: "What the plan expects to arrive, but that's late, has no day or comes too late"),
+                enough_if_in_time: {type: "boolean", description: "Whether getting may_come_too_late there before that first day is enough. If not, other money has to be moved there too"}
+              },
+              required: %w[on by worst_on worst_by may_come_too_late enough_if_in_time],
+              additionalProperties: false
+            },
             still_to_pay: ToolAnswers::AMOUNT.merge(description: "Regular payments, transfers and other things in the plan"),
             for_everyday_spending: ToolAnswers::AMOUNT,
             put_aside: ToolAnswers::AMOUNT.merge(description: "Savings, the unexpected, a buffer and what's in the owner's buckets"),
@@ -132,7 +146,7 @@ module SafeToSpendAnswer
   # `may_plan` is whether the owner lets the app make plans, `may_expect` whether it may see the payments they're expecting, and `only` the accounts to answer for, if not all of them.
   def safe_to_spend_answer(app, may_plan:, may_expect:, only: nil)
     user = app.user
-    safe = SafeToSpend.new(user, only:)
+    safe = SafeToSpend.new(user, only:, expected_days: may_expect)
     plan = safe.plan
     answer = {today: Date.current.iso8601}
     answer[:plan] = describe_plan(plan) if plan
@@ -174,6 +188,13 @@ module SafeToSpendAnswer
 
   def spent(money, may_expect:) = (money.zero? || !may_expect) ? {} : {spent_but_not_arrived: amount(money)}
 
+  # Without what's due, as its name can be someone's. SafeToSpend leaves out the days of expected payments if the app may not see those.
+  def runs_short(short)
+    return {} unless short
+
+    {runs_short: {on: short.date.iso8601, by: amount(short.money), worst_on: short.worst_on.iso8601, worst_by: amount(short.worst), may_come_too_late: amount(short.waiting), enough_if_in_time: short.waiting_is_enough?}}
+  end
+
   def describe_total(total, may_expect:)
     {
       safe_to_spend: amount(total.amount), **spent(total.expected, may_expect:), still_to_arrive: amount(total.arriving), once_it_arrives: amount(total.once_arrived),
@@ -186,7 +207,7 @@ module SafeToSpendAnswer
     return about unless line.planned?
 
     about.merge(
-      safe_to_spend: amount(line.amount), plan_status: line.status, **(line.short_by ? {short_by: amount(line.short_by)} : {}),
+      safe_to_spend: amount(line.amount), plan_status: line.status, **(line.short_by ? {short_by: amount(line.short_by)} : {}), **runs_short(line.ahead),
       still_to_pay: amount(line.pay), for_everyday_spending: amount(line.everyday), put_aside: amount(line.aside),
       still_to_arrive: amount(line.arriving), once_it_arrives: amount(line.once_arrived),
       everyday_categories: line.pots.map { |pot| {name: HiddenNumbers.hide(pot.name), left: amount(pot.left), over: amount(pot.over)} }

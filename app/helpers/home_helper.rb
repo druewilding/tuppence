@@ -6,6 +6,7 @@ module HomeHelper
     return "Payday is today! Once your pay is here, it's time for your next plan." if overview.plan_to_follow && overview.short.empty?
 
     payday = overview_payday(overview.plan.days_left - 1)
+    return "Your plan fits if you move some money in time, and #{payday}." if overview.short.empty? && overview.short_on_the_way.any?
     return "Your plan's on track, and #{payday}." if overview.short.empty?
 
     "Your plan is #{overview.short.map { |account, money| "#{money} short in #{account.name}" }.to_sentence}, and #{payday}."

@@ -25,6 +25,32 @@ class PlansTest < ActionDispatch::IntegrationTest
     assert_select "input[type=checkbox][checked]", 1
   end
 
+  test "it warns about an account that runs out before payday, on the plan and at home" do
+    travel_to PAYDAY.noon
+    sign_in_as_owner
+    here = add_account("Here", starting_balance: "100")
+    plan = Plan.start(owner, account_ids: [here.id], ends_on: Date.new(2027, 1, 29))
+    plan.lines.destroy_all
+    union = plan.lines.create!(kind: "bill", account: here, name: "Example Union", amount: "300", due_on: Date.new(2027, 1, 14))
+    plan.lines.create!(kind: "other", account: here, name: "From savings", amount: "-500")
+    get plan_url(plan)
+    assert_select ".klods-alert--warning", /Here needs more money by Thu 14 Jan 2027\.\s+It'll be 200\.00kr short when Example Union is due\. 500\.00kr is still to come, so make sure enough of it gets there before then\. Everyday spending comes on top of that\./
+
+    plan.lines.create!(kind: "bill", account: here, name: "Example Phones", amount: "400", due_on: Date.new(2027, 1, 20))
+    get root_url
+    assert_select ".hero", /Your plan is 100\.00kr short in Here/
+    assert_select "main li", /Here needs more money by Thu 14 Jan 2027\s+It'll be 200\.00kr short when Example Union is due, and 600\.00kr short by Wed 20 Jan 2027\. Move some there before then\./
+    plan.lines.last.destroy!
+    get root_url
+    assert_select ".hero", /Your plan fits if you move some money in time, and there are 30 days until payday\./
+
+    union.update!(paid: true)
+    get plan_url(plan)
+    assert_select ".klods-alert--warning", 0
+    get root_url
+    assert_select ".hero", /Your plan's on track/
+  end
+
   test "on payday, the next plan comes first, after anything that was just paid for" do
     plan = start
     get plan_url(plan)

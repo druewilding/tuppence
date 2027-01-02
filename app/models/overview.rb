@@ -48,6 +48,9 @@ class Overview
   # The accounts whose plan doesn't fit any more, with how much they're short.
   def short = summaries.select { |summary| summary.left.negative? }.map { |summary| [summary.account, summary.left.abs] }
 
+  # The accounts that run out before payday, even if the plan fits.
+  def short_on_the_way = @short_on_the_way ||= plan ? PlanAhead.short(plan, summaries) : []
+
   # Everyday spending, with whatever's closest to running out first.
   def pots = summaries.flat_map { |summary| summary.pots.values.flatten }.select { |row| row.line.kind == "category" }.sort_by { |row| -row.share }.first(POTS)
 

@@ -116,6 +116,8 @@ As your payments come in, the plan keeps up:
 
 Opening a plan shows Tuppence on their way to payday, with a flag for each day something is paid, and what's left for everyday spending, what's next to pay and what has gone to savings. Below that is how it's going in each account: a chart of what the money is for, what's spare, how much of your everyday spending you've used, and what's still to pay or arrive. Choose **Change the plan** to move things around, or to add another account. You see what Tuppence would fill in there before anything is saved, and the rest of your plan stays as it is. You can remove an account again too.
 
+A plan that fits can still run out on the way, if a bill is due before the money for it arrives. So Tuppence looks ahead day by day, and the plan and the home page **warn you** if an account needs more money by a certain day. Only what has a day counts, so everyday spending comes on top. Money on its way without a day doesn't count until it arrives.
+
 Open any line to see which payments it counted. You can also tick things off yourself.
 
 It also asks **"Have you thought of these?"**, with quarterly and yearly payments due soon after payday, and the biggest things you paid around this time last year.
@@ -186,7 +188,7 @@ It's at `/mcp`, and has these tools:
 
 The first five only read. **Finding payments** works by name, amount, date, category or account, so you can ask "is anything in the wrong category?" and open each payment your app suggests to change it yourself, or let your app do it. **Trends** are the same as on the Trends page, so you can ask "what's different about November?" or "which bills have gone up?".
 
-**What's safe to spend** comes from your plan until payday: what's in each account, without what still has to be paid, is for everyday spending, is put aside or is expected to leave. Money that's still on its way doesn't count until it arrives, but you also get what's left once it has. It's never less than zero: if nothing is spare yet, you hear whether the plan is only waiting for money, or really short. You also get what's left for each kind of everyday spending, such as eating out, and what that is per week until payday. You can ask about only one currency or some of your accounts, such as while you're abroad. Without a plan, you only get your balances.
+**What's safe to spend** comes from your plan until payday: what's in each account, without what still has to be paid, is for everyday spending, is put aside or is expected to leave. Money that's still on its way doesn't count until it arrives, but you also get what's left once it has. It's never less than zero: if nothing is spare yet, you hear whether the plan is only waiting for money, or really short. If an account runs out before payday, you hear by which day it needs more money. You also get what's left for each kind of everyday spending, such as eating out, and what that is per week until payday. You can ask about only one currency or some of your accounts, such as while you're abroad. Without a plan, you only get your balances.
 
 The others each need a permission. They're all ticked when you connect an app, so untick any you don't want it to have. **`start_plan`** makes a plan when you don't have one that's still going, filled in from what you usually pay. Your app should check the accounts and the payday with you first. The Plan page says which app made it.
 

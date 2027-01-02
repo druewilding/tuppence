@@ -38,12 +38,25 @@ module PlansHelper
     [plan_days_left(plan), ("#{done.upcase_first}." if done), "It's #{short}, so something needs to change."].compact.join(" ")
   end
 
+  # Such as "Pounds needs more money by Thu 14 Jan 2027".
+  def short_on_the_way_title(short) = "#{short.account.name} needs more money #{short.date.today? ? "today" : "by #{short.date.to_fs(:day)}"}"
+
+  # Why, and what to do about it.
+  def short_on_the_way_words(short)
+    later = ", and #{short.worst} short by #{short.worst_on.to_fs(:day)}" if short.worse_later?
+    why = "It'll be #{short.money} short when #{first_few_names(short.names)} #{short.names.one? ? "is" : "are"} due#{later}."
+    return "#{why} Move some there #{short.date.today? ? "as soon as you can" : "before then"}." unless short.waiting_is_enough?
+
+    "#{why} #{short.waiting} is still to come, so make sure enough of it gets there #{short.date.today? ? "as soon as it can" : "before then"}."
+  end
+
   # What's paid on the days of one flag.
   def plan_flag_words(flag) = flag.stops.map { |stop| "#{stop.name}, #{"about " unless stop.done}#{stop.date.to_fs(:day)}" }.join("\n")
 
   # The first few, as there can be a lot.
-  def plan_forgotten_words(forgotten)
-    names = forgotten.map(&:name).uniq
+  def plan_forgotten_words(forgotten) = first_few_names(forgotten.map(&:name).uniq)
+
+  def first_few_names(names)
     names = [*names.first(3), "#{names.size - 3} more"] if names.size > 4
     names.to_sentence
   end
