@@ -22,6 +22,12 @@ class AboutOwnerTest < ActionDispatch::IntegrationTest
     assert_equal "Biscuit is my rabbit\nMy card is [number hidden]", answer["about_owner"]
     assert_equal answer, JSON.parse(response.parsed_body.dig("result", "content", 0, "text"))
 
+    # Two numbers on lines of their own aren't one long one.
+    write "We're off to Japan in July 2027\n25 May is Sam's birthday"
+    use "change_about_owner", remove: ["25 May is Sam's birthday"]
+    assert_equal [["25 May is Sam's birthday"], "We're off to Japan in July 2027"], answer.values_at("removed", "about_owner")
+    write "Biscuit is my rabbit"
+
     write "a" * (User::MOST_ABOUT + 1)
     assert_response :unprocessable_content
     assert_select "main", /Keep this to 2000 characters/
@@ -70,7 +76,7 @@ class AboutOwnerTest < ActionDispatch::IntegrationTest
   test "an app can't lose what it can't see, or go over what there's room for" do
     about = "My card is 12345678\n#{"a" * 1900}"
     owner.update!(about_owner: about)
-    {{remove: ["My card is [number hidden]"]} => /hidden number/, {remove: ["I have a dog"]} => /no line that says “I have a dog”/, {add: ["b" * 200]} => /only room for 2000 characters/,
+    {{remove: ["My card is [number hidden]"]} => /long number/, {remove: ["My card is 12345678"]} => /long number/, {remove: ["My card is 12345679"]} => /long number/, {add: ["My card is 12345678"]} => /long number/, {remove: ["I have a dog"]} => /no line that says “I have a dog”/, {add: ["b" * 200]} => /only room for 2000 characters/,
      {add: ["Hello"], remove: ["I have a dog"]} => /Nothing was changed/, {} => /at least one line/}.each { |arguments, words| assert_match words, refusal(**arguments) }
     assert_equal [about, 0], [owner.reload.about_owner, AboutChange.count]
   end

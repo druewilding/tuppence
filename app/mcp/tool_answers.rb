@@ -72,7 +72,7 @@ module ToolAnswers
   def answer_with(**answer)
     app = Current.connected_app
     answer = {**answer, style: app.user.ai_style_guide}
-    answer[:about_owner] = app.user.about_owner&.then { |about| HiddenNumbers.hide_in_lines(about) } if app.knows_owner?
+    answer[:about_owner] = app.user.about_owner&.then { |about| HiddenNumbers.hide_in_each_line(about) } if app.knows_owner?
     MCP::Tool::Response.new([{type: "text", text: answer.to_json}], structured_content: answer)
   end
 
