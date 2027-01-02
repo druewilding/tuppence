@@ -17,6 +17,14 @@ class BillsAheadPageTest < ActionDispatch::IntegrationTest
     assert_select "main h3", 0
   end
 
+  test "the tip about AI apps goes away with the rest of them" do
+    get bills_ahead_url
+    assert_select "details .klods-chat__line--you", BillsAheadHelper::ASKS.size
+    owner.update!(ai_features: false)
+    get bills_ahead_url
+    assert_select ".klods-chat", 0
+  end
+
   test "it lists them by month, with what they come to and the maybes" do
     add_example_accounts
     pay @here, "1200", "Example Car Tax", [Date.new(2025, 2, 3), Date.new(2026, 2, 3)]

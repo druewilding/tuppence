@@ -3,9 +3,6 @@
 class ShowTrendsTool < MCP::Tool
   extend ToolAnswers
 
-  HIDDEN_NOTE = "Some names are hidden, because they could be a person's. The owner can let you see them all, on Tuppence's AI apps page. " \
-    "Until then, describe those by their category, amount and date, and don't guess who they are."
-
   # Nothing says whether there are any. An app could otherwise guess a hidden name, by expecting a payment with it and seeing if one goes away.
   NOT_COME_NOTE = "Any regular payment that hasn't come is left out of not_come if its name is hidden. The owner can see those on Tuppence's home page."
 
@@ -43,12 +40,8 @@ class ShowTrendsTool < MCP::Tool
 
   MONTH = {type: "string", description: "Such as 2026-11"}.freeze
   MAYBE_AMOUNT = {anyOf: [ToolAnswers::AMOUNT, {type: "null"}]}.freeze
-  NAME = {type: ["string", "null"], description: "Null if it's hidden"}.freeze
-  PAGE = {type: "string", description: "Where the owner can see this, once they've signed in"}.freeze
-
-  # Every property is always there, though it may be null.
-  def self.object(**properties) = {type: "object", properties:, required: properties.keys.map(&:to_s), additionalProperties: false}
-  private_class_method :object
+  NAME = ToolAnswers::NAME
+  PAGE = ToolAnswers::PAGE
 
   COMPARED = {
     spent: ToolAnswers::AMOUNT.merge(description: "Less than zero if more was refunded than spent"),
@@ -157,7 +150,7 @@ class ShowTrendsTool < MCP::Tool
 
     def note(currencies)
       named = currencies.flat_map { |some| [*some[:new_prices], *some[:what_changed]&.values_at(:more, :less)&.flatten&.filter_map { |change| change[:biggest_payment] }] }
-      HIDDEN_NOTE if named.any? { |thing| thing[:name].nil? }
+      ToolAnswers::HIDDEN_NOTE if named.any? { |thing| thing[:name].nil? }
     end
 
     def describe(app, currency, start, missed)
@@ -219,7 +212,5 @@ class ShowTrendsTool < MCP::Tool
     end
 
     def month_words(date) = date.strftime("%Y-%m")
-
-    def page(path) = "#{Rails.configuration.x.root_url}/#{path}"
   end
 end

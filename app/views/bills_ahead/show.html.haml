@@ -5,6 +5,7 @@
     = prose do
       = h1("Bills ahead")
       = p("The quarterly and yearly bills that are easy to forget, for the year to come.")
+    = render "shared/ask_an_app", can: "An AI app, such as Claude, can tell you what's coming up, and help you put money aside for it if you'd like to.", asks: BillsAheadHelper::ASKS
     = details do
       %summary How I know what's coming
       = prose do
