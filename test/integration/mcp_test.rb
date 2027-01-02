@@ -733,7 +733,7 @@ class McpTest < ActionDispatch::IntegrationTest
     kroner = answer["currencies"].sole
     assert_equal [nil, "Example Phones A/S"], kroner["new_prices"].pluck("name")
     assert_equal [nil, "400.00kr"], formatted(kroner["what_changed"]["more"].find { |change| change["category"] == "Fun" }["biggest_payment"]).values_at("name", "amount")
-    assert_equal ShowTrendsTool::HIDDEN_NOTE, answer["note"]
+    assert_equal "#{ShowTrendsTool::HIDDEN_NOTE} #{ShowTrendsTool::NOT_COME_NOTE}", answer["note"]
     assert_no_match(/Alex|Sam|My |1234567/, response.body)
 
     ConnectedApp.last.update!(sees_names: true)
@@ -741,6 +741,41 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal ["Alex Example", "Example Phones A/S"], answer["currencies"].sole["new_prices"].pluck("name")
     assert_nil answer["note"]
     assert_no_match(/My |1234567/, response.body)
+  end
+
+  test "trends say which regular payments haven't come, unless their name is hidden" do
+    travel_to Time.zone.local(2026, 12, 5, 12)
+    fetch_payments(*(6..12).flat_map { |month| ["Alex Example", "Example Phones A/S"].map { |name| bank_payment("-149", name, on: Date.new(2026, month, 5)) } })
+    account = BankAccount.last.account
+    add_account("Abroad", currency: "GBP").then { |abroad| add_movement("spending", "5", account: abroad) }
+    plan = Plan.start(owner, account_ids: [account.id], ends_on: Date.new(2027, 1, 29))
+    travel_to Time.zone.local(2027, 1, 15, 12)
+    @token = make_token.plaintext_token
+    [method(:use), method(:use_current)].each do |use|
+      use.call "show_trends"
+      assert_equal [[], []], answer["currencies"].pluck("not_come")
+    end
+
+    BankAccount.last.update!(last_fetched_at: Time.current)
+    phones = owner.movements.where(description: "Example Phones A/S").order(:date).last
+    [method(:use), method(:use_current)].each do |use|
+      use.call "show_trends"
+      kroner, sterling = answer["currencies"]
+      assert_equal [{"name" => "Example Phones A/S", "category" => "Uncategorised spending", "every" => "month", "due_on" => "2027-01-05", "last_amount" => "149.00kr", "last_paid_on" => "2026-12-05", "page" => "http://localhost:3000/shops/#{phones.id}"}],
+        kroner["not_come"].map { |some| formatted(some) }
+      assert_equal [], sterling["not_come"]
+      assert_includes answer["note"], "left out of not_come"
+      assert_no_match "Alex", response.body
+    end
+
+    ConnectedApp.last.update!(sees_names: true)
+    use "show_trends", currency: "DKK"
+    assert_equal ["Alex Example", "Example Phones A/S"], answer["currencies"].sole["not_come"].pluck("name")
+    assert_nil answer["note"]
+
+    plan.lines.find_by!(name: "Example Phones A/S").update!(paid: true)
+    use "show_trends", currency: "DKK"
+    assert_equal ["Alex Example"], answer["currencies"].sole["not_come"].pluck("name")
   end
 
   test "people's names are only shown to apps that may see them, and account numbers never are" do

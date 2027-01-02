@@ -24,8 +24,10 @@ class MissedBills
     def movement_id = regular.latest.movement_ids.last
   end
 
-  def initialize(user)
+  # The home page already says what's late in the plan the owner is using, so those are left out unless they're asked for.
+  def initialize(user, in_plan: false)
     @user = user
+    @in_plan = in_plan
   end
 
   # The ones that have been due the longest come first.
@@ -64,12 +66,15 @@ class MissedBills
       history.payments.rfind { |payment| payment.account.id == account_id }.date
   end
 
-  # Whether the owner has ticked it off, or the plan they're using says so itself once it's late (Overview#late).
+  # Whether the owner has ticked it off, or the plan they're using keeps track of it.
   def in_a_plan?(regular)
     plans.any? do |plan|
-      plan.lines.any? { |line| for_this?(line, regular) && (line.paid ? covers?(plan, line, regular) : plan == current_plan && line.times == 1 && line.due_on && near?(line, regular)) }
+      plan.lines.any? { |line| for_this?(line, regular) && (line.paid ? covers?(plan, line, regular) : plan == current_plan && tracked?(line, regular)) }
     end
   end
+
+  # Whether the plan says itself once it's late (Overview#late).
+  def tracked?(line, regular) = !@in_plan && line.times == 1 && line.due_on && near?(line, regular)
 
   def current_plan = @current_plan ||= @user.current_plan
 

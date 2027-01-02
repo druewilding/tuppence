@@ -137,10 +137,12 @@ class MissedBillsTest < ActiveSupport::TestCase
     assert_empty all
     assert_equal ["Example Phones"], Overview.new(owner).late.map(&:name)
     assert_empty Overview.new(owner).missed_bills
+    assert all(in_plan: true).one?
     line.update!(times: 2)
     assert all.one?
     line.update!(paid: true)
     assert_empty all
+    assert_empty all(in_plan: true)
   end
 
   test "the plan only keeps track of the one it's for" do
@@ -200,5 +202,5 @@ class MissedBillsTest < ActiveSupport::TestCase
       opening_minor_units: 0, closing_minor_units: 0, gaps: [], imported_at: Time.current)
   end
 
-  def all = MissedBills.new(User.find(owner.id)).all
+  def all(**) = MissedBills.new(User.find(owner.id), **).all
 end
