@@ -17,7 +17,7 @@ class ShowTrendsTool < MCP::Tool
     What's usual is the middle of the #{Trends::USUAL} whole months before, not an average, so something paid once a year doesn't count.
     what_changed is about the latest whole month, unless you ask for an earlier one. The month that isn't over is in this_month_so_far: compare spent with usual_by_now, never with a whole month.
     more and less only have the categories that differ enough to matter. To explain one, look at its biggest payment first, and then use find_payments for that category and month.
-    A bill is in new_prices once it's been paid at least twice at the new price, or once if it's yearly, so a very recent change may be missing.
+    A bill in new_prices is sure once it's been paid at least twice at the new price, or once if it's yearly. If it isn't sure, it cost the same every time until the latest payment, which may be a new price or only something extra once: say so, and don't count it in any total.
     Refunds come off what was spent. Transfers between the owner's own accounts don't count once they've said on Tuppence's Transfers page that they are transfers.
     Until then they look like money out of one account and into the other, usually without a category, so check for that before saying that they spent more.
     Only compare months that are whole. A new account can make it look as if they've started to spend more, and the latest payments may not have arrived yet.
@@ -88,7 +88,8 @@ class ShowTrendsTool < MCP::Tool
             items: object(
               name: NAME, category: {type: "string"}, before: ToolAnswers::AMOUNT, now: ToolAnswers::AMOUNT,
               since: {type: "string", format: "date", description: "When the new price was first paid"},
-              difference_per_year: ToolAnswers::AMOUNT.merge(description: "How much more it costs per year at the new price. Less than zero if it went down"),
+              sure: {type: "boolean", description: "False if it's only been paid once so far, so it may not be a new price"},
+              difference_per_year: ToolAnswers::AMOUNT.merge(description: "How much more it costs per year if it stays at the new price. Less than zero if it went down"),
               page: PAGE
             )
           },
@@ -188,7 +189,7 @@ class ShowTrendsTool < MCP::Tool
     def describe_price(change, names)
       {
         name: names[change.movement_id], category: HiddenNumbers.hide(change.category.name), before: amount(change.before), now: amount(change.now),
-        since: change.since.iso8601, difference_per_year: amount(change.extra_per_year), page: page("shops/#{change.movement_id}")
+        since: change.since.iso8601, sure: change.sure?, difference_per_year: amount(change.extra_per_year), page: page("shops/#{change.movement_id}")
       }
     end
 

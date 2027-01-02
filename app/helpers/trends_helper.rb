@@ -41,9 +41,13 @@ module TrendsHelper
   # What the chart says about a day. What's spent is only known until today.
   def pace_day_words(day) = [(about(day.spent) if day.spent), "usually #{about(day.usual)}"].compact.join(", ")
 
-  # Such as "Was €19.00, went up to €21.00 on Thu 8 Oct 2026. That's €24.00 more per year".
+  # Such as "Was €19.00, went up to €21.00 on Thu 8 Oct 2026. That's €24.00 more per year", or if it's only been paid
+  # once so far, "Usually €19.00, but €21.00 on Thu 8 Oct 2026. If it stays like that, it's €24.00 more per year".
   def price_words(change)
-    "Was #{change.before}, went #{change.more? ? "up" : "down"} to #{change.now} on #{change.since.to_fs(:day)}. That's #{change.extra_per_year.abs} #{change.more? ? "more" : "less"} per year"
+    per_year = "#{change.extra_per_year.abs} #{change.more? ? "more" : "less"} per year"
+    return "Usually #{change.before}, but #{change.now} on #{change.since.to_fs(:day)}. If it stays like that, it's #{per_year}" unless change.sure?
+
+    "Was #{change.before}, went #{change.more? ? "up" : "down"} to #{change.now} on #{change.since.to_fs(:day)}. That's #{per_year}"
   end
 
   # How wide a bar for each amount is, from 0 to 1, when they're all on one scale.

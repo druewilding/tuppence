@@ -1,10 +1,11 @@
-- extra = changes.map(&:extra_per_year).reduce(:+)
+- sure = changes.select(&:sure?)
+- extra = sure.map(&:extra_per_year).reduce(:+)
 = section do
   = stack({ gap: 4 }) do
     = prose do
       = sidebar_heading("Bills with a new price", id: "prices", label: "New prices")
-      - if changes.many? && !extra.zero?
-        = p("Altogether, they cost #{extra.abs} #{extra.positive? ? "more" : "less"} per year than they used to.")
+      - if sure.many? && !extra.zero?
+        = p("Altogether, #{(sure == changes) ? "they" : "the ones I'm sure of"} cost #{extra.abs} #{extra.positive? ? "more" : "less"} per year than they used to.")
       - else
         = p("Regular payments that cost something else than they used to.")
     %div
