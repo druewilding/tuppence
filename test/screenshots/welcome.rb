@@ -10,7 +10,7 @@ class WelcomeScreenshots < ApplicationSystemTestCase
   SIZES = {"wide" => [1180, 760], "phone" => [360, 740]}.freeze
   # Wide enough for both currencies to be beside each other, or for more charts, in the same shape as the other wide ones.
   ROOMY = [1354, 872].freeze
-  ROOMY_PAGES = %w[plan trends prices].freeze
+  ROOMY_PAGES = %w[plan trends].freeze
 
   # Shop, category, what's usual to spend there, in cents, and how many days apart.
   EVERYDAY = [
@@ -25,6 +25,13 @@ class WelcomeScreenshots < ApplicationSystemTestCase
   MONTHLY = [
     ["Hillside Homes", "Home", 98000, 1], ["Willow Energy", "Bills", 8450, 5], ["Bright Phones", "Bills", 1900, 8],
     ["Pebble Broadband", "Bills", 3200, 12], ["Climbing Club", "Health", 3900, 20], ["Kettle & Co Insurance", "Bills", 2650, 24]
+  ].freeze
+
+  # Quarterly and yearly bills: shop, category, amount in cents, when the next one is due and how many months apart they are.
+  BILLS = [
+    ["Babbling Brook Water", "Bills", 7200, "2027-01-14", 3], ["Acorn Home Insurance", "Home", 28600, "2027-02-09", 12],
+    ["Honk & Co Car Insurance", "Transport", 41200, "2027-04-06", 12], ["Rusty Bucket Garage", "Transport", 18500, "2027-06-17", 12],
+    ["Cloud Attic", "Bills", 9900, "2027-08-22", 12], ["Snug Boilers", "Home", 13500, "2027-10-05", 12]
   ].freeze
 
   setup do
@@ -47,26 +54,18 @@ class WelcomeScreenshots < ApplicationSystemTestCase
   end
 
   test "pictures" do
-    groceries = category("Groceries")
     shoot "home", root_url
     shoot "plan", plan_url(@plan)
-    shoot "categories", categories_url
     shoot "buckets", buckets_url, sizes: ["phone"]
     shoot "bucket", bucket_url(owner.buckets.find_by!(name: "Holiday")), sizes: ["phone"]
     shoot "account", account_url(@everyday)
-    shoot "category", category_url(groceries), sizes: ["phone"]
     shoot "to-sort", to_sort_index_url, sizes: ["phone"]
-    shoot "shop", shop_url(owner.movements.find_by!(description: "The Yarn Basket")), sizes: ["phone"]
-    shoot("search", movements_url, sizes: ["phone"]) do
-      fill_in "Find a name or an amount", with: "yarn"
-      assert_selector "#money-found strong", text: "The Yarn Basket", minimum: 2
-      page.execute_script("document.activeElement.blur()")
-    end
     shoot "rules", rules_url(anchor: "yours"), sizes: ["phone"]
-    # These come last, as they need a more eventful year, which would change the amounts in the others.
+    # These come last, as they need a more eventful year or more bills, which would change the amounts in the others.
     add_events
     shoot "trends", trends_url(anchor: "so-far")
-    shoot "prices", trends_url(anchor: "prices")
+    add_bills
+    shoot "bills-ahead", bills_ahead_url
   end
 
   private
@@ -136,6 +135,14 @@ class WelcomeScreenshots < ApplicationSystemTestCase
     end
     # A quiet month for these.
     owner.movements.where(description: ["Moss & Barley", "Tinker Trams", "Starlight Cinema"], date: (@today << 1).all_month).each { |movement| cost(movement, movement.leaving.money.abs.minor_units * 6 / 10) }
+  end
+
+  # They need two years of payments, so they're in an account that has been there for longer than the others.
+  def add_bills
+    house = add_account("House", currency: "EUR", opened_on: @today << 30, starting_balance: "4000", emoji: "🏠")
+    BILLS.each do |name, kind, cents, due_on, apart|
+      (1..24 / apart).each { |back| pay(house, name, kind, cents, Date.parse(due_on) << back * apart) }
+    end
   end
 
   # The same payment for another amount.

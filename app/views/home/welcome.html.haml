@@ -67,8 +67,15 @@
   .welcome-part__words
     %h2 Know what's left until payday
     %p When you've just been paid, I fill in what you usually spend: the rent, the phone bill, the groceries. Change what you like, put some aside, and see what's left as you type.
-    %p Then I keep up by myself. Bills are ticked off as they're paid, and I remind you about the yearly ones that are easy to forget.
+    %p Then I keep up by myself. Bills are ticked off as they're paid, and you can always see what's left for everyday spending.
   = computer_shot("plan", "A plan, with Tuppence walking over the hills to payday past a flag for each bill, and what's left for everyday spending. Below are ring charts for two accounts, one in euros and one in pounds")
+
+%section.welcome-part
+  .welcome-part__words
+    %h2 Expect the unexpected
+    %p The car insurance, the boiler service, and that thing you pay for once a year and always forget about. I look back at what you've paid, and show you the quarterly and yearly bills for the year to come.
+    %p See which months will be expensive, long before they are. When a big bill is less than six weeks away, I mention it on your home page too.
+  = computer_shot("bills-ahead", "The Bills ahead page, with what a year of quarterly and yearly bills costs, a bar chart of how much is due each month, and a list of the first ones to come")
 
 %section.welcome-part.welcome-part--beside.welcome-part--turned
   .welcome-part__words
@@ -81,34 +88,10 @@
 
 %section.welcome-part
   .welcome-part__words
-    %h2 Notice what's different
-    %p Is this month going the way it usually does? I draw what you've spent day by day, beside a usual month.
+    %h2 See where it all goes
+    %p Is it the café, or is it the yarn? I draw what you've spent this month beside a usual one, and every category has its own story, month by month.
     %p Once a month is over, I show you which categories went up and which went down, with the biggest payment in each. I only say what's changed, and never tell you off.
   = computer_shot("trends", "The Trends page, with a line for this month's spending beside a usual month, and the categories that went up or down last month")
-
-%section.welcome-part
-  .welcome-part__words
-    %h2 Catch the bills that creep up
-    %p A little more for the phone, a little more for the broadband. When a regular payment has a new price, I tell you what it used to be, and what the difference comes to per year.
-    %p See what came in and went out each month too, with a small chart of the whole year for every category.
-  = computer_shot("prices", "A list of bills with a new price, each with what it used to cost, above a chart of money in and out for each month of a year")
-
-%section.welcome-part.welcome-part--beside
-  .welcome-part__words
-    %h2 See where it all goes
-    %p Every month has a chart of what went where, and every category has its own story, month by month. Is it the café, or is it the yarn? Now you'll know.
-  .phones
-    = phone_shot("categories", "A ring chart of a month's spending, with a list of categories, their amounts and their share")
-    = phone_shot("category", "A bar chart of what went on groceries each month, with the average and the most expensive month")
-
-%section.welcome-part.welcome-part--beside.welcome-part--turned
-  .welcome-part__words
-    %h2 Find that mystery payment
-    %p What was that €24.95 in March? Type an amount or part of a name, and I'll look through every payment I know about, even if your bank spelled it oddly.
-    %p Every shop has its own page too, with what you've spent there each month. See where you go most often, and where you spend the most.
-  .phones
-    = phone_shot("search", "A search for yarn, which found a shop called The Yarn Basket and every payment there")
-    = phone_shot("shop", "The Yarn Basket's page, with how often it was paid, what's usual, and a bar chart of what was spent there each month")
 
 %section.welcome-part.welcome-part--beside
   .welcome-part__words
