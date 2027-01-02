@@ -5,4 +5,4 @@
   = form_with url: settings_path, method: :patch, class: "klods-fill", data: { turbo_confirm: question } do
     - apps.each do |app|
       = hidden_field_tag "apps[]", app.id, id: nil
-    = switch_button({ id: name, name: "user[#{name}]", value: (!on).to_s, checked: on, reverse: true, label: tag.strong(title), note: about })
+    = switch_button({ id: name, name: "user[#{name}]", value: !on, checked: on, reverse: true, label: tag.strong(title), note: about })

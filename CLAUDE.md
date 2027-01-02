@@ -141,7 +141,7 @@ Apps get in with OAuth. Doorkeeper asks the owner and gives out tokens (`config/
 
 Tuppence serves its own copies: `vendor/assets/stylesheets/klods.css`, with its fonts, and `vendor/javascript/klods-js.js`. Don't edit them. `bin/update-klods` replaces them with the latest from npm; Update please only updates gems, so it doesn't.
 
-The content security policy blocks inline event handlers. klods-ruby's `modal`, `tabs`, `toast`, `copy_button`, `bottom_nav_more` and their buttons work through `onclick`, so **they don't work here by themselves**: wire them up in `app/javascript/`. `application.js` does that for `copy_button` and `bottom_nav_more`, which need `onclick: nil`. Inline `style:` attributes are blocked too, so use classes.
+The content security policy blocks inline event handlers. `Klods.inline_js = false` (`config/initializers/klods.rb`) makes klods-ruby's `modal`, `tabs`, `toast`, `copy_button`, `bottom_nav_more` and the rest use data attributes instead, and the gem's own script, which `application.js` imports, makes them work. **An `onclick` of your own doesn't work**: use a Stimulus controller. Inline `style:` attributes are blocked too, so use classes.
 
 ## HAML + klods patterns
 
@@ -169,11 +169,9 @@ All klods builders are available in every view — no include needed.
 
 **One rule**: `=` output lines must be a single Ruby expression. Multi-line array literals break under HAML 6 because it inserts a semicolon after `[`. Use `do` blocks or `- var =` instead.
 
-**Another**: a `{ }` block that only returns a klods piece comes out empty, such as `td { money_tag(money) }`. Write `td(money_tag(money))`.
+**Alerts**: Rails' own `alert` helper, for flash messages, hides klods' one. Write `alert_box({ variant: "info" }, "…")`, or `.klods-alert.klods-alert--info`, instead.
 
-**Alerts**: Rails' own `alert` helper, for flash messages, hides klods' one. Write `.klods-alert.klods-alert--info` instead.
-
-**Forms** — `ApplicationFormBuilder`, which is klods' one with a `required:` that the browser enforces, is the default. Use `f.klods_field` for `<input>` elements, `f.klods_textarea` for textareas, and `f.klods_select` for selects:
+**Forms** — klods' own form builder is the default. The browser enforces its `required:`. Use `f.klods_field` for `<input>` elements, `f.klods_textarea` for textareas, and `f.klods_select` for selects:
 ```haml
 = form_with model: @user do |f|
   = stack({ gap: 4 }) do

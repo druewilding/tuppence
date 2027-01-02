@@ -16,11 +16,12 @@ export default class extends Controller {
     let found = 0
     this.itemTargets.forEach((item) => {
       const fits = pattern.test(this.plain(item.dataset.name))
-      item.hidden = !fits
+      // The whole row, as klods puts the data on the link inside it.
+      item.closest("li").hidden = !fits
       if (fits) found += 1
     })
     this.groupTargets.forEach((group) => {
-      group.hidden = !group.querySelector("[data-find-target=item]:not([hidden])")
+      group.hidden = !group.querySelector("li:not([hidden]) > [data-find-target=item]")
       // Some of what fits may be folded away.
       const more = group.querySelector("details")
       if (!more) return

@@ -3,4 +3,4 @@
   - bottom_pages.each do |name, path, picture|
     - here = here_in_sidebar?(path) || (path == accounts_path && sidebar_account.present?)
     = bottom_nav_item({ href: path, icon: icon(picture), active: here }, name)
-  = bottom_nav_more({ active: here_in_more?, onclick: nil })
+  = bottom_nav_more({ active: here_in_more? })
