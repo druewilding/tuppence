@@ -89,6 +89,16 @@ The rest isn't built yet. It's here so that early decisions don't get in its way
 
 - [ ] **Putting money aside for bills ahead:** what to save each month to cover them, and a bucket for it
 - [ ] **AI apps can see bills ahead:** "what big bills are coming up?"
+- [ ] **Your own names for payments:** call a vague "PAYPAL PAYMENT" what it really was, and Tuppence uses your name to find regular payments and bills ahead. AI apps can name payments too, if you let them, with the same history and undo. What the bank said is always kept
+
+### After that: Memories
+
+Your payments know where you were and when. A photo and a few words make them something to look back on.
+
+- [ ] **Notes and photos:** add them to a payment, such as a nice meal out, or to an expected payment while you're still at the table. They move to the real one when it arrives
+- [ ] **A page for your memories:** all your photos, month by month
+- [ ] **Kept private:** where a photo was taken is removed from it, and AI apps can't see your notes or photos unless you let them
+- [ ] **AI apps can add notes:** tell yours about your evening, and it writes it down. It has a permission of its own, with the same history and undo
 
 ### Later on
 
@@ -97,7 +107,7 @@ The rest isn't built yet. It's here so that early decisions don't get in its way
 - [ ] **AI apps can manage categories:** adding and renaming them, with the same history and undo
 - [ ] **Goals for accounts:** an amount to reach for the whole balance of an account, and how far along it is. Buckets have them already
 - [ ] **Presents:** person, date and budget, worked backwards into a weekly amount
-- [ ] **AI apps can add notes and cash purchases:** with the same history and undo
+- [ ] **AI apps can add cash purchases:** with the same history and undo
 - [ ] **More UK banks:** files are the backup plan for those that can't be connected
 - [ ] **A combined view in charts:** in your main currency, if you want one. They show each currency separately now
 - [ ] **Last of all:** notifications, a demo mode that loads invented data, and possibly an API
