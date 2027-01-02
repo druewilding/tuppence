@@ -3,7 +3,7 @@
   = stack({ gap: 4 }) do
     = prose do
       = sidebar_heading("What AI apps have named", id: "changes")
-      = p("If you undo something, each payment gets back the name it had, unless it has changed since. What your bank said is always there.")
+      = p("If you undo something, each payment gets back the name it had, unless it has changed since. What your bank said is always there. If that name ticked off something you were expecting, I'll wait for it again.")
     = render layout: "shared/first_few", locals: { items: changes, few: 3 } do |change|
       = list_item do
         = spread({ class: "klods-fill" }) do

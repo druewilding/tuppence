@@ -61,13 +61,69 @@ class PaymentNameTest < ActiveSupport::TestCase
 
   test "naming one payment doesn't split up a bill that has a rhythm already, and the next one has that name too" do
     bring_in(*(0..11).map { |back| ["DD 4411", "-149", Date.new(2026, 12, 5) << back] })
-    call owner.movements.find_by!(date: Date.new(2026, 3, 5)), "Pet insurance"
+    call owner.movements.find_by!(date: Date.new(2026, 11, 5)), "Pet insurance"
     regular = RegularPayments.new(owner, [@account]).all.sole
     assert_equal ["DD 4411 (Pet insurance)", "month", 12], [regular.name, regular.rhythm.name, regular.payments.size]
 
     # It can't tell which one to use.
     call owner.movements.find_by!(date: Date.new(2026, 4, 5)), "Cat insurance"
     assert_equal "DD 4411", RegularPayments.new(owner, [@account]).all.sole.name
+  end
+
+  test "naming something else that the bank calls the same doesn't rename a bill" do
+    films = (0..11).map { |back| ["Online Payment", "-99", Date.new(2026, 12, 5) << back] }
+    bring_in(*films, ["Online Payment", "-120", Date.new(2026, 11, 20)])
+    name = -> { RegularPayments.new(owner, [@account]).all.sole.name }
+    # It's the one just before the latest, but it cost something else.
+    call named("Online Payment", "120").sole, "Example Cloud"
+    assert_equal "Online Payment", name.call
+    call named("Online Payment", "120").sole, ""
+    call owner.movements.find_by!(date: Date.new(2026, 3, 5)), "Example Cloud"
+    assert_equal "Online Payment", name.call
+
+    # Most of them say what it is.
+    (1..7).each { |back| call owner.movements.find_by!(date: Date.new(2026, 12, 5) << back), "Example Films" }
+    call owner.movements.find_by!(date: Date.new(2026, 3, 5)), ""
+    assert_equal "Online Payment (Example Films)", name.call
+  end
+
+  test "a named payment belongs to the line with its name, not to another that the bank calls the same" do
+    plan = Plan.start(owner, account_ids: [@account.id], ends_on: Date.new(2027, 1, 29))
+    films = plan.lines.create!(kind: "other", name: "Online Payment", amount: "99", account: @account, regular_key: "online payment")
+    cloud = plan.lines.create!(kind: "other", name: "Online Payment (Example Cloud)", amount: "120", account: @account, regular_key: "example cloud")
+    travel_to PAYDAY.noon + 2.days
+    bring_in ["Online Payment", "-100", PAYDAY + 2]
+    call Movement.find_by!(description: "Online Payment"), "Example Cloud"
+    assert_equal [0, 1], [films, cloud].map { |line| progress(plan, line).payments.size }
+
+    # Without that line it still isn't the other one, unless it cost almost the same or that has its name.
+    cloud.destroy!
+    films.update!(amount: "80")
+    assert_empty progress(plan, films).payments
+    films.update!(amount: "99")
+    assert_equal 1, progress(plan, films).payments.size
+    films.update!(amount: "80", name: "Example Cloud")
+    assert_equal 1, progress(plan, films).payments.size
+  end
+
+  test "a bill that was in the last plan before the owner named it isn't left over if the new plan has it" do
+    bring_in(*mixed_up)
+    travel_to Date.new(2027, 2, 26).noon
+    last = Plan.start(User.find(owner.id), account_ids: [@account.id], ends_on: Date.new(2027, 3, 13))
+    old = last.lines.create!(kind: "other", name: "Online Payment", amount: "94", account: @account, regular_key: "online payment", due_on: Date.new(2027, 3, 12))
+    named("Online Payment", "97", "94").each { |payment| call payment, "Example Cloud" }
+    travel_to Date.new(2027, 3, 14).noon
+    plan = Plan.start(User.find(owner.id), account_ids: [@account.id], ends_on: Date.new(2027, 3, 31))
+    left = -> { PlanSuggestions.new(Plan.find(plan.id)).forgotten.select { |some| some.why.include?("last plan") }.map(&:name) }
+    line = plan.lines.find_by!(regular_key: "example cloud")
+    assert_equal "bill", line.kind
+    assert_empty left.call
+    line.update!(kind: "other")
+    assert_empty left.call
+
+    # That's for something else.
+    old.update!(amount: "40")
+    assert_equal ["Online Payment"], left.call
   end
 
   test "a bill ahead that the owner named is paid once something like it comes, but not by just anything with the bank's words" do

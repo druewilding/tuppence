@@ -250,12 +250,17 @@ class RegularPayments
     Regular.new(payments: [*payments[...-1], with_its_name(payments.last, all_payments)], rhythm:, movement_ids: all_payments.flat_map(&:movement_ids)).then { |found| found if found.going?(@today) }
   end
 
-  # A new one has no name from the owner yet, so it's called what they've called the others, if that's always the same.
+  # A new one has no name from the owner yet, so it's called what they've called the others, if that's always the same. The bank may say the
+  # same about other things, so one name among many isn't enough, unless it's for the one just before and that cost almost the same.
   def with_its_name(latest, payments)
-    own = payments.filter_map { |payment| payment.called.own }.uniq(&:downcase)
-    return latest if latest.called.own || own.size != 1 || latest.called.bank.casecmp?(own.first)
+    before = payments.reject { |payment| payment.movement_ids.intersect?(latest.movement_ids) }
+    own = before.filter_map { |payment| payment.called.own }
+    return latest if latest.called.own || own.uniq(&:downcase).size != 1 || latest.called.bank.casecmp?(own.first)
 
-    latest.with(called: latest.called.with(own: own.first))
+    just_before = before.last.called.own && PlanProgress::ALMOST.cover?(latest.money.minor_units.fdiv(before.last.money.minor_units))
+    return latest unless just_before || own.size * 2 > before.size
+
+    latest.with(called: latest.called.with(own: own.last))
   end
 
   # Whether at least half of them cost about the same, or both if there are only two.

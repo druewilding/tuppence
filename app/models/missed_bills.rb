@@ -142,12 +142,13 @@ class MissedBills
   end
 
   # What to compare with a name that an app gave something (`by_app`), or that the owner did. An app that's asking could otherwise find out
-  # words that are hidden from it, by adding something with a guess in its name and seeing whether the missed payment goes away.
+  # words that are hidden from it, by adding something with a guess in its name and seeing whether the missed payment goes away. The owner's
+  # own name for it only counts if that app may see those.
   def name_for(by_app, regular)
     return regular.called unless @app && by_app
 
     @shown ||= PayeeSummary.new(@user, days: late.map { |some| some.latest.date }.min.., show_names: @app.sees_names?).names
-    @shown[regular.latest.movement_ids.last].to_s
+    PaymentName.for_app(@app, @shown[regular.latest.movement_ids.last], regular.called)
   end
 
   # Whether it has come from another account, or at another price that hasn't been paid often enough to be regular. Another bank may call

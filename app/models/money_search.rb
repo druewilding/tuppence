@@ -29,7 +29,7 @@ class MoneySearch
 
   # The ones with several payments here, as a single one is already in the list.
   def shops
-    @shops ||= Shop.all(@user, among: @user.movements.where(id: found)).select { |shop| shop.count > 1 && says?(shop.name) }
+    @shops ||= Shop.all(@user, among: @user.movements.where(id: found)).select { |shop| shop.count > 1 && says?(shop.words) }
   end
 
   def categories = @categories ||= named(@user.accounts.categories.order(:name))

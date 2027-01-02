@@ -12,6 +12,9 @@ PaymentName = Data.define(:bank, :own) do
 
   def self.wrap(name) = name.is_a?(self) ? name : new(bank: name.to_s, own: nil)
 
+  # As much of one as this app may see. `shown` is what it's told the bank said, or nil if that's hidden.
+  def self.for_app(app, shown, called) = new(bank: shown.to_s, own: (HiddenNumbers.hide(called.own) if called.own && app.sees_own_names?))
+
   # Whether regular payments with this name were only found because of what the owner called them, as `key` is what they have in common.
   def self.from_owner?(key, name) = !bank_part(key, name).nil?
 

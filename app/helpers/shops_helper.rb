@@ -8,9 +8,6 @@ module ShopsHelper
     [[shop_count(shop).upcase_first, ("in #{label}" if months)].compact.join(" "), *shop.bank_names.first(1)].join(" · ")
   end
 
-  # What finds it in the list: its name, and what the bank says if the owner named it, in the order that a payment has them too.
-  def shop_words(shop) = [*shop.bank_names, shop.name].join(" ")
-
   # What the bank calls the payments that the owner named.
   def shop_bank_names(shop) = shop.bank_names.map { |name| "“#{name}”" }.to_sentence(two_words_connector: " or ", last_word_connector: " or ")
 

@@ -202,7 +202,19 @@ class PlanSuggestions
 
   # Whether the owner has put it in this plan themselves.
   def added_again?(line)
-    @plan.saved_lines.any? { |other| other.kind == "other" && other.account_id == line.account_id && ((line.regular_key && line.regular_key == other.regular_key) || line.name.casecmp?(other.name)) }
+    @plan.saved_lines.any? { |other| other.kind == "other" && other.account_id == line.account_id && (same_bill?(line, other) || line.name.casecmp?(other.name)) }
+  end
+
+  # Whether two lines are for the same regular payment. If the owner named it after one of them was made, that one still has the bank's words
+  # for a key. The bank says those about other things too, so then they have to cost almost the same.
+  def same_bill?(line, other)
+    return false unless line.regular_key && other.regular_key
+    return true if line.regular_key == other.regular_key
+
+    [[line, other], [other, line]].any? do |unnamed, named|
+      said = PaymentName.bank_part(named.regular_key, named.name)
+      said && PaymentName.same_kind?(said, unnamed.regular_key)
+    end && !other.minor_units.zero? && PlanProgress::ALMOST.cover?(line.minor_units.fdiv(other.minor_units))
   end
 
   # How many of a regular payment's days in this plan were in the last one too, as it was only a little late. The next one being here
@@ -211,8 +223,8 @@ class PlanSuggestions
     return 0 unless line.regular_key
 
     until_day = [last.ends_on, line.due_on].compact.max
-    @plan.saved_lines.select { |other| other.kind == "bill" && other.account_id == line.account_id && other.regular_key == line.regular_key && other.due_on }.sum do |other|
-      months = regulars.find { |regular| regular.account == line.account && regular.key == line.regular_key }&.rhythm&.months
+    @plan.saved_lines.select { |other| other.kind == "bill" && other.account_id == line.account_id && same_bill?(line, other) && other.due_on }.sum do |other|
+      months = regulars.find { |regular| regular.account == line.account && regular.key == other.regular_key }&.rhythm&.months
       (0...other.times).count { |number| (months ? other.due_on >> (months * number) : other.due_on + 7 * number) <= until_day }
     end
   end

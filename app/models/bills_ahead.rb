@@ -161,8 +161,9 @@ class BillsAhead
   end
 
   # What to compare with a name that an app gave something (`by_app`), or that the owner did. An app that's asking could otherwise find out
-  # words that are hidden from it, by adding something with a guess in its name and seeing whether the bill goes away.
-  def name_for(by_app, bill) = (@app && by_app) ? shown_name(bill).to_s : bill.called
+  # words that are hidden from it, by adding something with a guess in its name and seeing whether the bill goes away. The owner's own name
+  # for it only counts if that app may see those.
+  def name_for(by_app, bill) = (@app && by_app) ? PaymentName.for_app(@app, shown_name(bill), bill.called) : bill.called
 
   def shown = @shown ||= PayeeSummary.new(@user, days: (@today - RegularPayments::HISTORY).., show_names: @app.sees_names?).names
 

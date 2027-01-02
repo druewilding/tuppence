@@ -19,16 +19,19 @@ class PlanProgress
   ENOUGH = 0.9
 
   # `money` is what left the account, so it's negative if it arrived. `other` is the owner's account at the other end. `keys`
-  # are what a line for it could have. It has an `expected` instead of a `movement` if it hasn't arrived. `told` is
+  # are what a line for it could have, and `own` is what the owner calls it, if that's not what the bank does. It has an `expected` instead of a `movement` if it hasn't arrived. `told` is
   # the ExpectedPayment the owner told Tuppence about, before and after it arrives, so that it belongs to the same line all along. `sent_before` is whether it left the other account before the plan was made.
-  Payment = Data.define(:account_id, :date, :money, :name, :keys, :movement, :other, :sent_before, :expected, :told) do
-    def initialize(expected: nil, told: expected, **) = super
+  Payment = Data.define(:account_id, :date, :money, :name, :keys, :movement, :other, :sent_before, :expected, :told, :own) do
+    def initialize(expected: nil, told: expected, own: nil, **) = super
 
     def category_id = expected ? expected.category_id : movement.category&.id
 
     def refund? = !!movement&.refund?
 
     def for?(key) = keys.any?(key)
+
+    # Whether the owner's name for it is what a line with this key is for.
+    def named_for?(key) = !own.nil? && own.downcase == key
   end
 
   # How far one line has come. `planned` is for each time, and `extra` is what came off it without being its own payment.
@@ -102,7 +105,7 @@ class PlanProgress
 
   # Whether something like this, for about as much, has been paid since the plan was made.
   def paid?(account_id, key, name, money)
-    payments.any? { |payment| payment.account_id == account_id && ((payment.for?(key) && costs?(payment, money, FITS)) || (not_named_yet?(key, name, payment) && costs?(payment, money, ALMOST))) }
+    payments.any? { |payment| payment.account_id == account_id && ((for_key?(key, name, money, payment) && costs?(payment, money, FITS)) || (not_named_yet?(key, name, payment) && costs?(payment, money, ALMOST))) }
   end
 
   # Every payment that this has looked at, by the ids of its movement and its expected payment.
@@ -141,9 +144,11 @@ class PlanProgress
   def match
     own = @lines.select { |line| line.way != "pot" && line.kind != "savings" }
     keyed, named = own.partition(&:key)
-    claim_closest(keyed) { |line, payment| payment.for?(line.key) }
+    # What the owner calls it says more than what the bank does, which can be the same for several lines.
+    claim_closest(keyed) { |line, payment| payment.named_for?(line.key) }
+    claim_closest(keyed) { |line, payment| has_key?(line, payment) }
     # Someone may send it a bit at a time.
-    keyed.select { |line| line.way == "whole" }.each { |line| claim(line) { |payment| payment.for?(line.key) && same_way?(payment.money, line.money) } }
+    keyed.select { |line| line.way == "whole" }.each { |line| claim(line) { |payment| has_key?(line, payment) && same_way?(payment.money, line.money) } }
     claim_arrivals
     # An expected payment for a regular payment only has its name to go by, and its bank may call it something else when it arrives.
     claim_closest(keyed) { |line, payment| told_as?(line, payment) }
@@ -183,7 +188,7 @@ class PlanProgress
   def for_line?(line, payment)
     return false unless same_way?(payment.money, line.money)
 
-    (line.key && payment.for?(line.key)) || told_as?(line, payment) || named_in?(line.name, payment.name) || (not_named_yet?(line.key, line.name, payment) && costs?(payment, line.money, ALMOST))
+    (line.key && has_key?(line, payment)) || told_as?(line, payment) || named_in?(line.name, payment.name) || (not_named_yet?(line.key, line.name, payment) && costs?(payment, line.money, ALMOST))
   end
 
   def spending?(payment) = payment.money.positive? || payment.refund?
@@ -191,7 +196,7 @@ class PlanProgress
   def of_kind(kind) = @lines.select { |line| line.kind == kind }
 
   # Whether it belongs to one of these lines, even if that has had all of its payments.
-  def expected?(payment, lines) = lines.any? { |line| line.account_id == payment.account_id && payment.for?(line.key) }
+  def expected?(payment, lines) = lines.any? { |line| line.account_id == payment.account_id && has_key?(line, payment) }
 
   def in_a_pot?(payment) = [*of_kind("category"), *of_kind("savings")].any? { |line| line.account_id == payment.account_id && for_pot?(line, payment) }
 
@@ -263,6 +268,17 @@ class PlanProgress
     name = HiddenNumbers.hide(line.name)
     # Finding out which names an app may see takes years of payments, so it's only for a name that would fit.
     could_be_named?(name, payment) && named_in?(name, HiddenNumbers.hide(name_for_app(line.plan_change.connected_app, payment)))
+  end
+
+  def has_key?(line, payment) = for_key?(line.key, line.name, line.money, payment)
+
+  # Whether a payment has the key of something with this name and money. The bank may say the same about other things, so if the owner has
+  # called the payment something else than that, it has to cost almost the same.
+  def for_key?(key, name, money, payment)
+    return false unless payment.for?(key)
+    return true if payment.own.nil? || key.start_with?("to:") || payment.named_for?(key)
+
+    PaymentName.from_owner?(payment.own.downcase, name) || named_in?(payment.own, name) || costs?(payment, money, ALMOST)
   end
 
   # Whether it's what the bank always says about something that has this key and name because of what the owner calls it.
@@ -341,7 +357,7 @@ class PlanProgress
     other = movement.money_entries.find { |some| some.account_id != entry.account_id }&.account || expected_other(entry, row)
     name = movement.name
     name = "#{entry.money.negative? ? "To" : "From"} #{other.name}" if movement.kind == "transfer"
-    Payment.new(account_id: entry.account_id, date: row&.date || movement.date, money: -entry.money, name:, movement:, other:, told:,
+    Payment.new(account_id: entry.account_id, date: row&.date || movement.date, money: -entry.money, name:, movement:, other:, told:, own: movement.own_name,
       keys: [("to:#{other.id}" if other), RegularPayments.words(movement.description, row&.payment), movement.own_name&.downcase].compact, sent_before: sent_before?(movement, entry))
   end
 

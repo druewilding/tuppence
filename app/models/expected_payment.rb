@@ -80,15 +80,15 @@ class ExpectedPayment < ApplicationRecord
     end
   end
 
-  # That wasn't it after all, so it waits again, and never takes that payment by itself.
-  def untick
+  # That wasn't it after all, so it waits again. If it's `for_good`, it never takes that payment again.
+  def untick(for_good: true)
     transaction do
       reload(lock: true)
       next false unless movement
 
       payment = movement
       put_back(payment) if sorted_it
-      update!(movement: nil, ticked_at: nil, ticked_by: nil, sorted_it: false, not_these: not_these | [payment.id])
+      update!(movement: nil, ticked_at: nil, ticked_by: nil, sorted_it: false, not_these: for_good ? not_these | [payment.id] : not_these)
       true
     end
   end

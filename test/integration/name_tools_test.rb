@@ -65,6 +65,54 @@ class NameToolsTest < ActionDispatch::IntegrationTest
     assert_ledger_balances
   end
 
+  test "undoing a name also undoes that it ticked off an expected payment" do
+    fun = owner.accounts.categories.find_by!(name: "Fun")
+    expected = owner.expected_payments.create!(name: "Example Cloud", amount: "90", account: @account, paid_on: Date.current, category: fun)
+    travel 1.minute
+    payment = add "90"
+    ExpectedPaymentFinder.new(owner).call
+    assert_predicate expected.reload, :waiting?
+    naming = {payments: [{payment_id: payment.id, name: "Example Cloud"}]}
+    use "name_payments", **naming
+    assert_equal [payment.id, fun], [expected.reload.movement_id, payment.reload.category]
+    delete name_change_url(NameChange.last)
+    assert_predicate expected.reload, :waiting?
+    assert_equal [nil, true], [payment.reload.own_name, payment.category.uncategorised?]
+    assert_ledger_balances
+
+    # It can still be that one, and if the owner says so themselves, it stays.
+    use "name_payments", **naming
+    assert_equal payment.id, expected.reload.movement_id
+    expected.untick(for_good: false)
+    travel 1.minute
+    assert expected.tick_off(payment.reload)
+    delete name_change_url(NameChange.last)
+    assert_equal [payment.id, nil], [expected.reload.movement_id, payment.reload.own_name]
+  end
+
+  test "a bill that an app said was paid has come, if the app may see what the owner calls it" do
+    travel_to Date.new(2027, 1, 15).noon
+    (1..4).each { |back| add("149", on: Date.new(2027, 1, 5) << back).give_own_name("Example Cloud") }
+    # Otherwise I wouldn't know that there have been payments since.
+    add "7", "Example Shop"
+    owner.expected_payments.create!(name: "Example Cloud", amount: "149", account: @account, paid_on: Date.current, made_by: "Claude")
+    {"names" => 0, "sorting" => 1}.each do |scope, count|
+      allow scope, sees_names: true
+      assert_equal count, MissedBills.new(owner, app: ConnectedApp.last).all.size, scope
+    end
+  end
+
+  test "a bill ahead that an app said was paid is the next one, if the app may see what the owner calls it" do
+    [Date.new(2025, 1, 12), Date.new(2026, 1, 11)].each { |on| add("90", on:).give_own_name("Example Cloud") }
+    other = add_account("Other")
+    paid = add_movement("spending", "90", account: other, description: "Card 4411")
+    owner.expected_payments.create!(name: "Example Cloud", amount: "90", account: other, paid_on: Date.current, made_by: "Claude", movement: paid, ticked_at: Time.current)
+    {"names" => 2028, "sorting" => 2027}.each do |scope, year|
+      allow scope, sees_names: true
+      assert_equal year, BillsAhead.new(owner, app: ConnectedApp.last).all.sole.due_on.year, scope
+    end
+  end
+
   test "undoing leaves alone what has changed since, and works in any order" do
     one, two = add("10"), add("20")
     use "name_payments", payments: [{payment_id: one.id, name: "Tea"}, {payment_id: two.id, name: "Wool"}]

@@ -57,7 +57,7 @@ class Shop
     return payment if payment.money.negative? || businesses.include?(payment.key)
 
     key = PayeeSummary.business_key(payment.name)
-    businesses.include?(key) ? payment.with(key:) : payment
+    businesses.include?(key) ? payment.with(key:, bank_key: key) : payment
   end
   private_class_method :with_its_shop
 
@@ -86,6 +86,9 @@ class Shop
 
   # What the bank calls the payments that the owner named, which can be several things.
   def bank_names = @payments.filter_map(&:bank_name).uniq(&:downcase)
+
+  # What finds it in a search: what the bank says if the owner named it, and its name, in the order that a payment has them too.
+  def words = [*bank_names, name].join(" ")
 
   # With the newest first, like the payments.
   def movement_ids = @payments.map(&:movement_id)

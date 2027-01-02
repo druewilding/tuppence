@@ -1,7 +1,7 @@
 # The owner's own names that an AI app gave payments for them, all in one go. It's kept so that the owner can see it, and undo it.
 #
 # Each of its `items` has the payment's `movement_id`, and the owner's name for it `before` and `after`, which are nil if there's none. One
-# that has been put back is marked as `undone`. What the bank called it never changes.
+# that has been put back is marked as `undone`. If its new name ticked off an expected payment, `ticked_off` has the id of that. What the bank called it never changes.
 class NameChange < ApplicationRecord
   # The most payments in one go.
   MOST = 100
@@ -36,7 +36,8 @@ class NameChange < ApplicationRecord
       next if items.empty?
 
       # The owner may have been expecting something with that name.
-      ExpectedPaymentFinder.new(app.user).call
+      ticked_off = ExpectedPaymentFinder.new(app.user).call.to_h { |expected| [expected.movement_id, expected.id] }
+      items.each { |item| item[:ticked_off] = ticked_off[item[:movement_id]] if ticked_off.key?(item[:movement_id]) }
       create!(user: app.user, connected_app: app, app_name: app.name, items:)
     end
   rescue ActiveRecord::RecordInvalid => error
@@ -52,7 +53,7 @@ class NameChange < ApplicationRecord
   # Whether any of it can be undone. Names that the owner or another app has changed since stay as they are.
   def undoable? = items.any? { |item| as_it_left?(item) }
 
-  # Puts back what's still as it left it, and returns how many that was.
+  # Puts back what's still as it left it, and returns how many that was. The owner is still expecting what those names ticked off.
   def undo
     user.with_lock do
       reload
@@ -61,12 +62,21 @@ class NameChange < ApplicationRecord
       next 0 if back.empty?
 
       back.each { |item| movements.fetch(item["movement_id"]).give_own_name(item["before"]) }
+      expect_again(back)
       update!(items: back.map { |item| {**item, "undone" => true} } + rest, undone_at: Time.current)
       back.size
     end
   end
 
   private
+
+  # Not if the owner has ticked it off themselves since.
+  def expect_again(items)
+    ticked_off = items.to_h { |item| [item["ticked_off"], item["movement_id"]] }.except(nil)
+    user.expected_payments.where(id: ticked_off.keys, ticked_at: ..created_at).find_each do |expected|
+      expected.untick(for_good: false) if expected.movement_id == ticked_off[expected.id]
+    end
+  end
 
   def as_it_left?(item)
     movement = movements[item["movement_id"]]

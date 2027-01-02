@@ -87,6 +87,16 @@ class ShopTest < ActiveSupport::TestCase
     assert_equal ["Kim Example 1234", "Kim Example 5678"], names.grep(/Kim/).sort
   end
 
+  test "a refund that the owner has named is missing from its shop, which says so" do
+    from_bank "-50", "Example Shop 1234", merchant_category_code: "5411"
+    from_bank "20", "Example Shop 5678"
+    refund = owner.movements.find_by!(description: "Example Shop 5678")
+    from_bank "-5", "Coat repair"
+    refund.give_own_name("Coat repair")
+    shop = Shop.of(owner.movements.find_by!(description: "Example Shop 1234"))
+    assert_equal ["50.00kr", ["Coat repair"]], [shop.spent.sole.to_s, shop.named.map(&:name)]
+  end
+
   test "income, transfers and accounts I can't see aren't spending" do
     unseen = owner.accounts.create!(kind: "unseen", name: "Elsewhere")
     add_movement("income", "100", account: @account, description: "Work")
