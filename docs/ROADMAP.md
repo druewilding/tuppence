@@ -35,6 +35,7 @@ Everything else below can come later.
 - [x] **Refunds:** they come off what you've spent, and don't count as income
 - [x] **Your bank, when you ask:** payments fetched through Enable Banking, without making duplicates
 - [x] **Your bank, by itself:** new payments fetched every night, and a nudge when a bank needs approving again
+- [x] **All your banks at once:** one button on the home page and the Accounts page fetches from every connected account
 - [x] **AI apps can read it:** your categories, and your payments a shop at a time, without account numbers or people's names
 - [x] **Transfers:** both ends of moving money between your own accounts are found and joined up, so it doesn't count as spending or income
 - [x] **Your own rules:** such as "anything from this shop is Groceries". They sort old payments and new ones, but never change one you've sorted yourself. One rule can sort money both ways, such as when friends pay each other back

@@ -11,7 +11,9 @@ export default class extends Controller {
     clearTimeout(this.timer)
   }
 
+  // Also after a morph, which keeps this element, so that it doesn't connect again.
   wait() {
+    clearTimeout(this.timer)
     this.timer = setTimeout(() => this.show(), 2000)
   }
 

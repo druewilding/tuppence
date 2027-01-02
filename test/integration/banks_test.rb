@@ -45,6 +45,43 @@ class BanksTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "one button fetches from every bank, apart from a first fetch that would lose older payments" do
+    get accounts_url
+    assert_select "form[action=?]", fetch_bank_accounts_path, count: 0
+    with_bank do |bank|
+      account = connect.bank_accounts.sole.tap { |some| some.open_account(name: "Mine", kind: "current") }
+      perform_enqueued_jobs { account.reload.fetch_later }
+      late = account.bank_connection.bank_accounts.create!(account.attributes.slice("uid", "label", "currency", "kind").merge(identification_hash: "late"))
+      late.open_account(name: "Late", kind: "current")
+      travel 1.day
+      sign_in_as_owner
+      assert_predicate late.reload, :history_at_risk?
+
+      bank.payments = [bank_payment("-45.00", "Example Café")]
+      assert_enqueued_jobs(1, only: BankFetchJob) do
+        2.times { post fetch_bank_accounts_url, headers: {"Referer" => root_url} }
+      end
+      assert_redirected_to root_url
+      [root_url, accounts_url].each do |page|
+        get page
+        assert_select "[role=status]", text: "Fetching payments for 1 account…"
+        assert_select "form[action=?]", fetch_bank_accounts_path, count: 0
+      end
+      perform_enqueued_jobs
+      get root_url
+      assert_select "form[action=?]", fetch_bank_accounts_path
+      assert_select "small", text: /Fetched less than a minute ago\. 1 new payment that time/
+
+      bank.error = "ASPSP_ERROR"
+      perform_enqueued_jobs { post fetch_bank_accounts_url, headers: {"Referer" => "https://elsewhere.example.com/"} }
+      assert_redirected_to accounts_url
+      follow_redirect!
+      assert_select "small", text: /couldn't fetch payments for Mine/
+      assert_select "small a[href=?]", account_path(account.reload.account), text: "See why"
+      assert_select "small", text: /payments for Late/, count: 0
+    end
+  end
+
   test "an answer nobody asked for, one used twice and one that's too late" do
     with_bank do |bank|
       get approved_bank_connections_url(state: "guess", code: "x")

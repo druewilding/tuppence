@@ -22,6 +22,30 @@ class BanksSystemTest < ApplicationSystemTestCase
     assert_no_browser_problems
   end
 
+  test "fetching from every bank keeps the owner's place" do
+    bring_in_account
+    perform_enqueued_jobs
+    assert_text "The balance matches the bank's."
+    visit root_url
+    assert_text "Your accounts"
+    on_a_phone do
+      click_on "Fetch from all my banks"
+      assert_text "Fetching payments for 1 account…"
+      page.execute_script("window.scrollTo(0, 300)")
+      page.execute_script("window.stillHere = document.querySelector('[data-controller=refresh]')")
+      # Long enough for the page to show itself again more than once.
+      sleep 4.5
+      assert page.evaluate_script("window.stillHere.isConnected")
+      assert_equal 300, page.evaluate_script("Math.round(window.scrollY)")
+      assert_no_sideways_scrolling
+      perform_enqueued_jobs
+      assert_text "Nothing new that time."
+      assert_button "Fetch from all my banks"
+      assert_equal 300, page.evaluate_script("Math.round(window.scrollY)")
+    end
+    assert_no_browser_problems
+  end
+
   test "a payment that's being typed isn't lost while the bank is fetched" do
     bring_in_account
     click_on "Add money out"

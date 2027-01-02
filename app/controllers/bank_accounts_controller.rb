@@ -2,7 +2,7 @@
 class BankAccountsController < ApplicationController
   include BankVisits
 
-  before_action :find_bank_account
+  before_action :find_bank_account, except: :fetch_all
   before_action :needs_choosing, only: [:edit, :update]
 
   def edit
@@ -30,6 +30,12 @@ class BankAccountsController < ApplicationController
 
     @bank_account.fetch_later(browser: browser_for_bank)
     redirect_to account_path(account), status: :see_other
+  end
+
+  # The button is on more than one page, which says how it's going.
+  def fetch_all
+    BankRound.new(Current.user).start(browser: browser_for_bank)
+    redirect_back_or_to accounts_path, allow_other_host: false, status: :see_other
   end
 
   def destroy
