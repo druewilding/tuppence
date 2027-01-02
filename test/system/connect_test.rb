@@ -17,4 +17,22 @@ class ConnectTest < ApplicationSystemTestCase
     assert_button "Copy address"
     assert_empty page.driver.browser.logs.get(:browser).map(&:message)
   end
+
+  test "the box for their own style shows once it's chosen" do
+    visit connect_path
+    assert_no_field "Your own style"
+    choose "My own", allow_label_click: true
+    fill_in "Your own style", with: "Talk like a pirate"
+    within(".ai-style") { click_on "Save" }
+
+    assert_text "Your apps hear about it with my next answer"
+    assert_field "Your own style", with: "Talk like a pirate"
+    choose "Gentle", allow_label_click: true
+    assert_no_field "Your own style"
+    on_a_phone do
+      visit connect_path
+      assert_equal 360, page.evaluate_script("document.documentElement.scrollWidth")
+      choose "My own", allow_label_click: true
+    end
+  end
 end

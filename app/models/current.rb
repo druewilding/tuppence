@@ -1,6 +1,7 @@
 # Who is asking, for the length of one request.
 class Current < ActiveSupport::CurrentAttributes
-  attribute :session, :waiting_for_other_side
+  # An AI app has no session, so ToolAnswers keeps the one that's asking here instead.
+  attribute :session, :waiting_for_other_side, :connected_app
   delegate :user, to: :session, allow_nil: true
 
   # What the owner still has to sort. One side of a transfer isn't, as Tuppence knows what it is. The menu and the page both

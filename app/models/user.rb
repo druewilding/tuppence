@@ -23,7 +23,13 @@ class User < ApplicationRecord
   # Turning AI features off cuts every app off. Turning them on does too, in case one was being let in at the same moment.
   before_update -> { connected_apps.destroy_all }, if: :will_save_change_to_ai_features?
 
+  # Browsers send two characters for the end of a line.
+  normalizes :ai_style_words, with: ->(words) { words.gsub("\r\n", "\n").strip.presence }
+
   validates :main_currency, inclusion: {in: Money::DECIMAL_PLACES.keys}, allow_nil: true
+  validates :ai_style, inclusion: {in: AiStyle::ALL}
+  validates :ai_style_words, presence: {message: "Write how you'd like your app to talk, or choose another style"}, if: -> { ai_style == AiStyle::OWN }
+  validates :ai_style_words, length: {maximum: AiStyle::MOST_WORDS, message: "Keep this to #{AiStyle::MOST_WORDS} characters"}
 
   class AlreadyClaimed < StandardError; end
   class WrongCode < StandardError; end
@@ -49,6 +55,9 @@ class User < ApplicationRecord
 
   # For sorting by: the main currency comes first, if they've chosen one, and the others are in alphabetical order.
   def currency_order(currency) = [(currency == main_currency) ? 0 : 1, currency]
+
+  # What AI apps are told about how to talk to them, or nil if they haven't asked for anything.
+  def ai_style_guide = AiStyle.guide(ai_style, ai_style_words)
 
   # The plan they're using now, if there is one.
   def current_plan = plans.current.newest_first.first

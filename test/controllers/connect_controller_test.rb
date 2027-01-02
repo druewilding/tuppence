@@ -34,6 +34,44 @@ class ConnectControllerTest < ActionDispatch::IntegrationTest
     assert_select ".klods-alert--warning", count: 0
   end
 
+  test "how apps talk starts as cheeky, and can be changed" do
+    get connect_url
+    assert_select "input[name='user[ai_style]']", 5
+    assert_select "input[name='user[ai_style]'][checked]", 1
+    assert_select "input[value=cheeky][checked]"
+
+    choose_style "gentle"
+    assert_redirected_to connect_url
+    follow_redirect!
+    assert_select "[role=status]", /Saved/
+    assert_select "input[value=gentle][checked]"
+  end
+
+  test "the owner's own style needs words, which are kept if they choose another" do
+    choose_style "own", " \r\n "
+    assert_response :unprocessable_content
+    assert_select "input[value=own][checked]"
+    assert_select "main", /Write how you'd like your app to talk/
+    assert_equal "cheeky", owner.reload.ai_style
+
+    choose_style "own", "a" * (AiStyle::MOST_WORDS + 1)
+    assert_response :unprocessable_content
+
+    choose_style "own", "Like a pirate.\r\nShort."
+    assert_equal ["own", "Like a pirate.\nShort."], [owner.reload.ai_style, owner.ai_style_words]
+    choose_style "strict", "Like a pirate."
+    assert_equal ["strict", "Like a pirate."], [owner.reload.ai_style, owner.ai_style_words]
+  end
+
+  test "a style that doesn't exist is refused, and so is any while AI features are off" do
+    choose_style "rude"
+    assert_response :unprocessable_content
+    owner.update!(ai_features: false)
+    choose_style "strict"
+    assert_redirected_to settings_url
+    assert_equal "cheeky", owner.reload.ai_style
+  end
+
   test "is in the sidebar of every page" do
     [root_url, connect_url].each do |url|
       get url
@@ -44,6 +82,10 @@ class ConnectControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def choose_style(style, words = "")
+    patch connect_path, params: {user: {ai_style: style, ai_style_words: words}}
+  end
 
   def assert_addresses(address)
     assert_response :success

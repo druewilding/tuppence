@@ -1,0 +1,27 @@
+/* How AI apps talk to the owner, on the AI apps page. */
+.ai-style__choices {
+  display: grid;
+  gap: var(--klods-space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ai-style__choice {
+  align-items: flex-start;
+}
+
+.ai-style__choice input[type="radio"] {
+  margin-top: 0.3rem;
+}
+
+.ai-style__example {
+  display: block;
+  color: var(--klods-color-muted);
+}
+
+/* Their own words only matter once they've chosen to write some. */
+.ai-style:not(:has([value="own"]:checked)) .ai-style__own {
+  display: none;
+}

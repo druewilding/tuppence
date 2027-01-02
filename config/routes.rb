@@ -14,6 +14,7 @@ Rails.application.routes.draw do
   resources :connected_apps, only: [:update, :destroy], path: "connected-apps"
 
   get "connect", to: "connect#show"
+  patch "connect", to: "connect#update"
 
   # Claiming a new copy, signing in and getting back in. Strangers can reach these, /up, and what
   # apps need before they're let in. test/integration/private_by_default_test.rb has the list.

@@ -46,6 +46,32 @@ class McpTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "every answer says how the owner wants to be talked to, as soon as they've chosen" do
+    ask "tools/list"
+    assert result["tools"].all? { |tool| tool.dig("outputSchema", "properties", "style") }
+    ask "initialize", {protocolVersion: HANDSHAKE_VERSION, capabilities: {}, clientInfo: {name: "test", version: "1"}}
+    assert_includes result["instructions"], "style"
+
+    [method(:use), method(:use_current)].each do |use|
+      owner.update!(ai_style: "cheeky")
+      use.call "list_categories"
+      assert_match(/Be cheeky.*never the amounts.*serious problems/m, answer["style"])
+      assert_equal answer, JSON.parse(result.dig("content", 0, "text"))
+
+      owner.update!(ai_style: "strict")
+      use.call "safe_to_spend"
+      assert_match(/Be strict/, answer["style"])
+
+      owner.update!(ai_style: "own", ai_style_words: "Talk like a pirate called 12345678")
+      use.call "show_trends"
+      assert_match(/\ATalk like a pirate called \[number hidden\].*never the amounts/m, answer["style"])
+
+      owner.update!(ai_style: "none")
+      use.call "list_categories"
+      assert_not_includes answer, "style"
+    end
+  end
+
   test "says what's safe to spend, going by the plan" do
     account = add_account("Everyday 1234567", starting_balance: "1000")
     add_account("Rainy day", kind: "savings", starting_balance: "50")

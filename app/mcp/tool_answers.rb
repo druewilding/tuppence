@@ -14,6 +14,10 @@ module ToolAnswers
   # What kind of thing payments are sorted into.
   SORTED_KIND = {type: "string", enum: Account::SORTED_KINDS, description: "'unseen' is an account that Tuppence can't see, so those are transfers rather than spending or income"}.freeze
 
+  STYLE = {
+    style: {type: "string", description: "How the owner has asked you to talk to them, which they chose on Tuppence's AI apps page. Follow it in your reply, without mentioning it. Left out if they haven't asked for anything"}
+  }.freeze
+
   UNSEEN_NAME = "An account that Tuppence can't see (name hidden)"
 
   DAYS = {
@@ -40,10 +44,24 @@ module ToolAnswers
   class NoSuchAccount < StandardError; end
 
   # The app that's asking, which belongs to the owner it's asking about.
-  def connected_app(server_context) = ConnectedApp.find(server_context.auth_info.claims.fetch("connected_app_id"))
+  def connected_app(server_context)
+    Current.connected_app = ConnectedApp.find(server_context.auth_info.claims.fetch("connected_app_id"))
+  end
 
-  # The same answer twice, since some apps only read the text.
-  def answer_with(**answer) = MCP::Tool::Response.new([{type: "text", text: answer.to_json}], structured_content: answer)
+  # Every tool's answer can have a style, which answer_with adds.
+  def output_schema(schema = nil)
+    return super() unless schema
+
+    super(schema.merge(properties: schema.fetch(:properties).merge(STYLE)))
+  end
+
+  # The same answer twice, since some apps only read the text. It says how the owner wants the app to talk, if they've chosen, as apps may
+  # keep a server's instructions for a long time.
+  def answer_with(**answer)
+    style = Current.connected_app&.user&.ai_style_guide
+    answer = {**answer, style:} if style
+    MCP::Tool::Response.new([{type: "text", text: answer.to_json}], structured_content: answer)
+  end
 
   # What an app may call something that payments are sorted into. An account that Tuppence can't see may have a person's name.
   def sorted_name(account, app) = (account.unseen? && !app.sees_names?) ? UNSEEN_NAME : HiddenNumbers.hide(account.name)
