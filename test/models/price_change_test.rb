@@ -28,9 +28,46 @@ class PriceChangeTest < ActiveSupport::TestCase
     assert_empty changes
   end
 
-  test "something that was only paid once so far isn't a new price yet" do
-    monthly "149", "149", "149", "300"
+  test "something that was always the same may have a new price the first time it's different" do
+    monthly "149", "149", "149", "169"
+    change = changes.sole
+    assert_equal ["149.00kr", "169.00kr", "240.00kr", Date.new(2026, 12, 5)], [change.before.to_s, change.now.to_s, change.extra_per_year.to_s, change.since]
+    assert_not change.sure?
+  end
+
+  test "it's only sure once it's been paid twice" do
+    monthly "149", "149", "149", "169", "169"
+    assert changes.sole.sure?
+  end
+
+  test "something that wasn't the same often enough right before has to be paid twice" do
+    monthly "149", "149", "169"
     assert_empty changes
+  end
+
+  test "another amount right after something extra isn't a new price yet" do
+    monthly "149", "149", "149", "180", "169"
+    assert_empty changes
+  end
+
+  test "something weekly has to be paid twice" do
+    (0..8).each { |back| pay(@here, back.zero? ? "60" : "50", "Example Yoga", Date.new(2026, 12, 15) - back * 7) }
+    assert_empty changes
+  end
+
+  test "it's news the first time, and again once it's sure" do
+    monthly "149", "149", "149", "169"
+    assert changes.sole.news?(Date.new(2026, 12, 18))
+    assert_not changes.sole.news?(Date.new(2026, 12, 19))
+    travel_to Date.new(2027, 1, 6).noon
+    pay(@here, "169", "Example Phones", Date.new(2027, 1, 5))
+    assert changes.sole.then { |change| change.sure? && change.news? }
+  end
+
+  test "the ones it isn't sure of come last" do
+    monthly "149", "149", "149", "169", "169"
+    [300, 100, 100, 100].each_with_index { |amount, back| pay(@here, amount.to_s, "Example Power", Date.new(2026, 12, 5) << back) }
+    assert_equal ["Example Phones", "Example Power"], changes.map(&:name)
   end
 
   test "something extra in between doesn't hide a new price" do

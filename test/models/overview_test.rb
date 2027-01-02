@@ -76,6 +76,16 @@ class OverviewTest < ActiveSupport::TestCase
     assert_equal "Example Power", Overview.new(owner).price_change.name
   end
 
+  test "a new price that's sure comes before one that may only be something extra" do
+    travel_to Date.new(2026, 12, 10).noon
+    add_example_accounts
+    pay(@here, "100", "Example Water", days { |date| date.day == 5 && date < Date.new(2026, 12, 1) })
+    pay(@here, "900", "Example Water", Date.new(2026, 12, 5))
+    assert_equal "Example Water", Overview.new(owner).price_change.name
+    new_price(@here, "Example Phones", "149", "169")
+    assert_equal "Example Phones", Overview.new(owner).price_change.name
+  end
+
   private
 
   def new_price(account, name, before, now)

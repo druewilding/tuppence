@@ -73,11 +73,12 @@ class Overview
     @pace = currencies.lazy.map { |currency| SpendingPace.new(@user, currency:) }.find(&:any?)
   end
 
-  # The bill with a new price that makes the most difference, up or down, while that's news. The main currency comes first, then busier ones.
+  # The bill with a new price that makes the most difference, up or down, while that's news. The main currency comes
+  # first, then busier ones, and in each of them one that's sure comes before one that isn't.
   def price_change
     return @price_change if defined?(@price_change)
 
-    @price_change = currencies.lazy.filter_map { |currency| PriceChange.all(@user, currency:).select(&:news?).max_by { |change| change.extra_per_year.abs.minor_units } }.first
+    @price_change = currencies.lazy.filter_map { |currency| PriceChange.all(@user, currency:).select(&:news?).max_by { |change| [change.sure? ? 1 : 0, change.extra_per_year.abs.minor_units] } }.first
   end
 
   # From whichever days they were, as banks are often a day or more behind.

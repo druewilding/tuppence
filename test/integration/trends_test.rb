@@ -64,6 +64,21 @@ class TrendsPageTest < ActionDispatch::IntegrationTest
     assert_select "main li", /Was 169\.00kr, went down to 149\.00kr on Mon 5 Oct 2026\. That's 240\.00kr less per year/
   end
 
+  test "a bill that's different for the first time may have a new price, which isn't counted yet" do
+    add_example_accounts
+    pay(@here, "100", "Example Water", days { |date| date.day == 5 && date < Date.new(2026, 12, 1) })
+    pay(@here, "130", "Example Water", Date.new(2026, 12, 5))
+    get trends_url
+    assert_select "main li", /Example Water\s+Usually 100\.00kr, but 130\.00kr on Sat 5 Dec 2026\. If it stays like that, it's 360\.00kr more per year\s+130\.00kr/
+    assert_select "#prices + p", "Regular payments that cost something else than they used to."
+    {"Example Phones" => %w[149 169], "Example Power" => %w[400 410]}.each do |name, (before, now)|
+      pay(@here, before, name, days { |date| date.day == 5 && date < Date.new(2026, 10, 1) })
+      pay(@here, now, name, days { |date| date.day == 5 && date > Date.new(2026, 10, 1) })
+    end
+    get trends_url
+    assert_select "#prices + p", "Altogether, the ones I'm sure of cost 360.00kr more per year than they used to."
+  end
+
   test "each currency has a page of its own" do
     add_example_accounts
     pay(@here, "100", "Example Shop", days { |date| date.day == 3 })
