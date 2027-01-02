@@ -1,0 +1,143 @@
+# Finds regular payments that should have been here by now, such as a phone bill whose direct debit didn't go through. The owner may also
+# have stopped one, so this only says that it hasn't come.
+#
+# It would rather say nothing than be wrong, as a bank can be slow, a file may not have those days, and a habit isn't a bill. Each is only
+# there for about two weeks, as after that RegularPayments takes it that the payment has stopped.
+class MissedBills
+  # How many of the latest gaps have to fit its rhythm.
+  STEADY = 3
+  # How many of something weekly have to cost exactly the same, as otherwise it could be a shop the owner often goes to.
+  SAME = 5
+  # What a company's name can end with, and what banks add to it. One bank may say it and another not.
+  EXTRAS = %w[as aps ltd limited plc gmbh llc inc dd].freeze
+
+  # `due_on` is about when it should have come, `money` and `last_on` are from the last time, and `movement_id` is for a link to its shop.
+  Missed = Data.define(:regular) do
+    delegate :name, :category, :rhythm, to: :regular
+
+    def due_on = regular.next_due
+
+    def money = regular.latest.money
+
+    def last_on = regular.latest.date
+
+    def movement_id = regular.latest.movement_ids.last
+  end
+
+  def initialize(user)
+    @user = user
+  end
+
+  # The ones that have been due the longest come first.
+  def all
+    @all ||= late.reject { |regular| in_a_plan?(regular) || expected?(regular) || paid_since?(regular) || may_be_missing?(regular) }
+      .map { |regular| Missed.new(regular:) }.sort_by { |missed| [missed.due_on, missed.name] }
+  end
+
+  private
+
+  def accounts = @accounts ||= @user.accounts.money.active.includes(:bank_account, :file_imports).index_by(&:id)
+
+  def history = @history ||= RegularPayments.new(@user, accounts.values)
+
+  def late = @late ||= history.all.select { |regular| bill?(regular) && late?(regular) }
+
+  # Whether it's spending that has kept to its rhythm lately.
+  def bill?(regular)
+    return false unless regular.to_account.nil? && regular.category&.kind == "spending"
+
+    gaps = regular.payments.last(STEADY + 1).each_cons(2).map { |before, after| (after.date - before.date).to_i }
+    gaps.all? { |gap| regular.rhythm.days.cover?(gap) } && (regular.rhythm.months || regular.payments.last(SAME).map(&:money).uniq.one?)
+  end
+
+  # Later than it has any reason to be, going by the last day that Tuppence knows about.
+  def late?(regular)
+    known = known_until(regular.account.id)
+    known > regular.next_due + regular.late_after && known - regular.latest.date > regular.rhythm.days.last
+  end
+
+  # A file may have been downloaded long before it was brought in, so it's only known to go up to its last payment. If the owner adds
+  # payments by hand, they've got as far as the latest one.
+  def known_until(account_id)
+    account = accounts.fetch(account_id)
+    account.bank_account&.last_fetched_at&.to_date || FileImport.newest(account.file_imports.select(&:imported?))&.last_on ||
+      history.payments.rfind { |payment| payment.account.id == account_id }.date
+  end
+
+  # Whether the owner has ticked it off, or the plan they're using says so itself once it's late (Overview#late).
+  def in_a_plan?(regular)
+    plans.any? do |plan|
+      plan.lines.any? { |line| for_this?(line, regular) && (line.paid ? covers?(plan, line, regular) : plan == current_plan && line.times == 1 && line.due_on && near?(line, regular)) }
+    end
+  end
+
+  def current_plan = @current_plan ||= @user.current_plan
+
+  # Every plan that could have had any of these in it.
+  def plans = @plans ||= @user.plans.where(ends_on: (Date.current - RegularPayments::RHYTHMS.last.days.last)..).includes(:lines).to_a
+
+  # One that the owner added themselves only has its name to go by, as in PlanProgress.
+  def for_this?(line, regular)
+    return false unless line.account_id == regular.account.id
+
+    line.key ? line.key == regular.key : line.way == "each" && same_name?(line.name, regular.name)
+  end
+
+  # Whether a line that's ticked off was for the one that hasn't come, rather than the one after.
+  def covers?(plan, line, regular)
+    return false unless (plan.starts_on - regular.late_after..plan.ends_on).cover?(regular.next_due)
+
+    line.times > 1 || line.due_on.nil? || near?(line, regular)
+  end
+
+  def near?(line, regular) = (line.due_on - regular.next_due).abs <= regular.rhythm.days.first / 2
+
+  # Whether the owner has told Tuppence that they've paid it, or are about to. It may have arrived since under another name.
+  def expected?(regular)
+    @expected ||= @user.expected_payments.where(removed_at: nil).includes(:account).to_a
+    @expected.any? { |expected| expected.paid_on > regular.latest.date && same_name?(expected.name, regular.name) && fits?(expected.money, regular) }
+  end
+
+  # Whether it has come from another account, or at another price that hasn't been paid often enough to be regular. Another bank may call
+  # it something else, and it can have been joined into a transfer.
+  def paid_since?(regular)
+    left.any? do |entry|
+      next false unless entry.movement.date > regular.latest.date && fits?(entry.money.abs, regular)
+
+      description = entry.movement.description
+      bank_payment = entry.movement.bank_transactions.find { |row| row.account_id == entry.account_id }&.payment
+      RegularPayments.words(description, bank_payment) == regular.key || [description, bank_payment&.description].compact.any? { |name| same_name?(name, regular.name) }
+    end
+  end
+
+  # Everything that has left the owner's accounts since the first of these was last paid.
+  def left
+    @left ||= begin
+      movements = @user.movements.where(kind: %w[spending transfer], date: (late.map { |regular| regular.latest.date }.min + 1)..)
+      Entry.where(movement: movements, account: @user.accounts.money, minor_units: ...0).includes(movement: {bank_transactions: :account}).to_a
+    end
+  end
+
+  # Whether it could have come on a day that Tuppence has no payments for.
+  def may_be_missing?(regular)
+    days = (regular.next_due - regular.late_after)..(regular.next_due + regular.late_after)
+    gaps(accounts.fetch(regular.account.id)).any? { |from, to| from <= days.last && to >= days.first }
+  end
+
+  def gaps(account)
+    bank = account.bank_account
+    (@gaps ||= {})[account.id] ||= [*MissingPayments.new(account).gaps.map { |gap| [gap.after, gap.before] }, *([[bank.missing_from, bank.missing_until]] if bank&.missing_payments?)]
+  end
+
+  # Amounts in different currencies can't be compared, so then the name has to do.
+  def fits?(money, regular)
+    expected = regular.latest.money
+    money.currency != expected.currency || PlanProgress::FITS.cover?(money.minor_units.fdiv(expected.minor_units))
+  end
+
+  # Whether either name has all of the other one's words.
+  def same_name?(one, other)
+    one, other = [one, other].map { |name| name.downcase.gsub("a/s", "as").scan(/[[:alnum:]]+/).then { |words| (words - EXTRAS).presence || words }.join(" ") }
+    PlanProgress.named_in?(one, other) || PlanProgress.named_in?(other, one)
+  end
+end

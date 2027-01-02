@@ -77,8 +77,7 @@ class SafeToSpend
   private
 
   def line(account, balance, planned:)
-    checked_on = account.bank_account&.last_fetched_at&.to_date || FileImport.newest(account.file_imports.select(&:imported?))&.imported_at&.to_date
-    known = {account:, balance:, expected: expected.fetch(account.id) { sum([], account.currency) }, checked_on:, latest_payment_on: latest_payments[account.id]}
+    known = {account:, balance:, expected: expected.fetch(account.id) { sum([], account.currency) }, checked_on: account.checked_on, latest_payment_on: latest_payments[account.id]}
     return Line.new(**known, pay: nil, everyday: nil, aside: nil, arriving: nil, pots: nil, ahead: nil) unless planned
 
     summary = PlanSummary.new(plan, account)

@@ -50,8 +50,14 @@ class RegularPayments
     # The days it's due after the latest one, up to the last day given.
     def due(until_day, today: Date.current)
       Enumerator.produce(1) { |count| count + 1 }.lazy.map { |count| nth_after_latest(count) }
-        .take_while { |date| date <= until_day }.reject { |date| date < today - (rhythm.months ? LATE : LATE_IN_WEEK) }.to_a
+        .take_while { |date| date <= until_day }.reject { |date| date < today - late_after }.to_a
     end
+
+    # When the one after the latest is due, even if that day has been.
+    def next_due = nth_after_latest(1)
+
+    # How many days after that it can still be on its way.
+    def late_after = rhythm.months ? LATE : LATE_IN_WEEK
 
     def going?(today) = today - latest.date <= rhythm.days.last + LATE * 2
 
