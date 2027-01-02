@@ -1,0 +1,17 @@
+#!/bin/sh
+# Kamal runs this on your own computer after each deploy. It trims what Docker keeps to make the next build
+# quicker, which otherwise grows by a gigabyte or more a day if you deploy often.
+#
+# The app is already live by now, so this never makes a deploy fail.
+keep=3GB
+
+# Kamal's builders end in 12 letters and numbers. The list also has each one's parts, with a number after that.
+builders=$(docker buildx ls --format '{{.Name}}' |
+  grep -E '^kamal-local-registry-docker-container-[0-9a-f]{12}$' | sort -u)
+
+for builder in $builders; do
+  docker buildx prune --all --force --max-used-space "$keep" --builder "$builder" >/dev/null ||
+    echo "Couldn't trim Docker's build cache. Tuppence is deployed, and this only affects space on your computer." >&2
+done
+
+exit 0

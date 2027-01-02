@@ -18,7 +18,7 @@ A personal money tracker: a Rails web app with a remote MCP server, so its owner
 - **SQLite**, in `storage/`, which is a persistent volume in production. `bin/docker-entrypoint` runs migrations when the server starts
 - **klods-ruby**: its builders are available in every view, with no imports
 - **HAML**: every view is `.html.haml`
-- **Kamal** deploys it to one server (`config/deploy.yml`), reading everything private from `.env`. `config/cloud-init.yml` sets the server up, and [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md) is the guide: keep them in step
+- **Kamal** deploys it to one server (`config/deploy.yml`), reading everything private from `.env`. `config/cloud-init.yml` sets the server up, and [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md) is the guide: keep them in step. `.kamal/hooks/post-deploy` trims Docker's build cache on the owner's computer, and must never make a deploy fail
 - **StandardRB** for style, **Brakeman** for security
 - **Solid Queue** runs things on a timer (`config/recurring.yml`), in production only. It runs inside the web server's process and has its own database
 - No Redis. Use Solid Cache when something needs it

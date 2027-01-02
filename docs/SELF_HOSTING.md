@@ -150,6 +150,8 @@ Kamal knows each version by its commit, which is the long code at the end of eac
 
 Kamal deploys your last commit, so changes you haven't committed are left out.
 
+Docker keeps parts of each build on your computer, so the next one is quicker. After each deploy, `.kamal/hooks/post-deploy` trims them to 3 GB. That includes any from other apps you deploy with Kamal and a registry on your own computer.
+
 The database is in a Docker volume called `tuppence_storage` on the server.
 
 ## If something goes wrong
