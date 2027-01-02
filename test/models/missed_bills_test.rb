@@ -5,6 +5,7 @@ class MissedBillsTest < ActiveSupport::TestCase
   include LedgerHelpers
   include PlanHelpers
   include BankHelpers
+  include ConnectedAppHelpers
 
   setup do
     travel_to PAYDAY.noon
@@ -137,10 +138,36 @@ class MissedBillsTest < ActiveSupport::TestCase
     assert_empty all
     assert_equal ["Example Phones"], Overview.new(owner).late.map(&:name)
     assert_empty Overview.new(owner).missed_bills
+    assert all(app:).one?
     line.update!(times: 2)
     assert all.one?
     line.update!(paid: true)
     assert_empty all
+    assert_empty all(app:)
+  end
+
+  test "an app only hears about one in the plan once the plan says that it's late" do
+    monthly "Example Phones", "149", until_day: december(5)
+    line = start_plan(january(29)).lines.find_by!(name: "Example Phones")
+    line.update!(due_on: january(12))
+    at january(15)
+    assert_empty Overview.new(owner).late
+    assert_empty all(app:)
+    at january(16)
+    assert_equal ["Example Phones"], Overview.new(owner).late.map(&:name)
+    assert all(app:).one?
+  end
+
+  test "an app doesn't hear about one that the plan has seen paid under another name" do
+    monthly "Example Phones", "149", until_day: december(5)
+    start_plan(january(29)).lines.find_by!(name: "Example Phones").update!(name: "Mobile")
+    at january(15)
+    assert all(app:).one?
+    expected = owner.expected_payments.create!(name: "Mobile", amount: "149", account: @here, paid_on: january(14))
+    assert_empty all(app:)
+    # An app could be guessing what the owner calls it.
+    expected.update!(made_by: "Claude")
+    assert all(app:).one?
   end
 
   test "the plan only keeps track of the one it's for" do
@@ -200,5 +227,7 @@ class MissedBillsTest < ActiveSupport::TestCase
       opening_minor_units: 0, closing_minor_units: 0, gaps: [], imported_at: Time.current)
   end
 
-  def all = MissedBills.new(User.find(owner.id)).all
+  def app = @app ||= make_token.connected_app
+
+  def all(**) = MissedBills.new(User.find(owner.id), **).all
 end

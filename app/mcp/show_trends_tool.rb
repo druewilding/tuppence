@@ -1,10 +1,13 @@
 # Lets AI apps see what's on the Trends page. The sums are in Trends, SpendingPace and PriceChange, which know every name, so
-# any name in the answer comes from PayeeSummary instead.
+# any name in the answer comes from PayeeSummary instead. It also has the regular payments that haven't come, which the home page shows.
 class ShowTrendsTool < MCP::Tool
   extend ToolAnswers
 
   HIDDEN_NOTE = "Some names are hidden, because they could be a person's. The owner can let you see them all, on Tuppence's AI apps page. " \
     "Until then, describe those by their category, amount and date, and don't guess who they are."
+
+  # Nothing says whether there are any. An app could otherwise guess a hidden name, by expecting a payment with it and seeing if one goes away.
+  NOT_COME_NOTE = "Any regular payment that hasn't come is left out of not_come if its name is hidden. The owner can see those on Tuppence's home page."
 
   class BadMonth < StandardError; end
 
@@ -12,12 +15,14 @@ class ShowTrendsTool < MCP::Tool
   title "Trends"
   description <<~TEXT.squish
     Shows what's different about the owner's spending lately: this month so far beside a usual one, which categories went up or down in a whole month,
-    regular bills with a new price, and money in and out for each month of the last year. Each currency is by itself.
-    Use it when they ask what changed, whether they're spending more than usual, which bills have gone up, or how their months compare, and to draw a chart of those.
+    regular bills with a new price, regular payments that haven't come when they should have, and money in and out for each month of the last year. Each currency is by itself.
+    Use it when they ask what changed, whether they're spending more than usual, which bills have gone up, whether a bill is missing, if there are any surprises, or how their months compare, and to draw a chart of those.
     What's usual is the middle of the #{Trends::USUAL} whole months before, not an average, so something paid once a year doesn't count.
     what_changed is about the latest whole month, unless you ask for an earlier one. The month that isn't over is in this_month_so_far: compare spent with usual_by_now, never with a whole month.
     more and less only have the categories that differ enough to matter. To explain one, look at its biggest payment first, and then use find_payments for that category and month.
     A bill in new_prices is sure once it's been paid at least twice at the new price, or once if it's yearly. If it isn't sure, it cost the same every time until the latest payment, which may be a new price or only something extra once: say so, and don't count it in any total.
+    A payment in not_come is clearly late, and Tuppence has looked since. Always mention those, whatever they asked: a direct debit may have failed or a card expired, but the owner may also have stopped it, so ask instead of guessing. It may still have been paid in a way that Tuppence can't see.
+    If not_come is empty, that doesn't prove that everything has been paid, as Tuppence only says so when it's sure enough.
     Refunds come off what was spent. Transfers between the owner's own accounts don't count once they've said on Tuppence's Transfers page that they are transfers.
     Until then they look like money out of one account and into the other, usually without a category, so check for that before saying that they spent more.
     Only compare months that are whole. A new account can make it look as if they've started to spend more, and the latest payments may not have arrived yet.
@@ -93,6 +98,17 @@ class ShowTrendsTool < MCP::Tool
               page: PAGE
             )
           },
+          not_come: {
+            type: "array",
+            description: "Regular payments that should have been here by now, whether or not they're in the owner's plan, with the one that has been due the longest first. Each is only here for about two weeks",
+            items: object(
+              name: {type: "string"}, category: {type: "string"},
+              every: {type: "string", enum: RegularPayments::RHYTHMS.map(&:name), description: "How often it usually comes"},
+              due_on: {type: "string", format: "date", description: "About when it should have come"},
+              last_amount: ToolAnswers::AMOUNT, last_paid_on: {type: "string", format: "date"},
+              page: PAGE
+            )
+          },
           months: {
             type: "array",
             description: "The last year, with the oldest first",
@@ -117,8 +133,9 @@ class ShowTrendsTool < MCP::Tool
       used = Trends.currencies(app.user)
       return answer_with(currencies: [], note: nothing_in(currency, used)) if used.empty? || (currency && used.exclude?(currency))
 
-      currencies = (currency ? [currency] : used).map { |some| describe(app, some, start) }
-      answer_with(currencies:, note: note(currencies))
+      missed = MissedBills.new(app.user, app:).all.group_by { |some| some.money.currency }
+      currencies = (currency ? [currency] : used).map { |some| describe(app, some, start, missed.fetch(some, [])) }
+      answer_with(currencies:, note: [note(currencies), (NOT_COME_NOTE unless app.sees_names?)].compact.join(" ").presence)
     rescue BadMonth => error
       problem(error.message)
     end
@@ -143,17 +160,18 @@ class ShowTrendsTool < MCP::Tool
       HIDDEN_NOTE if named.any? { |thing| thing[:name].nil? }
     end
 
-    def describe(app, currency, start)
+    def describe(app, currency, start, missed)
       trends = Trends.new(app.user, currency:, month: start)
       # It can't go back to before Tuppence knew anything.
       known = trends.usual? && (start.nil? || trends.month == start)
-      names = names_for(app, trends.month)
+      names = names_for(app, [trends.month, *missed.map(&:last_on)].min)
       {
         currency:,
         page: page("trends?#{{currency:, month: month_words(trends.month)}.to_query}"),
         this_month_so_far: describe_pace(SpendingPace.new(app.user, currency:)),
         what_changed: (describe_month(trends, names) if known),
         new_prices: PriceChange.all(app.user, currency:).map { |change| describe_price(change, names) },
+        not_come: missed.select { |some| names[some.movement_id] }.map { |some| describe_missed(some, names) },
         months: trends.flows.map { |flow| {month: month_words(flow.start), whole: trends.whole?(flow), in: amount(flow.in), out: amount(flow.out)} },
         average_month: trends.average_flow&.then { |flow| {in: amount(flow.in), out: amount(flow.out), left: amount(flow.left)} },
         categories: trends.histories.map { |category, history| {category: HiddenNumbers.hide(category.name), minor_units: history.months.map { |some| some.money.minor_units }} }
@@ -190,6 +208,13 @@ class ShowTrendsTool < MCP::Tool
       {
         name: names[change.movement_id], category: HiddenNumbers.hide(change.category.name), before: amount(change.before), now: amount(change.now),
         since: change.since.iso8601, sure: change.sure?, difference_per_year: amount(change.extra_per_year), page: page("shops/#{change.movement_id}")
+      }
+    end
+
+    def describe_missed(missed, names)
+      {
+        name: names[missed.movement_id], category: HiddenNumbers.hide(missed.category.name), every: missed.rhythm.name, due_on: missed.due_on.iso8601,
+        last_amount: amount(missed.money), last_paid_on: missed.last_on.iso8601, page: page("shops/#{missed.movement_id}")
       }
     end
 

@@ -1,6 +1,6 @@
 module TrendsHelper
   # What to ask an AI app, which can look into the payments behind a change.
-  ASKS = ["Why did I spend more last month?", "Which of my bills have gone up?", "What have I spent the most on since summer?"].freeze
+  ASKS = ["Why did I spend more last month?", "Which of my bills have gone up?", "Any surprises this month?", "What have I spent the most on since summer?"].freeze
   # How many categories to show before the rest are folded away.
   FEW = 9
 

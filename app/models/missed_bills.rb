@@ -24,8 +24,11 @@ class MissedBills
     def movement_id = regular.latest.movement_ids.last
   end
 
-  def initialize(user)
+  # The home page already says what's late in the plan the owner is using, so those are left out. They're there for an app, if it's the one
+  # that's asking, as nothing else tells it.
+  def initialize(user, app: nil)
     @user = user
+    @app = app
   end
 
   # The ones that have been due the longest come first.
@@ -64,11 +67,24 @@ class MissedBills
       history.payments.rfind { |payment| payment.account.id == account_id }.date
   end
 
-  # Whether the owner has ticked it off, or the plan they're using says so itself once it's late (Overview#late).
+  # Whether the owner has ticked it off, or the plan they're using keeps track of it.
   def in_a_plan?(regular)
     plans.any? do |plan|
-      plan.lines.any? { |line| for_this?(line, regular) && (line.paid ? covers?(plan, line, regular) : plan == current_plan && line.times == 1 && line.due_on && near?(line, regular)) }
+      plan.lines.any? { |line| for_this?(line, regular) && (line.paid ? covers?(plan, line, regular) : plan == current_plan && tracked?(line, regular)) }
     end
+  end
+
+  # Whether the plan says itself once it's late (Overview#late). An app only hears about it from then on, unless the plan has seen it paid.
+  def tracked?(line, regular)
+    return false unless line.times == 1 && line.due_on && near?(line, regular)
+
+    @app.nil? || line.due_on > Date.current - Overview::LATE_AFTER || seen_paid?(line)
+  end
+
+  # Without what an app has said is paid, as it could be guessing what the line is called.
+  def seen_paid?(line)
+    done = current_plan.progress.leaving(line)
+    done.with(payments: done.payments.reject { |payment| payment.told&.made_by }).finished?
   end
 
   def current_plan = @current_plan ||= @user.current_plan
@@ -80,7 +96,7 @@ class MissedBills
   def for_this?(line, regular)
     return false unless line.account_id == regular.account.id
 
-    line.key ? line.key == regular.key : line.way == "each" && same_name?(line.name, regular.name)
+    line.key ? line.key == regular.key : line.way == "each" && same_name?(line.name, name_for(line.plan_change, regular))
   end
 
   # Whether a line that's ticked off was for the one that hasn't come, rather than the one after.
@@ -95,7 +111,16 @@ class MissedBills
   # Whether the owner has told Tuppence that they've paid it, or are about to. It may have arrived since under another name.
   def expected?(regular)
     @expected ||= @user.expected_payments.where(removed_at: nil).includes(:account).to_a
-    @expected.any? { |expected| expected.paid_on > regular.latest.date && same_name?(expected.name, regular.name) && fits?(expected.money, regular) }
+    @expected.any? { |expected| expected.paid_on > regular.latest.date && same_name?(expected.name, name_for(expected.made_by, regular)) && fits?(expected.money, regular) }
+  end
+
+  # What to compare with a name that an app gave something (`by_app`), or that the owner did. An app that's asking could otherwise find out
+  # words that are hidden from it, by adding something with a guess in its name and seeing whether the missed payment goes away.
+  def name_for(by_app, regular)
+    return regular.name unless @app && by_app
+
+    @shown ||= PayeeSummary.new(@user, days: late.map { |some| some.latest.date }.min.., show_names: @app.sees_names?).names
+    @shown[regular.latest.movement_ids.last].to_s
   end
 
   # Whether it has come from another account, or at another price that hasn't been paid often enough to be regular. Another bank may call
