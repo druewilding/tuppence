@@ -12,6 +12,7 @@ class ConnectedApp < ApplicationRecord
   has_many :bucket_changes, dependent: :nullify
   has_many :sorting_changes, dependent: :nullify
   has_many :transfer_changes, dependent: :nullify
+  has_many :name_changes, dependent: :nullify
 
   # The ones that work. That leaves out any that never finished connecting, whose app has been taken out of the
   # settings, or that connected when Tuppence was at another address. None do while the owner has AI features turned off.
@@ -57,6 +58,12 @@ class ConnectedApp < ApplicationRecord
 
   # Whether the owner let it look after the payments they expect.
   def expects_payments? = allowed?(McpEndpoint::EXPECTED_SCOPE)
+
+  # Whether it may see the owner's own names for payments.
+  def sees_own_names? = allowed?(McpEndpoint::NAMES_SCOPE)
+
+  # Whether it may give payments those names too. If it can't see everyone's, it could guess its way to a hidden one.
+  def names_payments? = sees_own_names? && sees_names?
 
   # Notes that it's in use, but not on every request.
   def used

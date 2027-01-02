@@ -36,10 +36,10 @@ class McpTest < ActionDispatch::IntegrationTest
       list_tools.call
 
       assert_response :success
-      assert_equal %w[list_categories summarise_payments find_payments show_trends show_bills_ahead safe_to_spend start_plan show_plan change_plan list_buckets work_out_saving change_buckets list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules change_rules remove_rules preview_sorting sort_payments list_transfers preview_transfers answer_transfers], result["tools"].pluck("name")
+      assert_equal %w[list_categories summarise_payments find_payments show_trends show_bills_ahead safe_to_spend start_plan show_plan change_plan list_buckets work_out_saving change_buckets list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules change_rules remove_rules preview_sorting sort_payments list_transfers preview_transfers answer_transfers name_payments], result["tools"].pluck("name")
 
       result["tools"].each do |tool|
-        assert_equal %w[start_plan change_plan change_buckets add_expected_payments tick_off_expected_payment remove_expected_payments add_rules change_rules remove_rules sort_payments answer_transfers].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
+        assert_equal %w[start_plan change_plan change_buckets add_expected_payments tick_off_expected_payment remove_expected_payments add_rules change_rules remove_rules sort_payments answer_transfers name_payments].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
         assert_equal %w[change_plan change_buckets remove_expected_payments change_rules remove_rules].include?(tool["name"]), tool.dig("annotations", "destructiveHint")
         assert_match(/Use it (when|to)/, tool["description"])
       end
@@ -568,7 +568,7 @@ class McpTest < ActionDispatch::IntegrationTest
       assert_equal({
         "payment_id" => phones.id, "name" => "Example Phones A/S", "direction" => "out", "date" => Date.current.iso8601, "account" => "Everyday",
         "amount" => {"minor_units" => 5000, "currency" => "DKK", "formatted" => "50.00kr"}, "category" => "Uncategorised spending", "kind" => "spending",
-        "uncategorised" => true, "rule_id" => nil, "shop_type" => nil, "page" => "http://localhost:3000/money/#{phones.id}/edit"
+        "own_name" => nil, "uncategorised" => true, "rule_id" => nil, "shop_type" => nil, "page" => "http://localhost:3000/money/#{phones.id}/edit"
       }, answer["payments"].sole)
     end
 
@@ -669,7 +669,7 @@ class McpTest < ActionDispatch::IntegrationTest
       assert_equal [["Trip [number hidden]", nil]], changed["less"].map { |change| change.values_at("category", "biggest_payment") }
 
       phones = owner.movements.where(description: "Example Phones").order(:date).last
-      assert_equal({"name" => "Example Phones", "category" => "Bills", "before" => "149.00kr", "now" => "169.00kr", "since" => "2026-10-05", "sure" => true, "difference_per_year" => "240.00kr", "page" => "http://localhost:3000/shops/#{phones.id}"},
+      assert_equal({"name" => "Example Phones", "own_name" => nil, "category" => "Bills", "before" => "149.00kr", "now" => "169.00kr", "since" => "2026-10-05", "sure" => true, "difference_per_year" => "240.00kr", "page" => "http://localhost:3000/shops/#{phones.id}"},
         formatted(kroner["new_prices"].sole))
       assert_equal 12, kroner["months"].size
       assert_equal [{"month" => "2026-11", "whole" => true, "in" => "1,000.00kr", "out" => "469.00kr"}, {"month" => "2026-12", "whole" => false, "in" => "1,000.00kr", "out" => "269.00kr"}], kroner["months"].last(2).map { |month| formatted(month) }
@@ -761,7 +761,7 @@ class McpTest < ActionDispatch::IntegrationTest
     [method(:use), method(:use_current)].each do |use|
       use.call "show_trends"
       kroner, sterling = answer["currencies"]
-      assert_equal [{"name" => "Example Phones A/S", "category" => "Uncategorised spending", "every" => "month", "due_on" => "2027-01-05", "last_amount" => "149.00kr", "last_paid_on" => "2026-12-05", "page" => "http://localhost:3000/shops/#{phones.id}"}],
+      assert_equal [{"name" => "Example Phones A/S", "own_name" => nil, "category" => "Uncategorised spending", "every" => "month", "due_on" => "2027-01-05", "last_amount" => "149.00kr", "last_paid_on" => "2026-12-05", "page" => "http://localhost:3000/shops/#{phones.id}"}],
         kroner["not_come"].map { |some| formatted(some) }
       assert_equal [], sterling["not_come"]
       assert_includes answer["note"], "left out of not_come"
@@ -833,7 +833,7 @@ class McpTest < ActionDispatch::IntegrationTest
       # Both of the first two are due before there have been enough paydays.
       assert_equal({"per_month" => "200.00kr", "to_start_with" => "1,300.00kr"}, formatted(kroner["putting_aside"]))
       assert_equal %w[2027-01-15 2027-02-03 2027-04-15 2027-07-15 2027-10-15], kroner["bills"].pluck("due_on")
-      assert_equal({"name" => "Example Car Tax", "category" => "Bills", "account" => "Here [number hidden]", "due_on" => "2027-02-03", "expected_amount" => "1,200.00kr", "last_amount" => "1,200.00kr", "last_paid_on" => "2026-02-03",
+      assert_equal({"name" => "Example Car Tax", "own_name" => nil, "category" => "Bills", "account" => "Here [number hidden]", "due_on" => "2027-02-03", "expected_amount" => "1,200.00kr", "last_amount" => "1,200.00kr", "last_paid_on" => "2026-02-03",
         "page" => "http://localhost:3000/shops/#{car_tax.id}", "every" => "year", "late" => false, "same_as" => nil}, formatted(kroner["bills"].second))
       assert_equal [["2026-12", "0.00kr"], ["2027-01", "300.00kr"], ["2027-02", "1,200.00kr"]], kroner["months"].first(3).map { |month| formatted(month).values }
       assert_equal [], kroner["maybe"]

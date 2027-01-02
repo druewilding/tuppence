@@ -64,6 +64,7 @@ Everything else below can come later.
 - [x] **Missed bills:** the home page and AI apps say when a regular payment hasn't come, whether or not it's in your plan
 - [x] **Bills ahead:** every quarterly and yearly bill for the year to come, with what they cost altogether. The home page mentions the big ones about six weeks before they're due
 - [x] **Your own names for payments:** call a vague "PAYPAL PAYMENT" what it really was. Your name is in brackets after the bank's, and Tuppence uses both to find regular payments and bills ahead
+- [x] **AI apps can name payments:** yours can ask "Is this payment for Dropbox?" and name it once you say yes. It has a permission of its own, a history and undo
 - [x] **AI apps can see bills ahead:** ask yours which big bills are coming up, or to help you plan a bucket for them. It knows how much to put aside each month, and how much to start with, and only brings up saving if you do
 - [x] **Buckets:** money that builds up for something, such as a holiday, and stays there past payday. One can have money in several accounts and currencies. Each plan puts in what you chose, and it's never spare until you take it out to use it
 - [x] **Goals for buckets:** choose how much you'd like to have in one, and watch it fill up
@@ -89,7 +90,6 @@ The rest isn't built yet. It's here so that early decisions don't get in its way
 
 ### Fairly soon
 
-- [ ] **AI apps can name payments:** and see the names you've given them, if you let them, with the same history and undo
 
 ### After that: Memories
 

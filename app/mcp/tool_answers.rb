@@ -24,6 +24,7 @@ module ToolAnswers
     "Until then, describe those by their category, amount and date, and don't guess who they are."
 
   NAME = {type: ["string", "null"], description: "Null if it's hidden"}.freeze
+  OWN_NAME = {type: ["string", "null"], description: "What the owner calls it, which says more than the bank's name. Null if they haven't named it, or haven't let you see that"}.freeze
   PAGE = {type: "string", description: "Where the owner can see this, once they've signed in"}.freeze
 
   DAYS = {
@@ -79,6 +80,9 @@ module ToolAnswers
 
   # Something the app can put right.
   def problem(text) = MCP::Tool::Response.new([{type: "text", text:}], error: true)
+
+  # The owner's own name for a payment, as far as the app may see it.
+  def own_name(name, app) = (HiddenNumbers.hide(name) if name && app.sees_own_names?)
 
   def amount(money) = {minor_units: money.minor_units, currency: money.currency, formatted: money.to_s}
 

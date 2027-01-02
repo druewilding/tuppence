@@ -46,6 +46,15 @@ module MoneyHelper
     [("Refund" if movement.refund?), what, place].compact.join(" · ")
   end
 
+  # Things to say to an AI app about naming payments.
+  NAME_ASKS = ["Which payments have a vague name?", "The PayPal payment in March was for Dropbox", "Is there anything from PayPal that could be a yearly bill?"].freeze
+
+  # How many payments an app named, or took the names from.
+  def named_words(change)
+    count = pluralize(change.items.size, "payment")
+    (change.items.none? { |item| item["after"] }) ? "#{change.app_name} took the names from #{count}" : "#{change.app_name} named #{count}"
+  end
+
   # How long the other end of a possible transfer took. Some banks write it down before it has left.
   def transfer_wait(pair)
     return "Arrived the same day" if pair.days.zero?

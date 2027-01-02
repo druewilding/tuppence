@@ -80,7 +80,11 @@ class MovementsController < ApplicationController
 
   private
 
+  # How many of the latest names from AI apps to show.
+  CHANGES = 20
+
   def show_month
+    @changes = Current.user.name_changes.newest_first.limit(CHANGES).to_a
     @month = MoneyMonth.new(Current.user, start: MoneyMonth.parse_start(params[:month]))
     @any_accounts = Current.user.accounts.money.exists?
   end

@@ -11,6 +11,12 @@
       - else
         = p("I need to know about an account before I can keep count.")
     - if @any_accounts
+      = render layout: "shared/ask_an_app", locals: { can: "An AI app, such as Claude, can find payments, and give vague ones a name that tells you more.", allowed: :sees_own_names?, box: "your own names for payments", asks: MoneyHelper::NAME_ASKS } do
+        %p
+          It can only name them if it can see everyone's names too, which you choose on the
+          = succeed "." do
+            = link_to "AI apps page", connect_path
+          You can undo it on this page.
       = render "add"
     - else
       %div= link_to "Add an account", new_account_path, class: "klods-button klods-button--primary"
@@ -32,3 +38,4 @@
       = render "summary", month: @month
     -# The summary names the month, but there isn't one if money only moved between accounts.
     = render "month", month: @month, address: ->(month) { movements_path(month:) }, title: ("Payments" if @month.totals.any?), asleep: true
+    = render "names_from_apps", changes: @changes if @changes.any?

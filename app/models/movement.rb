@@ -171,6 +171,9 @@ class Movement < ApplicationRecord
   # The owner's own name for it, or nil if it only has the bank's. Something they added themselves has nothing else, so this is nil too.
   def own_name = (description if bank_name && named_by_owner?)
 
+  # Gives it one, or takes it away with nil. Only for what a bank has named. Nothing about its money changes.
+  def give_own_name(name) = update!(description: name.presence || bank_name)
+
   # What the bank called it, or nil if no bank did.
   def bank_name = bank_payment&.description&.squish
 

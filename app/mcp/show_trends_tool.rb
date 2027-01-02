@@ -55,7 +55,7 @@ class ShowTrendsTool < MCP::Tool
     items: object(
       category: {type: "string"},
       **COMPARED,
-      biggest_payment: {anyOf: [object(name: NAME, amount: ToolAnswers::AMOUNT, date: {type: "string", format: "date"}, page: PAGE), {type: "null"}]}
+      biggest_payment: {anyOf: [object(name: NAME, own_name: ToolAnswers::OWN_NAME, amount: ToolAnswers::AMOUNT, date: {type: "string", format: "date"}, page: PAGE), {type: "null"}]}
     )
   }.freeze
 
@@ -84,7 +84,7 @@ class ShowTrendsTool < MCP::Tool
             type: "array",
             description: "Regular payments that went up or down in the last year",
             items: object(
-              name: NAME, category: {type: "string"}, before: ToolAnswers::AMOUNT, now: ToolAnswers::AMOUNT,
+              name: NAME, own_name: ToolAnswers::OWN_NAME, category: {type: "string"}, before: ToolAnswers::AMOUNT, now: ToolAnswers::AMOUNT,
               since: {type: "string", format: "date", description: "When the new price was first paid"},
               sure: {type: "boolean", description: "False if it's only been paid once so far, so it may not be a new price"},
               difference_per_year: ToolAnswers::AMOUNT.merge(description: "How much more it costs per year if it stays at the new price. Less than zero if it went down"),
@@ -95,7 +95,7 @@ class ShowTrendsTool < MCP::Tool
             type: "array",
             description: "Regular payments that should have been here by now, whether or not they're in the owner's plan, with the one that has been due the longest first. Each is only here for about two weeks",
             items: object(
-              name: {type: "string"}, category: {type: "string"},
+              name: {type: "string"}, own_name: ToolAnswers::OWN_NAME, category: {type: "string"},
               every: {type: "string", enum: RegularPayments::RHYTHMS.map(&:name), description: "How often it usually comes"},
               due_on: {type: "string", format: "date", description: "About when it should have come"},
               last_amount: ToolAnswers::AMOUNT, last_paid_on: {type: "string", format: "date"},
@@ -162,9 +162,9 @@ class ShowTrendsTool < MCP::Tool
         currency:,
         page: page("trends?#{{currency:, month: month_words(trends.month)}.to_query}"),
         this_month_so_far: describe_pace(SpendingPace.new(app.user, currency:)),
-        what_changed: (describe_month(trends, names) if known),
-        new_prices: PriceChange.all(app.user, currency:).map { |change| describe_price(change, names) },
-        not_come: missed.select { |some| names[some.movement_id] }.map { |some| describe_missed(some, names) },
+        what_changed: (describe_month(trends, names, app) if known),
+        new_prices: PriceChange.all(app.user, currency:).map { |change| describe_price(change, names, app) },
+        not_come: missed.select { |some| names[some.movement_id] }.map { |some| describe_missed(some, names, app) },
         months: trends.flows.map { |flow| {month: month_words(flow.start), whole: trends.whole?(flow), in: amount(flow.in), out: amount(flow.out)} },
         average_month: trends.average_flow&.then { |flow| {in: amount(flow.in), out: amount(flow.out), left: amount(flow.left)} },
         categories: trends.histories.map { |category, history| {category: HiddenNumbers.hide(category.name), minor_units: history.months.map { |some| some.money.minor_units }} }
@@ -180,8 +180,8 @@ class ShowTrendsTool < MCP::Tool
       {month: month_words(pace.now.date), up_to: pace.now.date.iso8601, spent: amount(pace.now.spent), usual_by_now: amount(pace.now.usual), usual_by_the_end: amount(pace.days.last.usual)}
     end
 
-    def describe_month(trends, names)
-      more, less = [trends.more, trends.less].map { |changes| changes.map { |change| describe_change(change, names) } }
+    def describe_month(trends, names, app)
+      more, less = [trends.more, trends.less].map { |changes| changes.map { |change| describe_change(change, names, app) } }
       {month: month_words(trends.month), altogether: compare(trends.altogether), more:, less:}
     end
 
@@ -189,24 +189,24 @@ class ShowTrendsTool < MCP::Tool
       {spent: amount(change.money), usual: amount(change.usual), difference: amount(change.difference), same_month_last_year: (amount(change.last_year) if change.last_year)}
     end
 
-    def describe_change(change, names)
+    def describe_change(change, names, app)
       biggest = change.biggest
       {
         category: HiddenNumbers.hide(change.category.name), **compare(change),
-        biggest_payment: ({name: names[biggest.movement_id], amount: amount(biggest.money), date: biggest.movement.date.iso8601, page: page("money/#{biggest.movement_id}/edit")} if biggest)
+        biggest_payment: ({name: names[biggest.movement_id], own_name: own_name(biggest.movement.own_name, app), amount: amount(biggest.money), date: biggest.movement.date.iso8601, page: page("money/#{biggest.movement_id}/edit")} if biggest)
       }
     end
 
-    def describe_price(change, names)
+    def describe_price(change, names, app)
       {
-        name: names[change.movement_id], category: HiddenNumbers.hide(change.category.name), before: amount(change.before), now: amount(change.now),
+        name: names[change.movement_id], own_name: own_name(change.regular.called.own, app), category: HiddenNumbers.hide(change.category.name), before: amount(change.before), now: amount(change.now),
         since: change.since.iso8601, sure: change.sure?, difference_per_year: amount(change.extra_per_year), page: page("shops/#{change.movement_id}")
       }
     end
 
-    def describe_missed(missed, names)
+    def describe_missed(missed, names, app)
       {
-        name: names[missed.movement_id], category: HiddenNumbers.hide(missed.category.name), every: missed.rhythm.name, due_on: missed.due_on.iso8601,
+        name: names[missed.movement_id], own_name: own_name(missed.called.own, app), category: HiddenNumbers.hide(missed.category.name), every: missed.rhythm.name, due_on: missed.due_on.iso8601,
         last_amount: amount(missed.money), last_paid_on: missed.last_on.iso8601, page: page("shops/#{missed.movement_id}")
       }
     end

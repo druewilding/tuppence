@@ -2,9 +2,10 @@
 # cookies, forgery checks and browser checks don't apply to it.
 module McpEndpoint
   INSTRUCTIONS = <<~TEXT.squish
-    Tuppence keeps count of its owner's money. You can read their categories and payments, what's different about their spending lately, which quarterly and yearly bills are coming up, what's in their accounts, and what's safe to spend until payday. If they let you, you can also look after their rules for sorting payments, put single payments in categories, say which payments are transfers between their accounts, make a plan until payday when they don't have one, change the plan they're using, look after their buckets and look after the payments they're expecting, but nothing else, and you can never move money.
+    Tuppence keeps count of its owner's money. You can read their categories and payments, what's different about their spending lately, which quarterly and yearly bills are coming up, what's in their accounts, and what's safe to spend until payday. If they let you, you can also look after their rules for sorting payments, put single payments in categories, give payments the owner's own names, say which payments are transfers between their accounts, make a plan until payday when they don't have one, change the plan they're using, look after their buckets and look after the payments they're expecting, but nothing else, and you can never move money.
     Before you add, change or remove rules, sort payments, answer about transfers, or make a plan, show the owner what you would do and wait for them to say yes.
     Change their plan when they ask you to, but if you'd have to choose what to change, say what you would do and wait for them to say yes.
+    A payment can have an own_name, which is what the owner calls it. Use that when you talk about it. Only give one a name that they've told you or agreed to.
     When they want to save up for something, work it out with work_out_saving, suggest a bucket, and ask which account the money should come from.
     When they mention something they've just spent, or are about to, add it with add_expected_payments without asking, as their bank takes a few days to say so.
     This is the owner's real money. Only say that something is safe to spend if safe_to_spend does.
@@ -29,8 +30,10 @@ module McpEndpoint
   BUCKETS_SCOPE = "tuppence:buckets"
   # The same for payments the owner is expecting. ExpectedPaymentTools checks it.
   EXPECTED_SCOPE = "tuppence:expected"
+  # The same for the owner's own names for payments. NamePaymentsTool checks it, and ToolAnswers#own_name before showing one.
+  NAMES_SCOPE = "tuppence:names"
   # What the owner can say no to while still letting an app in.
-  OPTIONAL_SCOPES = [RULES_SCOPE, SORTING_SCOPE, TRANSFERS_SCOPE, PLANS_SCOPE, CHANGE_PLANS_SCOPE, BUCKETS_SCOPE, EXPECTED_SCOPE].freeze
+  OPTIONAL_SCOPES = [RULES_SCOPE, SORTING_SCOPE, TRANSFERS_SCOPE, PLANS_SCOPE, CHANGE_PLANS_SCOPE, BUCKETS_SCOPE, EXPECTED_SCOPE, NAMES_SCOPE].freeze
 
   # The app for the routes to use. It refuses requests without a token, ones meant for any address but this host and
   # localhost, and ones from other websites. TokenVerifier checks what an app may do: with required_scopes here, apps
@@ -70,7 +73,7 @@ module McpEndpoint
       version: Rails.configuration.x.version,
       instructions: INSTRUCTIONS,
       tools: [ListCategoriesTool, SummarisePaymentsTool, FindPaymentsTool, ShowTrendsTool, ShowBillsAheadTool, SafeToSpendTool, StartPlanTool, ShowPlanTool, ChangePlanTool, ListBucketsTool, WorkOutSavingTool, ChangeBucketsTool, ListExpectedPaymentsTool, AddExpectedPaymentsTool, TickOffExpectedPaymentTool, RemoveExpectedPaymentsTool,
-        ListRulesTool, PreviewRulesTool, AddRulesTool, ChangeRulesTool, RemoveRulesTool, PreviewSortingTool, SortPaymentsTool, ListTransfersTool, PreviewTransfersTool, AnswerTransfersTool],
+        ListRulesTool, PreviewRulesTool, AddRulesTool, ChangeRulesTool, RemoveRulesTool, PreviewSortingTool, SortPaymentsTool, ListTransfersTool, PreviewTransfersTool, AnswerTransfersTool, NamePaymentsTool],
       configuration: MCP::Configuration.new(
         validate_tool_call_results: true,
         exception_reporter: ->(error, _context) { log(error) }
