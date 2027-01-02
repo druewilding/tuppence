@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.2.0](https://github.com/druewilding/tuppence/compare/v1.1.0...v1.2.0) (2027-01-02)
+
+
+### Features
+
+* Choose a main currency, and say which is which ([#61](https://github.com/druewilding/tuppence/issues/61)) ([aafdd12](https://github.com/druewilding/tuppence/commit/aafdd129fc56c5dbc8b574139d6f6c8f456e27b6))
+* Connect to Monzo, with its pots ([#60](https://github.com/druewilding/tuppence/issues/60)) ([9b74079](https://github.com/druewilding/tuppence/commit/9b7407904760d9a8d4240703c5859e51bacda31e))
+* Give buckets goals, and watch them fill up ([#59](https://github.com/druewilding/tuppence/issues/59)) ([62731e3](https://github.com/druewilding/tuppence/commit/62731e3b9e7c828a5227a3f8522223502484fde1))
+* Let AI apps sort single payments, join up transfers and change rules ([#63](https://github.com/druewilding/tuppence/issues/63)) ([5f9b715](https://github.com/druewilding/tuppence/commit/5f9b7154cecfbc0553a7fc53619796dd0effe41a))
+* Let one rule sort money both ways, and match whole words only ([#62](https://github.com/druewilding/tuppence/issues/62)) ([467f1dd](https://github.com/druewilding/tuppence/commit/467f1dd56f73408d5a4c3934361fd03e5d2bbfc2))
+* Save up for things with buckets ([#58](https://github.com/druewilding/tuppence/issues/58)) ([6267c43](https://github.com/druewilding/tuppence/commit/6267c4384a42cd33f202a2337ce56a63f2e548b2))
+* Show a friendly page when Tuppence can't be reached ([#56](https://github.com/druewilding/tuppence/issues/56)) ([7aa4789](https://github.com/druewilding/tuppence/commit/7aa47890903a1f097fb501d314c1f1dd9f6a8aab))
+* Show this month's trend on the home page ([#54](https://github.com/druewilding/tuppence/issues/54)) ([1754f53](https://github.com/druewilding/tuppence/commit/1754f53c7940e6b801d0d0b3dc02a762f82c3969))
+* Show Tuppence walking to payday at the top of a plan ([#57](https://github.com/druewilding/tuppence/issues/57)) ([10858f5](https://github.com/druewilding/tuppence/commit/10858f58cc23148d41c58897520bd388400dcd05))
+* Use klods' new charts, chat bubbles and other builders ([#66](https://github.com/druewilding/tuppence/issues/66)) ([c372c15](https://github.com/druewilding/tuppence/commit/c372c1532fc5364c1b05f2fcb47bbafafdf5f882))
+
+
+### Bug Fixes
+
+* Count old Monzo payments that never settle ([#64](https://github.com/druewilding/tuppence/issues/64)) ([b42d912](https://github.com/druewilding/tuppence/commit/b42d9127ead3f9a8bc7327ec9fa710d4eb78c8f7))
+* Leave a gap below the button that shows more categories ([#67](https://github.com/druewilding/tuppence/issues/67)) ([2d8ba5a](https://github.com/druewilding/tuppence/commit/2d8ba5a90f96eefbb310d6f975adeab0c0bca73d))
+* Let Android's bottom bar follow light or dark in the installed app ([#55](https://github.com/druewilding/tuppence/issues/55)) ([e799e4d](https://github.com/druewilding/tuppence/commit/e799e4d951402ace96d05452cd7ae5d58177047f))
+
+
+### Chores
+
+* Update 10 gems ([#65](https://github.com/druewilding/tuppence/issues/65)) ([b56c4ab](https://github.com/druewilding/tuppence/commit/b56c4abce2e2163a9951e1c7de2f6612b7d707f1))
+* Update to klods-ruby 2.0.0 and klods-js 4.6.1 ([#69](https://github.com/druewilding/tuppence/issues/69)) ([ae48695](https://github.com/druewilding/tuppence/commit/ae48695cdad4f5d2e5277089cacb290f0a3fee03))
+
 ## [1.1.0](https://github.com/druewilding/tuppence/compare/v1.0.0...v1.1.0) (2026-12-31)
 
 
