@@ -61,6 +61,7 @@ Everything else below can come later.
 - [x] **A plan at a glance:** Tuppence walks to payday past a flag for each bill, with what's left for everyday spending, what's next to pay and what has gone to savings
 - [x] **A nudge on payday:** the home page and the plan say when it's time for the next plan, and Tuppence asks what you've just paid for before you make it
 - [x] **Low balance warnings:** Tuppence looks ahead day by day, and says if an account runs out before payday, even when the plan fits. You hear by which day it needs more money, and how much
+- [x] **Missed bills:** the home page says when a regular payment hasn't come, whether or not it's in your plan
 - [x] **Buckets:** money that builds up for something, such as a holiday, and stays there past payday. One can have money in several accounts and currencies. Each plan puts in what you chose, and it's never spare until you take it out to use it
 - [x] **Goals for buckets:** choose how much you'd like to have in one, and watch it fill up
 - [x] **AI apps can look after buckets:** tell yours what you'd like to save up for, and it works out how much to put aside each payday and where there's room. It has a permission of its own, a history and undo
@@ -92,7 +93,6 @@ The rest isn't built yet. It's here so that early decisions don't get in its way
 
 ### Later on
 
-- [ ] **Missed bills:** Tuppence tells you when a regular payment hasn't arrived
 - [ ] **Presents:** person, date and budget, worked backwards into a weekly amount
 - [ ] **AI apps can add notes and cash purchases:** with the same history and undo
 - [ ] **More UK banks:** files are the backup plan for those that can't be connected

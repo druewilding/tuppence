@@ -19,6 +19,11 @@ module HomeHelper
     line.left.negative? ? "#{line.left.abs} short" : "#{line.left} spare"
   end
 
+  # Such as "It usually comes every month, and was due about Tue 5 Jan 2027. The last one was 149.00kr on Sat 5 Dec 2026. Have you stopped it?"
+  def missed_bill_words(missed)
+    "It usually comes every #{missed.rhythm.name}, and was due about #{missed.due_on.to_fs(:day)}. The last one was #{missed.money} on #{missed.last_on.to_fs(:day)}. Have you stopped it?"
+  end
+
   private
 
   def overview_payday(days)

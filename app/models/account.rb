@@ -126,6 +126,9 @@ class Account < ApplicationRecord
 
   def closed? = closed_on.present?
 
+  # When Tuppence last asked its bank, or was given its newest file. Nil if the owner adds its payments by hand.
+  def checked_on = bank_account&.last_fetched_at&.to_date || FileImport.newest(file_imports.select(&:imported?))&.imported_at&.to_date
+
   def balance = self.class.balances([self]).fetch(id)
 
   # What was in it at the end of a day, as its bank would say. What was in it to begin with was there the day before too.
