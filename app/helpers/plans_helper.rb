@@ -17,9 +17,9 @@ module PlansHelper
   # What to do before making the next plan. One that Tuppence hears about too late would come off the new one. `expected` is what the
   # owner has already told them about.
   def plan_first_words(expected)
-    return "Tell me before you make this plan, or it comes off it when it arrives." if expected.empty?
+    return "Tell me before you make this plan, with the day you paid, or it comes off it when it arrives." if expected.empty?
 
-    "I'm already keeping money back for #{plan_forgotten_words(expected)}. Tell me about anything else before you make this plan, or it comes off it when it arrives."
+    "You've already told me about #{plan_forgotten_words(expected)}. Tell me about anything else before you make this plan, with the day you paid, or it comes off it when it arrives."
   end
 
   # How the whole plan is going, under its name.

@@ -84,8 +84,8 @@ class PlansController < ApplicationController
     @balances = Account.balances(@accounts)
     @current = Current.user.current_plan
     @follows = Current.user.plan_to_follow
-    # What the new plan keeps money back for.
-    @already_spent = @follows ? Current.user.expected_payments.waiting.where(paid_on: ..Date.current).oldest_first.to_a : []
+    # What was spent before the new plan starts. Anything from today on is for that one.
+    @already_spent = @follows ? Current.user.expected_payments.waiting.where(paid_on: ...Date.current).oldest_first.to_a : []
     @earlier = Current.user.plans.newest_first.includes(:accounts).to_a - [@current]
   end
 

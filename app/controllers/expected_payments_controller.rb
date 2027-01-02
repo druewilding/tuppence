@@ -17,7 +17,7 @@ class ExpectedPaymentsController < ApplicationController
     @accounts = accounts
     return redirect_to(new_account_path, alert: "First, tell me about an account for the money to leave.") if @accounts.empty?
 
-    @expected = Current.user.expected_payments.new(paid_on: Date.current, account_id: params[:account].presence || usual_account_id)
+    @expected = Current.user.expected_payments.new(paid_on: params[:paid_on].presence || Date.current, account_id: params[:account].presence || usual_account_id)
   end
 
   def create

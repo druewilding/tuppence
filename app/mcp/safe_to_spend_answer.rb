@@ -7,7 +7,7 @@ module SafeToSpendAnswer
     "don't call them safe to spend."
   LAST_DAY = "The plan ends today, so it's time for a new one once their pay is here."
   # Anything Tuppence hears about after that comes off the new plan.
-  ASK_FIRST = "Before a new plan is made, ask whether they've paid for anything in the last few days that Tuppence hasn't seen, as it has to be one of their expected payments first."
+  ASK_FIRST = "Before a new plan is made, ask whether they've paid for anything in the last few days that Tuppence hasn't seen, as it has to be one of their expected payments first, with the day they paid."
   MAY_PLAN = "Offer to make one with start_plan, after checking the accounts and the payday in suggested_plan with them."
   MAY_NOT_PLAN = "They can make one on Tuppence's Plan page."
 
