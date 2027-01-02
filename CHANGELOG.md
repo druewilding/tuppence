@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.4.0](https://github.com/druewilding/tuppence/compare/v1.3.0...v1.4.0) (2027-01-02)
+
+
+### Features
+
+* Choose the month and currency at the top of the Categories page ([#88](https://github.com/druewilding/tuppence/issues/88)) ([838430d](https://github.com/druewilding/tuppence/commit/838430dc849cc66c53cdbad046e5adb41007a547))
+* Give payments your own names, and let AI apps help ([#86](https://github.com/druewilding/tuppence/issues/86)) ([66f1940](https://github.com/druewilding/tuppence/commit/66f1940c9e28e328607055dd5063ec9a7f7856d9))
+* Let AI apps see bills ahead and help save up for them ([#85](https://github.com/druewilding/tuppence/issues/85)) ([f5fb587](https://github.com/druewilding/tuppence/commit/f5fb58753cc0aa01e4c921d59c6da182de4ea228))
+* Show Bills ahead on the front page, and make it shorter ([#89](https://github.com/druewilding/tuppence/issues/89)) ([d97a213](https://github.com/druewilding/tuppence/commit/d97a21362e2eeb51f016e80d9a002fefb7130864))
+* Show the quarterly and yearly bills that are coming up ([#84](https://github.com/druewilding/tuppence/issues/84)) ([7398d8b](https://github.com/druewilding/tuppence/commit/7398d8b8a0586532d395da654f4ce1b450e80aa9))
+* Show which version of Tuppence each AI app connected to ([#87](https://github.com/druewilding/tuppence/issues/87)) ([8129e4a](https://github.com/druewilding/tuppence/commit/8129e4a19f954bc42c788972414a5b08c27f0aee))
+* Tidy the list of backups, and put the version in their names ([#90](https://github.com/druewilding/tuppence/issues/90)) ([e3a2b82](https://github.com/druewilding/tuppence/commit/e3a2b828142973f055f65e55ae36c7619ab5ff31))
+
 ## [1.3.0](https://github.com/druewilding/tuppence/compare/v1.2.0...v1.3.0) (2027-01-02)
 
 
