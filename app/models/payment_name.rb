@@ -13,11 +13,39 @@ PaymentName = Data.define(:bank, :own) do
   def self.wrap(name) = name.is_a?(self) ? name : new(bank: name.to_s, own: nil)
 
   # Whether regular payments with this name were only found because of what the owner called them, as `key` is what they have in common.
-  def self.from_owner?(key, name) = !key.nil? && name.to_s.downcase.end_with?("(#{key})")
+  def self.from_owner?(key, name) = !bank_part(key, name).nil?
+
+  # What the bank said in a name like that, in small letters, or nil if it isn't one. What's in a plan can have been shortened by #short.
+  def self.bank_part(key, name)
+    return if key.nil?
+
+    name = name.to_s.downcase
+    ending = [key, key.truncate(PaymentName::MOST_OF_OWN)].map { |own| " (#{own})" }.find { |some| name.end_with?(some) }
+    name.delete_suffix(ending) if ending
+  end
+
+  # Whether a bank says the same each time, apart from numbers and dates. Either can have been shortened.
+  def self.same_kind?(one, other)
+    short, long = [one, other].sort_by { |name| name.end_with?(PaymentName::CUT) ? 0 : 1 }
+    return BankPayment.kind_of(short) == BankPayment.kind_of(long) unless short.end_with?(PaymentName::CUT)
+
+    # The last word may not be all there.
+    whole = short.delete_suffix(PaymentName::CUT)
+    BankPayment.kind_of(long).start_with?(BankPayment.kind_of(whole.rpartition(" ").first.presence || whole))
+  end
 
   def initialize(bank:, own: nil) = super
 
   def to_s = own ? "#{bank} (#{own})" : bank
+
+  # The same in no more than this many letters, for somewhere that has a limit. The owner's name stays at the end, as that's what tells it
+  # from others that the bank says the same about.
+  def short(most = 200)
+    return bank.truncate(most) unless own
+
+    ending = " (#{own.truncate(PaymentName::MOST_OF_OWN)})"
+    "#{bank.truncate(most - ending.size)}#{ending}"
+  end
 
   # What payments with the same name from the owner have in common. It's the same as for one that the bank calls that.
   def own_key = own&.downcase
@@ -29,3 +57,7 @@ PaymentName = Data.define(:bank, :own) do
     [bank, own].compact.product([other.bank, other.own].compact).any? { |one, another| MissedBills.same_words?(one, another) }
   end
 end
+
+# How much of the owner's name #short keeps, and what shows that something has been cut off.
+PaymentName::MOST_OF_OWN = 120
+PaymentName::CUT = "..."

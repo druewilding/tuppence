@@ -103,6 +103,83 @@ class PaymentNameTest < ActiveSupport::TestCase
     assert_equal [50_00], progress(plan, line).payments.map { |payment| payment.money.minor_units }
   end
 
+  test "a reference that's different each time doesn't hide that the owner's bill was paid" do
+    bring_in(*mixed_up.map.with_index { |(_, amount, on), number| ["ONLINE *#{4400 + number} #{on.strftime("%b").upcase}", amount, on] })
+    owner.movements.select { |payment| %w[-97 -94].include?((payment.money_entries.sole.money.minor_units / 100).to_s) }.each { |payment| call payment, "Example Cloud" }
+    travel_to Date.new(2027, 2, 26).noon
+    plan = Plan.start(User.find(owner.id), account_ids: [@account.id], ends_on: Date.new(2027, 3, 31))
+    line = plan.lines.find_by!(regular_key: "example cloud")
+    travel_to Date.new(2027, 3, 12).noon
+    bring_in ["OFFLINE *5522 MAR", "-94", Date.new(2027, 3, 11)]
+    assert_empty progress(plan, line).payments
+    assert_equal "2027-03-12", ahead.all.first.due_on.to_s
+    bring_in ["ONLINE *5523 MAR", "-94", Date.new(2027, 3, 12)]
+    assert_equal 1, progress(plan, line).payments.size
+    assert_equal ["2028-03-12"], ahead.all.map { |bill| bill.due_on.to_s }
+  end
+
+  test "the end of an account number isn't a reference" do
+    one, other = %w[1234 9876].map { |ending| "To account ending #{ending}" }
+    assert_not PaymentName.same_kind?(one, other)
+    assert PaymentName.same_kind?(one, one.upcase)
+  end
+
+  test "a plan knows a named bill with a long name from the bank" do
+    long = "Online Payment With A Very Long Name That Goes On " * 4
+    bring_in(*mixed_up.map { |_, amount, on| [long, amount, on] })
+    owner.movements.select { |payment| %w[-97 -94].include?((payment.money_entries.sole.money.minor_units / 100).to_s) }.each { |payment| call payment, "Example Cloud" }
+    travel_to Date.new(2027, 2, 26).noon
+    plan = Plan.start(User.find(owner.id), account_ids: [@account.id], ends_on: Date.new(2027, 3, 31))
+    line = plan.lines.find_by!(regular_key: "example cloud")
+    assert_operator line.name.size, :<=, 200
+    assert line.name.end_with?("... (Example Cloud)")
+    travel_to Date.new(2027, 3, 12).noon
+    bring_in [long, "-94", Date.new(2027, 3, 12)]
+    assert_equal 1, progress(plan, line).payments.size
+  end
+
+  test "a named bill that came after the last plan isn't left over, before its new payment has that name" do
+    bring_in(*mixed_up)
+    named("Online Payment", "97", "94").each { |payment| call payment, "Example Cloud" }
+    travel_to Date.new(2027, 2, 26).noon
+    Plan.start(User.find(owner.id), account_ids: [@account.id], ends_on: Date.new(2027, 3, 12))
+    travel_to Date.new(2027, 3, 14).noon
+    left = -> { PlanSuggestions.new(Plan.find(@next.id)).forgotten.select { |some| some.name.include?("Example Cloud") } }
+    @next = Plan.start(User.find(owner.id), account_ids: [@account.id], ends_on: Date.new(2027, 3, 31))
+    @next.lines.where(regular_key: "example cloud").destroy_all
+    assert left.call.any?
+    travel 1.hour
+    bring_in ["Online Payment", "-50", Date.new(2027, 3, 13)]
+    assert left.call.any?
+    bring_in ["Online Payment", "-94", Date.new(2027, 3, 13)]
+    assert_empty left.call
+  end
+
+  test "a bill that was planned before the owner named it is still planned" do
+    bring_in(*mixed_up)
+    travel_to Date.new(2027, 2, 26).noon
+    plan = Plan.start(User.find(owner.id), account_ids: [@account.id], ends_on: Date.new(2027, 3, 10))
+    line = plan.lines.create!(kind: "other", name: "Online Payment", amount: "94", account: @account, regular_key: "online payment")
+    named("Online Payment", "97", "94").each { |payment| call payment, "Example Cloud" }
+    suggested = -> { PlanSuggestions.new(Plan.find(plan.id)).forgotten.map(&:regular_key) }
+    assert_empty ahead.soon
+    assert_not_includes suggested.call, "example cloud"
+
+    # That could be for something else that the bank calls the same.
+    line.update!(amount: "40")
+    assert_equal ["Online Payment (Example Cloud)"], ahead.soon.map(&:name)
+    assert_includes suggested.call, "example cloud"
+  end
+
+  test "another way to write the bank's name isn't a name from the owner, but it's kept" do
+    bring_in ["NETBANK FILMS", "-90", PAYDAY]
+    payment = Movement.sole
+    call payment, "Netbank Films"
+    assert_equal ["Netbank Films", nil], [payment.name, payment.own_name]
+    assert MovementForm.for(payment).save
+    assert_equal "Netbank Films", payment.reload.name
+  end
+
   test "very long names still fit in a plan" do
     long = "Example Shop With A Name That Goes On And On " * 4
     bring_in(*(1..6).map { |back| [long, "-149", Date.new(2027, 1, 5) << back] })

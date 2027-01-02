@@ -47,11 +47,13 @@ class ExpectedPaymentFinder
     @names_for_app[app.id] ||= PayeeSummary.new(@user, days: first_day.., show_names: app.sees_names?).names
   end
 
-  # What each payment is called, as far as an app may know. Without an app, it's everything the bank and the owner call it.
+  # What each payment is called, as far as an app may know. Without an app, it's everything the bank and the owner call it. An app that sees
+  # everyone's names gets the same, apart from the owner's own names if they haven't let it see those.
   def names_for(app)
     @names ||= {}
     @names[app&.id] ||= if app.nil? || app.sees_names?
-      all.to_h { |payment| [payment.movement.id, [payment.movement.description, *payment.movement.bank_transactions.map { |row| row.payment.words }].compact.join(" ")] }
+      own = app.nil? || app.sees_own_names?
+      all.to_h { |payment| [payment.movement.id, [own ? payment.movement.description : payment.movement.bank_name || payment.movement.description, *payment.movement.bank_transactions.map { |row| row.payment.words }].compact.join(" ")] }
     else
       names_for_app(app)
     end

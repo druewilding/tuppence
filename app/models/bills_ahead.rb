@@ -151,7 +151,7 @@ class BillsAhead
   # Something they added themselves only has its name and amount to go by. They may be putting the money aside instead.
   def line_for?(line, bill)
     return false if line.account_id != bill.account.id || (line.due_on && !near?(line.due_on, bill))
-    return line.key == bill.key if line.key && line.kind != "savings"
+    return bill.last.planned_as?(line.key, line.money, costs: bill.money) if line.key && line.kind != "savings"
 
     %w[each whole].include?(line.way) && MissedBills.same_name?(line.name, bill.called) && MissedBills.fits?(line.money, bill.money)
   end

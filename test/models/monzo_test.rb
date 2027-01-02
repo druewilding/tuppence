@@ -418,6 +418,26 @@ class MonzoTest < ActiveSupport::TestCase
     end
   end
 
+  test "one that settles under another name while it's in a transfer has that name once it's split" do
+    with_old_payment do |monzo, bank_account, account, movement|
+      savings = add_account("Rainy day", kind: "savings", currency: account.currency, opened_on: account.opened_on)
+      into = add_movement("income", "7", account: savings, description: "From Monzo", date: movement.date)
+      savings.bank_transactions.create!(source: "example", date: movement.date, minor_units: 7_00, movement: into,
+        details: {status: "BOOK", credit_debit_indicator: "CRDT", transaction_amount: {amount: "7", currency: "GBP"}, debtor: {name: "From Monzo"}})
+      rule = owner.transfer_rules.create!(from_account: account, to_account: savings, leaving_words: "example ferry", arriving_words: "from monzo", accepted: true)
+      assert movement.join(into, rule:)
+      old = monzo.payments.last
+      name = old[:merchant] ? old[:merchant][:name] : old[:description]
+      assert_equal "Example Ferry", name
+      old[:merchant] ? old[:merchant][:name] = "Example Ferries" : old[:description] = "Example Ferries"
+      old[:settled] = Time.current.iso8601
+      fetch(bank_account)
+      assert movement.reload.split
+      assert_equal ["Example Ferries", nil], [movement.reload.name, movement.own_name]
+      assert_ledger_balances
+    end
+  end
+
   {"is nothing now" => {amount: 0}, "was declined after all" => {decline_reason: "OTHER"}, "isn't listed any more" => nil}.each do |what, change|
     test "one that #{what} is taken out again" do
       with_old_payment do |monzo, bank_account, account, movement|

@@ -17,8 +17,9 @@ class PlanSuggestions
   # Something that isn't in the plan. `why` is when it's due, or when it last happened. `money` is for each time, and
   # `arriving_minor_units` is what would reach the other account if it has another currency.
   # `line` is what its line needs to be different from that, for what has been paid since this plan was made and comes off it.
-  Suggestion = Data.define(:key, :account, :name, :money, :due_on, :why, :regular_key, :to_account, :times, :repeats, :arriving_minor_units, :line) do
-    def initialize(times: 1, repeats: false, arriving_minor_units: nil, line: {}, **) = super
+  # `payment` is the latest one like it, unless it's from the last plan.
+  Suggestion = Data.define(:key, :account, :name, :money, :due_on, :why, :regular_key, :to_account, :times, :repeats, :arriving_minor_units, :line, :payment) do
+    def initialize(times: 1, repeats: false, arriving_minor_units: nil, line: {}, payment: nil, **) = super
 
     def total = money.with(minor_units: money.minor_units * times)
   end
@@ -49,8 +50,8 @@ class PlanSuggestions
   def forgotten
     @forgotten ||= begin
       others = [*due_soon, *last_year].reject do |suggestion|
-        known = [suggestion.account.id, suggestion.regular_key]
-        planned.include?(known) || left_over.any? { |some| [some.account.id, some.regular_key] == known } || @plan.progress.paid?(*known, suggestion.money)
+        [*@plan.saved_lines, *left_over].any? { |some| some.account == suggestion.account && suggestion.payment.planned_as?(some.regular_key, some.money, costs: suggestion.money) } ||
+          @plan.progress.paid?(suggestion.account.id, suggestion.regular_key, suggestion.name, suggestion.money)
       end
       [*left_over, *others]
     end
@@ -68,7 +69,7 @@ class PlanSuggestions
   def fill_from(some)
     regulars.select { |regular| some.include?(regular.account) }.each do |regular|
       days = regular.due(@plan.ends_on, today: @plan.starts_on)
-      add(kind: regular.to_account ? "transfer" : "bill", account: regular.account, name: regular.name.truncate(200), money: regular.money_on(days.first), times: days.size, repeats: days.many?, due_on: days.first, regular_key: regular.key, to_account: regular.to_account) if days.any?
+      add(kind: regular.to_account ? "transfer" : "bill", account: regular.account, name: regular.called.short, money: regular.money_on(days.first), times: days.size, repeats: days.many?, due_on: days.first, regular_key: regular.key, to_account: regular.to_account) if days.any?
     end
     exchanges.select { |movement| some.include?(movement.leaving.account) }.each { |movement| add_exchange(movement) }
     some.each { |account| fill_everyday(account) }
@@ -239,10 +240,8 @@ class PlanSuggestions
   def everyday?(payment) = @plan.saved_lines.any? { |line| line.kind == "category" && line.account_id == payment.account.id && line.category_id == payment.category.id && payment.money.minor_units <= line.minor_units }
 
   def suggest(payment, money, why:, due_on: nil)
-    Suggestion.new(key: Digest::SHA256.hexdigest([payment.account.id, payment.key].join(":")).first(16), account: payment.account, name: payment.name.truncate(200), money:, due_on:, why:, regular_key: payment.key, to_account: payment.to_account)
+    Suggestion.new(key: Digest::SHA256.hexdigest([payment.account.id, payment.key].join(":")).first(16), account: payment.account, name: payment.called.short, money:, due_on:, why:, regular_key: payment.key, to_account: payment.to_account, payment:)
   end
-
-  def planned = @planned ||= @plan.saved_lines.map { |line| [line.account_id, line.regular_key] }.to_set
 
   def long(date) = date.to_fs(:day)
 end

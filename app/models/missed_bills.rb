@@ -40,8 +40,11 @@ class MissedBills
   # Whether a payment could be for this bill, which is anything with a name, a key and money. If the bill was only found by the owner's name
   # for it, the bank says the same about other things, so then one that they haven't named has to cost almost the same.
   def self.same_payment?(called, money, bill)
-    return false unless same_name?(called, bill.called) && fits?(money, bill.money)
-    return true if called.own || !PaymentName.from_owner?(bill.key, bill.name) || same_words?(called.bank, bill.called.own)
+    return false unless fits?(money, bill.money)
+
+    same = same_name?(called, bill.called)
+    return same if called.own || !PaymentName.from_owner?(bill.key, bill.name) || same_words?(called.bank, bill.called.own)
+    return false unless same || PaymentName.same_kind?(called.bank, bill.called.bank)
 
     money.currency == bill.money.currency && PlanProgress::ALMOST.cover?(money.minor_units.fdiv(bill.money.minor_units))
   end
@@ -120,7 +123,7 @@ class MissedBills
   def for_this?(line, regular)
     return false unless line.account_id == regular.account.id
 
-    line.key ? line.key == regular.key : line.way == "each" && same_name?(line.name, name_for(line.plan_change, regular))
+    line.key ? regular.latest.planned_as?(line.key, line.money) : line.way == "each" && same_name?(line.name, name_for(line.plan_change, regular))
   end
 
   # Whether a line that's ticked off was for the one that hasn't come, rather than the one after.
@@ -155,8 +158,15 @@ class MissedBills
 
       description = entry.movement.description
       bank_payment = entry.movement.bank_transactions.find { |row| row.account_id == entry.account_id }&.payment
-      RegularPayments.words(description, bank_payment) == regular.key || MissedBills.same_payment?(PaymentName.of(description, bank_payment), entry.money.abs, regular.latest)
+      RegularPayments.words(description, bank_payment) == regular.key || names(entry.movement, bank_payment).any? { |called| MissedBills.same_payment?(called, entry.money.abs, regular.latest) }
     end
+  end
+
+  # A transfer has one name for both of its halves, and "Transfer" isn't the owner's name for this one.
+  def names(movement, bank_payment)
+    return [PaymentName.of(movement.description, bank_payment)] unless movement.kind == "transfer"
+
+    [bank_payment&.description, movement.description].compact.without(Movement::DEFAULT_TRANSFER).map { |name| PaymentName.wrap(name) }
   end
 
   # Everything that has left the owner's accounts since the first of these was last paid.

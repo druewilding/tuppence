@@ -35,7 +35,7 @@ class MovementForm
     category_id = movement.category.id if movement.category && (movement.refund? || !movement.category.uncategorised?)
     new(
       movement:,
-      description: movement.bank_name ? movement.own_name : movement.description,
+      description: (movement.description if movement.bank_name.nil? || movement.named_by_owner?),
       date: movement.date,
       account_id: from.account_id,
       to_account_id: to&.account_id,

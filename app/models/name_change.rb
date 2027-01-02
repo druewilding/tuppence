@@ -27,8 +27,11 @@ class NameChange < ApplicationRecord
         raise Problem, "One of those payments isn't here any more, or is a transfer now." unless movement&.bank_name
 
         before = movement.own_name
+        # The bank's own name isn't another one, however it's written.
+        next if before == (name unless name&.casecmp?(movement.bank_name))
+
         movement.give_own_name(name)
-        {movement_id: id, before:, after: movement.own_name} if movement.own_name != before
+        {movement_id: id, before:, after: movement.own_name}
       end
       next if items.empty?
 

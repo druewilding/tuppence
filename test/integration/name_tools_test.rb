@@ -105,6 +105,34 @@ class NameToolsTest < ActionDispatch::IntegrationTest
     assert_equal [0, 0], [answer["changes_in_all"], NameChange.count]
   end
 
+  test "the bank's own name in other letters isn't a change" do
+    payment = add "10", "EXAMPLE FILMS"
+    use "name_payments", payments: [{payment_id: payment.id, name: "Example Films"}]
+    assert_equal [nil, false, 0], [*answer["payments"].sole.values_at("own_name", "changed"), answer["changes_in_all"]]
+    assert_equal ["EXAMPLE FILMS", 0], [payment.reload.description, NameChange.count]
+  end
+
+  test "an app can't guess the owner's names with a plan or an expected payment" do
+    plan = Plan.start(owner, account_ids: [@account.id], ends_on: 20.days.from_now.to_date)
+    plan.lines.destroy_all
+    {%w[change_plans expected] => false, %w[change_plans expected names] => true}.each do |scopes, seen|
+      allow(*scopes, sees_names: true)
+      use "change_plan", add: [{name: "Dinner with Sam", minor_units: 90_00, currency: "DKK"}]
+      use "add_expected_payments", payments: [{name: "Supper with Alex", minor_units: 300_00, currency: "DKK", paid_on: Date.current.iso8601}]
+      travel 1.minute
+      dinner, supper = add("90"), add("300")
+      dinner.give_own_name("Dinner with Sam")
+      supper.give_own_name("Supper with Alex")
+      ExpectedPaymentFinder.new(owner).call
+      use "show_plan"
+      assert_equal [seen], answer["items"].select { |item| item["name"] == "Dinner with Sam" }.pluck("done")
+      assert_equal seen, ExpectedPayment.last.movement_id.present?
+      ExpectedPayment.delete_all
+      PlanLine.delete_all
+      [dinner, supper].each { |payment| payment.reload.destroy! }
+    end
+  end
+
   test "the AI apps page says what an app can do with names" do
     get connect_url
     assert_select "li", "Can see your own names for payments, and add and change them"

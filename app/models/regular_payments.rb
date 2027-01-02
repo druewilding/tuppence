@@ -30,9 +30,17 @@ class RegularPayments
   # From this many on, it can cost something different each time, such as electricity.
   MANY = 6
 
-  # `called` is a PaymentName, and `key` is what it has in common with others of its kind.
-  Payment = Data.define(:key, :date, :money, :called, :account, :to_account, :category, :movement_ids) do
+  # `called` is a PaymentName, and `key` is what it has in common with others of its kind. `bank_key` is the same without the owner's names.
+  Payment = Data.define(:key, :date, :money, :called, :account, :to_account, :category, :movement_ids, :bank_key) do
+    def initialize(key:, bank_key: key, **) = super
+
     def name = called.to_s
+
+    # Whether something in a plan with this key and amount is for payments like this. If the owner has named them since, it still has the
+    # bank's words for a key. The bank says those about other things too, so then it has to cost almost the same.
+    def planned_as?(other_key, amount, costs: money)
+      other_key == key || (other_key == bank_key && amount.currency == costs.currency && PlanProgress::ALMOST.cover?(amount.minor_units.fdiv(costs.minor_units)))
+    end
   end
 
   # One regular payment, with the latest times it was paid. Its key tells it from the others in its account. `movement_ids`

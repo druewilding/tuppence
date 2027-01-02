@@ -42,7 +42,7 @@ class SortingChange < ApplicationRecord
   end
 
   # The payments that are still here, by their ids.
-  def movements = @movements ||= user.movements.includes(entries: :account).where(id: items.pluck("movement_id")).index_by(&:id)
+  def movements = @movements ||= user.movements.includes(entries: :account, bank_transactions: :account).where(id: items.pluck("movement_id")).index_by(&:id)
 
   # Whether any of it can be undone. Payments the owner or another app has moved since stay where they are.
   def undoable? = items.any? { |item| as_it_left?(item) }

@@ -101,7 +101,9 @@ class PlanProgress
   end
 
   # Whether something like this, for about as much, has been paid since the plan was made.
-  def paid?(account_id, key, money) = payments.any? { |payment| payment.account_id == account_id && payment.for?(key) && FITS.cover?(payment.money.minor_units.fdiv(money.minor_units)) }
+  def paid?(account_id, key, name, money)
+    payments.any? { |payment| payment.account_id == account_id && ((payment.for?(key) && costs?(payment, money, FITS)) || (not_named_yet?(key, name, payment) && costs?(payment, money, ALMOST))) }
+  end
 
   # Every payment that this has looked at, by the ids of its movement and its expected payment.
   def looked_at = @looked_at ||= [*payments, *expected].flat_map { |payment| ids(payment) }.to_set
@@ -147,7 +149,7 @@ class PlanProgress
     claim_closest(keyed) { |line, payment| told_as?(line, payment) }
     claim_closest(named) { |line, payment| named?(line, payment) }
     # One that the owner has named in the past doesn't have that name yet when it comes, and the bank says the same about other things.
-    claim_closest(keyed, sizes: ALMOST) { |line, payment| not_named_yet?(line, payment) }
+    claim_closest(keyed, sizes: ALMOST) { |line, payment| not_named_yet?(line.key, line.name, payment) }
     # Its payment may have come in under any name, and mustn't come off something else as well.
     ticked = own.select(&:paid)
     claim_closest(ticked.select { |line| @claimed[line].empty? }, sizes: ALMOST) { |_, payment| !expected?(payment, keyed) }
@@ -181,7 +183,7 @@ class PlanProgress
   def for_line?(line, payment)
     return false unless same_way?(payment.money, line.money)
 
-    (line.key && payment.for?(line.key)) || told_as?(line, payment) || named_in?(line.name, payment.name)
+    (line.key && payment.for?(line.key)) || told_as?(line, payment) || named_in?(line.name, payment.name) || (not_named_yet?(line.key, line.name, payment) && costs?(payment, line.money, ALMOST))
   end
 
   def spending?(payment) = payment.money.positive? || payment.refund?
@@ -263,9 +265,14 @@ class PlanProgress
     could_be_named?(name, payment) && named_in?(name, HiddenNumbers.hide(name_for_app(line.plan_change.connected_app, payment)))
   end
 
-  def not_named_yet?(line, payment)
-    PaymentName.from_owner?(line.key, line.name) && payment.movement && payment.movement.own_name.nil? && line.name.downcase.start_with?("#{payment.name.downcase} (")
+  # Whether it's what the bank always says about something that has this key and name because of what the owner calls it.
+  def not_named_yet?(key, name, payment)
+    said = payment.movement&.bank_name
+    wanted = PaymentName.bank_part(key, name) if said && payment.movement.own_name.nil?
+    !wanted.nil? && PaymentName.same_kind?(said, wanted)
   end
+
+  def costs?(payment, money, sizes) = !money.zero? && sizes.cover?(payment.money.minor_units.fdiv(money.minor_units))
 
   # Whether the owner told Tuppence about it with the line's name in it. An app's line only gets those if the app may see them.
   def told_as?(line, payment)
@@ -283,7 +290,9 @@ class PlanProgress
   # `app` is nil if it's been disconnected. It gets no more than any other app then, as it may be back.
   def name_for_app(app, payment)
     # A transfer is called after the owner's own account, which every app may see.
-    return payment.name if app&.sees_names? || payment.movement.kind == "transfer"
+    return payment.name if payment.movement.kind == "transfer"
+    # The owner's own name for it needs another permission.
+    return app.sees_own_names? ? payment.name : payment.movement.bank_name || payment.name if app&.sees_names?
 
     @shown_to_anyone ||= PayeeSummary.new(@plan.user, days: (@plan.starts_on - EARLIEST)..).names
     @shown_to_anyone[payment.movement.id].to_s
