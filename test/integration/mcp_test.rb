@@ -46,6 +46,26 @@ class McpTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "an app that connected before an update can still use an answer with something new in it" do
+    account = add_account("Here", starting_balance: "1000")
+    Plan.start(owner, account_ids: [account.id], ends_on: 10.days.from_now.to_date)
+    [[method(:ask), method(:use)], [method(:ask_current), method(:use_current)]].each do |ask, use|
+      ask.call "tools/list"
+      result["tools"].each { |tool| assert_no_match(/"additionalProperties":false/, tool["outputSchema"].to_json, tool["name"]) }
+      # Tuppence still says no to anything it doesn't know from an app.
+      assert result["tools"].all? { |tool| tool.dig("inputSchema", "additionalProperties") == false }
+      remembered = result["tools"].find { |tool| tool["name"] == "safe_to_spend" }["outputSchema"]
+
+      use.call "safe_to_spend"
+      newer = answer.merge("new" => 1, "plan" => answer["plan"].merge("new" => 1), "accounts" => answer["accounts"].map { |some| some.merge("new" => {"newer" => 1}) })
+      assert_nothing_raised { MCP::Tool::OutputSchema.new(remembered).validate_result(newer) }
+      assert_raises(MCP::Tool::OutputSchema::ValidationError) { MCP::Tool::OutputSchema.new(remembered).validate_result(newer.except("accounts")) }
+      # It never sends something it hasn't described.
+      assert_raises(MCP::Tool::OutputSchema::ValidationError) { SafeToSpendTool.output_schema.validate_result(newer) }
+      assert_nothing_raised { SafeToSpendTool.output_schema.validate_result(answer) }
+    end
+  end
+
   test "every answer says how the owner wants to be talked to, as soon as they've chosen" do
     ask "tools/list"
     assert result["tools"].all? { |tool| tool.dig("outputSchema", "properties", "style") }
