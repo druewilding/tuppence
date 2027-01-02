@@ -20,6 +20,12 @@ module ToolAnswers
 
   UNSEEN_NAME = "An account that Tuppence can't see (name hidden)"
 
+  HIDDEN_NOTE = "Some names are hidden, because they could be a person's. The owner can let you see them all, on Tuppence's AI apps page. " \
+    "Until then, describe those by their category, amount and date, and don't guess who they are."
+
+  NAME = {type: ["string", "null"], description: "Null if it's hidden"}.freeze
+  PAGE = {type: "string", description: "Where the owner can see this, once they've signed in"}.freeze
+
   DAYS = {
     from: {type: "string", format: "date", description: "The first day to include, such as 2026-01-01. Leave it out to go back to the start"},
     to: {type: "string", format: "date", description: "The last day to include. Leave it out to go up to today"}
@@ -75,6 +81,12 @@ module ToolAnswers
   def problem(text) = MCP::Tool::Response.new([{type: "text", text:}], error: true)
 
   def amount(money) = {minor_units: money.minor_units, currency: money.currency, formatted: money.to_s}
+
+  # Something for a schema. Every property is always there, though it may be null.
+  def object(**properties) = {type: "object", properties:, required: properties.keys.map(&:to_s), additionalProperties: false}
+
+  # The address of one of Tuppence's pages.
+  def page(path) = "#{Rails.configuration.x.root_url}/#{path}"
 
   def describe_payment(payment)
     {

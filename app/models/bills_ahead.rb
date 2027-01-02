@@ -39,9 +39,13 @@ class BillsAhead
   # A calendar month with the bills that are due in it, which can be none.
   Month = Data.define(:start, :bills, :money)
 
-  # `history` is a RegularPayments for the owner's open accounts, if there's one already.
-  def initialize(user, history: nil, today: Date.current)
+  # What it takes to have enough for a year of them in time: this much every month, if there's `to_start_with` already.
+  Saving = Data.define(:per_month, :to_start_with)
+
+  # `history` is a RegularPayments for the owner's open accounts, if there's one already. `app` is the AI app that's asking, if one is.
+  def initialize(user, app: nil, history: nil, today: Date.current)
     @user = user
+    @app = app
     @today = today
     @history = history || RegularPayments.new(user, user.accounts.money.active, today:)
   end
@@ -70,6 +74,23 @@ class BillsAhead
 
   # What a whole year of them costs in one currency.
   def per_year(currency) = all.select { |bill| bill.currency == currency }.sum(Money.new(minor_units: 0, currency:), &:money)
+
+  # The same amount goes in with every new plan, rounded up to something that's easier to plan with. What's due before there's enough of
+  # those has to be there from the start. Something due on a payday may be paid before the money is put aside.
+  def saving(currency)
+    bills = all.select { |bill| bill.currency == currency }
+    return if bills.empty?
+
+    one = 10**Money::DECIMAL_PLACES.fetch(currency)
+    each = per_year(currency).minor_units.ceildiv(12 * one) * one
+    days = BucketSaving.new(@user, cost: per_year(currency), by: bills.last.due_on).paydays
+    paid = 0
+    short = bills.map { |bill| (paid += bill.money.minor_units) - each * days.count { |day| day < bill.due_on } }
+    Saving.new(per_month: Money.new(minor_units: each, currency:), to_start_with: Money.new(minor_units: [0, *short].max.ceildiv(one) * one, currency:))
+  end
+
+  # What the app that's asking may call one, or nil if that's hidden from it. `name` is only for the owner.
+  def shown_name(bill) = shown[bill.movement_id]
 
   # Each month for a year, or until the last one is due. It starts with this month, or earlier if one is late. Maybes don't count.
   def months(currency)
@@ -137,7 +158,15 @@ class BillsAhead
     %w[each whole].include?(line.way) && like?(line, bill)
   end
 
-  def expected_for?(some, bill) = some.paid_on > bill.last.date && near?(some.paid_on, bill) && like?(some, bill)
+  def expected_for?(some, bill)
+    some.paid_on > bill.last.date && near?(some.paid_on, bill) && MissedBills.same_name?(some.name, name_for(some.made_by, bill)) && MissedBills.fits?(some.money, bill.money)
+  end
+
+  # What to compare with a name that an app gave something (`by_app`), or that the owner did. An app that's asking could otherwise find out
+  # words that are hidden from it, by adding something with a guess in its name and seeing whether the bill goes away.
+  def name_for(by_app, bill) = (@app && by_app) ? shown_name(bill).to_s : bill.name
+
+  def shown = @shown ||= PayeeSummary.new(@user, days: (@today - RegularPayments::HISTORY).., show_names: @app.sees_names?).names
 
   def lines = @lines ||= @user.current_plan&.lines.to_a
 

@@ -1,4 +1,7 @@
 module BillsAheadHelper
+  # Things to say to an AI app about them.
+  ASKS = ["Which big bills are coming up?", "When is my insurance due?", "Which months are the most expensive?", "Help me plan a bucket for my yearly bills"].freeze
+
   # Such as "About Wed 3 Feb 2027, every year", with where the amount comes from if it isn't what it cost last time.
   def bill_ahead_words(bill)
     day = bill.due_on.to_fs(:day)

@@ -81,7 +81,7 @@ For one-offs that aren't worth a rule, the **To sort** page lists every payment 
 
 The home page also says if a **regular payment hasn't come** when it should have, such as a direct debit that failed, or something you've really managed to cancel. It waits until the payment is clearly late and Tuppence has newer payments from that account, and stops mentioning it after about two weeks. A payment in your plan that's late is there too. AI apps can tell you about missed payments as well, apart from any with a name that's hidden from them.
 
-**Bills ahead** lists the quarterly and yearly bills that are easy to forget, for the year to come, with what they cost altogether and each month, and a chart of which months have the most. Tuppence has to see something quarterly three times, or something yearly twice, to be sure of it. Something big that you only paid once, about a year ago, is listed as a maybe if it's in a category with regular bills in it, and doesn't count in the total. The home page mentions big ones from six weeks before they're due, unless they're in your plan or you've told Tuppence to expect them.
+**Bills ahead** lists the quarterly and yearly bills that are easy to forget, for the year to come, with what they cost altogether and each month, and a chart of which months have the most. Tuppence has to see something quarterly three times, or something yearly twice, to be sure of it. Something big that you only paid once, about a year ago, is listed as a maybe if it's in a category with regular bills in it, and doesn't count in the total. The home page mentions big ones from six weeks before they're due, unless they're in your plan or you've told Tuppence to expect them. If you'd like to put money aside for them, your AI app can help you plan a bucket.
 
 To **find a payment** from any month, type part of its name or its amount at the top of the Money page. It finds shops, categories and accounts too.
 
@@ -168,6 +168,7 @@ It's at `/mcp`, and has these tools:
 | `summarise_payments`        | Gathers your payments by shop, with the most frequent first, so you can work out how to sort them       |
 | `find_payments`             | Finds single payments, each with a link to where you can change it                                      |
 | `show_trends`               | Says what changed lately, which bills have a new price or haven't come, and what came and went each month |
+| `show_bills_ahead`          | Lists the quarterly and yearly bills that are coming up, and what it takes to put money aside for them  |
 | `safe_to_spend`             | Says what your plan leaves you to spend until payday, from each account and altogether in each currency |
 | `start_plan`                | Makes a plan until payday, when you don't have one that's still going                                   |
 | `show_plan`                 | Lists what's in your plan, how much of it has been used and what's left                                 |
@@ -190,7 +191,7 @@ It's at `/mcp`, and has these tools:
 | `preview_transfers`         | Shows which payments would be joined up as transfers, without changing anything                         |
 | `answer_transfers`          | Says which payments are transfers, and joins them up                                                    |
 
-The first five only read. **Finding payments** works by name, amount, date, category or account, so you can ask "is anything in the wrong category?" and open each payment your app suggests to change it yourself, or let your app do it. **Trends** are the same as on the Trends page, so you can ask "what's different about November?" or "which bills have gone up?".
+The first six only read. **Finding payments** works by name, amount, date, category or account, so you can ask "is anything in the wrong category?" and open each payment your app suggests to change it yourself, or let your app do it. **Trends** are the same as on the Trends page, so you can ask "what's different about November?" or "which bills have gone up?". **Bills ahead** are the same as on that page, so you can ask "which months are the most expensive?". If you'd like to save up for them, ask for help with a bucket: Tuppence works out how much to put aside each month, and how much to start with so that an early bill doesn't empty it. You can start with less, and your app should only bring up saving if you do.
 
 **What's safe to spend** comes from your plan until payday: what's in each account, without what still has to be paid, is for everyday spending, is put aside or is expected to leave. Money that's still on its way doesn't count until it arrives, but you also get what's left once it has. It's never less than zero: if nothing is spare yet, you hear whether the plan is only waiting for money, or really short. If an account runs out before payday, you hear by which day it needs more money. You also get what's left for each kind of everyday spending, such as eating out, and what that is per week until payday. You can ask about only one currency or some of your accounts, such as while you're abroad. Without a plan, you only get your balances.
 

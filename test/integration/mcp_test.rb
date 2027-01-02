@@ -36,7 +36,7 @@ class McpTest < ActionDispatch::IntegrationTest
       list_tools.call
 
       assert_response :success
-      assert_equal %w[list_categories summarise_payments find_payments show_trends safe_to_spend start_plan show_plan change_plan list_buckets work_out_saving change_buckets list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules change_rules remove_rules preview_sorting sort_payments list_transfers preview_transfers answer_transfers], result["tools"].pluck("name")
+      assert_equal %w[list_categories summarise_payments find_payments show_trends show_bills_ahead safe_to_spend start_plan show_plan change_plan list_buckets work_out_saving change_buckets list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules change_rules remove_rules preview_sorting sort_payments list_transfers preview_transfers answer_transfers], result["tools"].pluck("name")
 
       result["tools"].each do |tool|
         assert_equal %w[start_plan change_plan change_buckets add_expected_payments tick_off_expected_payment remove_expected_payments add_rules change_rules remove_rules sort_payments answer_transfers].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
@@ -733,7 +733,7 @@ class McpTest < ActionDispatch::IntegrationTest
     kroner = answer["currencies"].sole
     assert_equal [nil, "Example Phones A/S"], kroner["new_prices"].pluck("name")
     assert_equal [nil, "400.00kr"], formatted(kroner["what_changed"]["more"].find { |change| change["category"] == "Fun" }["biggest_payment"]).values_at("name", "amount")
-    assert_equal "#{ShowTrendsTool::HIDDEN_NOTE} #{ShowTrendsTool::NOT_COME_NOTE}", answer["note"]
+    assert_equal "#{ToolAnswers::HIDDEN_NOTE} #{ShowTrendsTool::NOT_COME_NOTE}", answer["note"]
     assert_no_match(/Alex|Sam|My |1234567/, response.body)
 
     ConnectedApp.last.update!(sees_names: true)
@@ -806,6 +806,88 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal 0, not_come.call
     owner.expected_payments.sole.update!(name: "Sam", made_by: nil, connected_app: nil)
     assert_equal 0, not_come.call
+  end
+
+  test "says which bills are ahead, and what it takes to put money aside for them" do
+    travel_to Time.zone.local(2026, 12, 30, 12)
+    allow_names = -> { @token = make_token.tap { |token| token.connected_app.update!(sees_names: true) }.plaintext_token }
+    allow_names.call
+    here = add_account("Here 1234567", opened_on: Date.new(2024, 12, 1), starting_balance: "50000")
+    abroad = add_account("Abroad", currency: "GBP", opened_on: Date.new(2024, 12, 1), starting_balance: "5000")
+    pay = ->(account, amount, name, *days) { days.each { |date| add_movement("spending", amount, account:, description: name, category_id: spending("Bills").id, date:) } }
+    [method(:use), method(:use_current)].each do |use|
+      use.call "show_bills_ahead"
+      assert_equal [], answer["currencies"]
+      assert_match(/doesn't know of any/, answer["note"])
+    end
+
+    pay.call(here, "1200", "Example Car Tax", Date.new(2025, 2, 3), Date.new(2026, 2, 3))
+    pay.call(here, "300", "Example Water", *(1..3).map { |back| Date.new(2027, 1, 15) << 3 * back })
+    pay.call(abroad, "9", "Example Storage", *(0..11).map { |back| Date.new(2026, 12, 1) << back })
+    pay.call(abroad, "80", "Example Insurance", Date.new(2026, 1, 20))
+    car_tax = owner.movements.where(description: "Example Car Tax").order(:date).last
+    [method(:use), method(:use_current)].each do |use|
+      use.call "show_bills_ahead"
+      kroner, sterling = answer["currencies"]
+      assert_equal ["DKK", "http://localhost:3000/bills-ahead?currency=DKK", "2,400.00kr"], formatted(kroner).values_at("currency", "page", "per_year")
+      # Both of the first two are due before there have been enough paydays.
+      assert_equal({"per_month" => "200.00kr", "to_start_with" => "1,300.00kr"}, formatted(kroner["putting_aside"]))
+      assert_equal %w[2027-01-15 2027-02-03 2027-04-15 2027-07-15 2027-10-15], kroner["bills"].pluck("due_on")
+      assert_equal({"name" => "Example Car Tax", "category" => "Bills", "account" => "Here [number hidden]", "due_on" => "2027-02-03", "expected_amount" => "1,200.00kr", "last_amount" => "1,200.00kr", "last_paid_on" => "2026-02-03",
+        "page" => "http://localhost:3000/shops/#{car_tax.id}", "every" => "year", "late" => false, "same_as" => nil}, formatted(kroner["bills"].second))
+      assert_equal [["2026-12", "0.00kr"], ["2027-01", "300.00kr"], ["2027-02", "1,200.00kr"]], kroner["months"].first(3).map { |month| formatted(month).values }
+      assert_equal [], kroner["maybe"]
+
+      assert_equal ["£0.00", nil, [], []], formatted(sterling).values_at("per_year", "putting_aside", "bills", "months")
+      assert_equal [["Example Insurance", "2027-01-20", "£80.00"]], sterling["maybe"].map { |bill| formatted(bill).values_at("name", "due_on", "expected_amount") }
+      assert_nil answer["note"]
+      assert_no_match "1234567", response.body
+    end
+
+    use "show_bills_ahead", currency: "GBP"
+    assert_equal ["GBP"], answer["currencies"].pluck("currency")
+    use "show_bills_ahead", currency: "EUR"
+    assert_equal [[], "Tuppence doesn't know of any quarterly or yearly bills in EUR, only in DKK and GBP."], answer.values_at("currencies", "note")
+
+    travel_to Time.zone.local(2027, 2, 5, 12)
+    allow_names.call
+    use "show_bills_ahead", currency: "DKK"
+    assert_equal [true], answer["currencies"].sole["bills"].select { |bill| bill["name"] == "Example Car Tax" }.pluck("late")
+  end
+
+  test "bills ahead only have the names that an app may see" do
+    travel_to Time.zone.local(2026, 12, 30, 12)
+    days = [Date.new(2026, 5, 3), Date.new(2026, 8, 3), Date.new(2026, 11, 3)]
+    fetch_payments(*days.flat_map { |on| [bank_payment("-900", "Alex Example", on:), bank_payment("-400", "Example Phones A/S", on:)] })
+    owner.movements.find_each { |movement| movement.update!(description: "My #{movement.description}") }
+
+    use "show_bills_ahead"
+    kroner = answer["currencies"].sole
+    assert_equal [[nil, "900.00kr"], ["Example Phones A/S", "400.00kr"]], kroner["bills"].first(2).map { |bill| formatted(bill).values_at("name", "expected_amount") }
+    assert_equal "5,200.00kr", kroner["per_year"]["formatted"]
+    assert_equal ToolAnswers::HIDDEN_NOTE, answer["note"]
+    assert_no_match(/Alex|My /, response.body)
+
+    ConnectedApp.last.update!(sees_names: true)
+    use "show_bills_ahead"
+    assert_equal ["Alex Example", "Example Phones A/S"], answer["currencies"].sole["bills"].first(2).pluck("name")
+    assert_nil answer["note"]
+  end
+
+  test "an app can't guess a hidden name from which bills are ahead" do
+    travel_to Time.zone.local(2026, 12, 30, 12)
+    fetch_payments(*[4, 7, 10].map { |month| Date.new(2026, month, 5) }.map { |on| bank_payment("-900", "Alex Example", on:) }, bank_payment("-900", "Example Shop"))
+    @token = make_token(scopes: "tuppence:read tuppence:expected").plaintext_token
+    due = -> { use("show_bills_ahead").then { answer["currencies"].sole["bills"].first["due_on"] } }
+    assert_equal "2027-01-05", due.call
+
+    # It says that another payment was the one it made up.
+    use "add_expected_payments", payments: [{name: "Alex", minor_units: 900_00, currency: "DKK"}]
+    expected = owner.expected_payments.sole
+    expected.update!(movement: owner.movements.find_by!(description: "Example Shop"), ticked_at: Time.current) if expected.waiting?
+    assert_equal "2027-01-05", due.call
+    expected.reload.update!(made_by: nil, connected_app: nil)
+    assert_equal "2027-04-05", due.call
   end
 
   test "people's names are only shown to apps that may see them, and account numbers never are" do

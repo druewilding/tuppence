@@ -211,7 +211,48 @@ class BillsAheadTest < ActiveSupport::TestCase
     assert ahead.soon.one?
   end
 
+  test "saving is the same every month, with enough to start with for the first bills" do
+    assert_nil ahead.saving("DKK")
+    earn @here, "20000", "Example Company", working_month_ends
+    yearly "Example Car Tax", "1200", february(3)
+    # There's one payday before it.
+    assert_equal ["100.00kr", "1,100.00kr"], saving("DKK")
+    yearly "Example Insurance", "1205", Date.new(2027, 11, 20)
+    assert_equal ["201.00kr", "999.00kr"], saving("DKK")
+    # Nothing is added together between currencies.
+    yearly "Example Passwords", "30", Date.new(2027, 12, 15), account: @abroad
+    assert_equal ["£3.00", "£0.00"], saving("GBP")
+    assert_equal ["201.00kr", "999.00kr"], saving("DKK")
+  end
+
+  test "saving doesn't count a payday that the plan goes past, as nothing goes in until the next one" do
+    travel_to Date.new(2026, 12, 29).noon
+    pay @here, "300", "Example Water", (1..3).map { |back| january(15) << 3 * back }
+    yearly "Example Car Tax", "1200", february(3)
+    # Without a regular income, payday is the last working day of a month, and a plan made now skips the one in two days.
+    assert_equal ["200.00kr", "1,300.00kr"], saving("DKK")
+    plan = Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29))
+    assert_equal ["200.00kr", "1,300.00kr"], saving("DKK")
+    plan.update!(ends_on: february(26))
+    assert_equal ["200.00kr", "1,500.00kr"], saving("DKK")
+  end
+
+  test "putting that much aside is always enough, and no more than it has to be to start with" do
+    earn @here, "20000", "Example Company", working_month_ends
+    yearly "Example Car Tax", "3600", february(3)
+    yearly "Example Insurance", "2500", Date.new(2027, 6, 30)
+    pay @here, "1000", "Example Water", (1..3).map { |back| january(15) << 3 * back }
+    saving = ahead.saving("DKK")
+    paydays = RegularPayments.paydays(owner, from: RegularPayments.next_payday(owner), to: PAYDAY >> 12)
+    left = ahead.all.map do |bill|
+      saving.to_start_with.minor_units + saving.per_month.minor_units * paydays.count { |day| day < bill.due_on } - ahead.all.select { |other| other.due_on <= bill.due_on }.sum { |other| other.money.minor_units }
+    end
+    assert_equal 0, left.min
+  end
+
   private
+
+  def saving(currency) = ahead.saving(currency).then { |saving| [saving.per_month.to_s, saving.to_start_with.to_s] }
 
   def january(day) = Date.new(2027, 1, day)
 
