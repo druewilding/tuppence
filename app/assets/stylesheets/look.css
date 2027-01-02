@@ -178,6 +178,21 @@ strong, b { font-weight: 700; }
   height: 1.25rem;
 }
 
+/* A softer highlight than klods', as it's always in sight. High contrast modes keep klods' own. */
+@media (forced-colors: none) {
+  .klods-bottom-nav__item--active,
+  .klods-bottom-nav__item--active:hover {
+    color: var(--klods-button-fg);
+    background: var(--klods-button-bg);
+    border-radius: var(--klods-radius-md);
+  }
+
+  .klods-bottom-nav__item--active:focus-visible {
+    outline-color: var(--klods-color-accent);
+    outline-offset: -2px;
+  }
+}
+
 .mascot {
   display: block;
   flex: none;
