@@ -33,6 +33,8 @@
         %li Can see your <strong>own</strong> names for payments, but not add any unless it sees everyone's names
       - if app.writes_notes?
         %li Can see your <strong>notes</strong> on payments, and write them
+      - if app.knows_owner?
+        %li Knows what you've written <strong>about you</strong>, and can change it
     = cluster({ gap: 2 }) do
       - if app.sees_names?
         = button_to "Hide names", connected_app_path(app), method: :patch, params: { connected_app: { sees_names: false } }, class: "klods-button klods-button--sm", "aria-label": "Hide people's names from #{app.name}"

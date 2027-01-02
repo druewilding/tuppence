@@ -17,5 +17,8 @@ module HiddenNumbers
       .gsub(LONG, HIDDEN)
   end
 
+  # For lines that have nothing to do with each other, so that a year at the end of one and a day at the start of the next aren't one number.
+  def self.hide_in_each_line(text) = text.to_s.lines(chomp: true).map { |line| hide_in_lines(line) }.join("\n")
+
   def self.any?(text) = hide_in_lines(text) != text.to_s
 end

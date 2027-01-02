@@ -352,7 +352,7 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
 
   test "what the owner writes stays out of the logs" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
-    logged = filter.filter("account" => {"name" => "x", "starting_balance" => "x"}, "typed_name" => "x", "movement" => {"description" => "x", "note" => "x", "note_was" => "x", "amount" => "x", "arriving" => "x"}, "expected_payment" => {"name" => "x", "note" => "x"})
+    logged = filter.filter("account" => {"name" => "x", "starting_balance" => "x"}, "typed_name" => "x", "movement" => {"description" => "x", "note" => "x", "note_was" => "x", "amount" => "x", "arriving" => "x"}, "expected_payment" => {"name" => "x", "note" => "x", "note_was" => "x"}, "user" => {"about_owner" => "x", "about_owner_was" => "x"})
 
     assert_not_includes logged.to_s, '"x"'
   end

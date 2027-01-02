@@ -1,5 +1,8 @@
 # The owner of this copy of Tuppence. There's only ever one, but everything belongs to a user all the same.
 class User < ApplicationRecord
+  # The most they can tell AI apps about themselves, in characters, as it goes with every answer.
+  MOST_ABOUT = 2000
+
   has_many :passkeys, dependent: :destroy
   has_many :sessions, dependent: :destroy
   has_many :sent_forms, dependent: :delete_all
@@ -14,6 +17,7 @@ class User < ApplicationRecord
   has_many :transfer_changes, dependent: :delete_all
   has_many :name_changes, dependent: :delete_all
   has_many :note_changes, dependent: :delete_all
+  has_many :about_changes, dependent: :delete_all
   has_many :plans, dependent: :destroy
   has_many :buckets, dependent: :destroy
   has_many :bucket_changes, dependent: :delete_all
@@ -26,12 +30,13 @@ class User < ApplicationRecord
   before_update -> { connected_apps.destroy_all }, if: :will_save_change_to_ai_features?
 
   # Browsers send two characters for the end of a line.
-  normalizes :ai_style_words, with: ->(words) { words.gsub("\r\n", "\n").strip.presence }
+  normalizes :ai_style_words, :about_owner, with: ->(words) { words.gsub("\r\n", "\n").strip.presence }
 
   validates :main_currency, inclusion: {in: Money::DECIMAL_PLACES.keys}, allow_nil: true
   validates :ai_style, inclusion: {in: AiStyle::ALL}
   validates :ai_style_words, presence: {message: "Write how you'd like your app to talk, or choose another style"}, if: -> { ai_style == AiStyle::OWN }
   validates :ai_style_words, length: {maximum: AiStyle::MOST_WORDS, message: "Keep this to #{AiStyle::MOST_WORDS} characters"}
+  validates :about_owner, length: {maximum: MOST_ABOUT, message: "Keep this to #{MOST_ABOUT} characters"}
 
   class AlreadyClaimed < StandardError; end
   class WrongCode < StandardError; end

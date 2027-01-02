@@ -10,7 +10,19 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_02_230000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_03_000000) do
+  create_table "about_changes", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "connected_app_id"
+    t.string "app_name", null: false
+    t.text "before"
+    t.text "after"
+    t.datetime "undone_at"
+    t.datetime "created_at", null: false
+    t.index ["connected_app_id"], name: "index_about_changes_on_connected_app_id"
+    t.index ["user_id"], name: "index_about_changes_on_user_id"
+  end
+
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -492,9 +504,12 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_230000) do
     t.string "main_currency"
     t.string "ai_style", default: "cheeky", null: false
     t.text "ai_style_words"
+    t.text "about_owner"
     t.index ["passkey_handle"], name: "index_users_on_passkey_handle", unique: true
   end
 
+  add_foreign_key "about_changes", "connected_apps", on_delete: :nullify
+  add_foreign_key "about_changes", "users"
   add_foreign_key "accounts", "users"
   add_foreign_key "bank_accounts", "accounts", on_delete: :nullify
   add_foreign_key "bank_accounts", "bank_connections"

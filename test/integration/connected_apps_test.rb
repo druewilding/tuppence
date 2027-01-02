@@ -29,13 +29,13 @@ class ConnectedAppsTest < ActionDispatch::IntegrationTest
     get connect_url
     assert_select ".klods-chat__line--you", ConnectHelper::ASKS.size
     assert_select "details.klods-details--button", 0
-    assert_equal ["Connect an app", "What to ask", "How they talk to you"], css_select("main h2").map(&:text)
+    assert_equal ["Connect an app", "What to ask", "What would you like the AI apps to know about you?", "How they talk to you"], css_select("main h2").map(&:text)
 
     make_token(scopes: "tuppence:read tuppence:buckets")
     get connect_url
     assert_select ".klods-chat__bubble", "Help me save €1,200 for a holiday in July"
     assert_select ".klods-chat__line--you", text: /rearrange my plan|just spent/, count: 0
-    assert_equal ["Connected", "What to ask", "How they talk to you", "Connect another app"], css_select("main h2").map(&:text)
+    assert_equal ["Connected", "What to ask", "What would you like the AI apps to know about you?", "How they talk to you", "Connect another app"], css_select("main h2").map(&:text)
     assert_select "details.klods-details--button:not([open]) pre", /mcp/
   end
 
