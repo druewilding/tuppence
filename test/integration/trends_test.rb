@@ -40,7 +40,7 @@ class TrendsPageTest < ActionDispatch::IntegrationTest
     get trends_url
     assert_equal ["This month so far", "What changed in November 2026", "Bills with a new price", "Money in and out", "Each category"], css_select("main h2").map(&:text)
     assert_select "#so-far + p", "You've spent 169kr by now, which is about 80kr less than usual by the 30th."
-    assert_select "#changes + p", "469kr went out, about 220kr more than the usual 249kr."
+    assert_select "main section:has(#changes) p", "469kr went out, about 220kr more than the usual 249kr."
     assert_select "main li", /Eating out\s+300\.00kr\s+About 200kr more than the usual 100kr\s+Biggest: Example Café, 300\.00kr\s+100kr in November 2025/
     assert_select "main li", /Example Phones\s+Was 149\.00kr, went up to 169\.00kr on Mon 5 Oct 2026\. That's 240\.00kr more per year\s+169\.00kr/
     assert_select ".klods-column-chart a", 12
@@ -51,7 +51,7 @@ class TrendsPageTest < ActionDispatch::IntegrationTest
     get trends_url(month: "2026-09")
     assert_select "#changes", "What changed in September 2026"
     assert_select "main p", "Every category was about the same as usual."
-    assert_select "a[rel=next][href=?]", trends_path(currency: "DKK", month: "2026-10", anchor: "changes")
+    assert_select ".klods-prose:has(#changes) + .klods-pagination a[rel=next][href=?]", trends_path(currency: "DKK", month: "2026-10", anchor: "changes"), "Oct"
     get trends_url(month: "nonsense", currency: "nonsense")
     assert_select "#changes", "What changed in November 2026"
   end
@@ -86,7 +86,7 @@ class TrendsPageTest < ActionDispatch::IntegrationTest
     get trends_url(currency: "GBP")
     assert_equal ["Danish kroner", "British pounds"], css_select(".klods-segmented a").map(&:text)
     assert_select ".klods-segmented a[aria-current]", "British pounds"
-    assert_select "#changes + p", "£7.00 went out, the same as usual."
+    assert_select "main section:has(#changes) p", "£7.00 went out, the same as usual."
     assert_no_match(/\d+kr/, css_select("main").text)
   end
 

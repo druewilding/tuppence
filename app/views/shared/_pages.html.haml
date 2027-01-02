@@ -1,4 +1,4 @@
--# Links to the older and newer parts of a long list, which starts with the newest. `address` is a lambda that takes a page number.
+-# Links to the older and newer parts of a long list, which starts with the newest. It goes above the list. `address` is a lambda that takes a page number.
 - older = { href: address.call(page + 1), rel: "next" } if page < last_page
 - newer = { href: address.call(page - 1), rel: "prev" } if page > 1
 = pagination({ "aria-label": label, previous: older, previous_label: "Older", next: newer, next_label: "Newer" }, "Page #{page} of #{last_page}")

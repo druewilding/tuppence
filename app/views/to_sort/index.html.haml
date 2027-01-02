@@ -15,11 +15,11 @@
           It can't see people's names unless you let it.
     #to-sort
       - if @movements.any?
+        - if @last_page > 1
+          = render "shared/pages", label: "Pages", page: @page, last_page: @last_page, address: ->(page) { to_sort_index_path(page: (page if page > 1)) }
         = list({ id: "to-sort-list", class: "to-sort" }) do
           - @movements.each do |movement|
             = render "payment", movement:
-        - if @last_page > 1
-          = render "shared/pages", label: "Pages", page: @page, last_page: @last_page, address: ->(page) { to_sort_index_path(page: (page if page > 1)) }
         = render "more"
       - else
         = render "nothing"
@@ -31,6 +31,8 @@
       = prose do
         = sidebar_heading("What AI apps have changed", id: "changes")
         = p("If you undo something, each payment goes back to where it was, unless it has changed since.")
+      - if @last_changes_page > 1
+        = render "shared/pages", label: "Pages of changes", page: @changes_page, last_page: @last_changes_page, address: ->(page) { to_sort_index_path(page: (@page if @page > 1), changes: (page if page > 1), anchor: "changes") }
       = render layout: "shared/first_few", locals: { items: @changes, few: 3 } do |change|
         - count = pluralize(change.items.size, "payment")
         = list_item do
@@ -54,5 +56,3 @@
                       %small= safe_join([before, " → ", after])
             - if change.undoable?
               = button_to "Undo…", sorting_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{change.app_name} sorted #{count}…", form: { data: { turbo_confirm: "Put #{change.items.one? ? "this payment" : "these payments"} back where #{change.items.one? ? "it was" : "they were"}? Any that have changed since will stay." } }
-      - if @last_changes_page > 1
-        = render "shared/pages", label: "Pages of changes", page: @changes_page, last_page: @last_changes_page, address: ->(page) { to_sort_index_path(page: (@page if @page > 1), changes: (page if page > 1), anchor: "changes") }

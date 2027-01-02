@@ -1,8 +1,11 @@
--# A month's payments. The heading is the month, unless there's a `title`, which the sidebar links to. With `asleep: true`, Tuppence sleeps through one with nothing in it.
+-# A month's payments. The heading has the month in it, unless there's a `title`, which the sidebar links to. With `asleep: true`, Tuppence sleeps through one with nothing in it.
+-# `address` is for links to other months, if the page doesn't have those further up.
 = section do
   = stack({ gap: 4 }) do
     = prose do
-      = local_assigns[:title] ? sidebar_heading(title, id: title.parameterize) : h2(month.start.strftime("%B %Y"))
+      = local_assigns[:title] ? sidebar_heading(title, id: title.parameterize) : h2({ id: "payments" }, "Payments in #{month.start.strftime("%B %Y")}")
+    - if local_assigns[:address]
+      = render "shared/months", month: month, address: address
     - if month.category&.category? && month.movements.any?
       = render "accounts/totals", totals: month.by_category(month.category.kind).map(&:last)
     - if month.movements.any?
@@ -12,4 +15,3 @@
     - else
       = prose do
         = p("Nothing in or out this month.")
-    = render "movements/month_links", month: month, address: address

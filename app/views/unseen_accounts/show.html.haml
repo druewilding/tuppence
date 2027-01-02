@@ -43,4 +43,4 @@
         = p("The names I see most often without a category, leaving out shops. Choose one, and I'll show you what fits before you add it.")
       = render "rules/unsorted", payees: @unsorted, category: @account
 
-= render "movements/month", month: @month, address: ->(month) { unseen_account_path(@account, month:) }
+= render "movements/month", month: @month, address: ->(month) { unseen_account_path(@account, month:, anchor: "payments") }

@@ -24,6 +24,9 @@ class Trends
 
   attr_reader :month, :currency
 
+  # As in a MoneyMonth, for the links to other months.
+  alias_method :start, :month
+
   # The ones the owner has spent or been paid in, with their main currency first and then the busiest.
   def self.currencies(user)
     Entry.joins(:movement, :account).where(movements: {user_id: user.id}, accounts: {kind: %w[income spending]})
