@@ -33,6 +33,15 @@ class ShopTest < ActiveSupport::TestCase
     assert_equal ["Kim Example"], names
   end
 
+  test "it knows what the owner calls its payments, apart from what the bank says" do
+    3.times { from_bank "-10", "Online Payment" }
+    from_bank "-10", "Kim Example"
+    owner.movements.where(description: "Online Payment").zip(["Yarn box", "Example Cloud", "yarn BOX"]).each { |payment, name| payment.give_own_name(name) }
+    assert_equal({"Online Payment" => 2, "Kim Example" => 0}, Shop.all(owner).to_h { |shop| [shop.name, shop.own_names.size] })
+    assert_equal ["example cloud", "yarn box"], Shop.all(owner).first.own_names.map(&:downcase)
+    assert_empty Shop.all(owner, days: Date.tomorrow..)
+  end
+
   test "dates don't make another shop, but names and numbers do" do
     ["Rent November 2026", "Rent 12/2026", "Rent April", "April Example", "June Example", "Payment app 11112222", "Payment app 33334444"].each do |name|
       add_movement("spending", "10", account: @account, description: name)

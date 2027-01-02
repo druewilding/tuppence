@@ -3,8 +3,9 @@
 #
 # Nothing is saved, so a shop is known by its first payment. Addresses end up in logs, and names don't belong there.
 class Shop
-  # `key` is what its payments have in common. It can have an account number in it, so it must never leave here.
-  Payment = Data.define(:movement_id, :date, :category, :key, :name, :money) do
+  # `key` is what its payments have in common. It can have an account number in it, so it must never leave here. `own_name` is the owner's
+  # name for it, if they've given it one.
+  Payment = Data.define(:movement_id, :date, :category, :key, :name, :own_name, :money) do
     # Money out, or a refund. Income isn't, and nor is money to an account that Tuppence can't see.
     def spending? = category.kind == "spending"
 
@@ -35,7 +36,8 @@ class Shop
       # The bank's words rather than the owner's, who may have added who they were with.
       key = PayeeSummary.key(row.description, bank_payment, dates: false)
       businesses << key if bank_payment&.business?
-      Payment.new(movement_id: row.movement_id, date: row.date, category: row.category, key:, name: bank_payment&.description || row.description, money: row.money)
+      Payment.new(movement_id: row.movement_id, date: row.date, category: row.category, key:, name: bank_payment&.description || row.description,
+        own_name: PaymentName.of(row.description, bank_payment).own, money: row.money)
     end
     payments.map { |payment| with_its_shop(payment, businesses) }
   end
@@ -64,6 +66,9 @@ class Shop
 
   # What it's called most often, or the latest of those.
   def name = @payments.map(&:name).tally.max_by(&:last).first
+
+  # What the owner calls some of its payments, as a bank can say the same about several shops, such as anything paid through PayPal.
+  def own_names = @payments.filter_map(&:own_name).uniq(&:downcase).sort_by(&:downcase)
 
   # With the newest first, like the payments.
   def movement_ids = @payments.map(&:movement_id)
