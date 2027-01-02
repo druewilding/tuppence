@@ -9,6 +9,7 @@ class BankFetchJob < ActiveJob::Base
     bank_account = this_fetch.first
     return unless bank_account&.can_fetch?
 
+    BankAccount.fetch_started(token)
     BankFetch.new(bank_account, browser:).call
   rescue BankFetch::Replaced
     # Whatever replaced it says how things are now.

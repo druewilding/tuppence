@@ -11,6 +11,8 @@
       - else
         = p("Tell me where you keep your money: a bank account, some savings, the cash in your pocket. I can't touch any of it. I only keep count.")
     %div= link_to "Add an account", new_account_path, class: "klods-button klods-button--primary"
+    - if @round.anything_to_say?
+      = render "bank_accounts/round", round: @round
     - if @accounts.any?
       = list do
         - @accounts.each do |account|

@@ -59,6 +59,8 @@
               = render "accounts/line", account: line.account, balance: line.balance, history: line.history, words: overview_line_words(line), star: false
           - unless @overview.starred?
             %small.muted-note Make the accounts you use most your favourites, on their own pages, and they'll be here instead.
+          - if @round.anything_to_say?
+            = render "bank_accounts/round", round: @round
 
       - if to_sort_count.positive? || @overview.late.any? || @files_due.any? || @overview.time_to_plan?
         = section do

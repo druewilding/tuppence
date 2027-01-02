@@ -47,7 +47,7 @@ In Tuppence, choose **Accounts → Add an account → Connect a bank**. Approve 
 - **A new account** starts at its first payment. Tuppence works out what was in it to begin with, so that it ends up with the bank's balance.
 - **An account you already have** keeps its start, and only gets payments from then on. Payments you've already added by hand are matched up rather than added twice. For earlier ones, change the day it keeps count from, and what was in it that day.
 
-From then on, Tuppence fetches new payments by itself every night, from 5 in the morning in your time zone (`TUPPENCE_TIME_ZONE`). Press **Fetch now** on the account's page whenever you want the latest sooner. Payments show up once they've settled, which can take a few days for cards.
+From then on, Tuppence fetches new payments by itself every night, from 5 in the morning in your time zone (`TUPPENCE_TIME_ZONE`). Press **Fetch now** on the account's page whenever you want the latest sooner, or **Fetch from all my banks** on the home page or the Accounts page to do them all at once. Payments show up once they've settled, which can take a few days for cards.
 
 ## When the approval runs out
 
@@ -67,7 +67,7 @@ The home page tells you a week before, and again if your bank stops letting Tupp
 - **Deleting a payment** keeps it away: it doesn't come back with the next fetch.
 - **Stop fetching** and **Disconnect** both leave everything that has already arrived.
 - **Tuppence keeps what the bank said about each payment** in its database, including any account numbers at the other end. That's in your encrypted backups too. AI apps you've connected see shops, amounts and dates, but never account numbers. Who you paid is hidden unless it looks like a business, or you choose to show them on the AI apps page.
-- When you press Fetch now, your bank is told your IP address and which browser you use. That's how it knows you're there, and banks limit how often apps can ask without you.
+- When you press Fetch now or Fetch from all my banks, your bank is told your IP address and which browser you use. That's how it knows you're there, and banks limit how often apps can ask without you.
 
 ## Monzo
 

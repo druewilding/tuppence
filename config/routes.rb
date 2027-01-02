@@ -59,6 +59,8 @@ Rails.application.routes.draw do
   get "monzo/approved", to: "bank_connections#approved", as: :monzo_approved
   resources :bank_accounts, only: [:edit, :update, :destroy], path: "bank-accounts" do
     post :fetch, on: :member
+    # From all of them at once.
+    post :fetch, on: :collection, action: :fetch_all
   end
   # Files of payments, for banks that can't be connected.
   resources :file_imports, only: [:new, :create, :show, :update, :destroy], path: "file-imports"

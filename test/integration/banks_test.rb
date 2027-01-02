@@ -45,6 +45,91 @@ class BanksTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "one button fetches from every bank, apart from a first fetch that would lose older payments" do
+    get accounts_url
+    assert_select "form[action=?]", fetch_bank_accounts_path, count: 0
+    with_bank do |bank|
+      account = connect.bank_accounts.sole.tap { |some| some.open_account(name: "Mine", kind: "current") }
+      perform_enqueued_jobs { account.reload.fetch_later }
+      late = account.bank_connection.bank_accounts.create!(account.attributes.slice("uid", "label", "currency", "kind").merge(identification_hash: "late"))
+      late.open_account(name: "Late", kind: "current")
+      travel 1.day
+      sign_in_as_owner
+      assert_predicate late.reload, :history_at_risk?
+
+      bank.payments = [bank_payment("-45.00", "Example Café")]
+      assert_enqueued_jobs(1, only: BankFetchJob) do
+        2.times { post fetch_bank_accounts_url, headers: {"Referer" => root_url} }
+      end
+      assert_redirected_to root_url
+      [root_url, accounts_url].each do |page|
+        get page
+        assert_select "[role=status]", text: "Fetching payments for 1 account…"
+        assert_select "form[action=?]", fetch_bank_accounts_path, count: 0
+      end
+      perform_enqueued_jobs
+      get root_url
+      assert_select "form[action=?]", fetch_bank_accounts_path
+      assert_select "small", text: /Fetched less than a minute ago\. 1 new payment that time/
+
+      bank.error = "ASPSP_ERROR"
+      perform_enqueued_jobs { post fetch_bank_accounts_url, headers: {"Referer" => "https://elsewhere.example.com/"} }
+      assert_redirected_to accounts_url
+      follow_redirect!
+      assert_select "small", text: /couldn't fetch payments for Mine/
+      assert_select "small a[href=?]", account_path(account.reload.account), text: "See why"
+      assert_select "small", text: /payments for Late/, count: 0
+    end
+  end
+
+  test "fetching from every bank says what's new from those that worked, and which didn't" do
+    first = ExampleBank.new
+    first.accounts = [ExampleBank.account("one", uid: "one"), ExampleBank.account("two", uid: "two")]
+    with_bank(first) do |bank|
+      one, two = connect_bank(bank).bank_accounts.order(:id).to_a
+      one.open_account(name: "One", kind: "current")
+      two.open_account(name: "Two", kind: "current")
+      bank.payments = [bank_payment("-45.00", "Example Café")]
+      perform_enqueued_jobs { post fetch_bank_accounts_url }
+      get root_url
+      assert_select "small", text: /Fetched less than a minute ago\. 2 new payments that time/
+
+      # One by itself, so the other's count is from another time.
+      travel 1.hour
+      perform_enqueued_jobs { post fetch_bank_account_url(one) }
+      get root_url
+      assert_select "small", text: "Fetched about 1 hour ago."
+
+      travel 1.hour
+      two.reload.update!(last_added: 10)
+      answer = bank.method(:transactions).unbind
+      bank.define_singleton_method(:transactions) do |uid, **options|
+        raise BankSource::Error, "ASPSP_ERROR" if uid == "two"
+
+        answer.bind_call(self, uid, **options)
+      end
+      perform_enqueued_jobs { post fetch_bank_accounts_url }
+      get root_url
+      assert_select "small", text: /Fetched less than a minute ago\. Nothing new that time/
+      assert_select "small", text: /couldn't fetch payments for Two/
+    end
+  end
+
+  test "fetching from every bank says so when a bank has ended its approval" do
+    with_bank do |bank|
+      bank_account = connect.bank_accounts.sole.tap { |some| some.open_account(name: "Mine", kind: "current") }
+      perform_enqueued_jobs { bank_account.reload.fetch_later }
+      bank.error = "EXPIRED_SESSION"
+      perform_enqueued_jobs { post fetch_bank_accounts_url }
+      [root_url, accounts_url].each do |page|
+        get page
+        assert_select "form[action=?]", fetch_bank_accounts_path, count: 0
+        assert_select "small", text: /Fetched/, count: 0
+        assert_select "small", text: /couldn't fetch payments for Mine/
+      end
+    end
+  end
+
   test "an answer nobody asked for, one used twice and one that's too late" do
     with_bank do |bank|
       get approved_bank_connections_url(state: "guess", code: "x")

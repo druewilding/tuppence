@@ -11,6 +11,7 @@ class AccountsController < ApplicationController
     @balances = Account.balances(@accounts)
     @histories = BalanceHistory.all(@accounts)
     @totals = Current.user.balances
+    @round = BankRound.new(Current.user)
     @banks = Current.user.bank_connections.approved.order(:bank_name, :id)
   end
 

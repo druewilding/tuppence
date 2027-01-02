@@ -138,7 +138,7 @@ Tuppence says so if an account has less in it than its buckets say.
 
 ### From your bank
 
-Tuppence can **fetch payments from your bank**, in most of Europe, and from Monzo in the UK. You approve it at your bank, choose which accounts to bring in, and press Fetch now whenever you want the latest. It can only look. It uses your own free account at [Enable Banking](https://enablebanking.com), or Monzo's own way in, and [Connecting your bank](docs/BANKS.md) goes through it.
+Tuppence can **fetch payments from your bank**, in most of Europe, and from Monzo in the UK. You approve it at your bank, choose which accounts to bring in, and press one button whenever you want the latest from all of them. It can only look. It uses your own free account at [Enable Banking](https://enablebanking.com), or Monzo's own way in, and [Connecting your bank](docs/BANKS.md) goes through it.
 
 If you move money between two accounts that are both connected, one bank says it left and the other says it arrived. The **Transfers** page finds those pairs and asks you about each kind once. Say yes, and Tuppence joins them up, along with new ones as they arrive, so they don't count as spending or income. That works for money that changes currency too, once it has happened a few times. You can undo it.
 
