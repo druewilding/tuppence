@@ -14,7 +14,8 @@
       - if app.sorts_payments?
         %li Can put single payments in categories
       - if app.manages_transfers?
-        %li Can say which payments are transfers, including to and from accounts outside Tuppence
+        -# Sorting payments into those needs one of the other permissions too.
+        %li= "Can say which payments are transfers#{", including to and from accounts outside Tuppence" if app.manages_rules? || app.sorts_payments?}"
       - if app.makes_plans?
         %li Can make plans until payday
       - if app.changes_plans?
