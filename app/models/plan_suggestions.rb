@@ -68,7 +68,7 @@ class PlanSuggestions
   def fill_from(some)
     regulars.select { |regular| some.include?(regular.account) }.each do |regular|
       days = regular.due(@plan.ends_on, today: @plan.starts_on)
-      add(kind: regular.to_account ? "transfer" : "bill", account: regular.account, name: regular.name, money: regular.money, times: days.size, repeats: days.many?, due_on: days.first, regular_key: regular.key, to_account: regular.to_account) if days.any?
+      add(kind: regular.to_account ? "transfer" : "bill", account: regular.account, name: regular.name, money: regular.money_on(days.first), times: days.size, repeats: days.many?, due_on: days.first, regular_key: regular.key, to_account: regular.to_account) if days.any?
     end
     exchanges.select { |movement| some.include?(movement.leaving.account) }.each { |movement| add_exchange(movement) }
     some.each { |account| fill_everyday(account) }
@@ -220,7 +220,7 @@ class PlanSuggestions
   def due_soon
     regulars.reject { |regular| %w[week month].include?(regular.rhythm.name) }.filter_map do |regular|
       day = regular.due(@plan.ends_on + SOON, today: @plan.starts_on).first
-      suggest(regular.latest, regular.money, due_on: day, why: "Due about #{long(day)}, every #{regular.rhythm.name}") if day
+      suggest(regular.latest, regular.money_on(day), due_on: day, why: "Due about #{long(day)}, every #{regular.rhythm.name}") if day
     end
   end
 

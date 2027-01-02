@@ -13,8 +13,8 @@ module ChartsHelper
 
   def month_words(month) = "#{month.start.strftime("%B %Y")}#{" so far" if month.current?}"
 
-  # A month in a column chart. Its year is under the first one and every January.
-  def month_column(month, place, **rest) = {label: month.start.strftime("%b"), name: month_words(month), note: (month.start.year if place.zero? || month.start.month == 1), **rest}
+  # A month in a column chart. Its year is under every January, and the first one if that isn't right before it, as they'd touch on a phone.
+  def month_column(month, place, name: month_words(month), **rest) = {label: month.start.strftime("%b"), name:, note: (month.start.year if month.start.month == 1 || (place.zero? && month.start.month != 12)), **rest}
 
   # What went to each category in one currency, which come with the biggest first.
   def spending_doughnut(rows, month)

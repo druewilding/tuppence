@@ -25,6 +25,8 @@ class RegularPayments
   MOST = 0.6
   # How many it takes to pick out the ones of the same amount from others with the same words.
   SAME_AMOUNT = 5
+  # How many quarterly ones need one from the year before, to tell whether it goes with the seasons.
+  ENOUGH_YEARS = 2
   # From this many on, it can cost something different each time, such as electricity.
   MANY = 6
 
@@ -47,11 +49,25 @@ class RegularPayments
       (most.minor_units <= least.minor_units * 1.05) ? latest.money : most
     end
 
+    # What to expect on a day when it's due.
+    def money_on(day) = year_before(day)&.money || money
+
+    # The payment from the same time the year before, or the year before that, if it goes with the seasons. Some quarterly bills have
+    # something extra in them at the same time each year.
+    def year_before(day)
+      return unless seasonal?
+
+      [12, 24].lazy.filter_map { |months| near(day << months) }.first
+    end
+
     # The days it's due after the latest one, up to the last day given.
     def due(until_day, today: Date.current)
       Enumerator.produce(1) { |count| count + 1 }.lazy.map { |count| nth_after_latest(count) }
         .take_while { |date| date <= until_day }.reject { |date| date < today - late_after }.to_a
     end
+
+    # The days of this many after the latest one, even if the first has been.
+    def next_ones(count) = (1..count).map { |number| nth_after_latest(number) }
 
     # When the one after the latest is due, even if that day has been.
     def next_due = nth_after_latest(1)
@@ -62,6 +78,18 @@ class RegularPayments
     def going?(today) = today - latest.date <= rhythm.days.last + LATE * 2
 
     private
+
+    def near(day) = payments.find { |payment| (payment.date - day).abs <= rhythm.days.first / 2 }
+
+    # Whether what it costs is a lot closer to the year before than to the one before. A new price is the other way round.
+    def seasonal?
+      return false unless rhythm.name == "quarter"
+
+      years = payments.filter_map { |payment| [near(payment.date << 12), payment].then { |pair| pair if pair.all? } }
+      years.size >= ENOUGH_YEARS && apart(years) * 2 < apart(payments.each_cons(2).to_a)
+    end
+
+    def apart(pairs) = pairs.sum { |before, after| (after.money.minor_units - before.money.minor_units).abs }.fdiv(pairs.size)
 
     def nth_after_latest(count)
       return first_week + 7 * (count - 1) unless rhythm.months
@@ -109,6 +137,13 @@ class RegularPayments
 
   # What payments of the same kind have in common, from what the bank said if it said anything.
   def self.words(description, bank_payment) = bank_payment&.kind_of_words || description.downcase
+
+  # Several on one day count as one, such as two amounts moved to savings. They have to be in order.
+  def self.by_day(payments)
+    payments.chunk_while { |before, after| before.date == after.date }.map do |some|
+      some.last.with(money: some.map(&:money).reduce(:+), movement_ids: some.flat_map(&:movement_ids))
+    end
+  end
 
   # `except` is the ids of movements to leave out.
   def initialize(user, accounts, coming_in: false, today: Date.current, except: [])
@@ -177,18 +212,13 @@ class RegularPayments
   end
 
   def regular(all_payments)
-    payments = all_payments.chunk_while { |before, after| before.date == after.date }.map { |some| together(some) }.last(RECENT)
+    payments = RegularPayments.by_day(all_payments).last(RECENT)
     gaps = payments.map(&:date).each_cons(2).map { |before, after| (after - before).to_i }
     rhythm = RHYTHMS.find { |some| payments.size >= some.least && gaps.count { |gap| some.days.cover?(gap) } >= gaps.size * MOST }
     return unless rhythm
     return if !steady?(payments) && (payments.size < MANY || rhythm.months.nil?)
 
     Regular.new(payments:, rhythm:, movement_ids: all_payments.flat_map(&:movement_ids)).then { |found| found if found.going?(@today) }
-  end
-
-  # Several on one day count as one, such as two amounts moved to savings.
-  def together(payments)
-    payments.last.with(money: payments.map(&:money).reduce(:+), movement_ids: payments.flat_map(&:movement_ids))
   end
 
   # Whether at least half of them cost about the same, or both if there are only two.

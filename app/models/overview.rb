@@ -68,7 +68,10 @@ class Overview
   end
 
   # Regular payments that should have been here by now, and that the plan doesn't keep track of.
-  def missed_bills = @missed_bills ||= MissedBills.new(@user).all.first(MOST_MISSED)
+  def missed_bills = @missed_bills ||= MissedBills.new(@user, history:).all.first(MOST_MISSED)
+
+  # Big bills that don't come often, while there's still time to put something aside.
+  def bills_soon = @bills_soon ||= BillsAhead.new(@user, history:).soon
 
   # What the owner has spent, or is about to, that hasn't arrived. The newest first, so that they see what they've just added.
   def expected_payments = @expected_payments ||= @user.expected_payments.waiting.includes(:account, :category).order(id: :desc).limit(LATEST).to_a
@@ -92,6 +95,9 @@ class Overview
   def latest = @latest ||= @user.movements.by_hand.includes(entries: :account).newest_first.limit(LATEST).to_a
 
   private
+
+  # It takes a while to work out, so both of those share it.
+  def history = @history ||= RegularPayments.new(@user, @user.accounts.money.active)
 
   def currencies = @currencies ||= Trends.currencies(@user)
 

@@ -7,7 +7,8 @@ module SidebarHelper
   }.freeze
   # What the money is for.
   MONEY_FOR_PAGES = {
-    "Categories" => [:categories_path, :categories], "Buckets" => [:buckets_path, :buckets], "Shops" => [:shops_path, :shops]
+    "Shops" => [:shops_path, :shops], "Categories" => [:categories_path, :categories], "Buckets" => [:buckets_path, :buckets],
+    "Bills ahead" => [:bills_ahead_path, :bills_ahead]
   }.freeze
   # The ones along the bottom of the screen on a phone. Money isn't, as the home page has the latest payments and leads there.
   BOTTOM_PAGES = MAIN_PAGES.slice("Home", "Plan", "Accounts", "Trends").freeze
