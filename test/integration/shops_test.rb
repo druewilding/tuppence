@@ -17,7 +17,7 @@ class ShopsTest < ActionDispatch::IntegrationTest
 
     get shops_url
     assert_equal ["Corner Shop", "Sofa Shop"], shown
-    assert_select ".klods-list > li", /Corner Shop\s+3 times\s+30.00kr/
+    assert_select ".klods-list > li", /Corner Shop\s+3 times in 12 months\s+30.00kr/
     get shops_url(order: "spent")
     assert_equal ["Sofa Shop", "Corner Shop"], shown
     assert_select ".klods-segmented a[aria-current]", 2
@@ -27,6 +27,16 @@ class ShopsTest < ActionDispatch::IntegrationTest
     assert_equal 3, shown.size
     get shops_url(period: "nonsense", order: "nonsense")
     assert_equal 2, shown.size
+  end
+
+  test "how many times says how far back that goes, as a shop's own page has every payment" do
+    spend "90", "Yearly Shop", on: Date.new(2026, 3, 11)
+    spend "90", "Yearly Shop", on: Date.new(2025, 3, 12)
+    spend "10", "Corner Shop"
+    {"3-months" => ["Once in 3 months"], "12-months" => ["Once in 12 months"] * 2, "always" => ["2 times", "Once"]}.each do |period, words|
+      get shops_url(period:)
+      assert_equal words, css_select(".klods-list > li small").map { |small| small.text.strip }
+    end
   end
 
   test "amounts in different currencies aren't compared" do

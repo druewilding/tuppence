@@ -296,7 +296,34 @@ class SortingToolsTest < ActionDispatch::IntegrationTest
     assert_match(/is closed/, flash[:alert])
   end
 
+  test "the To sort page doesn't look up each payment that an app sorted by itself" do
+    sort = ->(number) do
+      changes = (1..number).map { |count| add_bank_payment((count * 10).to_s) }.to_h { |payment| [payment.id, owner.accounts.categories.find_by!(name: "Groceries")] }
+      SortingChange.make(ConnectedApp.last, changes)
+    end
+    sort.call(1)
+    get to_sort_index_url
+    few = count_queries { get to_sort_index_url }
+    SortingChange.delete_all
+    sort.call(6)
+    assert_equal few, count_queries { get to_sort_index_url }
+  end
+
   private
+
+  def count_queries(&)
+    count = 0
+    ActiveSupport::Notifications.subscribed(->(*) { count += 1 }, "sql.active_record", &)
+    count
+  end
+
+  def add_bank_payment(amount)
+    account = owner.accounts.money.first
+    add_movement("spending", amount, account:, description: "Example Shop").tap do |movement|
+      account.bank_transactions.create!(source: "example", date: movement.date, minor_units: -Integer(amount) * 100, movement:,
+        details: {status: "BOOK", credit_debit_indicator: "DBIT", transaction_amount: {amount:, currency: account.currency}, creditor: {name: "Example Shop"}})
+    end
+  end
 
   def allow(*scopes, sees_names: false)
     token = make_token(scopes: ["tuppence:read", *scopes.map { "tuppence:#{it}" }].join(" "))

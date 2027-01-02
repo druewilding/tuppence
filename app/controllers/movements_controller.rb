@@ -34,7 +34,7 @@ class MovementsController < ApplicationController
     @form = MovementForm.new(movement: @movement, **form_params)
     case SentForm.once(Current.user, key: params[:sent_key], contents: [@movement.kind, form_params]) { @form.save }
     when :saved
-      finish "Added #{@movement.description}."
+      finish "Added #{@movement.name}."
     when :again
       @movement.date = @form.date
       finish SentForm::AGAIN
@@ -55,7 +55,7 @@ class MovementsController < ApplicationController
 
     @form = MovementForm.new(movement: @movement, **form_params)
     if @form.save
-      finish "Saved #{@movement.description}."
+      finish "Saved #{@movement.name}."
     else
       render :edit, status: :unprocessable_content
     end
@@ -63,7 +63,7 @@ class MovementsController < ApplicationController
 
   def destroy
     if @movement.destroy
-      finish "Deleted #{@movement.description}."
+      finish "Deleted #{@movement.name}."
     else
       redirect_to edit_movement_path(@movement), status: :see_other, alert: @movement.errors[:base].first
     end
@@ -80,7 +80,11 @@ class MovementsController < ApplicationController
 
   private
 
+  # How many of the latest names from AI apps to show.
+  CHANGES = 20
+
   def show_month
+    @changes = Current.user.name_changes.newest_first.limit(CHANGES).to_a
     @month = MoneyMonth.new(Current.user, start: MoneyMonth.parse_start(params[:month]))
     @any_accounts = Current.user.accounts.money.exists?
   end

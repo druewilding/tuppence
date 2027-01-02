@@ -18,7 +18,7 @@ class MovementForm
   attr_reader :movement
   delegate :kind, :persisted?, :to_param, :to_key, to: :movement
 
-  validates :description, presence: true, unless: :transfer?
+  validates :description, presence: true, unless: -> { transfer? || named_by_bank? }
   validates :date, presence: true
   validate :account_is_chosen, :amount_makes_sense
   validate :category_exists, unless: :transfer?
@@ -35,7 +35,7 @@ class MovementForm
     category_id = movement.category.id if movement.category && (movement.refund? || !movement.category.uncategorised?)
     new(
       movement:,
-      description: movement.description,
+      description: (movement.description if movement.bank_name.nil? || movement.named_by_owner?),
       date: movement.date,
       account_id: from.account_id,
       to_account_id: to&.account_id,
@@ -52,6 +52,9 @@ class MovementForm
   end
 
   def transfer? = kind == "transfer"
+
+  # Then the description is the owner's own name for it, which it can do without.
+  def named_by_bank? = !movement.bank_name.nil?
 
   # The ones to choose from: those still open, and any that this movement is already in.
   def accounts
@@ -78,7 +81,7 @@ class MovementForm
   def save
     return false unless valid?
 
-    if movement.record(description: description.presence || Movement::DEFAULT_TRANSFER, date:, keep_category: category_untouched?, **sides)
+    if movement.record(description: description.presence || movement.bank_name || Movement::DEFAULT_TRANSFER, date:, keep_category: category_untouched?, **sides)
       CategorySorter.new(movement.user, only: movement).call
       ExpectedPaymentFinder.new(movement.user).call
       movement.reload

@@ -35,6 +35,9 @@ class BankPayment
   # Any word with a digit in it, such as 2026 or A1B2-C3.
   NUMBERED = /(?<![[:alnum:]-])(?=[[:alnum:]-]*\d)[[:alnum:]-]+/
 
+  # What #without_number calls something that only has a long number.
+  ENDING = /\A(to|from) (account|number) ending [[:alnum:]]{4}\z/i
+
   attr_reader :details
 
   def initialize(details, currency)
@@ -65,6 +68,19 @@ class BankPayment
     month.match?(MONTH_OR_NAME) && !before.match?(MONTHLY) && !before.match?(DAY_BEFORE) && !after.match?(DAY_AFTER)
   end
   private_class_method :maybe_a_name?
+
+  # Text from a bank without any dates and references, as they're different each time. If that's all there is, it stays. The end of an
+  # account number says which account it is, so that stays too.
+  def self.kind_of(text)
+    (text.match?(ENDING) ? text : without_references(text).presence || text).downcase
+  end
+
+  def self.without_references(text)
+    [SHORT_DATE, NUMBERED, MONTHS].reduce(text) { |rest, pattern| rest.gsub(pattern, " ") }.gsub(/(?<![[:alnum:]])[[:punct:]]+(?![[:alnum:]])/, " ").squish
+  end
+  private_class_method :without_references
+
+  def self.only_references?(text) = without_references(text).empty?
 
   # Payments that haven't settled can still change or disappear.
   def settled? = details["status"] == "BOOK"
@@ -113,8 +129,7 @@ class BankPayment
   # Its words without any dates and references, so that regular payments say the same each time. If that's all there is,
   # they stay.
   def kind_of_words
-    text = only_a_number? ? description : [SHORT_DATE, NUMBERED, MONTHS].reduce(words.to_s) { |rest, pattern| rest.gsub(pattern, " ") }.gsub(/(?<![[:alnum:]])[[:punct:]]+(?![[:alnum:]])/, " ")
-    (text.squish.presence || description).downcase
+    BankPayment.kind_of((only_a_number? || BankPayment.only_references?(words.to_s)) ? description : words)
   end
 
   # Whether the bank only gave a number, so the description is the end of it.

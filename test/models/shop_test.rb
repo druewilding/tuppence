@@ -33,6 +33,32 @@ class ShopTest < ActiveSupport::TestCase
     assert_equal ["Kim Example"], names
   end
 
+  test "payments the owner has named have a shop of their own, with any that the bank calls that" do
+    5.times { from_bank "-10", "Online Payment" }
+    from_bank "-7", "EXAMPLE CLOUD 1234", merchant_category_code: "5734"
+    from_bank "-3", "Kim Example"
+    named = owner.movements.where(description: "Online Payment").order(:id).first(4)
+    named.zip(["Yarn box", "Example Cloud", "yarn BOX", "Example cloud"]).each { |payment, name| payment.give_own_name(name) }
+
+    shops = Shop.all(owner).index_by { |shop| shop.name.downcase }
+    assert_equal({"yarn box" => 2, "example cloud" => 3, "online payment" => 1, "kim example" => 1}, shops.transform_values(&:count).transform_keys { |name| name.delete_suffix(" 1234") })
+    assert_equal ["Online Payment"], shops["yarn box"].bank_names
+    assert_empty shops["kim example"].bank_names
+    assert_equal 1 + 6, Shop.all(owner).sum(&:count)
+
+    # They lead to each other.
+    yarn = Shop.of(named.first)
+    assert_equal ["20.00kr", []], [yarn.spent.sole.to_s, yarn.named]
+    left = Shop.of(owner.movements.find_by!(description: "Online Payment"))
+    assert_equal ["example cloud", "yarn box"], left.named.map { |shop| shop.name.downcase.delete_suffix(" 1234") }
+    assert_equal yarn.id, left.named.last.id
+    assert_equal yarn.id, left.during(Date.new(2026, 12, 1)..).named.last.id
+
+    # Without the name, it's back where the bank has it.
+    named.first(3).each { |payment| payment.reload.give_own_name(nil) }
+    assert_equal 4, Shop.of(named.first).count
+  end
+
   test "dates don't make another shop, but names and numbers do" do
     ["Rent November 2026", "Rent 12/2026", "Rent April", "April Example", "June Example", "Payment app 11112222", "Payment app 33334444"].each do |name|
       add_movement("spending", "10", account: @account, description: name)
@@ -59,6 +85,16 @@ class ShopTest < ActiveSupport::TestCase
     assert_equal [2, 1, "30.00kr"], [shop.movements.size, shop.count, shop.spent.sole.to_s]
     assert_equal shop.id, Shop.of(owner.movements.find_by!(description: "Example Shop 5678")).id
     assert_equal ["Kim Example 1234", "Kim Example 5678"], names.grep(/Kim/).sort
+  end
+
+  test "a refund that the owner has named is missing from its shop, which says so" do
+    from_bank "-50", "Example Shop 1234", merchant_category_code: "5411"
+    from_bank "20", "Example Shop 5678"
+    refund = owner.movements.find_by!(description: "Example Shop 5678")
+    from_bank "-5", "Coat repair"
+    refund.give_own_name("Coat repair")
+    shop = Shop.of(owner.movements.find_by!(description: "Example Shop 1234"))
+    assert_equal ["50.00kr", ["Coat repair"]], [shop.spent.sole.to_s, shop.named.map(&:name)]
   end
 
   test "income, transfers and accounts I can't see aren't spending" do

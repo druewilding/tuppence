@@ -106,7 +106,12 @@ class BankFetch
       if payment.nil? || (payment.readable? && payment.money.positive? != row.payment.money.positive?)
         row.destroy! if change_amount(row, nil)
       elsif payment.settled? && payment.readable? && (payment.money == row.payment.money || change_amount(row, payment.money))
+        # Or the bank's own earlier words would look like a name from the owner.
+        before, movement = row.payment.description.squish, row.movement
+        # While it's half of a transfer, its name is kept here for when that's split.
+        row.description_before = payment.description.squish if row.description_before == before
         row.update!(minor_units: payment.money.minor_units, details: payment.details)
+        movement.update!(description: payment.description) if movement && movement.description == before
       end
     end
   end

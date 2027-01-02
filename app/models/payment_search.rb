@@ -2,8 +2,8 @@
 # searching can't be used to guess a hidden name or number. MoneySearch is the one for the owner.
 class PaymentSearch
   # `amounts` are in minor units, without a sign. Anything left out fits every payment.
-  def initialize(user, show_names:, days: nil.., words: nil, amounts: nil.., currency: nil, direction: nil, categories: nil, accounts: nil, uncategorised_only: false)
-    @summary = PayeeSummary.new(user, days:, uncategorised_only:, show_names:)
+  def initialize(user, show_names:, show_own_names: false, days: nil.., words: nil, amounts: nil.., currency: nil, direction: nil, categories: nil, accounts: nil, uncategorised_only: false)
+    @summary = PayeeSummary.new(user, days:, uncategorised_only:, show_names:, show_own_names:)
     @patterns = Spelling.patterns(words)
     @words = words.present?
     @amounts = amounts
@@ -18,12 +18,14 @@ class PaymentSearch
 
   private
 
+  def says?(payment) = [payment.name, payment.own_name].compact_blank.then { |names| names.any? && Spelling.says?(names.join("\n"), @patterns) }
+
   def fits?(payment)
     return false if @currency && payment.money.currency != @currency
     return false if @direction && payment.direction != @direction
     return false if @categories&.exclude?(payment.category)
     return false if @accounts&.exclude?(payment.account)
 
-    @amounts.cover?(payment.money.abs.minor_units) && (!@words || (payment.name.present? && Spelling.says?(payment.name, @patterns)))
+    @amounts.cover?(payment.money.abs.minor_units) && (!@words || says?(payment))
   end
 end

@@ -13,7 +13,7 @@ class ShowBillsAheadTool < MCP::Tool
     expected_amount is the most it has cost lately if it varies, or what it cost at the same time the year before if it goes with the seasons, which same_as says.
     Those in maybe were only paid once, about a year ago, and don't count in any total. They may not be bills at all, so ask instead of guessing.
     If nothing is here, that doesn't prove that no bills are coming: something yearly has to be paid twice before Tuppence is sure of it.
-    It doesn't say whether a bill is in their plan. Look at show_plan for that, if they let you, before saying that one isn't planned for.
+    If a bill they mention isn't here, the bank may call it something vague, such as a payment service. Look for it with find_payments by its amount or time of year, and offer to name it. It doesn't say whether a bill is in their plan. Look at show_plan for that, if they let you, before saying that one isn't planned for.
     Only talk about saving up for these if the owner brings it up, and don't keep coming back to it.
     When they do, go by putting_aside, and never work it out yourself: per_month covers a whole year of bills, if to_start_with is in the bucket from the beginning.
     They can start with less. Then there won't be enough for some of the first bills, which they'd pay as they do now, so say so, kindly.
@@ -32,6 +32,7 @@ class ShowBillsAheadTool < MCP::Tool
 
   BILL = {
     name: ToolAnswers::NAME,
+    own_name: ToolAnswers::OWN_NAME,
     category: {type: "string"},
     account: {type: "string", description: "The account it was paid from last time"},
     due_on: {type: "string", format: "date", description: "About when it's due"},
@@ -88,7 +89,7 @@ class ShowBillsAheadTool < MCP::Tool
       shown = bills.currencies.select { |some| currency.nil? || some == currency }
       return answer_with(currencies: [], note: nothing_in(currency, bills.currencies)) if shown.empty?
 
-      currencies = shown.map { |some| describe(bills, some) }
+      currencies = shown.map { |some| describe(bills, some, app) }
       hidden = currencies.any? { |some| [*some[:bills], *some[:maybe]].any? { |bill| bill[:name].nil? } }
       answer_with(currencies:, note: (ToolAnswers::HIDDEN_NOTE if hidden))
     end
@@ -101,23 +102,23 @@ class ShowBillsAheadTool < MCP::Tool
       "Tuppence doesn't know of any quarterly or yearly bills in #{currency}, only in #{used.to_sentence}."
     end
 
-    def describe(bills, currency)
+    def describe(bills, currency, app)
       saving = bills.saving(currency)
       {
         currency:,
         page: page("bills-ahead?#{{currency:}.to_query}"),
         per_year: amount(bills.per_year(currency)),
         putting_aside: ({per_month: amount(saving.per_month), to_start_with: amount(saving.to_start_with)} if saving),
-        bills: describe_all(bills, bills.all, currency) { |bill| {every: bill.rhythm.name, late: bill.late?, same_as: bill.year_before&.date&.iso8601} },
+        bills: describe_all(bills, bills.all, currency, app) { |bill| {every: bill.rhythm.name, late: bill.late?, same_as: bill.year_before&.date&.iso8601} },
         months: (bills.months(currency).map { |month| {month: month.start.strftime("%Y-%m"), due: amount(month.money)} } if saving).to_a,
-        maybe: describe_all(bills, bills.maybes, currency) { {} }
+        maybe: describe_all(bills, bills.maybes, currency, app) { {} }
       }
     end
 
     # BillsAhead puts those on the same day in order of their names, which would say something about the hidden ones.
-    def describe_all(bills, some, currency)
+    def describe_all(bills, some, currency, app)
       some.select { |bill| bill.currency == currency }.sort_by { |bill| [bill.due_on, bills.shown_name(bill).to_s, bill.movement_id] }
-        .map { |bill| {**describe_bill(bill, bills.shown_name(bill)), **yield(bill)} }
+        .map { |bill| {**describe_bill(bill, bills.shown_name(bill)), own_name: own_name(bill.called.own, app), **yield(bill)} }
     end
 
     def describe_bill(bill, name)

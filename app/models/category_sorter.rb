@@ -91,7 +91,7 @@ class CategorySorter
   def describe(row)
     Payment.new(movement_id: row.movement_id, kind: row.kind, category_id: row.category.id, rule_id: row.rule_id,
       words: (@names ? @names.fetch(row.movement_id) : words(row.description, row.bank_payment)).unicode_normalize,
-      shop_type: ShopType.for_code(row.bank_payment&.shop_kind)&.key, name: row.description, date: row.date, money: row.money)
+      shop_type: ShopType.for_code(row.bank_payment&.shop_kind)&.key, name: PaymentName.of(row.description, row.bank_payment).to_s, date: row.date, money: row.money)
   end
 
   # What the bank called it, as the owner may have changed that, and shops are recognised by it. PayeeSummary shows the

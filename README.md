@@ -75,7 +75,7 @@ Give what you spend and receive a **category**, such as 🛒 Groceries or 💼 S
 
 For one-offs that aren't worth a rule, the **To sort** page lists every payment without a category, from all your months and accounts. One side of a transfer isn't there, as it's waiting on the Transfers page for the other side. Choose a category there and the payment leaves the list, and your rules never change it.
 
-**Shops** lists everyone you've paid, by how often or how much, and you can find one by name. Each has a page with a chart of what you've spent there each month, and every payment from all your accounts.
+**Shops** lists everyone you've paid, by how often or how much, and you can find one by name. If you've given payments a name of your own, they have a page with that name instead, so what you pay through PayPal doesn't have to be all in one place. Each has a page with a chart of what you've spent there each month, and every payment from all your accounts.
 
 **Trends** says what's different lately: this month's spending day by day beside what's usual, the categories that went up or down last month, bills with a new price, and charts of money in and out and of each category. What's usual is the middle of the six months before, so something you only pay once a year doesn't count. The home page shows this month so far, once there are enough months to compare it with, and a bill with a new price for the first two weeks. If a bill has cost the same at least three times in a row, you hear about it the first time it's different. That may only be something extra, so Tuppence isn't sure until you've paid the new price twice.
 
@@ -84,6 +84,8 @@ The home page also says if a **regular payment hasn't come** when it should have
 **Bills ahead** lists the quarterly and yearly bills that are easy to forget, for the year to come, with what they cost altogether and each month, and a chart of which months have the most. Tuppence has to see something quarterly three times, or something yearly twice, to be sure of it. Something big that you only paid once, about a year ago, is listed as a maybe if it's in a category with regular bills in it, and doesn't count in the total. The home page mentions big ones from six weeks before they're due, unless they're in your plan or you've told Tuppence to expect them. If you'd like to put money aside for them, your AI app can help you plan a bucket.
 
 To **find a payment** from any month, type part of its name or its amount at the top of the Money page. It finds shops, categories and accounts too.
+
+Banks can be vague, so you can give a payment **a name of your own**. Open it and type one, and "PAYPAL PAYMENT" becomes "PAYPAL PAYMENT (Dropbox)". What your bank said always stays. Give each of the payments for the same bill the same name, and Tuppence can see that it's a regular one, and list it under Bills ahead. When the next one comes, it's recognised if it costs almost the same, and otherwise once you've named it too. AI apps only see your names if you let them, apart from any that are in your plan.
 
 For a **refund**, add money in and choose what you'd bought, such as Shopping. It comes off what you've spent in the month it arrives, and doesn't count as income.
 
@@ -190,6 +192,7 @@ It's at `/mcp`, and has these tools:
 | `list_transfers`            | Lists payments that look like transfers, what you've said about them, and accounts Tuppence can't see   |
 | `preview_transfers`         | Shows which payments would be joined up as transfers, without changing anything                         |
 | `answer_transfers`          | Says which payments are transfers, and joins them up                                                    |
+| `name_payments`             | Gives payments your own names, beside what your bank calls them                                         |
 
 The first six only read. **Finding payments** works by name, amount, date, category or account, so you can ask "is anything in the wrong category?" and open each payment your app suggests to change it yourself, or let your app do it. **Trends** are the same as on the Trends page, so you can ask "what's different about November?" or "which bills have gone up?". **Bills ahead** are the same as on that page, so you can ask "which months are the most expensive?". If you'd like to save up for them, ask for help with a bucket: Tuppence works out how much to put aside each month, and how much to start with so that an early bill doesn't empty it. You can start with less, and your app should only bring up saving if you do.
 
@@ -203,11 +206,13 @@ The ones for **buckets** help you save up. Tell your app "I want to go on holida
 
 The ones for **expected payments** are for the days before your bank says what you've spent. Tell your app "I spent about 2,500 kr on dinner at Example Bistro last night", and that comes off your plan straight away. When the payment arrives, Tuppence ticks it off and puts it in the category you said. If it isn't sure, your app or you can say which payment it was. You can do all of this yourself on the Expected page too, and undo what an app did there.
 
-The ones for **rules** have a permission of their own. Your plan, buckets, expected payments, rules, transfers and which category a payment is in are all an app can ever change, and it can never move money. Rules leave alone the payments you've sorted yourself. With this permission it can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added, changed and removed, with a button to undo it.
+The ones for **rules** have a permission of their own. Your plan, buckets, expected payments, rules, transfers, your own names for payments and which category a payment is in are all an app can ever change, and it can never move money. Rules leave alone the payments you've sorted yourself. With this permission it can also see the words in your rules, even if they're someone's name, apart from rules for accounts Tuppence can't see, and could work out names that Tuppence hides from which payments its rules sort. The Rules page lists what each app added, changed and removed, with a button to undo it.
 
 The ones for **single payments** are for one-offs that aren't worth a rule. Ask "help me sort the payments that don't have a category", and your app shows you where each one would go before it does anything. It can move payments you've sorted yourself too, and the preview says which those are. The To sort page lists what each app sorted, with a button that puts it back.
 
 The ones for **transfers** look for money moving between your own accounts. Your app sees what Tuppence would ask you about on the Transfers page, and can answer once you've seen which payments would be joined up. It can also try two payments that Tuppence isn't sure enough to ask about, such as money that has only changed currency once. With this permission, and the ones for rules or single payments, it can sort payments into the accounts Tuppence can't see. The Transfers page lists what each app said, with a button to undo it.
+
+The one for **your own names** lets your app see what you've called your payments, whatever you've written there, and help you name more. It can ask "Is this payment for Dropbox?", and do the rest once you say yes. Give both of last year's and this year's payments the same name, and it can find the bill under Bills ahead too. To add names, it must also be allowed to see everyone's names, as it could otherwise work out the ones Tuppence hides by trying some. The Money page lists what each app named, with a button to undo it.
 
 **How your app talks to you** is up to you. Choose cheeky, gentle or strict on the AI apps page, write a style of your own, or choose none. It's cheeky to start with. Tuppence sends it with every answer, so a change works straight away, but it only asks: the app decides how well it follows it. A style never changes the amounts, and your app is told not to joke about serious problems.
 

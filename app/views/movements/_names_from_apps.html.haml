@@ -1,0 +1,27 @@
+-# The names that AI apps gave payments, so that the owner can undo them.
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = sidebar_heading("What AI apps have named", id: "changes")
+      = p("If you undo something, each payment gets back the name it had, unless it has changed since. What your bank said is always there. If that name ticked off something you were expecting, I'll wait for it again.")
+    = render layout: "shared/first_few", locals: { items: changes, few: 3 } do |change|
+      = list_item do
+        = spread({ class: "klods-fill" }) do
+          .money-row__what
+            %strong= named_words(change)
+            %small= [change.created_at.to_fs(:day), ("undone" if change.undone_at)].compact.join(" · ")
+            = details({ variant: "plain" }) do
+              %summary See #{change.items.one? ? "it" : "them"}
+              = stack({ gap: 2 }) do
+                - change.items.each do |item|
+                  - movement = change.movements[item["movement_id"]]
+                  %div
+                    - if movement
+                      = link_to movement.bank_name || movement.name, edit_movement_path(movement), data: { modal: true }
+                      = movement_amount(movement)
+                    - else
+                      A payment that isn't here any more
+                    %br
+                    %small= [item["before"], item["after"]].map { |name| name || "No name" }.join(" → ")
+          - if change.undoable?
+            = button_to "Undo…", name_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{named_words(change)}…", form: { data: { turbo_confirm: "Put #{change.items.one? ? "this name" : "these names"} back to how #{change.items.one? ? "it was" : "they were"}? Any that have changed since will stay." } }

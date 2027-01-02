@@ -19,7 +19,7 @@ class FindPaymentsTool < MCP::Tool
     If several payments at one shop are in the wrong category, a rule may be quicker, but it won't move any that the owner sorted themselves.
     If a rule put it there, rule_id says which, and list_rules what it says.
     Refunds are money in, with a spending category. Transfers between the owner's own accounts aren't here once they've said that's what they are.
-    Names are as the bank wrote them, so the owner may see their own words in Tuppence. Account numbers are never included, and some names are hidden.
+    Names are as the bank wrote them, and own_name is what the owner calls it, if they've let you see that. Words can be from either. To give one a name, use name_payments. Account numbers are never included, and some names are hidden.
   TEXT
 
   annotations read_only_hint: true, destructive_hint: false, idempotent_hint: true, open_world_hint: false
@@ -51,6 +51,7 @@ class FindPaymentsTool < MCP::Tool
           type: "object",
           properties: {
             **ToolAnswers::PAYMENT,
+            own_name: ToolAnswers::OWN_NAME,
             category: {type: "string"},
             kind: ToolAnswers::SORTED_KIND,
             uncategorised: {type: "boolean"},
@@ -58,7 +59,7 @@ class FindPaymentsTool < MCP::Tool
             shop_type: {type: ["string", "null"], enum: [*ShopType::KEYS, nil], description: "What type of shop it was, if the bank says"},
             page: {type: "string", description: "Where the owner can see this payment and change it, once they've signed in"}
           },
-          required: %w[payment_id name direction amount date account category kind uncategorised rule_id shop_type page],
+          required: %w[payment_id name direction amount date account own_name category kind uncategorised rule_id shop_type page],
           additionalProperties: false
         }
       },
@@ -75,7 +76,7 @@ class FindPaymentsTool < MCP::Tool
       raise BadSearch, "Say which currency those amounts are in." if (at_least_minor_units || at_most_minor_units) && !currency
 
       app = connected_app(server_context)
-      all = PaymentSearch.new(app.user, show_names: app.sees_names?, days: days(from, to), amounts: at_least_minor_units..at_most_minor_units, currency:,
+      all = PaymentSearch.new(app.user, show_names: app.sees_names?, show_own_names: app.sees_own_names?, days: days(from, to), amounts: at_least_minor_units..at_most_minor_units, currency:,
         categories: (categories_called(category, app) if category), accounts: (accounts_called(account, app) if account), **wanted).payments
 
       shown = all.drop(offset).first(limit)
@@ -109,6 +110,7 @@ class FindPaymentsTool < MCP::Tool
       shop_type = ShopType.for_code(payment.shop_kind)&.key
       {
         **describe_payment(payment),
+        own_name: payment.own_name,
         category: sorted_name(payment.category, app),
         kind: payment.category.kind,
         uncategorised: payment.category.uncategorised?,

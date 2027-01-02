@@ -24,11 +24,11 @@
           - if title
             %h2= title
           = render layout: "shared/first_few", locals: { items: rows, few: 20 } do |(shop, amounts)|
-            = list_item({ href: shop_path(shop.id), lead: category_bubble(shop.category), data: { find_target: "item", name: shop.name } }) do
+            = list_item({ href: shop_path(shop.id), lead: category_bubble(shop.category), data: { find_target: "item", name: shop.words } }) do
               = spread({ class: "klods-fill" }) do
                 .money-row__what
                   %strong= shop.name
-                  %small= shop_details(shop)
+                  %small= shop_details(shop, @period)
                 .money-row__amount
                   - amounts.each do |money|
                     %div= money_tag(money)

@@ -46,7 +46,7 @@
                     - before, after = [item["before"]["category_id"], item["after"]].map { |id| sorted_place(@categories[id]) }
                     %div
                       - if movement
-                        = link_to movement.description, edit_movement_path(movement), data: { modal: true }
+                        = link_to movement.name, edit_movement_path(movement), data: { modal: true }
                         = movement_amount(movement)
                       - else
                         A payment that isn't here any more

@@ -114,6 +114,24 @@ class MissedBillsTest < ActiveSupport::TestCase
     assert_empty all
   end
 
+  test "one that the owner named has come too if it was joined into a transfer" do
+    dates = (0..3).map { |back| december(5) << back }
+    rows = dates.map { |on| said(on, "Online Payment", "149") }
+    rows.each { |row| row.movement.give_own_name("Example Cloud") }
+    # The bank says the same about other things, so it's only regular because of its name.
+    dates.each { |on| [9, 15, 20].each { |later| said(on + later, "Online Payment", (later * 31).to_s) if on + later <= Date.current } }
+    at january(14)
+    assert_equal ["example cloud"], all.map { |missed| missed.regular.key }
+    paid = said(january(5), "Online Payment", "149")
+    savings = add_account("Rainy day", kind: "savings", opened_on: Date.new(2024, 12, 1))
+    into = add_movement("income", "149", account: savings, description: "From here", date: january(5))
+    savings.bank_transactions.create!(source: "example", date: january(5), minor_units: 149_00, details: bank_payment("149", "From here", on: january(5)), movement: into)
+    rule = owner.transfer_rules.create!(from_account: @here, to_account: savings, leaving_words: "online payment", arriving_words: "from here", accepted: true)
+    assert paid.movement.join(into, rule:)
+    assert_equal "Transfer", paid.reload.movement.description
+    assert_empty all
+  end
+
   test "it isn't missed if the owner has said that they've paid it" do
     monthly "Example Phones", "149", until_day: december(5)
     at january(15)
@@ -230,4 +248,10 @@ class MissedBillsTest < ActiveSupport::TestCase
   def app = @app ||= make_token.connected_app
 
   def all(**) = MissedBills.new(User.find(owner.id), **).all
+
+  # Something that the bank says left this account.
+  def said(on, name, amount)
+    movement = add_movement("spending", amount, account: @here, description: name, date: on)
+    @here.bank_transactions.create!(source: "example", date: on, minor_units: -Integer(amount) * 100, details: bank_payment("-#{amount}", name, on:), movement:)
+  end
 end

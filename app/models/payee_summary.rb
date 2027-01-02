@@ -6,7 +6,7 @@ class PayeeSummary
   Payee = Data.define(:name, :direction, :count, :total, :smallest, :typical, :largest, :first_on, :last_on, :shop_kind, :shop_kinds,
     :accounts, :categories)
 
-  Payment = Data.define(:movement_id, :name, :key, :date, :money, :account, :category, :rule_id, :shop_kind) do
+  Payment = Data.define(:movement_id, :name, :key, :date, :money, :account, :category, :rule_id, :shop_kind, :own_name) do
     def direction = money.positive? ? "in" : "out"
   end
 
@@ -41,11 +41,12 @@ class PayeeSummary
     new(user, among: user.movements.merge(Movement.waiting_for_rules(user)), uncategorised_only: !one_sided, show_names: true).payees
   end
 
-  def initialize(user, days: nil.., uncategorised_only: false, show_names: false, among: user.movements)
+  def initialize(user, days: nil.., uncategorised_only: false, show_names: false, show_own_names: false, among: user.movements)
     @user = user
     @days = days
     @uncategorised_only = uncategorised_only
     @show_names = show_names
+    @show_own_names = show_own_names
     @among = among
   end
 
@@ -101,11 +102,14 @@ class PayeeSummary
     everything.select { |payment| payment.category.uncategorised? && !waiting.include?(payment.movement_id) }
   end
 
+  # What the owner calls it, which can say anything, so it's only for an app that they've let see those.
+  def own_name(row) = PaymentName.of(row.description, row.bank_payment).own&.then { |name| HiddenNumbers.hide(name) }
+
   def everything = @everything ||= PaymentReader.read(@user, @among.where(date: @days).order(:date, :id)).map { |row| describe(row) }
 
   def describe(row)
     name = PayeeSummary.shown_name(row.description, row.bank_payment)
     Payment.new(movement_id: row.movement_id, name:, key: PayeeSummary.key(row.description, row.bank_payment), date: row.date, money: row.money,
-      account: row.account, category: row.category, rule_id: row.rule_id, shop_kind: row.bank_payment&.shop_kind)
+      account: row.account, category: row.category, rule_id: row.rule_id, shop_kind: row.bank_payment&.shop_kind, own_name: (own_name(row) if @show_own_names))
   end
 end

@@ -150,7 +150,7 @@ class Trends
 
   # The biggest payment in each category that month, by the category's id.
   def biggest
-    @biggest ||= entries.where(movements: {date: month.all_month}, minor_units: 1..).includes(:movement).order(:minor_units, :id).index_by(&:account_id)
+    @biggest ||= entries.where(movements: {date: month.all_month}, minor_units: 1..).includes(movement: {bank_transactions: :account}).order(:minor_units, :id).index_by(&:account_id)
   end
 
   def entries = Entry.joins(:movement).where(movements: {user_id: @user.id}, currency:, account_id: categories.map(&:id))

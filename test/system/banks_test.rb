@@ -22,6 +22,34 @@ class BanksSystemTest < ApplicationSystemTestCase
     assert_no_browser_problems
   end
 
+  test "giving a payment a name of its own, and taking it away again" do
+    bring_in_account
+    perform_enqueued_jobs
+    assert_text "The balance matches the bank's."
+    on_a_phone do
+      click_on "Pretend Landlord", match: :first
+      within("dialog") do
+        assert_text "Change Pretend Landlord"
+        assert_text "Your bank calls it Pretend Landlord. Leave this empty if that's enough."
+        fill_in "Your own name for it", with: "Home sweet home"
+        click_on "Save"
+      end
+      assert_text "Saved Pretend Landlord (Home sweet home)."
+      assert_selector "main li strong", text: "Pretend Landlord (Home sweet home)"
+      assert_no_sideways_scrolling
+
+      click_on "Pretend Landlord (Home sweet home)"
+      within("dialog") do
+        assert_field "Your own name for it", with: "Home sweet home"
+        fill_in "Your own name for it", with: ""
+        click_on "Save"
+      end
+      assert_no_selector "main li strong", text: "Home sweet home"
+      assert_selector "main li strong", text: "Pretend Landlord"
+    end
+    assert_no_browser_problems
+  end
+
   test "fetching from every bank keeps the owner's place" do
     bring_in_account
     perform_enqueued_jobs

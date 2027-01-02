@@ -2,8 +2,14 @@ module ShopsHelper
   # What to ask an AI app, which can tell what kind of shop each one is.
   ASKS = ["What do I subscribe to?", "Where do I eat out most?", "Where did I spend more than last month?"].freeze
 
-  # Under a shop's name in the list.
-  def shop_details(shop) = shop_count(shop).upcase_first
+  # Under a shop's name in the list. It says how far back that goes, as its own page has every payment.
+  def shop_details(shop, period)
+    label, months = ShopsController::PERIODS.fetch(period)
+    [[shop_count(shop).upcase_first, ("in #{label}" if months)].compact.join(" "), *shop.bank_names.first(1)].join(" · ")
+  end
+
+  # What the bank calls the payments that the owner named.
+  def shop_bank_names(shop) = shop.bank_names.map { |name| "“#{name}”" }.to_sentence(two_words_connector: " or ", last_word_connector: " or ")
 
   # The line at the top of its page.
   def shop_summary(shop)

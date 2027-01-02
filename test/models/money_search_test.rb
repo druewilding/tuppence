@@ -51,6 +51,15 @@ class MoneySearchTest < ActiveSupport::TestCase
     assert search("nowhere").nothing?
   end
 
+  test "a shop that the owner named is found by what the bank says too" do
+    3.times do
+      payment = spend "10", "Online Payment"
+      @account.bank_transactions.create!(source: "example", date: payment.date, minor_units: -10_00, details: bank_payment("-10", "Online Payment"), movement: payment)
+      payment.give_own_name("Example Cloud")
+    end
+    ["online", "cloud", "online payment example cloud"].each { |text| assert_equal ["Example Cloud"], search(text).shops.map(&:name), text }
+  end
+
   test "one letter, or nothing, finds nothing" do
     spend "5", "a"
     ["a", "5", "", nil, "??", "£"].each { |text| assert_not search(text).any?, text.inspect }

@@ -22,7 +22,7 @@ module TrendsHelper
 
   # What may explain it: the biggest payment, and the same month a year before.
   def change_details(change, month)
-    [("Biggest: #{change.biggest.movement.description}, #{change.biggest.money}" if change.biggest),
+    [("Biggest: #{change.biggest.movement.name}, #{change.biggest.money}" if change.biggest),
       ("#{about(change.last_year)} in #{(month << 12).strftime("%B %Y")}" if change.last_year&.positive?)].compact
   end
 

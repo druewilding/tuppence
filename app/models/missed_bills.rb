@@ -13,7 +13,7 @@ class MissedBills
 
   # `due_on` is about when it should have come, `money` and `last_on` are from the last time, and `movement_id` is for a link to its shop.
   Missed = Data.define(:regular) do
-    delegate :name, :category, :rhythm, to: :regular
+    delegate :name, :called, :category, :rhythm, to: :regular
 
     def due_on = regular.next_due
 
@@ -24,8 +24,11 @@ class MissedBills
     def movement_id = regular.latest.movement_ids.last
   end
 
-  # Whether either name has all of the other one's words.
-  def self.same_name?(one, other)
+  # Whether they could be called the same. Either can be a PaymentName, which has the owner's name for it too.
+  def self.same_name?(one, other) = PaymentName.wrap(one).same?(PaymentName.wrap(other))
+
+  # Whether either has all of the other one's words.
+  def self.same_words?(one, other)
     one, other = [one, other].map { |name| name.downcase.gsub("a/s", "as").scan(/[[:alnum:]]+/).then { |words| (words - EXTRAS).presence || words }.join(" ") }
     PlanProgress.named_in?(one, other) || PlanProgress.named_in?(other, one)
   end
@@ -33,6 +36,18 @@ class MissedBills
   # Whether an amount could be for something that usually costs the other. In different currencies they can't be compared, so then the name
   # has to do.
   def self.fits?(money, usual) = money.currency != usual.currency || PlanProgress::FITS.cover?(money.minor_units.fdiv(usual.minor_units))
+
+  # Whether a payment could be for this bill, which is anything with a name, a key and money. If the bill was only found by the owner's name
+  # for it, the bank says the same about other things, so then one that they haven't named has to cost almost the same.
+  def self.same_payment?(called, money, bill)
+    return false unless fits?(money, bill.money)
+
+    same = same_name?(called, bill.called)
+    return same if called.own || !PaymentName.from_owner?(bill.key, bill.name) || same_words?(called.bank, bill.called.own)
+    return false unless same || PaymentName.same_kind?(called.bank, bill.called.bank)
+
+    money.currency == bill.money.currency && PlanProgress::ALMOST.cover?(money.minor_units.fdiv(bill.money.minor_units))
+  end
 
   # The home page already says what's late in the plan the owner is using, so those are left out. They're there for an app, if it's the one
   # that's asking, as nothing else tells it.
@@ -108,7 +123,7 @@ class MissedBills
   def for_this?(line, regular)
     return false unless line.account_id == regular.account.id
 
-    line.key ? line.key == regular.key : line.way == "each" && same_name?(line.name, name_for(line.plan_change, regular))
+    line.key ? regular.latest.planned_as?(line.key, line.money) : line.way == "each" && same_name?(line.name, name_for(line.plan_change, regular))
   end
 
   # Whether a line that's ticked off was for the one that hasn't come, rather than the one after.
@@ -127,12 +142,13 @@ class MissedBills
   end
 
   # What to compare with a name that an app gave something (`by_app`), or that the owner did. An app that's asking could otherwise find out
-  # words that are hidden from it, by adding something with a guess in its name and seeing whether the missed payment goes away.
+  # words that are hidden from it, by adding something with a guess in its name and seeing whether the missed payment goes away. The owner's
+  # own name for it only counts if that app may see those.
   def name_for(by_app, regular)
-    return regular.name unless @app && by_app
+    return regular.called unless @app && by_app
 
     @shown ||= PayeeSummary.new(@user, days: late.map { |some| some.latest.date }.min.., show_names: @app.sees_names?).names
-    @shown[regular.latest.movement_ids.last].to_s
+    PaymentName.for_app(@app, @shown[regular.latest.movement_ids.last], regular.called)
   end
 
   # Whether it has come from another account, or at another price that hasn't been paid often enough to be regular. Another bank may call
@@ -143,8 +159,15 @@ class MissedBills
 
       description = entry.movement.description
       bank_payment = entry.movement.bank_transactions.find { |row| row.account_id == entry.account_id }&.payment
-      RegularPayments.words(description, bank_payment) == regular.key || [description, bank_payment&.description].compact.any? { |name| same_name?(name, regular.name) }
+      RegularPayments.words(description, bank_payment) == regular.key || names(entry.movement, bank_payment).any? { |called| MissedBills.same_payment?(called, entry.money.abs, regular.latest) }
     end
+  end
+
+  # A transfer has one name for both of its halves, and "Transfer" isn't the owner's name for this one.
+  def names(movement, bank_payment)
+    return [PaymentName.of(movement.description, bank_payment)] unless movement.kind == "transfer"
+
+    [bank_payment&.description, movement.description].compact.without(Movement::DEFAULT_TRANSFER).map { |name| PaymentName.wrap(name) }
   end
 
   # Everything that has left the owner's accounts since the first of these was last paid.

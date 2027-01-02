@@ -1,17 +1,24 @@
 # Everyone the owner has paid: shops, companies and people, each with every payment to and from them in all accounts. It's
 # only for the owner, so nobody's name is hidden, unlike in PayeeSummary.
 #
+# A bank can say the same about several shops, such as anything paid through PayPal. So payments that the owner has named belong to a shop
+# with that name, along with any that the bank calls that, instead of the one the bank says.
+#
 # Nothing is saved, so a shop is known by its first payment. Addresses end up in logs, and names don't belong there.
 class Shop
-  # `key` is what its payments have in common. It can have an account number in it, so it must never leave here.
-  Payment = Data.define(:movement_id, :date, :category, :key, :name, :money) do
+  # `key` is what its payments have in common. It can have an account number in it, so it must never leave here. `bank_key` is the same
+  # without the owner's name for it, and `bank_name` is what the bank says, if they've named it.
+  Payment = Data.define(:movement_id, :date, :category, :key, :name, :money, :bank_key, :bank_name) do
+    def initialize(key:, bank_key: key, bank_name: nil, **) = super
+
     # Money out, or a refund. Income isn't, and nor is money to an account that Tuppence can't see.
     def spending? = category.kind == "spending"
 
     def paid? = spending? && money.negative?
   end
 
-  attr_reader :id
+  # `named` has the shops that the owner made by naming payments that would be in this one. Only `of` looks for them.
+  attr_reader :id, :named
 
   # Everyone the owner has paid since then, with the ones paid most often first.
   def self.all(user, days: nil.., among: user.movements)
@@ -23,21 +30,24 @@ class Shop
   def self.of(movement)
     payments = described(movement.user, movement.user.movements)
     key = payments.find { |payment| payment.movement_id == movement.id }&.key
-    shop = new(movement.user, payments.select { |payment| payment.key == key })
+    named = payments.select { |payment| payment.bank_key == key && payment.key != key }.map(&:key).uniq
+    shops = payments.group_by(&:key).slice(*named).values.map { |some| new(movement.user, some) }.select(&:any?).sort_by { |some| some.name.downcase }
+    shop = new(movement.user, payments.select { |payment| payment.key == key }, named: shops)
     shop if shop.any?
   end
 
   # The newest first. Transfers and starting balances aren't to a shop.
   def self.described(user, movements)
     businesses = Set.new
+    own = {}
     payments = PaymentReader.read(user, movements.newest_first).map do |row|
       bank_payment = row.bank_payment
-      # The bank's words rather than the owner's, who may have added who they were with.
       key = PayeeSummary.key(row.description, bank_payment, dates: false)
       businesses << key if bank_payment&.business?
+      own[row.movement_id] = PaymentName.of(row.description, bank_payment).own
       Payment.new(movement_id: row.movement_id, date: row.date, category: row.category, key:, name: bank_payment&.description || row.description, money: row.money)
     end
-    payments.map { |payment| with_its_shop(payment, businesses) }
+    payments.map { |payment| with_own_name(with_its_shop(payment, businesses), own[payment.movement_id], businesses) }
   end
   private_class_method :described
 
@@ -47,23 +57,38 @@ class Shop
     return payment if payment.money.negative? || businesses.include?(payment.key)
 
     key = PayeeSummary.business_key(payment.name)
-    businesses.include?(key) ? payment.with(key:) : payment
+    businesses.include?(key) ? payment.with(key:, bank_key: key) : payment
   end
   private_class_method :with_its_shop
 
-  def initialize(user, payments, id: payments.map(&:movement_id).min)
+  def self.with_own_name(payment, name, businesses)
+    return payment unless name
+
+    key = PayeeSummary.business_key(name)
+    payment.with(key: businesses.include?(key) ? key : name.downcase, name:, bank_name: payment.name)
+  end
+  private_class_method :with_own_name
+
+  def initialize(user, payments, id: payments.map(&:movement_id).min, named: [])
     @user = user
     @payments = payments
     @id = id
+    @named = named
   end
 
   # The same shop, with only its payments from these days.
-  def during(days) = Shop.new(@user, @payments.select { |payment| days.cover?(payment.date) }, id:)
+  def during(days) = Shop.new(@user, @payments.select { |payment| days.cover?(payment.date) }, id:, named:)
 
   def any? = @payments.any?(&:spending?)
 
   # What it's called most often, or the latest of those.
   def name = @payments.map(&:name).tally.max_by(&:last).first
+
+  # What the bank calls the payments that the owner named, which can be several things.
+  def bank_names = @payments.filter_map(&:bank_name).uniq(&:downcase)
+
+  # What finds it in a search: what the bank says if the owner named it, and its name, in the order that a payment has them too.
+  def words = [*bank_names, name].join(" ")
 
   # With the newest first, like the payments.
   def movement_ids = @payments.map(&:movement_id)
