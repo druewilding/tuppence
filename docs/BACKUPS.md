@@ -153,7 +153,7 @@ Then delete `restored.sqlite3`, which anyone can read, and `tuppence-backup-key.
 
 If you've lost the server, first follow [Hosting your own Tuppence](SELF_HOSTING.md) up to and including step 5, with the same `TUPPENCE_HOST`, so that your passkeys still work. Don't claim the new copy.
 
-Use the newest release of Tuppence, or at least the version in the backup's name, such as `v1.4.0`. A newer version brings an older backup up to date when it starts, but an older version may not work with a newer backup. Backups from before 1.4.0 don't have a version in their name.
+Use the newest release of Tuppence, which brings an older backup up to date when it starts. An older version may not work with a newer backup. The backup's name says which release it was made with, such as `v1.4.0`, but if you'd deployed something newer than that release, or gone back to an older one, it may need a newer version than it says. Backups from before 1.4.0 don't have a version in their name.
 
 1. Download the backup you want and open it, as in step 5 above. Go on only if it says `ok`.
 2. Stop Tuppence:
