@@ -49,6 +49,18 @@ class OverviewTest < ActiveSupport::TestCase
     assert_empty Overview.new(owner).late
   end
 
+  test "it says which accounts run out before payday, though the plan fits" do
+    travel_to PAYDAY.noon
+    here = add_account("Here", starting_balance: "100")
+    assert_empty Overview.new(owner).short_on_the_way
+    plan = Plan.start(owner, account_ids: [here.id], ends_on: Date.new(2027, 1, 29))
+    plan.lines.destroy_all
+    plan.lines.create!(kind: "bill", account: here, name: "Example Union", amount: "300", due_on: Date.new(2027, 1, 5))
+    plan.lines.create!(kind: "other", account: here, name: "From savings", amount: "-300")
+    assert_empty Overview.new(owner).short
+    assert_equal [here], Overview.new(owner).short_on_the_way.map(&:account)
+  end
+
   test "the latest payments are there however old they are" do
     account = add_account(starting_balance: "50")
     7.times { |days| add_movement("spending", "5", account:, description: "Tea #{days}", date: (20 + days).days.ago.to_date) }

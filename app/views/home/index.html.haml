@@ -62,12 +62,16 @@
           - if @round.anything_to_say?
             = render "bank_accounts/round", round: @round
 
-      - if to_sort_count.positive? || @overview.late.any? || @files_due.any? || @overview.time_to_plan?
+      - if @overview.short_on_the_way.any? || to_sort_count.positive? || @overview.late.any? || @files_due.any? || @overview.time_to_plan?
         = section do
           = stack({ gap: 3 }) do
             %h2 Worth knowing
-            - if to_sort_count.positive? || @overview.late.any? || @overview.time_to_plan?
+            - if @overview.short_on_the_way.any? || to_sort_count.positive? || @overview.late.any? || @overview.time_to_plan?
               = list do
+                - @overview.short_on_the_way.each do |short|
+                  = list_item({ href: plan_path(@overview.plan), lead: bubble("⏰", tint: 3) }) do
+                    %strong= short_on_the_way_title(short)
+                    %small= short_on_the_way_words(short)
                 - if to_sort_count.positive?
                   = list_item({ href: to_sort_index_path, lead: bubble("🧺", tint: 2) }) do
                     %strong= to_sort_words

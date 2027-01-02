@@ -12,6 +12,7 @@ class PlansController < ApplicationController
   def show
     @summaries = @plan.ordered_accounts.map { |account| PlanSummary.new(@plan, account) }
     @walk = PlanWalk.new(@plan, @summaries)
+    @short_on_the_way = PlanAhead.short(@plan, @summaries)
     @forgotten = @plan.over? ? [] : PlanSuggestions.new(@plan).forgotten
     @changes = @plan.plan_changes.newest_first.to_a
     @time_for_next = Current.user.plan_to_follow == @plan

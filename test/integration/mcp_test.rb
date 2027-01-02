@@ -117,6 +117,12 @@ class McpTest < ActionDispatch::IntegrationTest
     plan.lines.last.update!(amount: "600")
     use "safe_to_spend", currency: "GBP"
     assert_equal ["short", "£0.00", "-£80.00", "£80.00"], answer["accounts"].sole.then { |some| [some["plan_status"], *some.values_at("safe_to_spend", "once_it_arrives", "short_by").pluck("formatted")] }
+    assert_not answer["accounts"].sole.key?("runs_short")
+    plan.lines.last.update!(amount: "510", due_on: Date.current + 3)
+    use_current "safe_to_spend", currency: "GBP"
+    day = (Date.current + 3).iso8601
+    assert_equal({"on" => day, "by" => "£10.00", "worst_on" => day, "worst_by" => "£10.00", "may_come_too_late" => "£20.00"}, formatted(answer["accounts"].sole["runs_short"]))
+    assert_no_match "Example Storage", response.body
     plan.lines.last.destroy!
 
     use_current "safe_to_spend", accounts: ["abroad"]

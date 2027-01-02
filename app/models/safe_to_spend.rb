@@ -2,10 +2,10 @@
 # paid, is for everyday spending, is put aside or in a bucket, or is expected to leave. It's careful, so money that's on its way doesn't count until it arrives.
 # That makes it less than Plan#left while something is. Without a plan there are only balances, as anything else is a guess.
 class SafeToSpend
-  # `pay`, `everyday`, `aside`, `arriving` and `pots` are nil for an account that isn't in the plan. `checked_on` is when
-  # Tuppence last asked its bank, or was given its newest file, and `latest_payment_on` is the latest payment it has from them. A quiet account can be
+  # `pay`, `everyday`, `aside`, `arriving` and `pots` are nil for an account that isn't in the plan. `ahead` is a
+  # PlanAhead::Short if it runs out before payday, and otherwise nil. `checked_on` is when Tuppence last asked its bank, or was given its newest file, and `latest_payment_on` is the latest payment it has from them. A quiet account can be
   # up to date even if that was a while ago. `expected` has been spent, but is still in the balance.
-  Line = Data.define(:account, :balance, :expected, :checked_on, :latest_payment_on, :pay, :everyday, :aside, :arriving, :pots) do
+  Line = Data.define(:account, :balance, :expected, :checked_on, :latest_payment_on, :pay, :everyday, :aside, :arriving, :pots, :ahead) do
     def planned? = !pay.nil?
 
     # Never less than nothing. `status` says why there's nothing.
@@ -77,14 +77,15 @@ class SafeToSpend
   def line(account, balance, planned:)
     checked_on = account.bank_account&.last_fetched_at&.to_date || FileImport.newest(account.file_imports.select(&:imported?))&.imported_at&.to_date
     known = {account:, balance:, expected: expected.fetch(account.id) { sum([], account.currency) }, checked_on:, latest_payment_on: latest_payments[account.id]}
-    return Line.new(**known, pay: nil, everyday: nil, aside: nil, arriving: nil, pots: nil) unless planned
+    return Line.new(**known, pay: nil, everyday: nil, aside: nil, arriving: nil, pots: nil, ahead: nil) unless planned
 
-    coming, going = PlanSummary.new(plan, account).rows.partition(&:coming_in?)
+    summary = PlanSummary.new(plan, account)
+    coming, going = summary.rows.partition(&:coming_in?)
     everyday = going.select { |row| row.line.kind == "category" }
     aside = going.select { |row| row.used_bit_by_bit? && row.line.kind != "category" }
     pay, everyday_left, aside_left, arriving = [going - everyday - aside, everyday, aside, coming].map { |rows| sum(rows.map(&:still), account.currency) }
     pots = everyday.map { |row| Pot.new(category: row.line.category, name: row.line.category&.name || row.line.name, left: row.still, over: row.done.over) }
-    Line.new(**known, pay:, everyday: everyday_left, aside: aside_left + plan.in_buckets(account), arriving:, pots:)
+    Line.new(**known, pay:, everyday: everyday_left, aside: aside_left + plan.in_buckets(account), arriving:, pots:, ahead: PlanAhead.new(plan, summary).short)
   end
 
   def shared_pots(pots, currency)
