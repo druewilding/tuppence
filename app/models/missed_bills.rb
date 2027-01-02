@@ -24,11 +24,19 @@ class MissedBills
     def movement_id = regular.latest.movement_ids.last
   end
 
+  # Whether either name has all of the other one's words.
+  def self.same_name?(one, other)
+    one, other = [one, other].map { |name| name.downcase.gsub("a/s", "as").scan(/[[:alnum:]]+/).then { |words| (words - EXTRAS).presence || words }.join(" ") }
+    PlanProgress.named_in?(one, other) || PlanProgress.named_in?(other, one)
+  end
+
   # The home page already says what's late in the plan the owner is using, so those are left out. They're there for an app, if it's the one
   # that's asking, as nothing else tells it.
-  def initialize(user, app: nil)
+  # `history` is a RegularPayments for the owner's open accounts, if there's one already.
+  def initialize(user, app: nil, history: nil)
     @user = user
     @app = app
+    @history = history
   end
 
   # The ones that have been due the longest come first.
@@ -160,9 +168,5 @@ class MissedBills
     money.currency != expected.currency || PlanProgress::FITS.cover?(money.minor_units.fdiv(expected.minor_units))
   end
 
-  # Whether either name has all of the other one's words.
-  def same_name?(one, other)
-    one, other = [one, other].map { |name| name.downcase.gsub("a/s", "as").scan(/[[:alnum:]]+/).then { |words| (words - EXTRAS).presence || words }.join(" ") }
-    PlanProgress.named_in?(one, other) || PlanProgress.named_in?(other, one)
-  end
+  def same_name?(one, other) = MissedBills.same_name?(one, other)
 end

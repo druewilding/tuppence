@@ -1,0 +1,6 @@
+= list_item({ href: shop_path(bill.movement_id), lead: category_bubble(bill.category) }) do
+  = spread({ class: "klods-fill" }) do
+    .money-row__what
+      %strong= bill.name
+      %small= bill_ahead_words(bill)
+    .money-row__amount= money_tag(bill.money)

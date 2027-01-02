@@ -1,0 +1,37 @@
+- content_for :title, "Bills ahead · Tuppence"
+
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = h1("Bills ahead")
+      = p("The quarterly and yearly bills that are easy to forget, for the year to come.")
+    = details do
+      %summary How I know what's coming
+      = prose do
+        = p("I look for what you've paid at a steady rhythm: at least three times for something quarterly, and twice for something yearly. When it's due comes from the last time, so it's only about right. If it varies, I expect the most it has cost lately.")
+        = p("Weekly and monthly bills aren't here, as every plan has them already.")
+    - unless @bills.any?
+      = empty_state({ class: "paper", picture: render("shared/mascot", mood: :asleep) }, "I don't know of any yet. I have to see something yearly twice to be sure of it.")
+
+- currencies = @bills.currencies
+- currencies.each do |currency|
+  - bills = @bills.all.select { |bill| bill.currency == currency }
+  - maybes = @bills.maybes.select { |bill| bill.currency == currency }
+  = section do
+    = stack({ gap: 4 }) do
+      - if currencies.many?
+        = prose do
+          = sidebar_heading(in_currency(currency), id: currency.downcase)
+      - if bills.any?
+        %p= bills_per_year_words(@bills.per_year(currency))
+        - bills.group_by { |bill| bill.due_on.beginning_of_month }.each do |month, some|
+          .day
+            %h3.day__name= month.strftime("%B %Y")
+            = list do
+              = render partial: "bills_ahead/bill", collection: some
+      - if maybes.any?
+        .day
+          %h3.day__name Maybe
+          %p.muted-note You paid these once, about a year ago. I can't tell if they'll come again, so they aren't in the total.
+          = list do
+            = render partial: "bills_ahead/bill", collection: maybes

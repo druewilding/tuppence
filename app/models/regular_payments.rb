@@ -53,6 +53,9 @@ class RegularPayments
         .take_while { |date| date <= until_day }.reject { |date| date < today - late_after }.to_a
     end
 
+    # The days of this many after the latest one, even if the first has been.
+    def next_ones(count) = (1..count).map { |number| nth_after_latest(number) }
+
     # When the one after the latest is due, even if that day has been.
     def next_due = nth_after_latest(1)
 

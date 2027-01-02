@@ -1,0 +1,127 @@
+require "test_helper"
+
+class BillsAheadTest < ActiveSupport::TestCase
+  include SignInHelpers
+  include LedgerHelpers
+  include PlanHelpers
+
+  setup do
+    travel_to PAYDAY.noon
+    add_example_accounts
+  end
+
+  test "quarterly and yearly bills are listed for a year, and add up to what one costs" do
+    yearly "Example Car Tax", "360", february(3), account: @abroad
+    pay @here, "1000", "Example Water", (1..3).map { |back| Date.new(2027, 1, 15) << 3 * back }
+    pay @here, "149", "Example Phones", days { |date| date.day == 5 }
+    pay @here, "20", "Example Bakery", days(&:monday?)
+
+    assert_equal [["Example Water", "2027-01-15"], ["Example Car Tax", "2027-02-03"], ["Example Water", "2027-04-15"], ["Example Water", "2027-07-15"], ["Example Water", "2027-10-15"]],
+      ahead.all.map { |bill| [bill.name, bill.due_on.to_s] }
+    assert_equal %w[DKK GBP], ahead.currencies
+    assert_equal ["4,000.00kr", "£360.00"], ahead.currencies.map { |currency| ahead.per_year(currency).to_s }
+    owner.update!(main_currency: "GBP")
+    assert_equal %w[GBP DKK], ahead.currencies
+  end
+
+  test "one that was just paid is there for next year" do
+    yearly "Example Car Tax", "360", PAYDAY >> 12
+    assert_equal PAYDAY >> 12, ahead.all.sole.due_on
+  end
+
+  test "one that's a little late is still there, but it's too late for a heads-up" do
+    yearly "Example Car Tax", "360", february(3)
+    travel_to february(10).noon
+    assert ahead.all.sole.late?
+    assert_empty ahead.soon
+    pay @here, "360", "Example Car Tax", february(9)
+    assert_equal [february(9) >> 12], ahead.all.map(&:due_on)
+  end
+
+  test "it expects the most that it has cost lately, and knows what it cost last time" do
+    pay @here, "1000", "Example Water", [Date.new(2026, 4, 15), Date.new(2026, 10, 15)]
+    pay @here, "1200", "Example Water", Date.new(2026, 7, 15)
+    bill = ahead.all.first
+    assert_equal ["1,200.00kr", "1,000.00kr"], [bill.money, bill.last.money].map(&:to_s)
+  end
+
+  test "money moved, money in and closed accounts aren't bills" do
+    move @here, @pocket, "500", [february(3) << 12, february(3) << 24]
+    earn @here, "500", "Example Bonus", [february(3) << 12, february(3) << 24]
+    yearly "Example Car Tax", "360", february(3), account: @abroad
+    @abroad.update!(closed_on: Date.current)
+    refute ahead.any?
+  end
+
+  test "something big that was only paid about a year ago is a maybe, and isn't in the total" do
+    pay @here, "149", "Example Phones", days { |date| date.day == 5 }
+    {"Example Insurance" => january(20), "Example Long Ago" => Date.new(2026, 12, 20), "Example Far Off" => Date.new(2027, 5, 1)}.each { |name, day| pay @here, "800", name, day << 12 }
+    pay @here, "900", "Example Sofa", january(20) << 12, category: "Shopping"
+    pay @here, "900", "Example Mystery", january(20) << 12, category: nil
+    pay @here, "300", "Example Repairs", [january(20) << 12, Date.new(2026, 9, 1)]
+
+    maybe = ahead.maybes.sole
+    assert_equal ["Example Insurance", january(20)], [maybe.name, maybe.due_on]
+    refute maybe.sure?
+    assert_empty ahead.all
+    assert_empty ahead.soon
+    assert_equal "0.00kr", ahead.per_year("DKK").to_s
+  end
+
+  test "one whose price has changed too much to be sure of is a maybe, and only the biggest few are" do
+    pay @here, "149", "Example Phones", days { |date| date.day == 5 }
+    pay @here, "400", "Example Insurance", january(20) << 24
+    pay @here, "800", "Example Insurance", january(20) << 12
+    ("A".."F").each.with_index(1) { |letter, number| pay @here, number.to_s, "Example #{letter}", january(10) << 12 }
+    assert_equal ["Example C", "Example D", "Example E", "Example F", "Example Insurance"], ahead.maybes.map(&:name)
+  end
+
+  test "the home page mentions one from six weeks before it's due" do
+    yearly "Example Car Tax", "360", february(20)
+    {january(8) => false, january(9) => true, february(20) => true, february(21) => false}.each do |day, soon|
+      travel_to day.noon
+      assert_equal soon, ahead.soon.any?, day.to_s
+      assert_equal soon, Overview.new(owner).bills_soon.any?, day.to_s
+    end
+  end
+
+  test "only the biggest few are mentioned, with the first to come first" do
+    {"A" => "1000", "B" => "500", "C" => "99", "D" => "400", "E" => "300"}.each.with_index(10) { |(name, amount), day| yearly "Example #{name}", amount, january(day) }
+    yearly "Example Pounds", "90", january(5), account: @abroad
+    assert_equal ["Example Pounds", "Example A", "Example B"], ahead.soon.map(&:name)
+    assert_equal 6, ahead.all.size
+  end
+
+  test "it isn't mentioned if the plan has it" do
+    yearly "Example Car Tax", "360", january(20)
+    assert ahead.soon.one?
+    plan = Plan.start(owner, account_ids: [@here.id], ends_on: january(29))
+    assert_empty ahead.soon
+    line = plan.lines.find_by!(name: "Example Car Tax")
+    line.destroy!
+    assert ahead.soon.one?
+    plan.lines.create!(kind: "category", name: "Car Tax", account: @here, minor_units: 360_00)
+    assert ahead.soon.one?
+    plan.lines.create!(kind: "other", name: "Car Tax", account: @here, minor_units: 360_00)
+    assert_empty ahead.soon
+  end
+
+  test "it isn't mentioned if the owner has said they're expecting it" do
+    yearly "Example Car Tax", "360", january(20)
+    expected = owner.expected_payments.create!(name: "Car tax", amount: "360", account: @here, paid_on: PAYDAY)
+    assert_empty ahead.soon
+    expected.remove
+    assert ahead.soon.one?
+  end
+
+  private
+
+  def january(day) = Date.new(2027, 1, day)
+
+  def february(day) = Date.new(2027, 2, day)
+
+  # Paid in each of the two years before it's due.
+  def yearly(name, amount, due_on, account: @here) = pay(account, amount, name, [due_on << 24, due_on << 12])
+
+  def ahead = BillsAhead.new(User.find(owner.id))
+end

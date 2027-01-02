@@ -68,6 +68,7 @@ Rails.application.routes.draw do
   # Everyone the owner has paid. The id is a payment's, as shops are only worked out.
   resources :shops, only: [:index, :show]
   get "trends", to: "trends#show"
+  get "bills-ahead", to: "bills_ahead#show"
   resources :rules, except: [:show]
   resources :rule_changes, only: [:destroy], path: "rule-changes"
   resources :sorting_changes, only: [:destroy], path: "sorting-changes"

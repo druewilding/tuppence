@@ -81,6 +81,8 @@ For one-offs that aren't worth a rule, the **To sort** page lists every payment 
 
 The home page also says if a **regular payment hasn't come** when it should have, such as a direct debit that failed, or something you've really managed to cancel. It waits until the payment is clearly late and Tuppence has newer payments from that account, and stops mentioning it after about two weeks. A payment in your plan that's late is there too. AI apps can tell you about missed payments as well, apart from any with a name that's hidden from them.
 
+**Bills ahead** lists the quarterly and yearly bills that are easy to forget, for the year to come, with what they cost altogether and each month. Tuppence has to see something quarterly three times, or something yearly twice, to be sure of it. Something big that you only paid once, about a year ago, is listed as a maybe if it's in a category with regular bills in it, and doesn't count in the total. The home page mentions big ones from six weeks before they're due, unless they're in your plan or you've told Tuppence to expect them.
+
 To **find a payment** from any month, type part of its name or its amount at the top of the Money page. It finds shops, categories and accounts too.
 
 For a **refund**, add money in and choose what you'd bought, such as Shopping. It comes off what you've spent in the month it arrives, and doesn't count as income.

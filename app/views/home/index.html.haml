@@ -62,11 +62,11 @@
           - if @round.anything_to_say?
             = render "bank_accounts/round", round: @round
 
-      - if @overview.short_on_the_way.any? || to_sort_count.positive? || @overview.late.any? || @overview.missed_bills.any? || @files_due.any? || @overview.time_to_plan?
+      - if @overview.short_on_the_way.any? || to_sort_count.positive? || @overview.late.any? || @overview.missed_bills.any? || @overview.bills_soon.any? || @files_due.any? || @overview.time_to_plan?
         = section do
           = stack({ gap: 3 }) do
             %h2 Worth knowing
-            - if @overview.short_on_the_way.any? || to_sort_count.positive? || @overview.late.any? || @overview.missed_bills.any? || @overview.time_to_plan?
+            - if @overview.short_on_the_way.any? || to_sort_count.positive? || @overview.late.any? || @overview.missed_bills.any? || @overview.bills_soon.any? || @overview.time_to_plan?
               = list do
                 - @overview.short_on_the_way.each do |short|
                   = list_item({ href: plan_path(@overview.plan), lead: bubble("⏰", tint: 3) }) do
@@ -84,6 +84,10 @@
                   = list_item({ href: shop_path(missed.movement_id), lead: bubble("🔎", tint: 3) }) do
                     %strong= "I haven't seen #{missed.name} yet"
                     %small= missed_bill_words(missed)
+                - @overview.bills_soon.each do |bill|
+                  = list_item({ href: bills_ahead_path, lead: bubble("🔭", tint: 1) }) do
+                    %strong= "#{bill.name} is due about #{bill.due_on.to_fs(:day)}"
+                    %small= bill_soon_words(bill, @overview.plan)
                 - if @overview.time_to_plan?
                   = list_item({ href: new_plan_path, lead: bubble("🗓️", tint: 1) }) do
                     - if @overview.plan_to_follow
