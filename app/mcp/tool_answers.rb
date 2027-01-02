@@ -25,6 +25,7 @@ module ToolAnswers
 
   NAME = {type: ["string", "null"], description: "Null if it's hidden"}.freeze
   OWN_NAME = {type: ["string", "null"], description: "What the owner calls it, which says more than the bank's name. Null if they haven't named it, or haven't let you see that"}.freeze
+  OWN_NOTE = {type: ["string", "null"], description: "The owner's note about it. Null if there's none, or if they haven't let you see those"}.freeze
   PAGE = {type: "string", description: "Where the owner can see this, once they've signed in"}.freeze
 
   DAYS = {
@@ -83,6 +84,9 @@ module ToolAnswers
 
   # The owner's own name for a payment, as far as the app may see it.
   def own_name(name, app) = (HiddenNumbers.hide(name) if name && app.sees_own_names?)
+
+  # The owner's note about a payment, in the same way.
+  def own_note(note, app) = (HiddenNumbers.hide_in_lines(note) if note && app.writes_notes?)
 
   def amount(money) = {minor_units: money.minor_units, currency: money.currency, formatted: money.to_s}
 

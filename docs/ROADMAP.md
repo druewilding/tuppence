@@ -94,7 +94,7 @@ An AI app is often the nearest way to Tuppence, so whatever you'd want to tell i
 
 - [x] **Notes:** a few words on a payment, such as a nice meal out. They're under it in your lists, and you can find a payment by its note
 - [x] **Notes on expected payments:** write one while you're still at the table, and it's copied to the real payment when that arrives
-- [ ] **AI apps can add notes:** tell yours about your evening, and it writes it down. It has a permission of its own, with the same history and undo, and AI apps can't see your notes unless you let them
+- [x] **AI apps can write notes:** tell yours about your evening, and it writes it down, all in one go or a bit at a time. It can find a payment by its note, too. It has a permission of its own, with the same history and undo, and AI apps can't see your notes unless you let them
 - [ ] **AI apps can add cash purchases:** with the same history and undo
 - [ ] **AI apps can manage categories:** adding and renaming them, with the same history and undo
 - [ ] **An amount to stay above:** choose one for a bucket or an account, in Tuppence or through your AI app, and Tuppence warns you when it has less than that

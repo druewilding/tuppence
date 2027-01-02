@@ -182,6 +182,11 @@ class Movement < ApplicationRecord
   # Gives it one, or takes it away with nil. Only for what a bank has named. Nothing about its money changes.
   def give_own_name(name) = update!(description: name_of(name.presence || bank_name).own || bank_name)
 
+  # These are for NoteChange, as an ExpectedPayment has them too.
+  def rewrite_note(note) = update!(note:)
+
+  def note_together? = true
+
   # What the bank called it, or nil if no bank did.
   def bank_name = bank_payment&.description&.squish
 

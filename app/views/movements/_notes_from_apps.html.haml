@@ -1,0 +1,32 @@
+-# The notes that AI apps wrote, so that the owner can undo them.
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = sidebar_heading("What AI apps have written", id: "written")
+      = p("If you undo something, each note goes back to what it said, unless it has changed since.")
+    = render layout: "shared/first_few", locals: { items: changes, few: 3 } do |change|
+      - count = pluralize(change.items.size, "note")
+      = list_item do
+        = spread({ class: "klods-fill" }) do
+          .money-row__what
+            %strong= "#{change.app_name} changed #{count}"
+            %small= [change.created_at.to_fs(:day), ("undone" if change.undone_at)].compact.join(" · ")
+            = details({ variant: "plain" }) do
+              %summary See #{change.items.one? ? "it" : "them"}
+              = stack({ gap: 2 }) do
+                - change.items.each do |item|
+                  - thing = change.thing(item)
+                  - payment = thing.is_a?(ExpectedPayment) ? thing.movement : thing
+                  %div
+                    - if payment
+                      = link_to payment.name, edit_movement_path(payment), data: { modal: true }
+                      = movement_amount(payment)
+                    - elsif thing&.waiting?
+                      = link_to thing.name, edit_expected_payment_path(thing), data: { modal: true }
+                      = money_tag(thing.money)
+                    - else
+                      = thing ? "#{thing.name}, which you're no longer expecting" : "A payment that isn't here any more"
+                    %br
+                    %small= [item["before"], item["after"]].map { |note| note || "No note" }.join(" → ")
+          - if change.undoable?
+            = button_to "Undo…", note_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo: #{change.app_name} changed #{count}…", form: { data: { turbo_confirm: "Put #{change.items.one? ? "this note" : "these notes"} back to how #{change.items.one? ? "it was" : "they were"}? Any that have changed since will stay." } }

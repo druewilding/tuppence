@@ -97,6 +97,17 @@ class ExpectedPayment < ApplicationRecord
     end
   end
 
+  # Whether its note is still the only one on its payment, if that has arrived.
+  def note_together? = movement.nil? || (payment_note_before.nil? && movement.note == note)
+
+  # Changes the note here, and on the payment if it has arrived. Only if they're still together.
+  def rewrite_note(note)
+    transaction do
+      update!(note:)
+      movement&.update!(note:)
+    end
+  end
+
   # It isn't going to be paid. It can be put back.
   def remove(by: nil)
     with_lock { waiting? && update!(removed_at: Time.current, removed_by: by) }

@@ -36,11 +36,11 @@ class McpTest < ActionDispatch::IntegrationTest
       list_tools.call
 
       assert_response :success
-      assert_equal %w[list_categories summarise_payments find_payments show_trends show_bills_ahead safe_to_spend start_plan show_plan change_plan list_buckets work_out_saving change_buckets list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules change_rules remove_rules preview_sorting sort_payments list_transfers preview_transfers answer_transfers name_payments], result["tools"].pluck("name")
+      assert_equal %w[list_categories summarise_payments find_payments show_trends show_bills_ahead safe_to_spend start_plan show_plan change_plan list_buckets work_out_saving change_buckets list_expected_payments add_expected_payments tick_off_expected_payment remove_expected_payments list_rules preview_rules add_rules change_rules remove_rules preview_sorting sort_payments list_transfers preview_transfers answer_transfers name_payments write_notes], result["tools"].pluck("name")
 
       result["tools"].each do |tool|
-        assert_equal %w[start_plan change_plan change_buckets add_expected_payments tick_off_expected_payment remove_expected_payments add_rules change_rules remove_rules sort_payments answer_transfers name_payments].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
-        assert_equal %w[change_plan change_buckets remove_expected_payments change_rules remove_rules].include?(tool["name"]), tool.dig("annotations", "destructiveHint")
+        assert_equal %w[start_plan change_plan change_buckets add_expected_payments tick_off_expected_payment remove_expected_payments add_rules change_rules remove_rules sort_payments answer_transfers name_payments write_notes].exclude?(tool["name"]), tool.dig("annotations", "readOnlyHint")
+        assert_equal %w[change_plan change_buckets remove_expected_payments change_rules remove_rules write_notes].include?(tool["name"]), tool.dig("annotations", "destructiveHint")
         assert_match(/Use it (when|to)/, tool["description"])
       end
     end
@@ -568,7 +568,7 @@ class McpTest < ActionDispatch::IntegrationTest
       assert_equal({
         "payment_id" => phones.id, "name" => "Example Phones A/S", "direction" => "out", "date" => Date.current.iso8601, "account" => "Everyday",
         "amount" => {"minor_units" => 5000, "currency" => "DKK", "formatted" => "50.00kr"}, "category" => "Uncategorised spending", "kind" => "spending",
-        "own_name" => nil, "uncategorised" => true, "rule_id" => nil, "shop_type" => nil, "page" => "http://localhost:3000/money/#{phones.id}/edit"
+        "own_name" => nil, "own_note" => nil, "uncategorised" => true, "rule_id" => nil, "shop_type" => nil, "page" => "http://localhost:3000/money/#{phones.id}/edit"
       }, answer["payments"].sole)
     end
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_02_220000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_230000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -261,6 +261,17 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_220000) do
     t.datetime "created_at", null: false
     t.index ["connected_app_id"], name: "index_name_changes_on_connected_app_id"
     t.index ["user_id"], name: "index_name_changes_on_user_id"
+  end
+
+  create_table "note_changes", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "connected_app_id"
+    t.string "app_name", null: false
+    t.json "items", null: false
+    t.datetime "undone_at"
+    t.datetime "created_at", null: false
+    t.index ["connected_app_id"], name: "index_note_changes_on_connected_app_id"
+    t.index ["user_id"], name: "index_note_changes_on_user_id"
   end
 
   create_table "oauth_access_grants", force: :cascade do |t|
@@ -519,6 +530,8 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_220000) do
   add_foreign_key "movements", "users"
   add_foreign_key "name_changes", "connected_apps", on_delete: :nullify
   add_foreign_key "name_changes", "users"
+  add_foreign_key "note_changes", "connected_apps", on_delete: :nullify
+  add_foreign_key "note_changes", "users"
   add_foreign_key "oauth_access_grants", "connected_apps", on_delete: :cascade
   add_foreign_key "oauth_access_grants", "oauth_applications", column: "application_id"
   add_foreign_key "oauth_access_grants", "users", column: "resource_owner_id"

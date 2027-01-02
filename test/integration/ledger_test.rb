@@ -329,7 +329,7 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
 
     get edit_movement_url(payment)
     assert_select "textarea[name='movement[note]']", /With <Sam>\nGood cake/
-    assert_select ".klods-help", /AI apps can't see it/
+    assert_select ".klods-help", /AI apps only see it if you let them/
     owner.update!(ai_features: false)
     get edit_movement_url(payment)
     assert_select ".klods-help", text: /AI apps/, count: 0

@@ -8,9 +8,14 @@ module HiddenNumbers
   # Six digits or more, however they're spaced out or punctuated.
   LONG = /\d(?:[^[:alnum:]]{0,3}\d){5,}/
 
-  def self.hide(text)
+  def self.hide(text) = hide_in_lines(text).squish
+
+  # The same for something with several lines, which keeps them.
+  def self.hide_in_lines(text)
     text.to_s
       .gsub(IBAN) { |found| (found.count("0-9") >= 8) ? HIDDEN : found }
-      .gsub(LONG, HIDDEN).squish
+      .gsub(LONG, HIDDEN)
   end
+
+  def self.any?(text) = hide_in_lines(text) != text.to_s
 end
