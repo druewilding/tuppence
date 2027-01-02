@@ -113,6 +113,13 @@ class RegularPayments
   # What payments of the same kind have in common, from what the bank said if it said anything.
   def self.words(description, bank_payment) = bank_payment&.kind_of_words || description.downcase
 
+  # Several on one day count as one, such as two amounts moved to savings. They have to be in order.
+  def self.by_day(payments)
+    payments.chunk_while { |before, after| before.date == after.date }.map do |some|
+      some.last.with(money: some.map(&:money).reduce(:+), movement_ids: some.flat_map(&:movement_ids))
+    end
+  end
+
   # `except` is the ids of movements to leave out.
   def initialize(user, accounts, coming_in: false, today: Date.current, except: [])
     @user, @accounts, @coming_in, @today, @except = user, accounts, coming_in, today, except
@@ -180,18 +187,13 @@ class RegularPayments
   end
 
   def regular(all_payments)
-    payments = all_payments.chunk_while { |before, after| before.date == after.date }.map { |some| together(some) }.last(RECENT)
+    payments = RegularPayments.by_day(all_payments).last(RECENT)
     gaps = payments.map(&:date).each_cons(2).map { |before, after| (after - before).to_i }
     rhythm = RHYTHMS.find { |some| payments.size >= some.least && gaps.count { |gap| some.days.cover?(gap) } >= gaps.size * MOST }
     return unless rhythm
     return if !steady?(payments) && (payments.size < MANY || rhythm.months.nil?)
 
     Regular.new(payments:, rhythm:, movement_ids: all_payments.flat_map(&:movement_ids)).then { |found| found if found.going?(@today) }
-  end
-
-  # Several on one day count as one, such as two amounts moved to savings.
-  def together(payments)
-    payments.last.with(money: payments.map(&:money).reduce(:+), movement_ids: payments.flat_map(&:movement_ids))
   end
 
   # Whether at least half of them cost about the same, or both if there are only two.

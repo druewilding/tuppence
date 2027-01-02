@@ -43,6 +43,43 @@ class BillsAheadTest < ActiveSupport::TestCase
     assert_equal 14, months.size
   end
 
+  test "the months don't go on to one that could have more in it, when one is late" do
+    pay @here, "1000", "Example Water", (1..3).map { |back| Date.new(2026, 12, 28) << 3 * back }
+    travel_to january(5).noon
+    assert_equal [Date.new(2026, 12, 1), Date.new(2027, 11, 1)], ahead.months("DKK").map(&:start).minmax
+  end
+
+  test "one that was paid from another account, or with other words, is there from the next one on" do
+    pay @here, "1000", "Example Water", (1..3).map { |back| january(15) << 3 * back }
+    yearly "Example Insurance", "3600", february(3)
+    travel_to january(21).noon
+    pay @pocket, "1050", "Example Water Ltd", january(14)
+    pay @here, "50", "Example Insurance fee", january(20)
+    assert_equal ["2027-04-15", "2027-07-15", "2027-10-15", "2028-01-15"], ahead.all.select { |bill| bill.name == "Example Water" }.map { |bill| bill.due_on.to_s }
+    assert_equal ["Example Insurance"], ahead.soon.map(&:name)
+
+    pay @pocket, "3700", "Example Insurance", january(20)
+    assert_empty ahead.soon
+    assert_equal Date.new(2028, 2, 3), ahead.all.find { |bill| bill.name == "Example Insurance" }.due_on
+  end
+
+  test "two bills with much the same name don't count as each other" do
+    yearly "Example Insurance", "1000", january(10)
+    yearly "Example Insurance Car", "1000", january(20), account: @pocket
+    travel_to january(11).noon
+    pay @here, "1000", "Example Insurance", january(10)
+    assert_equal [january(20), Date.new(2028, 1, 10)], ahead.all.map(&:due_on)
+  end
+
+  test "one that the owner was expecting has been paid once that arrives" do
+    yearly "Example Car Tax", "360", january(20)
+    expected = owner.expected_payments.create!(name: "Car tax", amount: "360", account: @here, paid_on: PAYDAY)
+    assert_equal january(20), ahead.all.sole.due_on
+    pay @here, "360", "Example Licences", PAYDAY
+    expected.update!(movement: Movement.order(:id).last)
+    assert_equal january(20) >> 12, ahead.all.sole.due_on
+  end
+
   test "one that was just paid is there for next year" do
     yearly "Example Car Tax", "360", PAYDAY >> 12
     assert_equal PAYDAY >> 12, ahead.all.sole.due_on
@@ -95,6 +132,15 @@ class BillsAheadTest < ActiveSupport::TestCase
     assert_equal ["Example C", "Example D", "Example E", "Example F", "Example Insurance"], ahead.maybes.map(&:name)
   end
 
+  test "a maybe can have been paid as several on one day, but not again since" do
+    pay @here, "149", "Example Phones", days { |date| date.day == 5 }
+    2.times { pay @here, "400", "Example Insurance", january(20) << 12 }
+    assert_equal ["800.00kr", january(20)], [ahead.maybes.sole.money.to_s, ahead.maybes.sole.due_on]
+    travel_to january(3).noon
+    pay @pocket, "820", "Example Insurance Ltd", january(2)
+    assert_empty ahead.maybes
+  end
+
   test "the home page mentions one from six weeks before it's due" do
     yearly "Example Car Tax", "360", february(20)
     {january(8) => false, january(9) => true, february(20) => true, february(21) => false}.each do |day, soon|
@@ -122,6 +168,17 @@ class BillsAheadTest < ActiveSupport::TestCase
     plan.lines.create!(kind: "category", name: "Car Tax", account: @here, minor_units: 360_00)
     assert ahead.soon.one?
     plan.lines.create!(kind: "other", name: "Car Tax", account: @here, minor_units: 360_00)
+    assert_empty ahead.soon
+  end
+
+  test "something else with the same name doesn't hide it, but putting the money aside does" do
+    yearly "Example Insurance Car", "4000", january(20)
+    plan = Plan.start(owner, account_ids: [@here.id], ends_on: january(29))
+    plan.lines.destroy_all
+    line = plan.lines.create!(kind: "other", name: "Example Insurance", account: @here, minor_units: 100_00)
+    owner.expected_payments.create!(name: "Example Insurance", amount: "50", account: @here, paid_on: PAYDAY)
+    assert ahead.soon.one?
+    line.update!(kind: "savings", minor_units: 4000_00)
     assert_empty ahead.soon
   end
 

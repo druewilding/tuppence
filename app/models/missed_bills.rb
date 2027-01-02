@@ -30,6 +30,10 @@ class MissedBills
     PlanProgress.named_in?(one, other) || PlanProgress.named_in?(other, one)
   end
 
+  # Whether an amount could be for something that usually costs the other. In different currencies they can't be compared, so then the name
+  # has to do.
+  def self.fits?(money, usual) = money.currency != usual.currency || PlanProgress::FITS.cover?(money.minor_units.fdiv(usual.minor_units))
+
   # The home page already says what's late in the plan the owner is using, so those are left out. They're there for an app, if it's the one
   # that's asking, as nothing else tells it.
   # `history` is a RegularPayments for the owner's open accounts, if there's one already.
@@ -162,11 +166,7 @@ class MissedBills
     (@gaps ||= {})[account.id] ||= [*MissingPayments.new(account).gaps.map { |gap| [gap.after, gap.before] }, *([[bank.missing_from, bank.missing_until]] if bank&.missing_payments?)]
   end
 
-  # Amounts in different currencies can't be compared, so then the name has to do.
-  def fits?(money, regular)
-    expected = regular.latest.money
-    money.currency != expected.currency || PlanProgress::FITS.cover?(money.minor_units.fdiv(expected.minor_units))
-  end
+  def fits?(money, regular) = MissedBills.fits?(money, regular.latest.money)
 
   def same_name?(one, other) = MissedBills.same_name?(one, other)
 end
