@@ -7,9 +7,10 @@
   - if fetching.any?
     %p.muted-note{ role: "status", data: { controller: "refresh", action: "turbo:morph@document->refresh#wait" } }= "Fetching payments for #{pluralize(fetching.size, "account")}…"
   - else
-    %div= button_to "Fetch from all my banks", fetch_bank_accounts_path, class: "klods-button"
+    - if round.any?
+      %div= button_to "Fetch from all my banks", fetch_bank_accounts_path, class: "klods-button"
     - if round.fetched_at
-      %small.muted-note= "Fetched #{time_ago_in_words(round.fetched_at)} ago. #{round.added.zero? ? "Nothing new" : pluralize(round.added, "new payment")} that time."
+      %small.muted-note= "Fetched #{time_ago_in_words(round.fetched_at)} ago.#{" #{round.added.zero? ? "Nothing new" : pluralize(round.added, "new payment")} that time." if round.added}"
     - round.failed.each do |bank_account|
       %small.muted-note
         = "I couldn't fetch payments for #{bank_account.account.name}."

@@ -82,6 +82,54 @@ class BanksTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "fetching from every bank says what's new from those that worked, and which didn't" do
+    first = ExampleBank.new
+    first.accounts = [ExampleBank.account("one", uid: "one"), ExampleBank.account("two", uid: "two")]
+    with_bank(first) do |bank|
+      one, two = connect_bank(bank).bank_accounts.order(:id).to_a
+      one.open_account(name: "One", kind: "current")
+      two.open_account(name: "Two", kind: "current")
+      bank.payments = [bank_payment("-45.00", "Example Café")]
+      perform_enqueued_jobs { post fetch_bank_accounts_url }
+      get root_url
+      assert_select "small", text: /Fetched less than a minute ago\. 2 new payments that time/
+
+      # One by itself, so the other's count is from another time.
+      travel 1.hour
+      perform_enqueued_jobs { post fetch_bank_account_url(one) }
+      get root_url
+      assert_select "small", text: "Fetched about 1 hour ago."
+
+      travel 1.hour
+      two.reload.update!(last_added: 10)
+      answer = bank.method(:transactions).unbind
+      bank.define_singleton_method(:transactions) do |uid, **options|
+        raise BankSource::Error, "ASPSP_ERROR" if uid == "two"
+
+        answer.bind_call(self, uid, **options)
+      end
+      perform_enqueued_jobs { post fetch_bank_accounts_url }
+      get root_url
+      assert_select "small", text: /Fetched less than a minute ago\. Nothing new that time/
+      assert_select "small", text: /couldn't fetch payments for Two/
+    end
+  end
+
+  test "fetching from every bank says so when a bank has ended its approval" do
+    with_bank do |bank|
+      bank_account = connect.bank_accounts.sole.tap { |some| some.open_account(name: "Mine", kind: "current") }
+      perform_enqueued_jobs { bank_account.reload.fetch_later }
+      bank.error = "EXPIRED_SESSION"
+      perform_enqueued_jobs { post fetch_bank_accounts_url }
+      [root_url, accounts_url].each do |page|
+        get page
+        assert_select "form[action=?]", fetch_bank_accounts_path, count: 0
+        assert_select "small", text: /Fetched/, count: 0
+        assert_select "small", text: /couldn't fetch payments for Mine/
+      end
+    end
+  end
+
   test "an answer nobody asked for, one used twice and one that's too late" do
     with_bank do |bank|
       get approved_bank_connections_url(state: "guess", code: "x")

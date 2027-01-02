@@ -264,6 +264,30 @@ class BankFetchTest < ActiveSupport::TestCase
     assert_changes(-> { @bank_account.reload.fetching_since }) { @bank_account.fetch_later }
   end
 
+  test "accounts that are waiting for their turn are still being fetched" do
+    @bank.accounts = [ExampleBank.account("one", uid: "one"), ExampleBank.account("two", uid: "two"), ExampleBank.account("lost", uid: "lost")]
+    first, second, lost = connect_bank(@bank).bank_accounts.order(:id).to_a
+    [first, second, lost].each { |bank_account| bank_account.open_account(name: bank_account.uid, kind: "current") }
+    with_bank(@bank) do
+      lost.update!(fetching_since: 10.minutes.ago, fetch_token: "lost")
+      travel 6.minutes
+      [first, second].each(&:fetch_later)
+      travel 10.minutes
+      BankAccount.fetch_started(first.reload.fetch_token)
+      travel 10.minutes
+      assert_predicate first.reload, :fetching?
+      assert_predicate second.reload, :fetching?
+      assert_not lost.reload.fetching?
+
+      # Even if nothing could be fetched for a while.
+      travel 1.hour
+      assert_not second.reload.fetching?
+      BankAccount.fetch_started(second.fetch_token)
+      assert_predicate second.reload, :fetching?
+      assert_not first.reload.fetching?
+    end
+  end
+
   test "account numbers aren't kept in names" do
     described = BankAccount.describe(ExampleBank.account(details: "Budget 1234 5678 90"))
     assert_equal ["Budget", "1234"], described.values_at(:label, :number_ending)

@@ -2,7 +2,8 @@
 class BankAccount < ApplicationRecord
   KINDS = {"SVGS" => "savings", "CARD" => "credit_card", "LOAN" => "loan"}.freeze
 
-  # A fetch gives up before this, so one that's still going has been interrupted.
+  # A fetch gives up before this, so one that's still going has been interrupted. Those waiting for their turn get longer
+  # each time another one starts.
   FETCH_LIMIT = 15.minutes
 
   # In the morning, when banks have finished their night's work and the backup is done.
@@ -23,7 +24,14 @@ class BankAccount < ApplicationRecord
 
   # Fetches from every account that hasn't been fetched since the last 5 in the morning.
   def self.fetch_due
-    followed.includes(:account, :bank_connection).select { |bank_account| bank_account.due? && BankSource.for(bank_account.bank_connection) }.each(&:fetch_later)
+    at = Time.current
+    followed.includes(:account, :bank_connection).select { |bank_account| bank_account.due? && BankSource.for(bank_account.bank_connection) }
+      .each { |bank_account| bank_account.fetch_later(at:) }
+  end
+
+  # This fetch's turn has come. They go one at a time, so the others that are waiting are fine too.
+  def self.fetch_started(token)
+    where(fetch_token: token).or(where(fetching_since: FETCH_LIMIT.ago..)).update_all(fetching_since: Time.current)
   end
 
   # Older payments that the owner never said where to put.
@@ -107,13 +115,14 @@ class BankAccount < ApplicationRecord
   end
 
   # Fetches in the background, as it can take a while. Does nothing if that's already happening. `browser` is what banks
-  # want to know about the owner's browser when they've asked for this themselves.
-  def fetch_later(browser: {})
+  # want to know about the owner's browser when they've asked for this themselves. Accounts that are fetched together have
+  # the same `at`.
+  def fetch_later(browser: {}, at: Time.current)
     return unless can_fetch?
 
     token = SecureRandom.hex
     claimed = self.class.where(id:).where("fetching_since IS NULL OR fetching_since <= ?", FETCH_LIMIT.ago)
-      .update_all(fetching_since: Time.current, last_tried_at: Time.current, fetch_token: token)
+      .update_all(fetching_since: at, last_tried_at: at, fetch_token: token)
     BankFetchJob.perform_later(id, token, browser) if claimed == 1
   end
 
