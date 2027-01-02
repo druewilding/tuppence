@@ -24,7 +24,7 @@ class BillsAhead
   Bill = Data.define(:due_on, :money, :rhythm, :last, :year_before) do
     def initialize(year_before: nil, **) = super
 
-    delegate :name, :category, :account, :key, to: :last
+    delegate :name, :called, :category, :account, :key, to: :last
     delegate :currency, to: :money
 
     def sure? = !rhythm.nil?
@@ -127,18 +127,16 @@ class BillsAhead
   end
 
   # Whether something like it has been paid since, which can be from another account or with other words from the bank.
-  def paid_since?(last) = @history.payments.any? { |payment| payment.date > last.date && like?(payment, last) }
+  def paid_since?(last) = @history.payments.any? { |payment| payment.date > last.date && MissedBills.same_payment?(payment.called, payment.money, last) }
 
   # Whether a regular one has been paid from another account, with other words from the bank, or as something the owner was expecting. What's
   # regular itself is another bill.
   def paid?(bill)
-    @history.payments.any? { |payment| payment.date > bill.last.date && near?(payment.date, bill) && !regular_ids.include?(payment.movement_ids.first) && like?(payment, bill) } ||
+    @history.payments.any? { |payment| payment.date > bill.last.date && near?(payment.date, bill) && !regular_ids.include?(payment.movement_ids.first) && MissedBills.same_payment?(payment.called, payment.money, bill) } ||
       expected.any? { |some| !some.waiting? && expected_for?(some, bill) }
   end
 
   def regular_ids = @regular_ids ||= regulars.flat_map(&:movement_ids).to_set
-
-  def like?(one, other) = MissedBills.same_name?(one.name, other.name) && MissedBills.fits?(one.money, other.money)
 
   def near?(day, bill) = (day - bill.due_on).abs <= [NEAR, bill.rhythm.days.first / 2].min
 
@@ -155,7 +153,7 @@ class BillsAhead
     return false if line.account_id != bill.account.id || (line.due_on && !near?(line.due_on, bill))
     return line.key == bill.key if line.key && line.kind != "savings"
 
-    %w[each whole].include?(line.way) && like?(line, bill)
+    %w[each whole].include?(line.way) && MissedBills.same_name?(line.name, bill.called) && MissedBills.fits?(line.money, bill.money)
   end
 
   def expected_for?(some, bill)
@@ -164,7 +162,7 @@ class BillsAhead
 
   # What to compare with a name that an app gave something (`by_app`), or that the owner did. An app that's asking could otherwise find out
   # words that are hidden from it, by adding something with a guess in its name and seeing whether the bill goes away.
-  def name_for(by_app, bill) = (@app && by_app) ? shown_name(bill).to_s : bill.name
+  def name_for(by_app, bill) = (@app && by_app) ? shown_name(bill).to_s : bill.called
 
   def shown = @shown ||= PayeeSummary.new(@user, days: (@today - RegularPayments::HISTORY).., show_names: @app.sees_names?).names
 

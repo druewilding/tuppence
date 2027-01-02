@@ -8,7 +8,10 @@
     - @form.errors[:base].each do |problem|
       .klods-alert.klods-alert--danger{ role: "alert" }= problem
     = f.klods_field :amount, label: "How much?", required: true, inputmode: "decimal", autocomplete: "off", placeholder: "0.00"
-    = f.klods_field :description, label: "What was it?", required: !@form.transfer?, help: ("You can leave this empty." if @form.transfer?), maxlength: 200, autocomplete: "off"
+    - if @form.named_by_bank?
+      = f.klods_field :description, label: "Your own name for it", help: "Your bank calls it #{@form.movement.bank_name}. Leave this empty if that's enough.", maxlength: 200, autocomplete: "off"
+    - else
+      = f.klods_field :description, label: "What was it?", required: !@form.transfer?, help: ("You can leave this empty." if @form.transfer?), maxlength: 200, autocomplete: "off"
     - unless @form.transfer?
       - if @form.persisted?
         = f.hidden_field :category_was

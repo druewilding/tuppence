@@ -5,7 +5,7 @@ class ExpectedPaymentsController < ApplicationController
   before_action :still_waiting, only: [:edit, :update, :destroy, :tick]
 
   def index
-    all = Current.user.expected_payments.includes(:account, :category, movement: {entries: :account})
+    all = Current.user.expected_payments.includes(:account, :category, movement: {entries: :account, bank_transactions: :account})
     @waiting = all.waiting.oldest_first.to_a
     finder = ExpectedPaymentFinder.new(Current.user)
     @maybe = @waiting.to_h { |expected| [expected, finder.maybe(expected)] }

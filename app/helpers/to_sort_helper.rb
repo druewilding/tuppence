@@ -28,5 +28,5 @@ module ToSortHelper
   # What to start a rule for this payment with. Rules go by what the bank called it.
   def rule_words_for(movement) = rule_words(HiddenNumbers.hide(movement.bank_transactions.first&.payment&.description || movement.description))
 
-  def sorted_message(movement) = "Put #{movement.description} in #{category_name(movement.category)}#{" as a refund" if movement.refund?}."
+  def sorted_message(movement) = "Put #{movement.name} in #{category_name(movement.category)}#{" as a refund" if movement.refund?}."
 end

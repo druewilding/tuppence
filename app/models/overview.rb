@@ -92,7 +92,7 @@ class Overview
   end
 
   # From whichever days they were, as banks are often a day or more behind.
-  def latest = @latest ||= @user.movements.by_hand.includes(entries: :account).newest_first.limit(LATEST).to_a
+  def latest = @latest ||= @user.movements.by_hand.includes(entries: :account, bank_transactions: :account).newest_first.limit(LATEST).to_a
 
   private
 

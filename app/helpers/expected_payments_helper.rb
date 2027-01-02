@@ -12,7 +12,7 @@ module ExpectedPaymentsHelper
   def arrived_details(expected)
     payment = expected.movement
     by = "#{expected.ticked_by} ticked it off" if expected.ticked_by
-    ["#{payment.description}, #{payment.date.to_fs(:day)}", payment.money_entries.first.account.name, by].compact.join(" · ")
+    ["#{payment.name}, #{payment.date.to_fs(:day)}", payment.money_entries.first.account.name, by].compact.join(" · ")
   end
 
   def expected_category_choices

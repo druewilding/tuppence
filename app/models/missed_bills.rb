@@ -13,7 +13,7 @@ class MissedBills
 
   # `due_on` is about when it should have come, `money` and `last_on` are from the last time, and `movement_id` is for a link to its shop.
   Missed = Data.define(:regular) do
-    delegate :name, :category, :rhythm, to: :regular
+    delegate :name, :called, :category, :rhythm, to: :regular
 
     def due_on = regular.next_due
 
@@ -24,8 +24,11 @@ class MissedBills
     def movement_id = regular.latest.movement_ids.last
   end
 
-  # Whether either name has all of the other one's words.
-  def self.same_name?(one, other)
+  # Whether they could be called the same. Either can be a PaymentName, which has the owner's name for it too.
+  def self.same_name?(one, other) = PaymentName.wrap(one).same?(PaymentName.wrap(other))
+
+  # Whether either has all of the other one's words.
+  def self.same_words?(one, other)
     one, other = [one, other].map { |name| name.downcase.gsub("a/s", "as").scan(/[[:alnum:]]+/).then { |words| (words - EXTRAS).presence || words }.join(" ") }
     PlanProgress.named_in?(one, other) || PlanProgress.named_in?(other, one)
   end
@@ -33,6 +36,15 @@ class MissedBills
   # Whether an amount could be for something that usually costs the other. In different currencies they can't be compared, so then the name
   # has to do.
   def self.fits?(money, usual) = money.currency != usual.currency || PlanProgress::FITS.cover?(money.minor_units.fdiv(usual.minor_units))
+
+  # Whether a payment could be for this bill, which is anything with a name, a key and money. If the bill was only found by the owner's name
+  # for it, the bank says the same about other things, so then one that they haven't named has to cost almost the same.
+  def self.same_payment?(called, money, bill)
+    return false unless same_name?(called, bill.called) && fits?(money, bill.money)
+    return true if called.own || !PaymentName.from_owner?(bill.key, bill.name) || same_words?(called.bank, bill.called.own)
+
+    money.currency == bill.money.currency && PlanProgress::ALMOST.cover?(money.minor_units.fdiv(bill.money.minor_units))
+  end
 
   # The home page already says what's late in the plan the owner is using, so those are left out. They're there for an app, if it's the one
   # that's asking, as nothing else tells it.
@@ -129,7 +141,7 @@ class MissedBills
   # What to compare with a name that an app gave something (`by_app`), or that the owner did. An app that's asking could otherwise find out
   # words that are hidden from it, by adding something with a guess in its name and seeing whether the missed payment goes away.
   def name_for(by_app, regular)
-    return regular.name unless @app && by_app
+    return regular.called unless @app && by_app
 
     @shown ||= PayeeSummary.new(@user, days: late.map { |some| some.latest.date }.min.., show_names: @app.sees_names?).names
     @shown[regular.latest.movement_ids.last].to_s
@@ -143,7 +155,7 @@ class MissedBills
 
       description = entry.movement.description
       bank_payment = entry.movement.bank_transactions.find { |row| row.account_id == entry.account_id }&.payment
-      RegularPayments.words(description, bank_payment) == regular.key || [description, bank_payment&.description].compact.any? { |name| same_name?(name, regular.name) }
+      RegularPayments.words(description, bank_payment) == regular.key || MissedBills.same_payment?(PaymentName.of(description, bank_payment), entry.money.abs, regular.latest)
     end
   end
 

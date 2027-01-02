@@ -85,6 +85,8 @@ The home page also says if a **regular payment hasn't come** when it should have
 
 To **find a payment** from any month, type part of its name or its amount at the top of the Money page. It finds shops, categories and accounts too.
 
+Banks can be vague, so you can give a payment **a name of your own**. Open it and type one, and "PAYPAL PAYMENT" becomes "PAYPAL PAYMENT (Dropbox)". What your bank said always stays. Give each of the payments for the same bill the same name, and Tuppence can see that it's a regular one, and list it under Bills ahead. When the next one comes, it's recognised if it costs almost the same, and otherwise once you've named it too. AI apps only see the bank's words, apart from any of your names that are in your plan.
+
 For a **refund**, add money in and choose what you'd bought, such as Shopping. It comes off what you've spent in the month it arrives, and doesn't count as income.
 
 When you stop using an account, close it: it's put away, but its history stays. You can also delete one along with everything in it. Transfers to your other accounts then become money in or out, so those balances don't change.

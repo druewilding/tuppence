@@ -161,6 +161,19 @@ class Movement < ApplicationRecord
   # Whether Tuppence made this transfer from two payments.
   def joined? = kind == "transfer" && transfer_rule_id.present?
 
+  # What to call it: the bank's words, with the owner's own name for it in brackets. A transfer only has the one. Load its bank_transactions,
+  # with their accounts, before asking many of them.
+  def name(description = self.description) = name_of(description).to_s
+
+  # The same while a form has something else in it that couldn't be saved.
+  def saved_name = name(description_in_database)
+
+  # The owner's own name for it, or nil if it only has the bank's. Something they added themselves has nothing else, so this is nil too.
+  def own_name = (description if bank_name && named_by_owner?)
+
+  # What the bank called it, or nil if no bank did.
+  def bank_name = bank_payment&.description&.squish
+
   # Whether it's called something else than the bank called it.
   def named_by_owner? = bank_transactions.none? { |row| row.payment.description.squish == description }
 
@@ -197,6 +210,10 @@ class Movement < ApplicationRecord
   def entry_for(account) = kept_entries.find { |entry| entry.account_id == account.id }
 
   private
+
+  def name_of(description) = PaymentName.of(description, bank_payment)
+
+  def bank_payment = (bank_transactions.min_by(&:id)&.payment unless kind == "transfer")
 
   def refuse(message)
     errors.add(:base, message)

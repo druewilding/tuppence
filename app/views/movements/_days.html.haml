@@ -9,6 +9,6 @@
         = list_item({ href: address, lead: movement_bubble(movement), data: { modal: (true unless movement.kind == "opening") } }) do
           = spread({ class: "klods-fill" }) do
             .money-row__what
-              %strong= movement.description
+              %strong= movement.name
               %small= movement_details(movement, account:, category:)
             .money-row__amount= movement_amount(movement, account:)

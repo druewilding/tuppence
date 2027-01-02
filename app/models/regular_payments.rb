@@ -30,14 +30,17 @@ class RegularPayments
   # From this many on, it can cost something different each time, such as electricity.
   MANY = 6
 
-  Payment = Data.define(:key, :date, :money, :name, :account, :to_account, :category, :movement_ids)
+  # `called` is a PaymentName, and `key` is what it has in common with others of its kind.
+  Payment = Data.define(:key, :date, :money, :called, :account, :to_account, :category, :movement_ids) do
+    def name = called.to_s
+  end
 
   # One regular payment, with the latest times it was paid. Its key tells it from the others in its account. `movement_ids`
   # has the earlier ones too.
   Regular = Data.define(:payments, :rhythm, :movement_ids) do
     def latest = payments.last
 
-    delegate :key, :name, :account, :to_account, :category, to: :latest
+    delegate :key, :name, :called, :account, :to_account, :category, to: :latest
 
     # What it cost last time. If it varies, it's the most that it has cost lately, to be on the safe side.
     def money
@@ -150,15 +153,32 @@ class RegularPayments
     @user, @accounts, @coming_in, @today, @except = user, accounts, coming_in, today, except
   end
 
-  def all = @all ||= payments.group_by { |payment| [payment.account.id, payment.key] }.values.flat_map { |some| find_in(some) }
+  def all = @all ||= payments.group_by { |payment| kind_of(payment) }.values.flat_map { |some| find_in(some) }
 
   # Everything that was paid, whether or not it's regular, with the earliest first.
   def payments
-    @payments ||= entries.pluck(:movement_id, :account_id, :minor_units, :currency).filter_map { |entry| describe(*entry) }
-      .sort_by { |payment| [payment.date, payment.movement_ids] }
+    @payments ||= with_own_keys(entries.pluck(:movement_id, :account_id, :minor_units, :currency).filter_map { |entry| describe(*entry) }
+      .sort_by { |payment| [payment.date, payment.movement_ids] })
   end
 
   private
+
+  # A bank can say the same about all sorts of things, such as anything paid through PayPal. So the ones that the owner has named the same
+  # belong together, along with any that the bank calls that, unless what the bank says has a rhythm already.
+  def with_own_keys(payments)
+    named = payments.select { |payment| payment.called.own }
+    return payments if named.empty?
+
+    alike = payments.group_by { |payment| kind_of(payment) }
+    found = named.map { |payment| kind_of(payment) }.uniq.flat_map { |kind| find_in(alike.fetch(kind)) }
+    moving = named.group_by { |payment| [payment.account.id, payment.called.own_key] }.flat_map do |kind, some|
+      rhythm = regular((some + alike.fetch(kind, [])).uniq.sort_by { |payment| [payment.date, payment.movement_ids] })&.rhythm
+      some.reject { |payment| found.any? { |regular| regular.movement_ids.intersect?(payment.movement_ids) && (steady?(regular.payments) || [nil, regular.rhythm].include?(rhythm)) } }
+    end.to_set
+    payments.map { |payment| moving.include?(payment) ? payment.with(key: payment.called.own_key) : payment }
+  end
+
+  def kind_of(payment) = [payment.account.id, payment.key]
 
   def kinds = @coming_in ? "income" : %w[spending transfer]
 
@@ -178,8 +198,9 @@ class RegularPayments
     return if to && to.currency != currency
 
     details = bank_details[[movement_id, account_id]]
-    key = to ? "to:#{to.id}" : RegularPayments.words(description, details && BankPayment.new(details, account.currency))
-    Payment.new(key:, date:, money: Money.new(minor_units: minor_units.abs, currency:), name: to ? "To #{to.name}" : description,
+    bank_payment = BankPayment.new(details, account.currency) if details
+    key = to ? "to:#{to.id}" : RegularPayments.words(description, bank_payment)
+    Payment.new(key:, date:, money: Money.new(minor_units: minor_units.abs, currency:), called: to ? PaymentName.new(bank: "To #{to.name}") : PaymentName.of(description, bank_payment),
       account:, to_account: to, category: sides.map { |id, _| places.fetch(id) }.find(&:sorted_into?), movement_ids: [movement_id])
   end
 
@@ -218,7 +239,15 @@ class RegularPayments
     return unless rhythm
     return if !steady?(payments) && (payments.size < MANY || rhythm.months.nil?)
 
-    Regular.new(payments:, rhythm:, movement_ids: all_payments.flat_map(&:movement_ids)).then { |found| found if found.going?(@today) }
+    Regular.new(payments: [*payments[...-1], with_its_name(payments.last, all_payments)], rhythm:, movement_ids: all_payments.flat_map(&:movement_ids)).then { |found| found if found.going?(@today) }
+  end
+
+  # A new one has no name from the owner yet, so it's called what they've called the others, if that's always the same.
+  def with_its_name(latest, payments)
+    own = payments.filter_map { |payment| payment.called.own }.uniq(&:downcase)
+    return latest if latest.called.own || own.size != 1 || latest.called.bank.casecmp?(own.first)
+
+    latest.with(called: latest.called.with(own: own.first))
   end
 
   # Whether at least half of them cost about the same, or both if there are only two.

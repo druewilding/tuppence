@@ -35,7 +35,7 @@
               = spread({ class: "klods-fill" }) do
                 .money-row__what
                   %strong= day_words(movement.date)
-                  %small= [(movement.description unless movement.description.casecmp?(@shop.name)), movement_details(movement)].compact.join(" · ")
+                  %small= [(movement.own_name || movement.description unless movement.description.casecmp?(@shop.name)), movement_details(movement)].compact.join(" · ")
                 .money-row__amount= movement_amount(movement)
     - if @last_page > 1
       - address = ->(page) { shop_path(@shop.id, month: @month&.strftime("%Y-%m"), page: (page if page > 1), anchor: "payments") }

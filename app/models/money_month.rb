@@ -16,7 +16,7 @@ class MoneyMonth
     @start = (start || Date.current).beginning_of_month
   end
 
-  def movements = @movements ||= all.where(date: start.all_month).includes(entries: :account).newest_first.to_a
+  def movements = @movements ||= all.where(date: start.all_month).includes(entries: :account, bank_transactions: :account).newest_first.to_a
 
   # Money in and out in each currency, such as {"DKK" => {in: …, out: …}}. Transfers aren't either. Refunds come off
   # what went out, which is negative if more came back.

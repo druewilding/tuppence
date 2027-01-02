@@ -146,6 +146,8 @@ class PlanProgress
     # An expected payment for a regular payment only has its name to go by, and its bank may call it something else when it arrives.
     claim_closest(keyed) { |line, payment| told_as?(line, payment) }
     claim_closest(named) { |line, payment| named?(line, payment) }
+    # One that the owner has named in the past doesn't have that name yet when it comes, and the bank says the same about other things.
+    claim_closest(keyed, sizes: ALMOST) { |line, payment| not_named_yet?(line, payment) }
     # Its payment may have come in under any name, and mustn't come off something else as well.
     ticked = own.select(&:paid)
     claim_closest(ticked.select { |line| @claimed[line].empty? }, sizes: ALMOST) { |_, payment| !expected?(payment, keyed) }
@@ -261,6 +263,10 @@ class PlanProgress
     could_be_named?(name, payment) && named_in?(name, HiddenNumbers.hide(name_for_app(line.plan_change.connected_app, payment)))
   end
 
+  def not_named_yet?(line, payment)
+    PaymentName.from_owner?(line.key, line.name) && payment.movement && payment.movement.own_name.nil? && line.name.downcase.start_with?("#{payment.name.downcase} (")
+  end
+
   # Whether the owner told Tuppence about it with the line's name in it. An app's line only gets those if the app may see them.
   def told_as?(line, payment)
     return false unless payment.told
@@ -324,10 +330,10 @@ class PlanProgress
   def describe(entry, told)
     movement, row = entry.movement, row_for(entry)
     other = movement.money_entries.find { |some| some.account_id != entry.account_id }&.account || expected_other(entry, row)
-    name = movement.description
+    name = movement.name
     name = "#{entry.money.negative? ? "To" : "From"} #{other.name}" if movement.kind == "transfer"
     Payment.new(account_id: entry.account_id, date: row&.date || movement.date, money: -entry.money, name:, movement:, other:, told:,
-      keys: [("to:#{other.id}" if other), RegularPayments.words(movement.description, row&.payment)].compact, sent_before: sent_before?(movement, entry))
+      keys: [("to:#{other.id}" if other), RegularPayments.words(movement.description, row&.payment), movement.own_name&.downcase].compact, sent_before: sent_before?(movement, entry))
   end
 
   # A file with older payments moves the start of its account back and leaves its balance alone, so those aren't new.

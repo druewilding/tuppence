@@ -37,9 +37,9 @@
                 = list_item({ lead: movement_bubble(payment.movement) }) do
                   = spread({ class: "klods-fill" }) do
                     .money-row__what
-                      %strong= payment.movement.description
+                      %strong= payment.movement.name
                       %small= "#{payment.date.to_fs(:day)} · #{payment.account.name} · #{payment.money}"
-                    = button_to "Yes, that's it", tick_expected_payment_path(expected), params: { movement_id: payment.movement.id }, class: "klods-button klods-button--sm", "aria-label": "Yes, #{payment.movement.description} is #{expected.name}"
+                    = button_to "Yes, that's it", tick_expected_payment_path(expected), params: { movement_id: payment.movement.id }, class: "klods-button klods-button--sm", "aria-label": "Yes, #{payment.movement.name} is #{expected.name}"
 
 - if @arrived.any?
   = section do

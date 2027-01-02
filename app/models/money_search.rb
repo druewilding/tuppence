@@ -24,7 +24,7 @@ class MoneySearch
 
   # The newest first.
   def movements
-    @movements ||= @user.movements.where(id: found.first(MOST)).newest_first.includes(entries: :account).to_a
+    @movements ||= @user.movements.where(id: found.first(MOST)).newest_first.includes(entries: :account, bank_transactions: :account).to_a
   end
 
   # The ones with several payments here, as a single one is already in the list.
