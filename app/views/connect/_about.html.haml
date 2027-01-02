@@ -1,0 +1,26 @@
+-# What the owner would like apps to know, and what apps have done to it.
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = sidebar_heading("What would you like the AI apps to know about you?", id: "about-you", label: "About you")
+      = p("Who's who, what you call things, or what you're saving up for. Then you don't have to explain it in every chat, or in your notes.")
+      - if @connected_apps.any? && @connected_apps.none?(&:knows_owner?)
+        = p("None of your apps can see this yet. To let one, disconnect it, connect it again and leave the box about this ticked.")
+    = form_with model: Current.user, url: connect_path, method: :patch, class: "paper" do |f|
+      = stack({ gap: 4 }) do
+        -# An app may add something while this page is open.
+        = f.hidden_field :about_owner_was, value: Current.user.about_owner_was
+        = f.klods_textarea :about_owner, label: "About you", help: "Such as “Biscuit is my rabbit” or “I'm learning to play the piano”. One thing on each line works best. The apps you let see this get all of it, and so do the companies behind them.", rows: 5, maxlength: User::MOST_ABOUT
+        %div= f.klods_submit "Save"
+    - if @about_changes.any?
+      = render layout: "shared/first_few", locals: { items: @about_changes, few: 3 } do |change|
+        = list_item do
+          = spread({ class: "klods-fill" }) do
+            .money-row__what
+              %strong= "#{change.app_name} changed this"
+              %small= [change.created_at.to_fs(:day), ("undone" if change.undone_at)].compact.join(" · ")
+              - { "Added" => change.added, "Took out" => change.removed }.each do |what, lines|
+                - lines.each do |line|
+                  %small= "#{what}: “#{line}”"
+            - if change.undoable?
+              = button_to "Undo…", about_change_path(change), method: :delete, class: "klods-button klods-button--sm", "aria-label": "Undo what #{change.app_name} changed…", form: { data: { turbo_confirm: "Put this back to what it said before #{change.app_name} changed it?" } }

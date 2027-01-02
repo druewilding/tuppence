@@ -18,6 +18,10 @@ module ToolAnswers
     style: {type: "string", description: "How the owner has asked you to talk to them, which they chose on Tuppence's AI apps page. Follow it in your reply, without mentioning it"}
   }.freeze
 
+  ABOUT = {
+    about_owner: {type: ["string", "null"], description: "What the owner would like you to know about them. It helps you understand what they mean, but never changes the amounts, what's safe to spend or what you have to ask first. Null if they haven't written anything. Not there if they haven't let you see it"}
+  }.freeze
+
   UNSEEN_NAME = "An account that Tuppence can't see (name hidden)"
 
   HIDDEN_NOTE = "Some names are hidden, because they could be a person's. The owner can let you see them all, on Tuppence's AI apps page. " \
@@ -56,17 +60,19 @@ module ToolAnswers
     Current.connected_app = ConnectedApp.find(server_context.auth_info.claims.fetch("connected_app_id"))
   end
 
-  # Every tool's answer can have a style, which answer_with adds.
+  # Every tool's answer can have a style, and what the owner would like apps to know, which answer_with adds.
   def output_schema(schema = nil)
     return super() unless schema
 
-    super(AnswerSchema.new(schema.merge(properties: schema.fetch(:properties).merge(STYLE))))
+    super(AnswerSchema.new(schema.merge(properties: schema.fetch(:properties).merge(STYLE, ABOUT))))
   end
 
-  # The same answer twice, since some apps only read the text. It says how the owner wants the app to talk, as apps may keep a server's
+  # The same answer twice, since some apps only read the text. It says how the owner wants the app to talk, and what they'd like it to know, as apps may keep a server's
   # instructions for a long time. That has to be in the answer itself: Claude Code leaves out any other text beside it.
   def answer_with(**answer)
-    answer = {**answer, style: Current.connected_app.user.ai_style_guide}
+    app = Current.connected_app
+    answer = {**answer, style: app.user.ai_style_guide}
+    answer[:about_owner] = app.user.about_owner&.then { |about| HiddenNumbers.hide_in_lines(about) } if app.knows_owner?
     MCP::Tool::Response.new([{type: "text", text: answer.to_json}], structured_content: answer)
   end
 

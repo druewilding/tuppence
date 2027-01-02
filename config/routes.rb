@@ -74,6 +74,7 @@ Rails.application.routes.draw do
   resources :sorting_changes, only: [:destroy], path: "sorting-changes"
   resources :name_changes, only: [:destroy], path: "name-changes"
   resources :note_changes, only: [:destroy], path: "note-changes"
+  resources :about_changes, only: [:destroy], path: "about-changes"
   resources :transfer_changes, only: [:destroy], path: "transfer-changes"
   resources :movements, except: [:show], path: "money" do
     # It isn't a GET, as what the owner looks for would be in the address, and those end up in logs.

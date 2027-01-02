@@ -16,6 +16,7 @@ class ConnectedApp < ApplicationRecord
   has_many :transfer_changes, dependent: :nullify
   has_many :name_changes, dependent: :nullify
   has_many :note_changes, dependent: :nullify
+  has_many :about_changes, dependent: :nullify
 
   # The ones that work. That leaves out any that never finished connecting, whose app has been taken out of the
   # settings, or that connected when Tuppence was at another address. None do while the owner has AI features turned off.
@@ -70,6 +71,9 @@ class ConnectedApp < ApplicationRecord
 
   # Whether it may see the owner's notes on payments, and write them.
   def writes_notes? = allowed?(McpEndpoint::NOTES_SCOPE)
+
+  # Whether it may see what the owner would like apps to know about them, and change it.
+  def knows_owner? = allowed?(McpEndpoint::ABOUT_SCOPE)
 
   # Notes that it's in use, but not on every request.
   def used
