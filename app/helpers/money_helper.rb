@@ -78,8 +78,8 @@ module MoneyHelper
     unseen = form.unseen_accounts.map { |account| [category_choice(account), account.id] }
     return [[none, ""], *choices] if refunds.empty? && unseen.empty?
 
-    # klods doesn't make groups, but it takes options that are already made. `none` stays out of them, or a browser would take
-    # it for an answer in a menu that needs one.
+    # These are made here, as To sort's menu isn't klods' own. `none` stays out of the groups, or a browser would take it for
+    # an answer in a menu that needs one.
     groups = [[MOVEMENT_WORDS.dig(form.kind, :title), choices], ["Refunds", refunds], [UNSEEN, unseen]].reject { |_, some| some.empty? }
     grouped_options_for_select(groups, form.category_id, prompt: none)
   end

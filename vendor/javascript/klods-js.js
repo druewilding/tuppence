@@ -378,7 +378,7 @@ function avatar(props) {
     const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
     content2 = el("span", { "aria-hidden": "true" }, initials);
   } else {
-    content2 = userIcon({ size: size === "small" ? "small" : "medium" });
+    content2 = userIcon({ size });
   }
   return el(
     "span",
@@ -565,7 +565,7 @@ function toggleSidebar(targetEl) {
 // src/components/_utils.ts
 function slugId(prefix, text2) {
   const safe = text2 ?? "";
-  const slug = safe.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const slug = safe.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
   if (slug) return `${prefix}-${slug}`;
   let h = 5381;
   for (let i = 0; i < safe.length; i++) h = (h << 5) + h + safe.charCodeAt(i) | 0;
@@ -914,15 +914,12 @@ function chartFrame(frame) {
       )
     ]);
   });
+  const legend2 = series?.flatMap(
+    ({ label: name }, i) => name ? [el("li", [el("svg", { class: "klods-chart__key", "aria-hidden": "true" }, swatch(i)), name])] : []
+  );
   const ends = onlyEnds ? [items[0], items.length > 1 ? items[items.length - 1] : void 0] : [];
   return el("div", attrs, [
-    series ? el(
-      "ul",
-      { class: "klods-chart__legend" },
-      series.map(
-        (one, i) => el("li", [el("svg", { class: "klods-chart__key", "aria-hidden": "true" }, swatch(i)), one.label])
-      )
-    ) : void 0,
+    legend2?.length ? el("ul", { class: "klods-chart__legend" }, legend2) : void 0,
     axis ? el("div", { class: "klods-chart__axis", "aria-hidden": "true" }, [
       // As wide as the longest amount, thanks to these, which aren't shown
       ticks.map((tick) => el("span", format(tick))),
