@@ -42,7 +42,7 @@ class ShopsSystemTest < ApplicationSystemTestCase
     assert_no_browser_problems
   end
 
-  test "finding a shop by what the owner calls one of its payments" do
+  test "payments that the owner has named have a page of their own" do
     account = Account.money.first
     {"Example Cloud" => "90", "Føtex gift <b>card</b>" => "45", nil => "12"}.each do |own, amount|
       payment = add_movement("spending", amount, account:, description: "Online Payment")
@@ -51,21 +51,25 @@ class ShopsSystemTest < ApplicationSystemTestCase
     end
     on_a_phone do
       visit shops_url
-      assert_no_text "Example Cloud"
-      ["example cloud", "online payment example"].each do |words|
+      {"online payment" => 3, "føtex gift" => 1, "example cloud" => 1, "online payment example" => 1}.each do |words, count|
         fill_in "Find a shop or person", with: words
-        assert_selector ".klods-list > li", count: 1
-        assert_text "Online Payment"
-        assert_text "You've called some of these “Example Cloud”"
+        assert_selector ".klods-list > li", count:
       end
+      assert_text "Once · Online Payment"
       assert_no_sideways_scrolling
+      click_on "Example Cloud"
+      assert_selector "h1", text: "Example Cloud"
+      assert_text "Your bank calls it “Online Payment”."
+      assert_text "90.00kr"
 
-      fill_in "Find a shop or person", with: "føtex gift"
-      assert_text "You've called some of these “Føtex gift <b>card</b>”"
-      # It needs no explaining if the shop is called that.
-      fill_in "Find a shop or person", with: "online"
-      assert_selector ".klods-list > li", count: 1
-      assert_no_text "You've called"
+      visit shops_url
+      fill_in "Find a shop or person", with: "online payment"
+      find(".klods-list strong", text: "Online Payment", exact_text: true).click
+      assert_text "I've left out what you've given names of your own: Example Cloud, Føtex gift <b>card</b>."
+      assert_no_text "90.00kr"
+      assert_no_sideways_scrolling
+      click_on "Example Cloud"
+      assert_selector "h1", text: "Example Cloud"
     end
     assert_no_browser_problems
   end

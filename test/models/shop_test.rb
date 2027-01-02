@@ -33,13 +33,30 @@ class ShopTest < ActiveSupport::TestCase
     assert_equal ["Kim Example"], names
   end
 
-  test "it knows what the owner calls its payments, apart from what the bank says" do
-    3.times { from_bank "-10", "Online Payment" }
-    from_bank "-10", "Kim Example"
-    owner.movements.where(description: "Online Payment").zip(["Yarn box", "Example Cloud", "yarn BOX"]).each { |payment, name| payment.give_own_name(name) }
-    assert_equal({"Online Payment" => 2, "Kim Example" => 0}, Shop.all(owner).to_h { |shop| [shop.name, shop.own_names.size] })
-    assert_equal ["example cloud", "yarn box"], Shop.all(owner).first.own_names.map(&:downcase)
-    assert_empty Shop.all(owner, days: Date.tomorrow..)
+  test "payments the owner has named have a shop of their own, with any that the bank calls that" do
+    5.times { from_bank "-10", "Online Payment" }
+    from_bank "-7", "EXAMPLE CLOUD 1234", merchant_category_code: "5734"
+    from_bank "-3", "Kim Example"
+    named = owner.movements.where(description: "Online Payment").order(:id).first(4)
+    named.zip(["Yarn box", "Example Cloud", "yarn BOX", "Example cloud"]).each { |payment, name| payment.give_own_name(name) }
+
+    shops = Shop.all(owner).index_by { |shop| shop.name.downcase }
+    assert_equal({"yarn box" => 2, "example cloud" => 3, "online payment" => 1, "kim example" => 1}, shops.transform_values(&:count).transform_keys { |name| name.delete_suffix(" 1234") })
+    assert_equal ["Online Payment"], shops["yarn box"].bank_names
+    assert_empty shops["kim example"].bank_names
+    assert_equal 1 + 6, Shop.all(owner).sum(&:count)
+
+    # They lead to each other.
+    yarn = Shop.of(named.first)
+    assert_equal ["20.00kr", []], [yarn.spent.sole.to_s, yarn.named]
+    left = Shop.of(owner.movements.find_by!(description: "Online Payment"))
+    assert_equal ["example cloud", "yarn box"], left.named.map { |shop| shop.name.downcase.delete_suffix(" 1234") }
+    assert_equal yarn.id, left.named.last.id
+    assert_equal yarn.id, left.during(Date.new(2026, 12, 1)..).named.last.id
+
+    # Without the name, it's back where the bank has it.
+    named.first(3).each { |payment| payment.reload.give_own_name(nil) }
+    assert_equal 4, Shop.of(named.first).count
   end
 
   test "dates don't make another shop, but names and numbers do" do

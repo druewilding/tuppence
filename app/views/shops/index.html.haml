@@ -24,13 +24,11 @@
           - if title
             %h2= title
           = render layout: "shared/first_few", locals: { items: rows, few: 20 } do |(shop, amounts)|
-            = list_item({ href: shop_path(shop.id), lead: category_bubble(shop.category), data: { find_target: "item", name: shop.name, own_names: shop.own_names.to_json } }) do
+            = list_item({ href: shop_path(shop.id), lead: category_bubble(shop.category), data: { find_target: "item", name: shop_words(shop) } }) do
               = spread({ class: "klods-fill" }) do
                 .money-row__what
                   %strong= shop.name
                   %small= shop_details(shop)
-                  -# The script says here which of the owner's names it found.
-                  %small{ hidden: true, data: { found: true } }
                 .money-row__amount
                   - amounts.each do |money|
                     %div= money_tag(money)

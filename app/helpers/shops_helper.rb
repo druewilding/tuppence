@@ -3,7 +3,13 @@ module ShopsHelper
   ASKS = ["What do I subscribe to?", "Where do I eat out most?", "Where did I spend more than last month?"].freeze
 
   # Under a shop's name in the list.
-  def shop_details(shop) = shop_count(shop).upcase_first
+  def shop_details(shop) = [shop_count(shop).upcase_first, *shop.bank_names.first(1)].join(" · ")
+
+  # What finds it in the list: its name, and what the bank says if the owner named it, in the order that a payment has them too.
+  def shop_words(shop) = [*shop.bank_names, shop.name].join(" ")
+
+  # What the bank calls the payments that the owner named.
+  def shop_bank_names(shop) = shop.bank_names.map { |name| "“#{name}”" }.to_sentence(two_words_connector: " or ", last_word_connector: " or ")
 
   # The line at the top of its page.
   def shop_summary(shop)

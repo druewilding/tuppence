@@ -15,15 +15,7 @@ export default class extends Controller {
     const pattern = this.pattern(typed)
     let found = 0
     this.itemTargets.forEach((item) => {
-      const name = item.dataset.name
-      const byName = pattern.test(this.plain(name))
-      // The owner's own names for some of its payments, which can be typed with or without the bank's.
-      const own = byName ? [] : JSON.parse(item.dataset.ownNames).filter((some) => pattern.test(this.plain(`${name} ${some}`)))
-      const fits = byName || own.length > 0
-      // Or they wouldn't know why it's there.
-      const why = item.querySelector("[data-found]")
-      why.hidden = own.length === 0
-      why.textContent = own.length ? `You've called some of these ${this.list(own)}` : ""
+      const fits = pattern.test(this.plain(item.dataset.name))
       // The whole row, as klods puts the data on the link inside it.
       item.closest("li").hidden = !fits
       if (fits) found += 1
@@ -39,10 +31,6 @@ export default class extends Controller {
     })
     this.typedBefore = Boolean(typed)
     this.nothingTarget.textContent = found ? "" : `I can't find “${typed}” here.`
-  }
-
-  list(names) {
-    return new Intl.ListFormat("en-GB", { type: "conjunction" }).format(names.map((name) => `“${name}”`))
   }
 
   // Banks often garble letters that aren't in English, so "føtex" can arrive as "FOETEX" or "F?TEX". Spelling does the

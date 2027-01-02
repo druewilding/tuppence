@@ -7,6 +7,13 @@
         = category_bubble(@shop.category)
         = @shop.name
       = p(shop_summary(@shop))
+      - if @shop.bank_names.any?
+        = p("Your bank calls it #{shop_bank_names(@shop)}.")
+      - if @shop.named.any?
+        %p
+          I've left out what you've given names of your own:
+          = succeed "." do
+            = safe_join(@shop.named.map { |shop| link_to(shop.name, shop_path(shop.id)) }, ", ")
       - if @shop.came_in.any?
         = p("I've left out #{@shop.came_in.to_sentence} that came in, as it isn't marked as a refund.")
     = cluster({ gap: 2 }) do
@@ -24,7 +31,7 @@
         %p= link_to "See every month", shop_path(@shop.id, anchor: "payments")
       - if @movements.empty?
         = p("Nothing in or out this month.")
-    -# They all have the same name, so each starts with its day. Any other name is one that the owner chose, or another branch.
+    -# They all have the same name, so each starts with its day. Any other name is from another branch, or something the owner added.
     - @movements.group_by { |movement| movement.date.beginning_of_month }.each do |month, some|
       .day
         - unless @month
@@ -35,7 +42,7 @@
               = spread({ class: "klods-fill" }) do
                 .money-row__what
                   %strong= day_words(movement.date)
-                  %small= [(movement.own_name || movement.description unless movement.description.casecmp?(@shop.name)), movement_details(movement)].compact.join(" · ")
+                  %small= [(movement.description unless movement.description.casecmp?(@shop.name)), movement_details(movement)].compact.join(" · ")
                 .money-row__amount= movement_amount(movement)
     - if @last_page > 1
       - address = ->(page) { shop_path(@shop.id, month: @month&.strftime("%Y-%m"), page: (page if page > 1), anchor: "payments") }
