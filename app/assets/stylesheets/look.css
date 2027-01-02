@@ -459,12 +459,14 @@ input[type="checkbox"]:focus-visible {
 }
 
 .connected-app__can li {
-  display: flex;
-  gap: var(--klods-space-2);
+  position: relative;
+  padding-inline-start: calc(0.75rem + var(--klods-space-2));
 }
 
 .connected-app__can li::before {
-  flex: none;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
   width: 0.75rem;
   height: 0.75rem;
   margin-block-start: calc((1lh - 0.75rem) / 2);

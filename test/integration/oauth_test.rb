@@ -112,10 +112,21 @@ class OauthTest < ActionDispatch::IntegrationTest
   test "sorting payments and transfers are separate" do
     sign_in_as_owner
     both = "tuppence:read tuppence:sorting tuppence:transfers"
-    {"tuppence:sorting" => /Can put single payments in categories/, "tuppence:transfers" => /Can say what's a transfer/}.each do |scope, words|
+    {"tuppence:sorting" => /Can put single payments in categories/, "tuppence:transfers" => /Can say which payments are transfers(?!,)/}.each do |scope, words|
       assert_equal "tuppence:read #{scope}", connect_app(scope: both, also: [scope])["scope"]
       get connect_path
       assert_select "main .connected-app", text: words, count: 1
+    end
+  end
+
+  test "an app needs another permission as well to use accounts outside Tuppence" do
+    sign_in_as_owner
+    %w[tuppence:rules tuppence:sorting].each do |other|
+      scope = "tuppence:read tuppence:transfers #{other}"
+      assert_equal scope.split.sort, connect_app(scope:, also: ["tuppence:transfers", other])["scope"].split.sort
+      get connect_path
+      assert_select "main .connected-app", text: /Can say which payments are transfers, including to and from accounts outside Tuppence/, count: 1
+      ConnectedApp.destroy_all
     end
   end
 

@@ -222,7 +222,7 @@ What the tools answer becomes part of your chat, so the company behind your AI a
 
 [Put Tuppence online](docs/SELF_HOSTING.md), then add `https://tuppence.example.com/mcp`, with your own address, to your AI app. In Claude, that's a custom connector on [claude.ai](https://claude.ai/customize/connectors). Your copy's "AI apps" page, at `/connect`, has your address ready to copy and goes through each step.
 
-The first time, your app sends you to Tuppence. Sign in with your passkey, check which app is asking and where you'll be sent back to, and choose Allow. From then on it can ask by itself, but it can only change what you left ticked. To change your mind about that, disconnect it and connect it again. Whether it sees everyone's names is a box of its own, which isn't ticked to start with, and you can change that at any time on the AI apps page. The AI apps page shows what's connected and when each app was last used, and disconnects any of them at once.
+The first time, your app sends you to Tuppence. Sign in with your passkey, check which app is asking and where you'll be sent back to, and choose Allow. From then on it can ask by itself, but it can only change what you left ticked. To change your mind about that, disconnect it and connect it again. Whether it sees everyone's names is a box of its own, which isn't ticked to start with, and you can change that at any time on the AI apps page. The AI apps page shows what's connected, when each app was last used and which version of Tuppence it connected to, and disconnects any of them at once.
 
 ### On your own computer
 

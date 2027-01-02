@@ -1,5 +1,7 @@
 # An AI app that the owner let in. Everything it was given since then hangs off this one record, so removing it cuts
 # the app off at once. Connecting the same app again, say from another computer, makes another.
+#
+# `tuppence_version` is the version of Tuppence it connected to, or nil if that was before Tuppence kept it.
 class ConnectedApp < ApplicationRecord
   # How long an app stays connected without being used.
   IDLE_LIMIT = 90.days
@@ -27,7 +29,7 @@ class ConnectedApp < ApplicationRecord
 
   def self.start(user:, application:)
     tidy
-    create!(user:, application:, last_used_at: Time.current)
+    create!(user:, application:, last_used_at: Time.current, tuppence_version: Rails.configuration.x.version)
   end
 
   # Clears away connections that can't be used any more.
