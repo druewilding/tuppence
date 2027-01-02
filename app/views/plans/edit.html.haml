@@ -70,7 +70,7 @@
                       .plan-line__what
                         = suggestion.name
                         %small= suggestion.why
-                      = money_tag(suggestion.money)
+                      = money_tag(suggestion.total)
                       %button.klods-button.klods-button--sm{ type: "submit", name: "do", value: "remember-#{suggestion.key}", "aria-label": "Add #{suggestion.name}" } Add
             - if @plan.ordered_accounts.many? && !@plan.over?
               %div

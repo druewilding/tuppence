@@ -19,9 +19,10 @@ class PlanProgress
   ENOUGH = 0.9
 
   # `money` is what left the account, so it's negative if it arrived. `other` is the owner's account at the other end. `keys`
-  # are what a line for it could have. It has an `expected` instead of a `movement` if it hasn't arrived. `sent_before` is whether it left the other account before the plan was made.
-  Payment = Data.define(:account_id, :date, :money, :name, :keys, :movement, :other, :sent_before, :expected) do
-    def initialize(expected: nil, **) = super
+  # are what a line for it could have. It has an `expected` instead of a `movement` if it hasn't arrived. `told` is
+  # the ExpectedPayment the owner told Tuppence about, before and after it arrives, so that it belongs to the same line all along. `sent_before` is whether it left the other account before the plan was made.
+  Payment = Data.define(:account_id, :date, :money, :name, :keys, :movement, :other, :sent_before, :expected, :told) do
+    def initialize(expected: nil, told: expected, **) = super
 
     def category_id = expected ? expected.category_id : movement.category&.id
 
@@ -68,18 +69,6 @@ class PlanProgress
     end
   end
 
-  # Whether a payment could be for a line, by its key or its name, and its amount.
-  def self.for_line?(line, money, name, keys)
-    FITS.cover?(money.minor_units.fdiv(line.minor_units)) && ((line.key && keys.include?(line.key)) || named_in?(line.name, name))
-  end
-
-  def self.named_in?(name, payment_name)
-    words, others = [name, payment_name].map { |text| text.downcase.scan(/[[:alnum:]]+/) }
-    words.any? { |word| word.size > 2 } && (words - others).empty?
-  end
-
-  delegate :named_in?, to: :class, private: true
-
   def initialize(plan)
     @plan = plan
     @lines = plan.saved_lines
@@ -108,11 +97,23 @@ class PlanProgress
   # Whether something like this, for about as much, has been paid since the plan was made.
   def paid?(account_id, key, money) = payments.any? { |payment| payment.account_id == account_id && payment.for?(key) && FITS.cover?(payment.money.minor_units.fdiv(money.minor_units)) }
 
-  # Whether a line from an earlier plan has been paid since that one's last day, or is expected to be.
-  def paid_since?(line, day)
-    [*payments.select { |payment| payment.date > day }, *@plan.expected_payments.map { |expected| from_expected(expected) }].any? do |payment|
-      payment.account_id == line.account_id && self.class.for_line?(line, payment.money, payment.name, payment.keys)
-    end
+  # Every payment that this has looked at, by the ids of its movement and its expected payment.
+  def looked_at = @looked_at ||= [*payments, *expected].flat_map { |payment| ids(payment) }.to_set
+
+  # What a line in an earlier plan still needs, now that there's this one: how many times, if it's paid a number of times, and
+  # otherwise how much. What was paid after that plan's last day counts too, apart from what this plan has a line of its own for.
+  # It also gives how much of that would come off a new line here, as the line has to be that much bigger.
+  def still_needed(line, earlier)
+    done = earlier.progress.leaving(line)
+    return [0, 0] if done.still.zero?
+
+    paid = since(earlier).select { |payment| payment.account_id == line.account_id && for_line?(line, payment) }
+    paid.select! { |payment| FITS.cover?(payment.money.minor_units.fdiv(line.minor_units)) } if line.way == "each"
+    here = paid.select { |payment| looked_at.intersect?(ids(payment)) && new_enough?(line, payment) }
+    return [[done.times - done.payments.size - paid.size, 0].max, here.size] if line.way == "each"
+
+    left = [done.still.minor_units - paid.sum { |payment| payment.money.minor_units }, 0].max
+    [(left <= line.minor_units * (1 - done.enough)) ? 0 : left, here.sum { |payment| payment.money.minor_units }]
   end
 
   # The payments that count as new in this account, whether or not a line wanted them.
@@ -136,8 +137,8 @@ class PlanProgress
     # Someone may send it a bit at a time.
     keyed.select { |line| line.way == "whole" }.each { |line| claim(line) { |payment| payment.for?(line.key) && same_way?(payment.money, line.money) } }
     claim_arrivals
-    # An expected payment for a regular payment only has its name to go by.
-    claim_closest(keyed) { |line, payment| payment.expected && named?(line, payment) }
+    # An expected payment for a regular payment only has its name to go by, and its bank may call it something else when it arrives.
+    claim_closest(keyed) { |line, payment| told_as?(line, payment) }
     claim_closest(named) { |line, payment| named?(line, payment) }
     # Its payment may have come in under any name, and mustn't come off something else as well.
     ticked = own.select(&:paid)
@@ -152,13 +153,28 @@ class PlanProgress
   # it belongs to the last one, and mustn't use up what this one has for everyday spending or the unexpected. It's the same once
   # its payment arrives.
   def kept_back_before?(payment)
-    return before_this_plan?(payment.expected) if payment.expected
-
-    @kept_back ||= @plan.user.expected_payments.arrived.where(account: @plan.accounts, paid_on: ...@plan.starts_on).select { |expected| before_this_plan?(expected) }.to_set(&:movement_id)
-    @kept_back.include?(payment.movement.id)
+    told = payment.told
+    !told.nil? && told.paid_on < @plan.starts_on && told.created_at <= @plan.created_at
   end
 
-  def before_this_plan?(expected) = expected.paid_on < @plan.starts_on && expected.created_at <= @plan.created_at
+  # Payments after an earlier plan's last day that it knows nothing about, whether or not they were here before this plan was made.
+  # Anything this plan has a line of its own for isn't for that one.
+  def since(earlier)
+    (@since ||= {})[earlier.id] ||= begin
+      waiting = @plan.expected_payments.map { |expected| from_expected(expected) }
+      known = earlier.progress.looked_at
+      own = @lines.select { |line| line.way != "pot" && line.kind != "savings" }.flat_map { |line| @claimed[line] + @arrived[line] }.flat_map { |payment| ids(payment) }.to_set
+      [*describe_all(movements.where(date: (earlier.ends_on + 1)..@plan.ends_on_in_database)), *waiting].reject { |payment| ids(payment).any? { |id| known.include?(id) || own.include?(id) } }
+    end
+  end
+
+  def ids(payment) = [([:movement, payment.movement.id] if payment.movement), ([:told, payment.told.id] if payment.told)].compact
+
+  def for_line?(line, payment)
+    return false unless same_way?(payment.money, line.money)
+
+    (line.key && payment.for?(line.key)) || told_as?(line, payment) || named_in?(line.name, payment.name)
+  end
 
   def spending?(payment) = payment.money.positive? || payment.refund?
 
@@ -230,6 +246,8 @@ class PlanProgress
   # Whether a payment has the line's name in it, as far as whoever added the line may know. An app could otherwise find out who the owner
   # paid, or an account number, by adding lines and seeing which are ticked off.
   def named?(line, payment)
+    return true if told_as?(line, payment)
+    return false if payment.expected
     return named_in?(line.name, payment.name) unless line.plan_change
 
     name = HiddenNumbers.hide(line.name)
@@ -237,16 +255,21 @@ class PlanProgress
     could_be_named?(name, payment) && named_in?(name, HiddenNumbers.hide(name_for_app(line.plan_change.connected_app, payment)))
   end
 
+  # Whether the owner told Tuppence about it with the line's name in it. An app's line only gets those if the app may see them.
+  def told_as?(line, payment)
+    return false unless payment.told
+    return named_in?(line.name, payment.told.name) unless line.plan_change
+
+    !!line.plan_change.connected_app&.expects_payments? && named_in?(HiddenNumbers.hide(line.name), HiddenNumbers.hide(payment.told.name))
+  end
+
   # Whether the line has one of the names that an app could see for this payment.
   def could_be_named?(name, payment)
-    return true unless payment.movement
-
     [payment.name, PayeeSummary.shown_name(payment.movement.description, payment.movement.bank_transactions.first&.payment)].any? { |shown| named_in?(name, HiddenNumbers.hide(shown)) }
   end
 
   # `app` is nil if it's been disconnected. It gets no more than any other app then, as it may be back.
   def name_for_app(app, payment)
-    return (app&.expects_payments? ? payment.name : "") if payment.expected
     # A transfer is called after the owner's own account, which every app may see.
     return payment.name if app&.sees_names? || payment.movement.kind == "transfer"
 
@@ -254,12 +277,28 @@ class PlanProgress
     @shown_to_anyone[payment.movement.id].to_s
   end
 
-  # Everything that changed a balance after the plan was made.
+  def named_in?(name, payment_name)
+    words, others = [name, payment_name].map { |text| text.downcase.scan(/[[:alnum:]]+/) }
+    words.any? { |word| word.size > 2 } && (words - others).empty?
+  end
+
+  # Everything that changed a balance after the plan was made. What the owner said they'd paid during it belongs here, even if the
+  # bank gives it a day after payday.
   def payments
-    @payments ||= Entry.joins(:movement)
-      .where(account: @plan.accounts, movements: {user_id: @plan.user_id, kind: %w[spending income transfer], date: (@plan.starts_on - EARLIEST)..@plan.ends_on_in_database})
-      .includes(:account, movement: [{bank_transactions: :account}, {entries: :account}])
-      .filter_map { |entry| describe(entry) }.sort_by { |payment| [payment.date, payment.movement.id] }
+    @payments ||= begin
+      days = (@plan.starts_on - EARLIEST)..@plan.ends_on_in_database
+      told = @plan.user.expected_payments.arrived.where(account: @plan.accounts, paid_on: days)
+      describe_all(movements.where(date: days).or(movements.where(id: told.select(:movement_id))), only_new: true)
+    end
+  end
+
+  def movements = Movement.where(user_id: @plan.user_id, kind: %w[spending income transfer])
+
+  def describe_all(movements, only_new: false)
+    entries = Entry.where(account: @plan.accounts, movement: movements).includes(:account, movement: [{bank_transactions: :account}, {entries: :account}]).to_a
+    entries.select! { |entry| new?(entry) } if only_new
+    told = @plan.user.expected_payments.arrived.where(movement_id: entries.map(&:movement_id)).index_by(&:movement_id)
+    entries.map { |entry| describe(entry, told[entry.movement_id]) }.sort_by { |payment| [payment.date, payment.movement.id] }
   end
 
   # The same days count as for real payments, or a line would change when one arrives.
@@ -269,19 +308,22 @@ class PlanProgress
 
   def from_expected(expected) = Payment.new(account_id: expected.account_id, date: expected.paid_on, money: expected.money, name: expected.name, keys: [], movement: nil, other: nil, sent_before: false, expected:)
 
-  def describe(entry)
-    movement = entry.movement
-    row = movement.bank_transactions.find { |some| some.account_id == entry.account_id }
+  # What the bank said about this half of a movement.
+  def row_for(entry) = entry.movement.bank_transactions.find { |some| some.account_id == entry.account_id }
+
+  def new?(entry)
+    movement, row = entry.movement, row_for(entry)
     # A transfer that was joined up is as old as its first half, but this may be the other one.
     came_at = movement.joined? ? (row || movement).created_at : [movement, row].compact.map(&:created_at).min
-    date = row&.date || movement.date
-    return if came_at <= @plan.created_at
-    return if date < started_on(entry.account_id) && !from_the_plan?(movement, entry)
+    came_at > @plan.created_at && ((row&.date || movement.date) >= started_on(entry.account_id) || from_the_plan?(movement, entry))
+  end
 
+  def describe(entry, told)
+    movement, row = entry.movement, row_for(entry)
     other = movement.money_entries.find { |some| some.account_id != entry.account_id }&.account || expected_other(entry, row)
     name = movement.description
     name = "#{entry.money.negative? ? "To" : "From"} #{other.name}" if movement.kind == "transfer"
-    Payment.new(account_id: entry.account_id, date:, money: -entry.money, name:, movement:, other:,
+    Payment.new(account_id: entry.account_id, date: row&.date || movement.date, money: -entry.money, name:, movement:, other:, told:,
       keys: [("to:#{other.id}" if other), RegularPayments.words(movement.description, row&.payment)].compact, sent_before: sent_before?(movement, entry))
   end
 

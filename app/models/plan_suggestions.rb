@@ -14,8 +14,14 @@ class PlanSuggestions
   # How many things from last year to mention for each account.
   LAST_YEAR = 5
 
-  # Something that isn't in the plan. `why` is when it's due, or when it last happened.
-  Suggestion = Data.define(:key, :account, :name, :money, :due_on, :why, :regular_key, :to_account)
+  # Something that isn't in the plan. `why` is when it's due, or when it last happened. `money` is for each time, and
+  # `arriving_minor_units` is what would reach the other account if it has another currency.
+  # `line` is what its line needs to be different from that, for what has been paid since this plan was made and comes off it.
+  Suggestion = Data.define(:key, :account, :name, :money, :due_on, :why, :regular_key, :to_account, :times, :repeats, :arriving_minor_units, :line) do
+    def initialize(times: 1, repeats: false, arriving_minor_units: nil, line: {}, **) = super
+
+    def total = money.with(minor_units: money.minor_units * times)
+  end
 
   def initialize(plan)
     @plan = plan
@@ -53,7 +59,7 @@ class PlanSuggestions
   # Adds one of the forgotten ones by its key. Gives nil if it's not there any more.
   def accept(key)
     suggestion = forgotten.find { |some| some.key == key }
-    suggestion && add(kind: "other", **suggestion.to_h.slice(:account, :name, :money, :due_on, :regular_key, :to_account))
+    suggestion && add(kind: "other", **suggestion.to_h.slice(:account, :name, :money, :due_on, :regular_key, :to_account, :times, :repeats, :arriving_minor_units), **suggestion.line)
   end
 
   private
@@ -166,32 +172,48 @@ class PlanSuggestions
     money.with(minor_units: (money.minor_units + step - 1) / step * step)
   end
 
-  # What the owner meant to pay from each account in its last plan, that hasn't been paid. Regular payments that are only a little
-  # late are in this plan already.
+  # What the owner meant to pay from each account in its last plan, that hasn't been paid and isn't in this one.
   def left_over
     @left_over ||= accounts.flat_map do |account|
       last = previous(account)
       # Another plan can be newer, until this one is over.
       next [] unless last && last.created_at < @plan.created_at && last.ends_on >= @plan.starts_on - MONTH
 
-      last.lines_for(account).select { |line| %w[bill other].include?(line.kind) && !planned_again?(line) }.filter_map do |line|
-        money = last.progress.leaving(line).still
-        next unless money.minor_units.positive? && !paid_since?(line, last)
-
-        Suggestion.new(key: Digest::SHA256.hexdigest("left over:#{line.id}").first(16), account:, name: line.name, money:, due_on: line.due_on, why: "In your last plan, and I haven't seen it paid", regular_key: line.regular_key, to_account: line.to_account)
-      end
+      last.lines_for(account).select { |line| %w[bill other].include?(line.kind) && line.minor_units.positive? && !added_again?(line) }.filter_map { |line| left_of(line, last) }
     end
   end
 
-  def planned_again?(line)
-    @plan.saved_lines.any? { |other| other.account_id == line.account_id && ((line.key && line.key == other.key) || line.name.casecmp?(other.name)) }
+  def left_of(line, last)
+    needed, here = @plan.progress.still_needed(line, last)
+    each = line.way == "each"
+    needed = [needed - times_here(line, last), 0].max if each
+    return if needed.zero?
+
+    money, whole = [needed, needed + here].map { |sum| each ? line.money : line.money.with(minor_units: sum) }
+    arriving = ->(part) { line.arriving_minor_units && (line.arriving_minor_units * Rational(part.minor_units, line.minor_units)).round }
+    Suggestion.new(key: Digest::SHA256.hexdigest("left over:#{line.id}").first(16), account: line.account, name: line.name, money:, due_on: line.due_on,
+      why: (each && needed > 1) ? "#{needed} × #{money} in your last plan that I haven't seen paid" : "In your last plan, and I haven't seen it paid",
+      # If the other account isn't in this plan, this is how the line finds it again when it joins.
+      regular_key: (line.to_account && !accounts.include?(line.to_account)) ? line.key : line.regular_key, to_account: line.to_account,
+      times: each ? needed : 1, repeats: line.repeats, arriving_minor_units: arriving.call(money),
+      line: {money: whole, times: each ? needed + here : 1, arriving_minor_units: arriving.call(whole)})
   end
 
-  # Once the last plan was over, whether that was before this one was made or after. Until then, its own progress says.
-  def paid_since?(line, last)
-    return true if @plan.progress.paid_since?(line, last.ends_on)
+  # Whether the owner has put it in this plan themselves.
+  def added_again?(line)
+    @plan.saved_lines.any? { |other| other.kind == "other" && other.account_id == line.account_id && ((line.regular_key && line.regular_key == other.regular_key) || line.name.casecmp?(other.name)) }
+  end
 
-    history.payments.any? { |payment| payment.date > last.ends_on && payment.account == line.account && PlanProgress.for_line?(line, payment.money, payment.name, [payment.key]) }
+  # How many of a regular payment's days in this plan were in the last one too, as it was only a little late. The next one being here
+  # doesn't mean that the last one was paid.
+  def times_here(line, last)
+    return 0 unless line.regular_key
+
+    until_day = [last.ends_on, line.due_on].compact.max
+    @plan.saved_lines.select { |other| other.kind == "bill" && other.account_id == line.account_id && other.regular_key == line.regular_key && other.due_on }.sum do |other|
+      months = regulars.find { |regular| regular.account == line.account && regular.key == line.regular_key }&.rhythm&.months
+      (0...other.times).count { |number| (months ? other.due_on >> (months * number) : other.due_on + 7 * number) <= until_day }
+    end
   end
 
   # Weekly and monthly ones are due soon after every payday, so they're no surprise.

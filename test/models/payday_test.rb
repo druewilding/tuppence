@@ -137,6 +137,126 @@ class PaydayTest < ActiveSupport::TestCase
     assert_empty left_over(plan_until(FEBRUARY + 90))
   end
 
+  test "something paid several times is asked about for as many as are left" do
+    january = plan_until(JANUARY)
+    january.lines.create!(kind: "other", name: "Piano lesson", account: @here, minor_units: 100_00, times: 4, repeats: true)
+    travel_to Date.new(2027, 1, 12).noon
+    pay(@here, "100", "Piano lesson", Date.current)
+    travel_to JANUARY.noon
+    february = plan_until(FEBRUARY)
+    assert_equal [[100_00, 300_00, 3, "3 × 100.00kr in your last plan that I haven't seen paid"]], left_over(february).map { |some| [some.money.minor_units, some.total.minor_units, some.times, some.why] }
+    travel_to 1.day.from_now
+    pay(@here, "100", "Piano lesson", Date.current)
+    assert_equal [2], left_over(february).map(&:times)
+
+    assert PlanSuggestions.new(fresh(february)).accept(left_over(february).sole.key)
+    lessons = february.lines.find_by!(kind: "other")
+    assert_equal [3, true, 200_00], [lessons.times, lessons.repeats, still(february, lessons)]
+    pay(@here, "100", "Piano lesson", Date.current)
+    assert_equal 100_00, still(february, lessons)
+    assert_empty left_over(february)
+  end
+
+  test "it knows a payment by what the owner called it, whatever the bank does" do
+    add(plan_until(JANUARY), "Dentist" => "1200", "Passport" => "900")
+    travel_to Date.new(2027, 1, 28).noon
+    dentist, passport = expect("Dentist", "1200", Date.current), expect("Passport", "900", Date.current)
+    travel_to JANUARY.noon
+    february = plan_until(FEBRUARY)
+    add(february, "Passport" => "900")
+    february.lines.find_by!(kind: "unexpected").update!(minor_units: 1500_00)
+    assert_empty left_over(february)
+    before = [fresh(february).left(@here).minor_units, safe]
+    line = february.lines.find_by!(name: "Passport")
+    assert_equal 0, still(february, line)
+
+    travel_to Date.new(2027, 2, 1).noon
+    {"TANDLAEGE HANSEN" => [dentist, "1200"], "BORGERSERVICE" => [passport, "900"]}.each do |name, (expected, amount)|
+      pay(@here, amount, name, Date.current, category: nil)
+      assert expected.tick_off(owner.movements.order(:id).last)
+    end
+    assert_empty left_over(february)
+    assert_equal [0, *before], [still(february, line), fresh(february).left(@here).minor_units, safe]
+  end
+
+  test "a bill that was missed is asked about, even though the next one is here" do
+    pay(@here, "5000", "Example Rent", days { |date| date.day == 10 })
+    plan_until(JANUARY)
+    travel_to JANUARY.noon
+    february = plan_until(FEBRUARY)
+    assert_equal [Date.new(2027, 2, 10), 1], february.lines.find_by!(kind: "bill").then { |line| [line.due_on, line.times] }
+    assert_equal [["Example Rent", 1, Date.new(2027, 1, 10)]], left_over(february).map { |some| [some.name, some.times, some.due_on] }
+
+    # One of the two is paid, so one is still left.
+    travel_to Date.new(2027, 2, 10).noon
+    pay(@here, "5000", "Example Rent", Date.current)
+    assert_equal 1, left_over(february).size
+    pay(@here, "5000", "Example Rent", Date.current)
+    assert_empty left_over(february)
+  end
+
+  test "a one-off isn't the regular payment with the same name" do
+    pay(@here, "250", "Example Gym", days { |date| date.day == 10 })
+    add(plan_until(JANUARY), "Example Gym" => "900")
+    travel_to Date.new(2027, 1, 10).noon
+    pay(@here, "250", "Example Gym", Date.current)
+    travel_to JANUARY.noon
+    assert_equal [900_00], left_over(plan_until(FEBRUARY)).map { |some| some.money.minor_units }
+  end
+
+  test "the rest of a transfer that was partly sent is asked about until that's sent too" do
+    both = [@here.id, @pocket.id]
+    january = Plan.start(owner, account_ids: both, ends_on: JANUARY)
+    january.lines.create!(kind: "other", name: "New bike", account: @here, to_account: @pocket, minor_units: 1000_00)
+    travel_to Date.new(2027, 1, 12).noon
+    move(@here, @pocket, "700", Date.current)
+    travel_to JANUARY.noon
+    february = Plan.start(owner, account_ids: both, ends_on: FEBRUARY)
+    assert_equal [["New bike", 300_00, @pocket]], left_over(february).map { |some| [some.name, some.money.minor_units, some.to_account] }
+    travel_to 1.day.from_now
+    move(@here, @pocket, "100", Date.current)
+    assert_equal 200_00, left_over(february).sole.money.minor_units
+    february.try_out do
+      PlanSuggestions.new(fresh(february)).accept(left_over(february).sole.key)
+      assert_equal 200_00, still(february, february.lines.find_by!(name: "New bike"))
+    end
+    move(@here, @pocket, "200", Date.current)
+    assert_empty left_over(february)
+  end
+
+  test "money for an account with another currency still arrives there" do
+    both = [@here.id, @abroad.id]
+    january = Plan.start(owner, account_ids: both, ends_on: JANUARY)
+    january.lines.create!(kind: "other", name: "Trip money", account: @here, to_account: @abroad, minor_units: 900_00, arriving_minor_units: 100_00)
+    travel_to JANUARY.noon
+    february = Plan.start(owner, account_ids: both, ends_on: FEBRUARY)
+    PlanSuggestions.new(february).accept(left_over(february).sole.key)
+    assert_equal [900_00, 100_00, @abroad], february.reload.lines.find_by!(name: "Trip money").then { |line| [line.minor_units, line.arriving_minor_units, line.to_account] }
+    assert_equal february.balance(@abroad).minor_units + 100_00, fresh(february).left(@abroad).minor_units
+
+    # Without that account, the line can find it again if it joins.
+    february.destroy!
+    february = plan_until(FEBRUARY)
+    PlanSuggestions.new(february).accept(left_over(february).sole.key)
+    assert february.reload.add_account(@abroad.id)
+    assert_equal [@abroad, 100_00], february.lines.find_by!(name: "Trip money").then { |line| [line.to_account, line.arriving_minor_units] }
+  end
+
+  test "spending from just before payday is in the plan it was for, and only there" do
+    january = plan_until(JANUARY)
+    groceries = january.lines.create!(kind: "category", name: "Groceries", category: category("Groceries"), account: @here, minor_units: 1000_00)
+    travel_to Date.new(2027, 1, 27).noon
+    shop = expect("Netto", "500", Date.current, category: "Groceries")
+    travel_to JANUARY.noon
+    february = plan_until(FEBRUARY)
+    travel_to Date.new(2027, 2, 1).noon
+    pay(@here, "500", "Netto", Date.current, category: "Groceries")
+    assert shop.tick_off(owner.movements.order(:id).last)
+    assert_equal 500_00, still(january, groceries)
+    travel_to FEBRUARY + 1
+    assert_equal [0, 0], [january, february].map { |plan| fresh(plan).progress.unplanned(@here).minor_units }
+  end
+
   private
 
   def plan_until(day) = Plan.start(owner, account_ids: [@here.id], ends_on: day)
