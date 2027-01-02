@@ -16,7 +16,7 @@
     = prose do
       = sidebar_heading("Where it went in #{@month.start.strftime("%B %Y")}", id: "where", label: "Where it went")
       - if @spending.empty?
-        = p("Nothing went out this month.")
+        = p("Nothing went out#{" in #{Money::NAMES.fetch(@currency)}" if @currencies.many?} this month.")
     - if @spending.any?
       = render "spending", rows: @spending, month: @month
 

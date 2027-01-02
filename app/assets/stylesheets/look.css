@@ -681,8 +681,14 @@ input[type="checkbox"]:focus-visible {
   font-size: var(--klods-font-size-base);
 }
 
-* + .currency-name {
+* + .currency-name,
+* + .klods-spread:has(> .currency-name) {
   margin-block-start: var(--klods-space-2);
+}
+
+/* Level with the link beside it. */
+.klods-spread > .currency-name {
+  margin: 0;
 }
 
 .klods-table tbody tr:last-child > * {

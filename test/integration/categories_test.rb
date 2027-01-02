@@ -111,7 +111,7 @@ class CategoriesTest < ActionDispatch::IntegrationTest
     assert_select ".klods-donut", 1
     get categories_url(month: "2026-10", currency: "nonsense")
     assert_select ".klods-donut", 0
-    assert_select "p", "Nothing went out this month."
+    assert_select "p", "Nothing went out in Danish kroner this month."
   end
 
   test "the month and the currency are chosen at the top, and one keeps the other" do
@@ -136,7 +136,25 @@ class CategoriesTest < ActionDispatch::IntegrationTest
     assert_select ".klods-segmented a[href=?]", categories_path(month: "2026-11", currency: "DKK"), "Danish kroner"
     # There's nothing in pounds that month, but they can still be chosen.
     assert_select ".klods-segmented a[aria-current]", "British pounds"
+    assert_select "p", "Nothing went out in British pounds this month."
+  end
+
+  test "the Money page leads to all of the categories in each currency" do
+    travel_to Time.zone.local(2026, 12, 30, 12)
+    sign_in_as_owner
+    here, abroad = add_account, add_account("Abroad", currency: "GBP")
+    links = -> { css_select("main a").select { |link| link.text == "See them all" }.map { |link| [link["href"], link["aria-label"]] } }
+    get categories_url(month: "2026-10")
     assert_select "p", "Nothing went out this month."
+
+    # Only pounds went out that month, though there are more payments in kroner.
+    2.times { add_movement("spending", "9", account: here) }
+    add_movement("spending", "7", account: abroad, date: Date.new(2026, 11, 3))
+    get movements_url(month: "2026-11")
+    assert_equal [[categories_path(month: "2026-11", currency: "GBP"), nil]], links.call
+    add_movement("spending", "7", account: abroad)
+    get movements_url
+    assert_equal [[categories_path(month: "2026-12", currency: "DKK"), "See them all in Danish kroner"], [categories_path(month: "2026-12", currency: "GBP"), "See them all in British pounds"]], links.call
   end
 
   test "a month from another year says which" do

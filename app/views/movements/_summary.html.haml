@@ -23,16 +23,19 @@
           - rows = month.by_category(kind)
           - if rows.any?
             %section
+              -# Only the biggest in each currency, so that the payments aren't far down the page.
+              - currencies = rows.group_by { |_, money| money.currency }
+              -# The Categories page has one currency at a time, so each has a link of its own.
+              - see_all = ->(currency) { link_to("See them all", categories_path(month: address, currency:), "aria-label": ("See them all #{in_currency(currency).downcase_first}" if currencies.many?)) if kind == "spending" }
               = stack({ gap: 3 }) do
                 = spread do
                   = sidebar_heading(title, id: id)
-                  - if kind == "spending"
-                    = link_to "See them all", categories_path(month: address)
-                -# Only the biggest in each currency, so that the payments aren't far down the page.
-                - currencies = rows.group_by { |_, money| money.currency }
+                  = see_all.call(currencies.keys.first) unless currencies.many?
                 - currencies.each do |currency, some|
                   - if currencies.many?
-                    %h3.currency-name= in_currency(currency)
+                    = spread do
+                      %h3.currency-name= in_currency(currency)
+                      = see_all.call(currency)
                   = list do
                     - some.first(MoneyHelper::BIGGEST_CATEGORIES).each do |category, money|
                       = list_item({ href: category_path(category, month: address), lead: category_bubble(category) }) do
