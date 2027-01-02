@@ -7,27 +7,30 @@
         = "from #{app.site}"
         %small= "Connected #{time_ago_in_words(app.created_at)} ago#{" to Tuppence v#{app.tuppence_version}" if app.tuppence_version}, last used #{time_ago_in_words(app.last_used_at)} ago"
     %ul.connected-app__can
-      %li Can see your payments, balances and what's safe to spend
-      %li= app.sees_names? ? "Sees everyone's names" : "Doesn't see who you've paid or been paid by, unless it looks like a business"
+      %li Can see your <strong>payments</strong>, balances and what's safe to spend
+      - if app.sees_names?
+        %li Sees everyone's <strong>names</strong>
+      - else
+        %li Doesn't see <strong>who</strong> you've paid or been paid by, unless it looks like a business
       - if app.manages_rules?
-        %li Can add, change and remove your rules
+        %li Can add, change and remove your <strong>rules</strong>
       - if app.sorts_payments?
-        %li Can put single payments in categories
+        %li Can put single payments in <strong>categories</strong>
       - if app.manages_transfers?
         -# Sorting payments into those needs one of the other permissions too.
-        %li= "Can say which payments are transfers#{", including to and from accounts outside Tuppence" if app.manages_rules? || app.sorts_payments?}"
+        %li Can say which payments are <strong>transfers</strong>#{", including to and from accounts outside Tuppence" if app.manages_rules? || app.sorts_payments?}
       - if app.makes_plans?
-        %li Can make plans until payday
+        %li Can make <strong>plans</strong> until payday
       - if app.changes_plans?
-        %li Can see and change what's in your plan
+        %li Can see and change what's in your <strong>plan</strong>
       - if app.manages_buckets?
-        %li Can look after your buckets
+        %li Can look after your <strong>buckets</strong>
       - if app.expects_payments?
-        %li Can look after the payments you're expecting
+        %li Can look after the payments you're <strong>expecting</strong>
       - if app.names_payments?
-        %li Can see your own names for payments, and add and change them
+        %li Can see your <strong>own</strong> names for payments, and add and change them
       - elsif app.sees_own_names?
-        %li Can see your own names for payments, but not add any unless it sees everyone's names
+        %li Can see your <strong>own</strong> names for payments, but not add any unless it sees everyone's names
     = cluster({ gap: 2 }) do
       - if app.sees_names?
         = button_to "Hide names", connected_app_path(app), method: :patch, params: { connected_app: { sees_names: false } }, class: "klods-button klods-button--sm", "aria-label": "Hide people's names from #{app.name}"
