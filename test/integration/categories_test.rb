@@ -89,7 +89,8 @@ class CategoriesTest < ActionDispatch::IntegrationTest
 
     get categories_url
     assert_select "h2", "Where it went in December 2026"
-    assert_select ".klods-donut", 2
+    assert_select ".klods-segmented a[aria-current]", "Danish kroner"
+    assert_select ".klods-donut", 1
     assert_select "[data-currency=DKK]" do
       assert_select ".klods-donut__slice", 2
       assert_select ".klods-donut .klods-stat__value", "380.00kr"
@@ -97,15 +98,53 @@ class CategoriesTest < ActionDispatch::IntegrationTest
       assert_select ".chart-rows .klods-list__link[href=?]", category_path(groceries, month: "2026-12"), text: /Groceries.*300\.00kr.*75%/m
       assert_select "li", /Fun\s*-20\.00kr\s*Refunded/
     end
-    assert_select ".tile[href=?]", category_path(groceries, month: "2026-12"), text: /Groceries\s+300\.00kr\s+£7\.00/
+    assert_select ".tile[href=?]", category_path(groceries, month: "2026-12"), text: /Groceries\s+300\.00kr\s*\z/
     assert_select ".tile", text: /\S+\s+Bills\s*\z/, count: 1
+
+    get categories_url(currency: "GBP")
+    assert_select ".klods-segmented a[aria-current]", "British pounds"
     assert_select "[data-currency=GBP] .klods-donut a[href='#{category_path(groceries, month: "2026-12")}']"
+    assert_select ".tile", text: /Groceries\s+£7\.00\s*\z/, count: 1
+    assert_no_match(/\d+kr/, css_select("main").text)
 
     get categories_url(month: "2026-11")
     assert_select ".klods-donut", 1
-    get categories_url(month: "2026-10")
+    get categories_url(month: "2026-10", currency: "nonsense")
     assert_select ".klods-donut", 0
     assert_select "p", "Nothing went out this month."
+  end
+
+  test "the month and the currency are chosen at the top, and one keeps the other" do
+    travel_to Time.zone.local(2026, 12, 30, 12)
+    sign_in_as_owner
+    here, abroad = add_account, add_account("Abroad", currency: "GBP")
+    get categories_url
+    assert_select ".klods-pagination, .klods-segmented", 0
+
+    add_movement("spending", "9", account: here, date: Date.new(2026, 9, 3))
+    add_movement("spending", "10", account: here, date: Date.new(2026, 11, 3))
+    get categories_url
+    assert_select ".klods-segmented", 0
+    assert_select ".klods-pagination a", 1
+    assert_select "main section:first-child .klods-pagination a[rel=prev][href=?]", categories_path(month: "2026-11"), "Nov"
+
+    add_movement("spending", "7", account: abroad)
+    get categories_url(month: "2026-11", currency: "GBP")
+    assert_select ".klods-pagination__current", "November 2026"
+    assert_select ".klods-pagination a[rel=prev][href=?]", categories_path(month: "2026-09", currency: "GBP"), "Sep"
+    assert_select ".klods-pagination a[rel=next][href=?]", categories_path(month: "2026-12", currency: "GBP"), "Dec"
+    assert_select ".klods-segmented a[href=?]", categories_path(month: "2026-11", currency: "DKK"), "Danish kroner"
+    # There's nothing in pounds that month, but they can still be chosen.
+    assert_select ".klods-segmented a[aria-current]", "British pounds"
+    assert_select "p", "Nothing went out this month."
+  end
+
+  test "a month from another year says which" do
+    travel_to Time.zone.local(2026, 1, 20, 12)
+    sign_in_as_owner
+    add_movement("spending", "9", account: add_account(opened_on: Date.new(2025, 1, 1)), date: Date.new(2025, 12, 3))
+    get categories_url
+    assert_select ".klods-pagination a[rel=prev]", "Dec\u00a02025"
   end
 
   test "pages work when every category has been removed" do

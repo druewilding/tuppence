@@ -1,0 +1,5 @@
+-# Links to the months before and after a MoneyMonth that have something in them, for the top of a page that's all about one month.
+-# `address` is a lambda that takes a month, such as "2026-12".
+- before, after = [month.previous, month.following].map { |start| { href: address.call(start.strftime("%Y-%m")) } if start }
+- if before || after
+  = pagination({ "aria-label": "Months", previous: before, previous_label: short_month(month.previous, beside: month.start), next: after, next_label: short_month(month.following, beside: month.start) }, month.start.strftime("%B %Y"))

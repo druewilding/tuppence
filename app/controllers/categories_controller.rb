@@ -2,12 +2,15 @@
 class CategoriesController < ApplicationController
   before_action :find_category, only: [:edit, :update, :destroy]
 
+  # One month in one currency. The currencies are the same for every month, so that going from one month to another keeps the choice.
   def index
     @categories = Current.user.accounts.categories.order(:name).group_by(&:kind)
     @month = MoneyMonth.new(Current.user, start: MoneyMonth.parse_start(params[:month]))
-    @spending = @month.by_category("spending").group_by { |_, money| money.currency }
-    # What each category came to, which can be in several currencies.
-    @amounts = Account::CATEGORY_KINDS.flat_map { |kind| @month.by_category(kind) }.group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
+    @currencies = Trends.currencies(Current.user)
+    @currency = params[:currency].presence_in(@currencies) || @currencies.first
+    @spending, income = Account::CATEGORY_KINDS.map { |kind| @month.by_category(kind).select { |_, money| money.currency == @currency } }
+    # What each category came to.
+    @amounts = [*@spending, *income].to_h
   end
 
   # Money without a category has a page too, so that the owner can sort through it.

@@ -97,7 +97,7 @@ Underneath is a double-entry ledger, so every amount that leaves one place has t
 
 The **Accounts** page has a small line beside each account, showing how its balance has gone up and down over the last three months. Each has its own scale, which always includes zero, so compare their shapes rather than their heights. Choose an account to see a bigger one, with its highest and lowest days. Point at it to see what was there on any day. A line turns red below zero.
 
-The **Categories** page has a chart for each month of what went to each category, with a separate one for each currency. The list beside it has every amount and its share, and choosing a category shows its payments. Refunds come off what you spent.
+The **Categories** page has a chart for each month of what went to each category, in one currency at a time. Choose the month and the currency at the top. The list beside it has every amount and its share, and choosing a category shows its payments. Refunds come off what you spent.
 
 A category's own page shows it **month by month** for a year, with the average and the month with the most. Months that aren't whole, such as this one, are left out of the average. Choose a month to see its payments.
 
