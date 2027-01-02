@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.3.0](https://github.com/druewilding/tuppence/compare/v1.2.0...v1.3.0) (2027-01-02)
+
+
+### Features
+
+* Choose how AI apps talk to you ([#72](https://github.com/druewilding/tuppence/issues/72)) ([de6959e](https://github.com/druewilding/tuppence/commit/de6959eca34ea44f7d1e7e60172ba86b4d0faaa0))
+* Fetch from all your banks with one button ([#74](https://github.com/druewilding/tuppence/issues/74)) ([1b40618](https://github.com/druewilding/tuppence/commit/1b40618e0160f3a9227cefb9e792ad80f0f1c101))
+* Let AI apps say when a regular payment hasn't come ([#80](https://github.com/druewilding/tuppence/issues/80)) ([82be917](https://github.com/druewilding/tuppence/commit/82be9174fb7e0c14aecc6fd7be331240e4dc9f20))
+* Say when a regular payment hasn't come ([#79](https://github.com/druewilding/tuppence/issues/79)) ([c90e03f](https://github.com/druewilding/tuppence/commit/c90e03f81ca51dfdba00ec8e85df4dde1cb9f203))
+* Say when it's time for the next plan ([#73](https://github.com/druewilding/tuppence/issues/73)) ([63c5dd9](https://github.com/druewilding/tuppence/commit/63c5dd9ea4d286866ba4f64629abd43338247c4f))
+* Spot a new price the first time it's paid ([#76](https://github.com/druewilding/tuppence/issues/76)) ([f55387e](https://github.com/druewilding/tuppence/commit/f55387ebbb4e8578602c5f423d31b25186b91194))
+* Warn when an account runs out before payday ([#77](https://github.com/druewilding/tuppence/issues/77)) ([9488dc2](https://github.com/druewilding/tuppence/commit/9488dc294cd02183c6ac868a34d52ac96fa77800))
+
+
+### Bug Fixes
+
+* Carry what's unfinished over to the next plan on payday ([#71](https://github.com/druewilding/tuppence/issues/71)) ([33c67f7](https://github.com/druewilding/tuppence/commit/33c67f747769cd1ee210292eaf457e8d1fe1e3a4))
+* Keep AI apps working when answers get something new ([#78](https://github.com/druewilding/tuppence/issues/78)) ([057dedb](https://github.com/druewilding/tuppence/commit/057dedbc3fcad214acfb0881565053d4efa4f60a))
+* Say how many payments are done more naturally ([#75](https://github.com/druewilding/tuppence/issues/75)) ([7fa7add](https://github.com/druewilding/tuppence/commit/7fa7add1e23271329073e5cde811f98064d58ae6))
+
 ## [1.2.0](https://github.com/druewilding/tuppence/compare/v1.1.0...v1.2.0) (2027-01-02)
 
 
