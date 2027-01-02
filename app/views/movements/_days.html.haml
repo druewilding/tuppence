@@ -11,4 +11,5 @@
             .money-row__what
               %strong= movement.name
               %small= movement_details(movement, account:, category:)
+              = movement_note(movement)
             .money-row__amount= movement_amount(movement, account:)

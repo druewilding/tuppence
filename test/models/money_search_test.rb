@@ -28,6 +28,12 @@ class MoneySearchTest < ActiveSupport::TestCase
     ["99.12", "£9912", "-3456", "9912dkk"].each { |text| assert_empty found(text), text }
   end
 
+  test "payments are found by their notes, beside their names" do
+    add_movement("spending", "90", account: @account, description: "Harbour Café", note: "Birthday dinner\nwith Sam")
+    ["dinner sam", "café birthday"].each { |text| assert_equal ["Harbour Café"], found(text), text }
+    assert_empty found("lunch")
+  end
+
   test "amounts, in or out, however they're written" do
     spend "249.95", "Boots"
     spend "249", "Pounds", account: @pounds

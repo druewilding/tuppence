@@ -331,6 +331,31 @@ class TransferTest < ActiveSupport::TestCase
     assert_equal 1, owner.movements.where(kind: "spending").count
   end
 
+  test "a joined transfer has both notes, and each payment gets its own back" do
+    send_money(FRIDAY)
+    fetch
+    rule = rule_for(finder.suggestions.sole)
+    join = -> {
+      sent, arrival = %w[spending income].map { |kind| owner.movements.find_by!(kind:) }
+      assert sent.join(arrival, rule:)
+      sent
+    }
+    notes = -> { %w[spending income].map { |kind| owner.movements.find_by!(kind:).note } }
+    owner.movements.find_by!(kind: "spending").update!(note: "For lunch")
+    owner.movements.find_by!(kind: "income").update!(note: "From my wages")
+
+    transfer = join.call
+    assert_equal "For lunch\nFrom my wages", transfer.reload.note
+    assert transfer.split
+    assert_equal ["For lunch", "From my wages"], notes.call
+
+    transfer = join.call
+    transfer.update!(note: "For both")
+    assert transfer.split
+    assert_equal ["For both", nil], notes.call
+    assert_empty BankTransaction.where.not(note_before: nil)
+  end
+
   test "a problem with joining isn't a problem with the fetch" do
     send_money(FRIDAY)
     fetch

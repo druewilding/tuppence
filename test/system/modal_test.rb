@@ -34,6 +34,23 @@ class ModalTest < ApplicationSystemTestCase
     assert_ledger_balances
   end
 
+  test "a note is saved with a payment, and shows under it" do
+    on_a_phone do
+      visit account_url(@account)
+      open_payment "Harbour Café"
+      within("dialog") do
+        fill_in "Note", with: "Dinner by the water.\n#{"Cake" * 20}"
+        click_on "Save"
+      end
+      assert_text "Saved Harbour Café."
+      assert_selector ".money-row__note", text: /Dinner by the water. CakeCake/
+      assert_no_sideways_scrolling
+      open_payment "Harbour Café"
+      assert_field "Note", with: "Dinner by the water.\n#{"Cake" * 20}"
+    end
+    assert_no_browser_problems
+  end
+
   test "adding money goes back to the account it was added from" do
     visit account_url(@account)
     click_on "Add money in"

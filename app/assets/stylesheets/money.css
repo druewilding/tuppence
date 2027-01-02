@@ -13,6 +13,11 @@
   color: var(--klods-color-muted);
 }
 
+.money-row__note {
+  margin: var(--klods-space-1) 0 0;
+  font-size: var(--klods-font-size-sm);
+}
+
 .money-row__amount {
   text-align: end;
 }

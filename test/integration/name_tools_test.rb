@@ -37,6 +37,16 @@ class NameToolsTest < ActionDispatch::IntegrationTest
     assert_no_match "1234567", response.body
   end
 
+  test "an app never sees the owner's notes, or finds payments by them" do
+    payment = add "90", "Online Payment A/S"
+    payment.update!(note: "Dinner with Sam")
+    use "find_payments", words: "dinner"
+    assert_empty answer["payments"]
+    use "find_payments"
+    assert_equal [payment.id], answer["payments"].map { |found| found["payment_id"] }
+    assert_no_match(/dinner/i, response.body)
+  end
+
   test "payments it names become a bill ahead, and the owner can undo it" do
     payments = [Date.new(2025, 3, 12), Date.new(2026, 3, 11)].map { |on| add "90", on: }
     [[Date.new(2025, 6, 1), "300"], [Date.new(2025, 9, 20), "12"], [Date.new(2026, 7, 7), "45"]].each { |on, amount| add amount, on: }

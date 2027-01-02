@@ -49,6 +49,11 @@ module MoneyHelper
     [("Refund" if movement.refund?), what, place].compact.join(" · ")
   end
 
+  # The start of what the owner wrote about it, for a list. All of it is on the payment's own page.
+  def movement_note(movement) = (tag.p(movement.note.squish.truncate(120), class: "money-row__note") if movement.note)
+
+  def note_help = ["Anything you'd like to remember.", ("AI apps can't see it." if Current.user.ai_features?)].compact.join(" ")
+
   # Things to say to an AI app about naming payments.
   NAME_ASKS = ["Which payments have a vague name?", "The PayPal payment in March was for Dropbox", "Is there anything from PayPal that could be a yearly bill?"].freeze
 

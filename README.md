@@ -83,7 +83,9 @@ The home page also says if a **regular payment hasn't come** when it should have
 
 **Bills ahead** lists the quarterly and yearly bills that are easy to forget, for the year to come, with what they cost altogether and each month, and a chart of which months have the most. Tuppence has to see something quarterly three times, or something yearly twice, to be sure of it. Something big that you only paid once, about a year ago, is listed as a maybe if it's in a category with regular bills in it, and doesn't count in the total. The home page mentions big ones from six weeks before they're due, unless they're in your plan or you've told Tuppence to expect them. If you'd like to put money aside for them, your AI app can help you plan a bucket.
 
-To **find a payment** from any month, type part of its name or its amount at the top of the Money page. It finds shops, categories and accounts too.
+To **find a payment** from any month, type part of its name, its amount or your note at the top of the Money page. It finds shops, categories and accounts too.
+
+You can write a **note** on any payment, such as who was there for a nice meal out. It shows under the payment in your lists. AI apps can't see your notes.
 
 Banks can be vague, so you can give a payment **a name of your own**. Open it and type one, and "PAYPAL PAYMENT" becomes "PAYPAL PAYMENT (Dropbox)". What your bank said always stays. Give each of the payments for the same bill the same name, and Tuppence can see that it's a regular one, and list it under Bills ahead. When the next one comes, it's recognised if it costs almost the same, and otherwise once you've named it too. AI apps only see your names if you let them, apart from any that are in your plan.
 
