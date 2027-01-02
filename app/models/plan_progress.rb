@@ -69,6 +69,12 @@ class PlanProgress
     end
   end
 
+  # Whether a payment has every word of a name in its own.
+  def self.named_in?(name, payment_name)
+    words, others = [name, payment_name].map { |text| text.downcase.scan(/[[:alnum:]]+/) }
+    words.any? { |word| word.size > 2 } && (words - others).empty?
+  end
+
   def initialize(plan)
     @plan = plan
     @lines = plan.saved_lines
@@ -277,10 +283,7 @@ class PlanProgress
     @shown_to_anyone[payment.movement.id].to_s
   end
 
-  def named_in?(name, payment_name)
-    words, others = [name, payment_name].map { |text| text.downcase.scan(/[[:alnum:]]+/) }
-    words.any? { |word| word.size > 2 } && (words - others).empty?
-  end
+  def named_in?(...) = PlanProgress.named_in?(...)
 
   # Everything that changed a balance after the plan was made. What the owner said they'd paid during it belongs here, even if the
   # bank gives it a day after payday.

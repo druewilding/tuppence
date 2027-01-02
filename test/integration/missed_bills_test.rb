@@ -1,6 +1,6 @@
 require "test_helper"
 
-class MissedBillsTest < ActionDispatch::IntegrationTest
+class MissedBillsOnTheHomePageTest < ActionDispatch::IntegrationTest
   include SignInHelpers
   include LedgerHelpers
   include PlanHelpers

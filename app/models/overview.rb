@@ -68,7 +68,7 @@ class Overview
   end
 
   # Regular payments that should have been here by now, and that the plan doesn't keep track of.
-  def missed_bills = @missed_bills ||= MissedBill.all(@user, plan:).first(MOST_MISSED)
+  def missed_bills = @missed_bills ||= MissedBills.new(@user).all.first(MOST_MISSED)
 
   # What the owner has spent, or is about to, that hasn't arrived. The newest first, so that they see what they've just added.
   def expected_payments = @expected_payments ||= @user.expected_payments.waiting.includes(:account, :category).order(id: :desc).limit(LATEST).to_a

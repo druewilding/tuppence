@@ -79,7 +79,7 @@ For one-offs that aren't worth a rule, the **To sort** page lists every payment 
 
 **Trends** says what's different lately: this month's spending day by day beside what's usual, the categories that went up or down last month, bills with a new price, and charts of money in and out and of each category. What's usual is the middle of the six months before, so something you only pay once a year doesn't count. The home page shows this month so far, once there are enough months to compare it with, and a bill with a new price for the first two weeks. If a bill has cost the same at least three times in a row, you hear about it the first time it's different. That may only be something extra, so Tuppence isn't sure until you've paid the new price twice.
 
-The home page also says if a **regular payment hasn't come** when it should have, such as a direct debit that failed, or something you've really managed to cancel. It waits until the payment is clearly late and your bank has been checked since, and stops mentioning it after about two weeks. A payment in your plan that's late is there too.
+The home page also says if a **regular payment hasn't come** when it should have, such as a direct debit that failed, or something you've really managed to cancel. It waits until the payment is clearly late and Tuppence has newer payments from that account, and stops mentioning it after about two weeks. A payment in your plan that's late is there too.
 
 To **find a payment** from any month, type part of its name or its amount at the top of the Money page. It finds shops, categories and accounts too.
 
