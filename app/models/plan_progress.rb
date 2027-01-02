@@ -68,6 +68,18 @@ class PlanProgress
     end
   end
 
+  # Whether a payment could be for a line, by its key or its name, and its amount.
+  def self.for_line?(line, money, name, keys)
+    FITS.cover?(money.minor_units.fdiv(line.minor_units)) && ((line.key && keys.include?(line.key)) || named_in?(line.name, name))
+  end
+
+  def self.named_in?(name, payment_name)
+    words, others = [name, payment_name].map { |text| text.downcase.scan(/[[:alnum:]]+/) }
+    words.any? { |word| word.size > 2 } && (words - others).empty?
+  end
+
+  delegate :named_in?, to: :class, private: true
+
   def initialize(plan)
     @plan = plan
     @lines = plan.saved_lines
@@ -96,12 +108,19 @@ class PlanProgress
   # Whether something like this, for about as much, has been paid since the plan was made.
   def paid?(account_id, key, money) = payments.any? { |payment| payment.account_id == account_id && payment.for?(key) && FITS.cover?(payment.money.minor_units.fdiv(money.minor_units)) }
 
+  # Whether a line from an earlier plan has been paid since that one's last day, or is expected to be.
+  def paid_since?(line, day)
+    [*payments.select { |payment| payment.date > day }, *@plan.expected_payments.map { |expected| from_expected(expected) }].any? do |payment|
+      payment.account_id == line.account_id && self.class.for_line?(line, payment.money, payment.name, payment.keys)
+    end
+  end
+
   # The payments that count as new in this account, whether or not a line wanted them.
   def movement_ids(account) = payments.select { |payment| payment.movement && payment.account_id == account.id }.map { |payment| payment.movement.id }
 
   # Spending from this account that no line wanted, which is only possible if nothing's kept for the unexpected.
   def unplanned(account)
-    @waiting.select { |payment| payment.account_id == account.id && spending?(payment) }.sum(Money.new(minor_units: 0, currency: account.currency), &:money)
+    @waiting.select { |payment| payment.account_id == account.id && spending?(payment) && !kept_back_before?(payment) }.sum(Money.new(minor_units: 0, currency: account.currency), &:money)
   end
 
   private
@@ -125,9 +144,21 @@ class PlanProgress
     claim_closest(ticked.select { |line| @claimed[line].empty? }, sizes: ALMOST) { |_, payment| !expected?(payment, keyed) }
     claim_closest(ticked.select { |line| @claimed[line].empty? }) { |_, payment| !expected?(payment, keyed) && !in_a_pot?(payment) }
 
-    [*of_kind("category"), *of_kind("savings")].each { |line| claim(line) { |payment| for_pot?(line, payment) } }
-    of_kind("unexpected").each { |line| claim(line) { |payment| spending?(payment) } }
+    [*of_kind("category"), *of_kind("savings")].each { |line| claim(line) { |payment| for_pot?(line, payment) && !kept_back_before?(payment) } }
+    of_kind("unexpected").each { |line| claim(line) { |payment| spending?(payment) && !kept_back_before?(payment) } }
   end
+
+  # Something from before the plan that the owner had already said they'd spent. Its money was kept back when the plan was made, so
+  # it belongs to the last one, and mustn't use up what this one has for everyday spending or the unexpected. It's the same once
+  # its payment arrives.
+  def kept_back_before?(payment)
+    return before_this_plan?(payment.expected) if payment.expected
+
+    @kept_back ||= @plan.user.expected_payments.arrived.where(account: @plan.accounts, paid_on: ...@plan.starts_on).select { |expected| before_this_plan?(expected) }.to_set(&:movement_id)
+    @kept_back.include?(payment.movement.id)
+  end
+
+  def before_this_plan?(expected) = expected.paid_on < @plan.starts_on && expected.created_at <= @plan.created_at
 
   def spending?(payment) = payment.money.positive? || payment.refund?
 
@@ -223,11 +254,6 @@ class PlanProgress
     @shown_to_anyone[payment.movement.id].to_s
   end
 
-  def named_in?(name, payment_name)
-    words, others = [name, payment_name].map { |text| text.downcase.scan(/[[:alnum:]]+/) }
-    words.any? { |word| word.size > 2 } && (words - others).empty?
-  end
-
   # Everything that changed a balance after the plan was made.
   def payments
     @payments ||= Entry.joins(:movement)
@@ -238,10 +264,10 @@ class PlanProgress
 
   # The same days count as for real payments, or a line would change when one arrives.
   def expected
-    @plan.expected_payments.select { |expected| expected.paid_on >= [@plan.starts_on - EARLIEST, started_on(expected.account_id)].max }.map do |expected|
-      Payment.new(account_id: expected.account_id, date: expected.paid_on, money: expected.money, name: expected.name, keys: [], movement: nil, other: nil, sent_before: false, expected:)
-    end
+    @plan.expected_payments.select { |expected| expected.paid_on >= [@plan.starts_on - EARLIEST, started_on(expected.account_id)].max }.map { |expected| from_expected(expected) }
   end
+
+  def from_expected(expected) = Payment.new(account_id: expected.account_id, date: expected.paid_on, money: expected.money, name: expected.name, keys: [], movement: nil, other: nil, sent_before: false, expected:)
 
   def describe(entry)
     movement = entry.movement

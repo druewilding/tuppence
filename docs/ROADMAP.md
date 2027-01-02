@@ -22,7 +22,7 @@ Everything needed to look after a month's money, on a server of your own.
 ## Next
 
 - [ ] **Hosting, from the beginning:** follow [the guide](SELF_HOSTING.md) on a new server, and fix whatever isn't clear
-- [ ] **A whole month, payday to payday:** ending with a new plan, and with expected payments that carry over into it
+- [ ] **A whole month, payday to payday:** ending with a new plan. It's been rehearsed with made-up money: what you'd spent before payday stays kept back without using up the new plan, late bills move into it, and Tuppence asks about one-offs that weren't paid
 
 Everything else below can come later.
 
@@ -46,7 +46,6 @@ Everything else below can come later.
 - [x] **AI apps can see trends:** what changed, bills with a new price, and each month beside the others, the same as on the Trends page
 - [x] **AI apps can sort single payments:** they suggest where one-offs go, show you first, and put them there, with a permission of its own, a history and undo
 - [x] **AI apps can find transfers:** they go through what looks like a transfer with you, including ones Tuppence isn't sure enough to ask about, and can sort payments to accounts it can't see, with the same preview, history and undo
-- [ ] **AI apps can manage categories:** adding and renaming them, with the same history and undo
 - [x] **A page for each shop:** list everyone you've paid, by how often or how much, find one by name, and see every payment to it, from all your accounts, with refunds
 - [x] **Charts for each shop:** what you've spent there over time, month by month, with each currency kept apart
 - [x] **Search:** find any payment, shop, category or account by its name, or a payment by its amount
@@ -66,7 +65,6 @@ Everything else below can come later.
 - [x] **AI apps can start a plan:** when there isn't one, they offer to make it, with a separate permission
 - [x] **Adding an account to a plan:** without starting again, with a look at what Tuppence would fill in there first. You can remove one again too
 - [x] **AI apps can change a plan:** such as adding something you've just thought of, with a permission of its own, a history and undo
-- [ ] **Guessing categories:** from how you've sorted earlier payments
 - [x] **Files from NatWest:** Enable Banking doesn't offer UK banks to free applications, so you download your payments and bring in the file. Overlapping files don't make duplicates, and the balances show if anything is missing. The home page reminds you when it's time for another
 - [x] **Transfers that change currency:** money sent abroad, such as through Wise, is joined up even though a different amount arrives, and you see what it cost
 - [x] **Accounts in the sidebar:** all your accounts are listed there whenever you're under Accounts
@@ -77,29 +75,29 @@ Everything else below can come later.
 - [x] **A front page:** what visitors see at your address, with pictures of made-up money and how to get their own Tuppence
 - [x] **Settings for what you see:** AI features and the numbers in the menu can each be turned off, and your main currency comes first
 - [x] **Monzo:** through its own way in, with every pot as an account of its own. It asks for approval again every 90 days
-- [ ] **More UK banks:** files are the backup plan for those that can't be connected
 
 The rest isn't built yet. It's here so that early decisions don't get in its way.
 
 ### Fairly soon
 
-- **More of its own look:** colours, menus, icon and every page are done, in light and dark.
+- [ ] **Low balance warnings:** choose an amount for a bucket or an account, and Tuppence warns you when it has less than that
+- [ ] **Guessing categories:** from how you've sorted earlier payments, and marked as guesses. Your own rules always come first, and if there's nothing to go on, Tuppence asks
+- [ ] **AI apps can manage categories:** adding and renaming them, with the same history and undo
+- [ ] **Goals for accounts:** an amount to reach for the whole balance of an account, and how far along it is. Buckets have them already
 
 ### Later on
 
-- **Charts:** they show currencies separately, with an optional combined view in a main currency.
-- **Ownership:** every record belongs to a user and every query is limited to that user, even though there's only one user now.
-- **Goals for accounts:** an amount to reach for the whole balance of an account, and how far along it is. Buckets have them already.
-- **Low balance warnings:** choose an amount for a bucket or an account, and Tuppence warns you when it has less than that.
-- **Budget period:** from one pay day to the next. Charts can still compare calendar months.
-- **Safe to spend:** the headline number, after upcoming bills and bucket contributions.
-- **Presents:** person, date and budget, worked backwards into a weekly amount.
-- **Bills:** Tuppence suggests recurring ones and you confirm. You can also add them by hand. It flags missed payments and price rises.
-- **History:** about a year imported at the start, so the charts are useful straight away. Overlapping imports must never create duplicates.
-- **Sources:** each bank source is an optional plug-in. There's Enable Banking and Monzo so far. Importing files is the backup plan. Self-hosters bring their own keys. Bank access is read-only, and Tuppence never moves real money.
-- **AI apps' permissions:** they can freely add notes, categories and cash purchases. They ask before moving bucket money or deleting. Every change is logged and can be undone. They can never move real money, or connect or disconnect a bank. Account numbers are never sent to them.
-- **Categorising:** your own rules first, then guesses from earlier payments, which are marked as guesses. If there's nothing to go on, Tuppence asks. It never uses a language model for this.
-- **Visualisations:** lots of good ones, readable on a phone.
-- **Personality:** cheeky by default, with gentle and strict as options. No jokes about serious problems, such as a bill you can't cover.
-- **Scale:** it should work for a cup of tea and for a house deposit.
-- **Last of all:** notifications, a demo mode that loads invented data, and possibly an API.
+- [ ] **Missed bills:** Tuppence tells you when a regular payment hasn't arrived
+- [ ] **Presents:** person, date and budget, worked backwards into a weekly amount
+- [ ] **AI apps can add notes and cash purchases:** with the same history and undo
+- [ ] **More UK banks:** files are the backup plan for those that can't be connected
+- [ ] **A combined view in charts:** in your main currency, if you want one. They show each currency separately now
+- [ ] **Personality:** cheeky by default, with gentle and strict as options. No jokes about serious problems, such as a bill you can't cover
+- [ ] **Last of all:** notifications, a demo mode that loads invented data, and possibly an API
+
+## What stays the same
+
+- **Tuppence never moves real money.** Bank access is read-only, and each self-hoster brings their own keys.
+- **AI apps are kept in check.** Every change they make is logged and can be undone. They can never connect or disconnect a bank, and never get account numbers.
+- **Tuppence never uses a language model to sort your payments.** AI apps can, if you let them.
+- **It works for a cup of tea and for a house deposit,** and on a phone.

@@ -38,8 +38,17 @@ class PlanSuggestions
     fill_from([account])
   end
 
-  # What isn't in the plan and hasn't been paid since, with regular payments due soon after it first, and then what was paid this time last year.
-  def forgotten = @forgotten ||= [*due_soon, *last_year].reject { |suggestion| planned.include?([suggestion.account.id, suggestion.regular_key]) || @plan.progress.paid?(suggestion.account.id, suggestion.regular_key, suggestion.money) }
+  # What isn't in the plan and hasn't been paid since, with what's left over from the last plan first, then
+  # regular payments due soon after it, and then what was paid this time last year.
+  def forgotten
+    @forgotten ||= begin
+      others = [*due_soon, *last_year].reject do |suggestion|
+        known = [suggestion.account.id, suggestion.regular_key]
+        planned.include?(known) || left_over.any? { |some| [some.account.id, some.regular_key] == known } || @plan.progress.paid?(*known, suggestion.money)
+      end
+      [*left_over, *others]
+    end
+  end
 
   # Adds one of the forgotten ones by its key. Gives nil if it's not there any more.
   def accept(key)
@@ -155,6 +164,34 @@ class PlanSuggestions
     one = 10**Money::DECIMAL_PLACES.fetch(money.currency)
     step = (money.minor_units >= 100 * one) ? 10 * one : one
     money.with(minor_units: (money.minor_units + step - 1) / step * step)
+  end
+
+  # What the owner meant to pay from each account in its last plan, that hasn't been paid. Regular payments that are only a little
+  # late are in this plan already.
+  def left_over
+    @left_over ||= accounts.flat_map do |account|
+      last = previous(account)
+      # Another plan can be newer, until this one is over.
+      next [] unless last && last.created_at < @plan.created_at && last.ends_on >= @plan.starts_on - MONTH
+
+      last.lines_for(account).select { |line| %w[bill other].include?(line.kind) && !planned_again?(line) }.filter_map do |line|
+        money = last.progress.leaving(line).still
+        next unless money.minor_units.positive? && !paid_since?(line, last)
+
+        Suggestion.new(key: Digest::SHA256.hexdigest("left over:#{line.id}").first(16), account:, name: line.name, money:, due_on: line.due_on, why: "In your last plan, and I haven't seen it paid", regular_key: line.regular_key, to_account: line.to_account)
+      end
+    end
+  end
+
+  def planned_again?(line)
+    @plan.saved_lines.any? { |other| other.account_id == line.account_id && ((line.key && line.key == other.key) || line.name.casecmp?(other.name)) }
+  end
+
+  # Once the last plan was over, whether that was before this one was made or after. Until then, its own progress says.
+  def paid_since?(line, last)
+    return true if @plan.progress.paid_since?(line, last.ends_on)
+
+    history.payments.any? { |payment| payment.date > last.ends_on && payment.account == line.account && PlanProgress.for_line?(line, payment.money, payment.name, [payment.key]) }
   end
 
   # Weekly and monthly ones are due soon after every payday, so they're no surprise.
