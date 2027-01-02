@@ -52,7 +52,7 @@ module ToolAnswers
   def output_schema(schema = nil)
     return super() unless schema
 
-    super(schema.merge(properties: schema.fetch(:properties).merge(STYLE)))
+    super(AnswerSchema.new(schema.merge(properties: schema.fetch(:properties).merge(STYLE))))
   end
 
   # The same answer twice, since some apps only read the text. It says how the owner wants the app to talk, as apps may keep a server's
