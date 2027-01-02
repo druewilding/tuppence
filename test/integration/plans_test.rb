@@ -106,7 +106,7 @@ class PlansTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     get plan_url(plan)
     assert_select ".plan-walk .mascot--happy", 0
-    assert_select ".plan-walk p", /This plan is finished.* 1 of its 1 payment was done/
+    assert_select ".plan-walk p", /This plan is finished.* with 1 of its 1 payment done/
   end
 
   test "it says how the whole plan is going, with a line for each currency" do

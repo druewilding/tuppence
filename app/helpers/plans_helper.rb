@@ -26,8 +26,8 @@ module PlansHelper
   def plan_walk_words(walk)
     plan = walk.plan
     if plan.over?
-      seen = " #{walk.payments_done} of its #{pluralize(walk.payments.size, "payment")} #{(walk.payments_done == 1) ? "was" : "were"} done." if walk.payments.any?
-      return "This plan is finished. It went from #{plan.starts_on.to_fs(:day)} to #{plan.ends_on.to_fs(:day)}, and this is how it turned out.#{seen}"
+      seen = ", with #{walk.payments_done} of its #{pluralize(walk.payments.size, "payment")} done" if walk.payments.any?
+      return "This plan is finished. It went from #{plan.starts_on.to_fs(:day)} to #{plan.ends_on.to_fs(:day)}, and this is how it turned out#{seen}."
     end
     return "#{plan_days_left(plan)} Everything that had to be paid by then has been!" if walk.all_paid?
 
@@ -54,7 +54,7 @@ module PlansHelper
     return "#{pluralize(all, "payment")} to go" if done.zero?
     return "every payment is done" if done == all
 
-    "#{done} of #{all} payments #{(done == 1) ? "is" : "are"} done"
+    "#{done} of #{all} payments done"
   end
 
   # What the owner typed for these wasn't saved, or nil if all of it was.
