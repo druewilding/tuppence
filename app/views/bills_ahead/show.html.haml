@@ -15,17 +15,21 @@
       = empty_state({ class: "paper", picture: render("shared/mascot", mood: :asleep) }, "I don't know of any yet. I have to see something yearly twice to be sure of it.")
 
 - if @bills.any?
-  - bills = @bills.all.select { |bill| bill.currency == @currency }
+  - months = @bills.months(@currency)
+  - with_bills = months.select { |month| month.bills.any? }
   - maybes = @bills.maybes.select { |bill| bill.currency == @currency }
   = section do
     = stack({ gap: 4 }) do
-      - if bills.any?
+      - if with_bills.any?
         %p= bills_per_year_words(@bills.per_year(@currency))
-        - bills.group_by { |bill| bill.due_on.beginning_of_month }.each do |month, some|
+        - if with_bills.many?
+          .category-history.paper
+            = column_chart({ items: bills_chart_items(months), format: chart_amounts(@currency), "aria-label": "Bills each month" })
+        - with_bills.each do |month|
           .day
-            %h3.day__name= month.strftime("%B %Y")
+            %h3.day__name{ id: bills_month_id(month) }= month.start.strftime("%B %Y")
             = list do
-              = render partial: "bills_ahead/bill", collection: some
+              = render partial: "bills_ahead/bill", collection: month.bills
       - if maybes.any?
         .day
           %h3.day__name Maybe

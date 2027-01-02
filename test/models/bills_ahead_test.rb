@@ -24,6 +24,25 @@ class BillsAheadTest < ActiveSupport::TestCase
     assert_equal %w[GBP DKK], ahead.currencies
   end
 
+  test "every month has what's due in it, also when that's nothing" do
+    yearly "Example Car Tax", "360", february(3)
+    yearly "Example Insurance", "100", february(20)
+    yearly "Example Passwords", "30", february(20), account: @abroad
+    months = ahead.months("DKK")
+    assert_equal (0..11).map { |later| Date.new(2026, 12, 1) >> later }, months.map(&:start)
+    assert_equal ["0.00kr", "0.00kr", "460.00kr", "0.00kr"], months.first(4).map { |month| month.money.to_s }
+    assert_equal ["Example Car Tax", "Example Insurance"], months.third.bills.map(&:name)
+  end
+
+  test "the months start with a late one, and go on until the last" do
+    yearly "Example Car Tax", "360", february(26)
+    travel_to Date.new(2027, 3, 2).noon
+    yearly "Example Passwords", "30", Date.new(2028, 3, 1)
+    months = ahead.months("DKK")
+    assert_equal [february(1), Date.new(2028, 3, 1)], [months.first, months.last].map(&:start)
+    assert_equal 14, months.size
+  end
+
   test "one that was just paid is there for next year" do
     yearly "Example Car Tax", "360", PAYDAY >> 12
     assert_equal PAYDAY >> 12, ahead.all.sole.due_on

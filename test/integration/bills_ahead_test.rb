@@ -59,6 +59,20 @@ class BillsAheadPageTest < ActionDispatch::IntegrationTest
     assert_select ".klods-segmented a[aria-current]", "British pounds"
   end
 
+  test "a chart shows each month, with links to the ones with bills in them" do
+    add_example_accounts
+    pay @here, "1200", "Example Car Tax", [Date.new(2025, 2, 3), Date.new(2026, 2, 3)]
+    get bills_ahead_url
+    assert_select ".klods-column-chart", 0
+
+    pay @here, "900", "Example Union", [Date.new(2025, 9, 12), Date.new(2026, 9, 12)]
+    get bills_ahead_url
+    assert_equal ["#february-2027", "#september-2027"], css_select(".klods-column-chart a").map { |link| link["href"] }
+    assert_equal ["December 2026: 0.00krDec", "January 2027: 0.00krJan2027"], css_select(".klods-column-chart li").first(2).map { |month| month.text.strip }
+    assert_select "h3#february-2027", "February 2027"
+    assert_select "h3#september-2027", "September 2027"
+  end
+
   test "it says what one cost last time if that isn't what to expect" do
     add_example_accounts
     {Date.new(2026, 4, 15) => "1000", Date.new(2026, 7, 15) => "1200", Date.new(2026, 10, 15) => "1000"}.each { |day, amount| pay @here, amount, "Example Water", day }

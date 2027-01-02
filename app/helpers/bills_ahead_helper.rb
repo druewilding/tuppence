@@ -13,6 +13,15 @@ module BillsAheadHelper
     "These come to #{per_year} a year, which is about #{about(per_year.with(minor_units: per_year.minor_units.ceildiv(12)))} a month."
   end
 
+  # Each month with bills in it is a link to them, further down the page.
+  def bills_chart_items(months)
+    months.each_with_index.map do |month, place|
+      month_column(month, place, name: month.start.strftime("%B %Y"), value: month.money.minor_units, amount: month.money.to_s, href: ("##{bills_month_id(month)}" if month.bills.any?))
+    end
+  end
+
+  def bills_month_id(month) = month.start.strftime("%B-%Y").downcase
+
   # For the home page, where the plan is the one they're using, if there is one.
   def bill_soon_words(bill, plan)
     last = "It was #{bill.last.money} last time"

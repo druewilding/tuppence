@@ -31,6 +31,9 @@ class BillsAhead
     def movement_id = last.movement_ids.last
   end
 
+  # A calendar month with the bills that are due in it, which can be none.
+  Month = Data.define(:start, :bills, :money)
+
   # `history` is a RegularPayments for the owner's open accounts, if there's one already.
   def initialize(user, history: nil, today: Date.current)
     @user = user
@@ -59,6 +62,17 @@ class BillsAhead
 
   # What a whole year of them costs in one currency.
   def per_year(currency) = all.select { |bill| bill.currency == currency }.sum(Money.new(minor_units: 0, currency:), &:money)
+
+  # Each month from now on, for a year or until the last one is due. It starts earlier if one is late. Maybes don't count.
+  def months(currency)
+    bills = all.select { |bill| bill.currency == currency }
+    this_month = @today.beginning_of_month
+    first, last = [this_month, this_month >> 11, *bills.map { |bill| bill.due_on.beginning_of_month }].minmax
+    Enumerator.produce(first) { |start| start >> 1 }.take_while { |start| start <= last }.map do |start|
+      some = bills.select { |bill| start.all_month.cover?(bill.due_on) }
+      Month.new(start:, bills: some, money: some.sum(Money.new(minor_units: 0, currency:), &:money))
+    end
+  end
 
   # The big ones that are due before long, and that the owner hasn't planned for.
   def soon
