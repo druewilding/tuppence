@@ -20,6 +20,10 @@ module WelcomeHelper
   ALSO = [
     "I find money moved between your own accounts, so it doesn't count as spending",
     "I follow it when it changes currency too, and show you what that cost",
+    "I find any payment by its amount, or by part of its name",
+    "I use your own names for payments, for when all your bank says is PAYPAL PAYMENT",
+    "I notice when a regular bill has a new price, and what that comes to per year",
+    "I give every shop a page of its own, with what you spend there each month",
     "I take refunds off what you spent",
     "I show you what you paid this time last year",
     "I learn your own categories, each with its own emoji",
