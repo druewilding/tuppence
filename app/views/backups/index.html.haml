@@ -36,11 +36,16 @@
   = section do
     = stack({ gap: 4 }) do
       = prose do
-        = h2("Latest backups")
+        -# Fewer than that is all of them.
+        = h2((@backups.size == BackupsController::SHOWN) ? "Latest #{BackupsController::SHOWN} backups" : "Latest backups")
       = list do
         - @backups.each do |backup|
           = list_item do
-            .money-row__what
-              %strong= backup.created_at.then { |time| "#{time.to_fs(:day)}, #{time.strftime("%H:%M")}" }
-              = backup.failed? ? badge({ variant: "danger" }, "Didn't work") : badge({ variant: "success" }, "Worked")
-              %small= backup.failed? ? backup.error : "#{backup.name}, #{number_to_human_size(backup.bytes)}"
+            = spread({ class: "klods-fill" }) do
+              .money-row__what
+                %strong= backup.created_at.then { |time| "#{time.to_fs(:day)}, #{time.strftime("%H:%M")}" }
+                %small= backup.failed? ? backup.error : backup.name
+              .backup-result
+                = backup.failed? ? badge({ variant: "danger" }, "Failed") : badge({ variant: "success" }, "Success")
+                - unless backup.failed?
+                  %small= number_to_human_size(backup.bytes)

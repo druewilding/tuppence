@@ -141,7 +141,7 @@ It should say "Backed up as", with the file's name. The Backups page in Tuppence
 A backup you've never opened might not be one. Sign in to your storage's website, find the file in your bucket and download it. Then, with its name in place of this one:
 
 ```sh
-age -d -i tuppence-backup-key.txt -o restored.sqlite3 tuppence-2026-12-29-030700-a1b2c3.sqlite3.age
+age -d -i tuppence-backup-key.txt -o restored.sqlite3 tuppence-2027-01-02-030700-v1.4.0-a1b2c3.sqlite3.age
 sqlite3 restored.sqlite3 "PRAGMA integrity_check; SELECT count(*) FROM users;"
 ```
 
@@ -152,6 +152,8 @@ Then delete `restored.sqlite3`, which anyone can read, and `tuppence-backup-key.
 ## Getting your data back
 
 If you've lost the server, first follow [Hosting your own Tuppence](SELF_HOSTING.md) up to and including step 5, with the same `TUPPENCE_HOST`, so that your passkeys still work. Don't claim the new copy.
+
+Use the newest release of Tuppence, or at least the version in the backup's name, such as `v1.4.0`. A newer version brings an older backup up to date when it starts, but an older version may not work with a newer backup. Backups from before 1.4.0 don't have a version in their name.
 
 1. Download the backup you want and open it, as in step 5 above. Go on only if it says `ok`.
 2. Stop Tuppence:
