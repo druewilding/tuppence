@@ -130,6 +130,7 @@
   .welcome-part__words
     %h2 Ask me from anywhere
     %p Connect me to an AI app, such as Claude, on your phone or your computer. Then ask what's safe to spend, or anything else about your money. If you let it, it can make a plan until payday and suggest rules for sorting your payments too.
+    %p You also choose how it talks to you: cheeky, gentle, strict, or in a style you write yourself.
     %p You choose which apps get in. They can never move money, and I always hide account numbers. Just so you know, what I tell an app becomes part of your chat, so the company behind it sees that too.
   -# The amounts match the picture of the plan, so check them after running bin/screenshots.
   %figure.example-chat
@@ -137,8 +138,8 @@
       = chat_bubble({ you: true }, "What can I spend on eating out this week?")
       = chat_bubble({ name: "The app", name_hidden: true }, "About €20. You have €45 left for it until payday, and that spreads it evenly.")
       = chat_bubble({ you: true }, "Could I have a €30 dinner on Friday?")
-      = chat_bubble({ name: "The app", name_hidden: true }, "Yes, but it would leave only €15 for eating out until payday.")
-    %figcaption An example of a chat with an AI app
+      = chat_bubble({ name: "The app", name_hidden: true }, "Yes, but it would leave only €15 for eating out until payday. I hope you like toast.")
+    %figcaption An example of a chat with an AI app, set to cheeky
 
 %section.welcome-part.welcome-privacy#privacy
   .welcome-part__words

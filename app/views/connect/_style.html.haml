@@ -1,0 +1,17 @@
+-# How apps talk to the owner. The box for their own words only shows once they've chosen to write some (connect.css).
+= section do
+  = stack({ gap: 4 }) do
+    = prose do
+      = sidebar_heading("How they talk to you", id: "style")
+      = p("I ask every app to talk like this, and never to change the amounts or joke about serious problems.")
+    = form_with model: Current.user, url: connect_path, method: :patch, class: "paper ai-style" do |f|
+      = stack({ gap: 4 }) do
+        %fieldset.ai-style__choices
+          %legend.klods-sr-only How they talk to you
+          - AiStyle::PRESETS.each do |key, preset|
+            = render "style_choice", value: key, title: preset.title, about: preset.about, example: preset.example
+          = render "style_choice", value: AiStyle::NONE, title: "No style", about: "however your app usually talks", example: nil
+          = render "style_choice", value: AiStyle::OWN, title: "My own", about: "write it yourself", example: nil
+        .ai-style__own
+          = f.klods_textarea :ai_style_words, label: "Your own style", help: "Such as “Talk like a pirate, and keep it to two sentences”. Your app sees this, and so does the company behind it.", rows: 4, maxlength: AiStyle::MOST_WORDS
+        %div= f.klods_submit "Save"

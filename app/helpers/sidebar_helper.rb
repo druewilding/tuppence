@@ -69,6 +69,7 @@ module SidebarHelper
     when rules_path then controller_name == "rules"
     when movements_path then controller_name == "movements" && !sidebar_account
     when transfers_path then %w[transfers unseen_accounts].include?(controller_name)
+    when connect_path then controller_name == "connect"
     when security_path then %w[security passkeys recovery_codes].include?(controller_name)
     else current_page?(path)
     end

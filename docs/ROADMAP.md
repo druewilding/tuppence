@@ -74,6 +74,7 @@ Everything else below can come later.
 - [x] **A home page that says what matters:** your favourite accounts, how the plan is going, how full your buckets are, anything that needs you, how this month compares, and your latest payments
 - [x] **A front page:** what visitors see at your address, with pictures of made-up money and how to get their own Tuppence
 - [x] **Settings for what you see:** AI features and the numbers in the menu can each be turned off, and your main currency comes first
+- [x] **Personality:** your AI app is cheeky by default. Choose gentle or strict instead, write a style of your own, or turn it off. No jokes about serious problems, such as a bill you can't cover
 - [x] **Monzo:** through its own way in, with every pot as an account of its own. It asks for approval again every 90 days
 
 The rest isn't built yet. It's here so that early decisions don't get in its way.
@@ -92,7 +93,6 @@ The rest isn't built yet. It's here so that early decisions don't get in its way
 - [ ] **AI apps can add notes and cash purchases:** with the same history and undo
 - [ ] **More UK banks:** files are the backup plan for those that can't be connected
 - [ ] **A combined view in charts:** in your main currency, if you want one. They show each currency separately now
-- [ ] **Personality:** cheeky by default, with gentle and strict as options. No jokes about serious problems, such as a bill you can't cover
 - [ ] **Last of all:** notifications, a demo mode that loads invented data, and possibly an API
 
 ## What stays the same

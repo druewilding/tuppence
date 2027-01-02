@@ -1,0 +1,7 @@
+%label.klods-radio.ai-style__choice
+  %input{ type: "radio", name: "user[ai_style]", value: value, checked: Current.user.ai_style == value }
+  %span
+    %strong= "#{title}:"
+    = about
+    - if example
+      %small.ai-style__example= "“#{example}”"
