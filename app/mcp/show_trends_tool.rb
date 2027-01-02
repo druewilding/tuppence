@@ -133,7 +133,7 @@ class ShowTrendsTool < MCP::Tool
       used = Trends.currencies(app.user)
       return answer_with(currencies: [], note: nothing_in(currency, used)) if used.empty? || (currency && used.exclude?(currency))
 
-      missed = MissedBills.new(app.user, in_plan: true).all.group_by { |some| some.money.currency }
+      missed = MissedBills.new(app.user, app:).all.group_by { |some| some.money.currency }
       currencies = (currency ? [currency] : used).map { |some| describe(app, some, start, missed.fetch(some, [])) }
       answer_with(currencies:, note: [note(currencies), (NOT_COME_NOTE unless app.sees_names?)].compact.join(" ").presence)
     rescue BadMonth => error

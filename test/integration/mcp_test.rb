@@ -778,6 +778,36 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal ["Alex Example"], answer["currencies"].sole["not_come"].pluck("name")
   end
 
+  test "an app can't guess what's hidden in the name of a payment that hasn't come" do
+    travel_to Time.zone.local(2026, 12, 5, 12)
+    fetch_payments(*(6..12).map { |month| bank_payment("-149", "Example Phones A/S", on: Date.new(2026, month, 5)) })
+    account = BankAccount.last.account
+    owner.movements.find_each { |movement| movement.update!(description: "Example Phones for Sam 0001234567") }
+    Plan.start(owner, account_ids: [account.id], ends_on: Date.new(2027, 1, 29)).lines.destroy_all
+    travel_to Time.zone.local(2027, 1, 15, 12)
+    BankAccount.last.update!(last_fetched_at: Time.current)
+    @token = make_token(scopes: "tuppence:read tuppence:expected tuppence:change_plans").plaintext_token
+    not_come = -> { use("show_trends", currency: "DKK").then { answer["currencies"].sole["not_come"].size } }
+    assert_equal 1, not_come.call
+
+    ["Sam", "0001234567", "Phones Sam"].each do |guess|
+      use "add_expected_payments", payments: [{name: guess, minor_units: 149_00, currency: "DKK"}]
+      assert_equal 1, answer["waiting"].size
+      assert_equal 1, not_come.call, guess
+      owner.expected_payments.destroy_all
+      use "change_plan", add: [{name: guess, minor_units: 149_00, currency: "DKK", due_on: "2027-01-15"}]
+      answer
+      assert_equal 1, not_come.call, guess
+      PlanLine.destroy_all
+    end
+
+    # What it may see still counts, and so does anything the owner says.
+    use "add_expected_payments", payments: [{name: "Example Phones", minor_units: 149_00, currency: "DKK"}]
+    assert_equal 0, not_come.call
+    owner.expected_payments.sole.update!(name: "Sam", made_by: nil, connected_app: nil)
+    assert_equal 0, not_come.call
+  end
+
   test "people's names are only shown to apps that may see them, and account numbers never are" do
     fetch_payments(bank_payment("-75", "Alex Example"), bank_payment("-20", "Sam Sample 1234 0001234567"))
 
