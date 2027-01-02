@@ -39,7 +39,7 @@ class Backup < ApplicationRecord
     # Always returns a backup, which says if it failed.
     def make
       where(created_at: ...REMEMBERED_FOR.ago).delete_all
-      name = "tuppence-#{Time.now.utc.strftime("%Y-%m-%d-%H%M%S")}-#{SecureRandom.hex(3)}.sqlite3.age"
+      name = new_name
       create!(name:, bytes: send_copy(name))
     rescue Failed => error
       logger.error("Backup failed: #{error.message}")
@@ -47,6 +47,12 @@ class Backup < ApplicationRecord
     end
 
     private
+
+    # It says which version made it, as it has to be restored to that one or a newer one. The list of backups is in the database, so
+    # the name may be all there is to go by.
+    def new_name
+      "tuppence-#{Time.now.utc.strftime("%Y-%m-%d-%H%M%S")}-v#{Rails.configuration.x.version}-#{SecureRandom.hex(3)}.sqlite3.age"
+    end
 
     def send_copy(name)
       storage = BackupStorage.current

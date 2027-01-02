@@ -17,6 +17,18 @@
   text-align: end;
 }
 
+/* How a backup went, with its size below. */
+.backup-result {
+  display: grid;
+  flex: none;
+  gap: var(--klods-space-1);
+  justify-items: end;
+}
+
+.backup-result small {
+  color: var(--klods-color-muted);
+}
+
 /* Each payment is a card of its own. */
 .to-sort {
   gap: var(--klods-space-3);

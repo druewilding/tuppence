@@ -23,6 +23,7 @@ class BackupTest < ActiveSupport::TestCase
 
       assert_not backup.failed?, backup.error
       assert_equal ["example-backups", backup.name], sent.values_at(:bucket, :key)
+      assert_match(/\Atuppence-\d{4}-\d\d-\d\d-\d{6}-v#{Regexp.escape(Rails.configuration.x.version)}-\h{6}\.sqlite3\.age\z/, backup.name)
       assert_equal ["s3.eu-central-003.backblazeb2.com", "eu-central-003"], sent.values_at(:host, :region)
       assert_equal 1, sent[:attempts], "trying again could outlast the proxy"
       assert_equal sent[:contents].bytesize, backup.bytes

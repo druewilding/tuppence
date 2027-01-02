@@ -23,7 +23,9 @@ class BackupsTest < ActionDispatch::IntegrationTest
       get backups_url
       assert_select ".klods-empty-state .mascot--sad", 0
       assert_select ".klods-empty-state:has(.mascot--happy)", text: /All safe!\s+My last good backup was about 2 hours ago/
-      assert_select "li", text: /tuppence-example.*2 KB/
+      assert_select "h2", text: "Latest backups"
+      assert_select "li small", text: "tuppence-example.sqlite3.age"
+      assert_select "li .backup-result", text: /Success\s+2 KB/
       assert_select "li strong", text: 2.hours.ago.strftime("%a %-d %b %Y, %H:%M")
 
       travel 1.day
@@ -31,6 +33,17 @@ class BackupsTest < ActionDispatch::IntegrationTest
       get backups_url
       assert_select ".klods-empty-state:has(.mascot--sad) .klods-alert--danger", text: /last good backup was 1 day ago. I try again every hour/
       assert_select "li", text: /No <b>luck/
+      assert_select "li .backup-result", text: "Failed"
+    end
+  end
+
+  test "the page says when it only lists the latest backups" do
+    with_backups do
+      11.times { |hours| Backup.create!(name: "tuppence-#{hours}.sqlite3.age", bytes: 2048, created_at: hours.hours.ago) }
+      get backups_url
+      assert_select "h2", text: "Latest 10 backups"
+      assert_select "li .backup-result", 10
+      assert_select "li small", text: "tuppence-10.sqlite3.age", count: 0
     end
   end
 
