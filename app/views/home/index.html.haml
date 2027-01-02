@@ -85,7 +85,7 @@
                     %strong= "I haven't seen #{missed.name} yet"
                     %small= missed_bill_words(missed)
                 - @overview.bills_soon.each do |bill|
-                  = list_item({ href: bills_ahead_path, lead: bubble("🔭", tint: 1) }) do
+                  = list_item({ href: bills_ahead_path(currency: bill.currency), lead: bubble("🔭", tint: 1) }) do
                     %strong= "#{bill.name} is due about #{bill.due_on.to_fs(:day)}"
                     %small= bill_soon_words(bill, @overview.plan)
                 - if @overview.time_to_plan?

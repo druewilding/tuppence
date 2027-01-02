@@ -11,11 +11,7 @@
       = prose do
         = p("I look at the #{Trends::USUAL} whole months before, put them in order and take the middle. That way, something you only pay once a year doesn't count as usual, however big it is. I need at least #{Trends::ENOUGH} months.")
         = p("Refunds come off what you've spent. Money moved between your own accounts doesn't count, once you've told me it's a transfer. A new account can make it look as if you've started to spend more.")
-    - if @currencies.many?
-      .choices
-        = segmented_nav({ "aria-label": "Currency" }) do
-          - @currencies.each do |currency|
-            = segmented_link({ href: trends_path(currency:), active: currency == @trends.currency }, Money::NAMES.fetch(currency).upcase_first)
+    = render "shared/currencies", currencies: @currencies, current: @trends&.currency, path: ->(currency) { trends_path(currency:) }
     - if @trends.nil? || (!@trends.usual? && !@pace.any? && @trends.flows.one?)
       = empty_state({ class: "paper", picture: render("shared/mascot", mood: :asleep) }, "There's nothing to compare yet. Come back when I've seen a few months of your money.")
 

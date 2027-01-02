@@ -36,7 +36,7 @@ class PhoneTest < ApplicationSystemTestCase
       [root_path, plan_path(plan), edit_plan_path(plan), new_plan_path, buckets_path, bucket_path(bucket), edit_bucket_path(bucket), new_bucket_path, new_bucket_move_path(bucket), expected_payments_path, new_expected_payment_path, movements_path, new_movement_path, edit_movement_path(owner.movements.last), to_sort_index_path,
         accounts_path, account_path(account), edit_account_path(account), new_account_path, categories_path, category_path(owner.accounts.categories.find_by!(name: "Bills")),
         shops_path, shops_path(order: "spent", period: "always"), shop_path(owner.movements.find_by!(description: "ImaginaryShopWithoutAnySpacesInItsName")),
-        trends_path, trends_path(currency: "GBP"), bills_ahead_path, rules_path, new_rule_path, edit_rule_path(owner.category_rules.sole), transfers_path, unseen_account_path(unseen), connect_path, backups_path, settings_path, security_path, new_file_import_path].each do |path|
+        trends_path, trends_path(currency: "GBP"), bills_ahead_path, bills_ahead_path(currency: "GBP"), rules_path, new_rule_path, edit_rule_path(owner.category_rules.sole), transfers_path, unseen_account_path(unseen), connect_path, backups_path, settings_path, security_path, new_file_import_path].each do |path|
         visit path
         assert_selector "h1"
         page.execute_script("document.querySelectorAll('.klods-details--plain').forEach((details) => details.open = true)")

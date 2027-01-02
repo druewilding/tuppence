@@ -21,16 +21,16 @@ class BillsAheadPageTest < ActionDispatch::IntegrationTest
     add_example_accounts
     pay @here, "1200", "Example Car Tax", [Date.new(2025, 2, 3), Date.new(2026, 2, 3)]
     get bills_ahead_url
-    assert_select "main h2", 0
+    assert_select ".klods-segmented", 0
     assert_select "main p", "These come to 1,200.00kr a year, which is about 100kr a month."
 
     pay @abroad, "9", "Example Storage", days { |date| date.day == 1 }
     pay @abroad, "80", "Example Insurance", Date.new(2026, 1, 20)
     get bills_ahead_url
-    assert_equal ["In Danish kroner", "In British pounds"], css_select("main h2").map(&:text)
-    assert_equal ["February 2027", "Maybe"], css_select("main h3").map(&:text)
+    assert_equal ["Danish kroner", "British pounds"], css_select(".klods-segmented a").map(&:text)
+    assert_select ".klods-segmented a[aria-current]", "Danish kroner"
+    assert_equal ["February 2027"], css_select("main h3").map(&:text)
     assert_select "main li a[href^='/shops/']", /Example Car Tax\s+About Wed 3 Feb 2027, every year\s+1,200\.00kr/
-    assert_select "main li a[href^='/shops/']", /Example Insurance\s+Maybe about Wed 20 Jan 2027\. You paid it on Tue 20 Jan 2026\s+£80\.00/
     get css_select("main li a").first["href"]
     assert_response :success
 
@@ -38,6 +38,25 @@ class BillsAheadPageTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     get bills_ahead_url
     assert_select "main small", "Was due about Wed 3 Feb 2027, and I haven't seen it yet"
+  end
+
+  test "each currency has a page of its own, and the main one comes first" do
+    add_example_accounts
+    pay @here, "1200", "Example Car Tax", [Date.new(2025, 2, 3), Date.new(2026, 2, 3)]
+    pay @abroad, "9", "Example Storage", days { |date| date.day == 1 }
+    pay @abroad, "80", "Example Insurance", Date.new(2026, 1, 20)
+    get bills_ahead_url(currency: "GBP")
+    assert_select ".klods-segmented a[aria-current]", "British pounds"
+    assert_equal ["Maybe"], css_select("main h3").map(&:text)
+    assert_select "main li a[href^='/shops/']", /Example Insurance\s+Maybe about Wed 20 Jan 2027\. You paid it on Tue 20 Jan 2026\s+£80\.00/
+    assert_no_match(/\d+kr/, css_select("main").text)
+
+    get bills_ahead_url(currency: "nonsense")
+    assert_select ".klods-segmented a[aria-current]", "Danish kroner"
+    owner.update!(main_currency: "GBP")
+    get bills_ahead_url
+    assert_equal ["British pounds", "Danish kroner"], css_select(".klods-segmented a").map(&:text)
+    assert_select ".klods-segmented a[aria-current]", "British pounds"
   end
 
   test "it says what one cost last time if that isn't what to expect" do
@@ -51,13 +70,13 @@ class BillsAheadPageTest < ActionDispatch::IntegrationTest
     add_example_accounts
     pay @here, "1200", "Example Car Tax", [Date.new(2025, 2, 3), Date.new(2026, 2, 3)]
     get root_url
-    assert_select "a[href='/bills-ahead']", text: /Example Car Tax is due about Wed 3 Feb 2027\s+It was 1,200\.00kr last time\.\z/
+    assert_select "a[href=?]", bills_ahead_path(currency: "DKK"), text: /Example Car Tax is due about Wed 3 Feb 2027\s+It was 1,200\.00kr last time\.\z/
 
     plan = Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29))
     get root_url
-    assert_select "a[href='/bills-ahead'] small", "It was 1,200.00kr last time, and it's due after your plan ends."
+    assert_select "a[href=?] small", bills_ahead_path(currency: "DKK"), text: "It was 1,200.00kr last time, and it's due after your plan ends."
     plan.update!(ends_on: Date.new(2027, 2, 26))
     get root_url
-    assert_select "a[href='/bills-ahead'] small", "It was 1,200.00kr last time, and it isn't in your plan."
+    assert_select "a[href=?] small", bills_ahead_path(currency: "DKK"), text: "It was 1,200.00kr last time, and it isn't in your plan."
   end
 end

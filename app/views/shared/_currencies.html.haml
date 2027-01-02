@@ -1,0 +1,6 @@
+-# A switch between the same page for each currency, if there's more than one. `path` is a lambda that says where each one is.
+- if currencies.many?
+  .choices
+    = segmented_nav({ "aria-label": "Currency" }) do
+      - currencies.each do |currency|
+        = segmented_link({ href: path.call(currency), active: currency == current }, Money::NAMES.fetch(currency).upcase_first)
