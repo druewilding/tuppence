@@ -61,6 +61,23 @@ class PlanAheadTest < ActiveSupport::TestCase
     assert_not first.waiting_is_enough?
   end
 
+  test "what's on its way isn't enough if the worst day already counts it" do
+    line "bill", "Example Union", "1200", january(5)
+    line "other", "Money back", "-250", january(10)
+    power = line("bill", "Example Power", "270", january(20))
+    assert_equal [200_00, 220_00, 250_00, false], short.sole.then { |some| [some.money.minor_units, some.worst.minor_units, some.waiting.minor_units, some.waiting_is_enough?] }
+    power.update!(amount: "50")
+    assert short.sole.waiting_is_enough?
+  end
+
+  test "anything after payday is for the next plan" do
+    line "other", "Example Insurance", "1200", Date.new(2027, 2, 5)
+    line "other", "Money back", "-500"
+    assert_empty short
+    line "bill", "Example Union", "1100", january(29)
+    assert_equal [january(29), 100_00], short.sole.then { |some| [some.worst_on, some.worst.minor_units] }
+  end
+
   test "a bill that's late can still be taken today, and one that's paid can't" do
     union = line("bill", "Example Union", "1200", january(2))
     travel_to january(8).noon
@@ -86,7 +103,7 @@ class PlanAheadTest < ActiveSupport::TestCase
     assert_equal [@here], short.map(&:account)
   end
 
-  test "something weekly or monthly is paid on its own days, and otherwise they're spread evenly" do
+  test "something weekly or monthly is paid on its own days, and otherwise it could be each week" do
     line "transfer", "Pocket money", "300", january(1), times: 5, repeats: true
     assert_equal [january(22), 200_00, january(29), 500_00], short.sole.then { |some| [some.date, some.money.minor_units, some.worst_on, some.worst.minor_units] }
     travel_to january(9).noon
@@ -95,12 +112,43 @@ class PlanAheadTest < ActiveSupport::TestCase
 
     @plan.lines.destroy_all
     line "other", "Lessons", "300", january(9), times: 2
-    assert_equal [january(29), 200_00], short.sole.then { |some| [some.date, some.money.minor_units] }
+    assert_equal [january(16), 200_00], short.sole.then { |some| [some.date, some.money.minor_units] }
 
     @plan.update!(ends_on: Date.new(2027, 3, 20))
     @plan.lines.destroy_all
     line "bill", "Example Rent", "150", january(10), times: 3
     assert_equal [Date.new(2027, 3, 10), 50_00], short.sole.then { |some| [some.date, some.money.minor_units] }
+  end
+
+  test "a payment that's known to be weekly stays weekly, whatever payday is" do
+    pay @here, "10", "Example Club", days { |date| date.wday == 5 && date > PAYDAY - 60 }
+    club = line("bill", "Example Club", "600", january(1), times: 2, regular_key: "example club")
+    @plan.update!(ends_on: Date.new(2027, 2, 15))
+    assert_equal january(8), short.sole.date
+    club.update!(regular_key: nil)
+    assert_equal Date.new(2027, 2, 1), short.sole.date
+  end
+
+  test "what's left over from the last plan can all be taken now, if it's been long enough" do
+    line "other", "Lessons", "600", Date.new(2026, 12, 1), times: 2
+    line "other", "Money back", "-300", january(15)
+    assert_equal [PAYDAY, 200_00], short.sole.then { |some| [some.date, some.money.minor_units] }
+  end
+
+  test "money that arrives several times isn't counted on too soon" do
+    line "bill", "Example Union", "1200", january(20)
+    line "other", "Money back", "-200", january(9), times: 2
+    assert_empty short
+    Plan.find(@plan.id).lines.find_by!(name: "Example Union").update!(amount: "1300")
+    assert_equal [january(20), 100_00], short.sole.then { |some| [some.date, some.money.minor_units] }
+  end
+
+  test "without the days of expected payments, they've left already" do
+    owner.expected_payments.create!(name: "Example Vet", amount: "1300", account: @here, paid_on: january(3))
+    assert_equal january(3), short.sole.date
+    assert_nil without_expected_days
+    line "bill", "Example Union", "50", january(14)
+    assert_equal [january(14), 350_00, ["Example Union"]], without_expected_days.then { |some| [some.date, some.money.minor_units, some.names] }
   end
 
   test "what the owner says they've spent leaves too, once" do
@@ -132,6 +180,8 @@ class PlanAheadTest < ActiveSupport::TestCase
   def january(day) = Date.new(2027, 1, day)
 
   def line(kind, name, amount, due_on = nil, account: @here, **) = @plan.lines.create!(kind:, name:, amount:, account:, due_on:, **)
+
+  def without_expected_days = SafeToSpend.new(User.find(owner.id), expected_days: false).lines.find { |some| some.account == @here }.ahead
 
   def short
     plan = Plan.find(@plan.id)

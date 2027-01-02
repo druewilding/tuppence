@@ -104,10 +104,11 @@ module SafeToSpendAnswer
                 on: {type: "string", format: "date", description: "The first day there isn't enough, so money has to be there before it"},
                 by: ToolAnswers::AMOUNT.merge(description: "How much is missing that day"),
                 worst_on: {type: "string", format: "date", description: "The day it's short by the most, which can be the same one"},
-                worst_by: ToolAnswers::AMOUNT.merge(description: "How much is missing by then, so it's what has to be moved there altogether"),
-                may_come_too_late: ToolAnswers::AMOUNT.merge(description: "What the plan expects to arrive, but that's late, has no day or comes too late. If it's at least worst_by, getting it there in time is enough")
+                worst_by: ToolAnswers::AMOUNT.merge(description: "How much is missing by then, so it's what has to be moved there altogether if nothing in the plan comes sooner"),
+                may_come_too_late: ToolAnswers::AMOUNT.merge(description: "What the plan expects to arrive, but that's late, has no day or comes too late"),
+                enough_if_in_time: {type: "boolean", description: "Whether getting may_come_too_late there before that first day is enough. If not, other money has to be moved there too"}
               },
-              required: %w[on by worst_on worst_by may_come_too_late],
+              required: %w[on by worst_on worst_by may_come_too_late enough_if_in_time],
               additionalProperties: false
             },
             still_to_pay: ToolAnswers::AMOUNT.merge(description: "Regular payments, transfers and other things in the plan"),
@@ -145,7 +146,7 @@ module SafeToSpendAnswer
   # `may_plan` is whether the owner lets the app make plans, `may_expect` whether it may see the payments they're expecting, and `only` the accounts to answer for, if not all of them.
   def safe_to_spend_answer(app, may_plan:, may_expect:, only: nil)
     user = app.user
-    safe = SafeToSpend.new(user, only:)
+    safe = SafeToSpend.new(user, only:, expected_days: may_expect)
     plan = safe.plan
     answer = {today: Date.current.iso8601}
     answer[:plan] = describe_plan(plan) if plan
@@ -187,11 +188,11 @@ module SafeToSpendAnswer
 
   def spent(money, may_expect:) = (money.zero? || !may_expect) ? {} : {spent_but_not_arrived: amount(money)}
 
-  # Without what's due, as its name can be someone's.
+  # Without what's due, as its name can be someone's. SafeToSpend leaves out the days of expected payments if the app may not see those.
   def runs_short(short)
     return {} unless short
 
-    {runs_short: {on: short.date.iso8601, by: amount(short.money), worst_on: short.worst_on.iso8601, worst_by: amount(short.worst), may_come_too_late: amount(short.waiting)}}
+    {runs_short: {on: short.date.iso8601, by: amount(short.money), worst_on: short.worst_on.iso8601, worst_by: amount(short.worst), may_come_too_late: amount(short.waiting), enough_if_in_time: short.waiting_is_enough?}}
   end
 
   def describe_total(total, may_expect:)

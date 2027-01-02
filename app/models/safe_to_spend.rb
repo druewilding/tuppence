@@ -45,9 +45,11 @@ class SafeToSpend
   Total = Data.define(:amount, :expected, :arriving, :once_arrived, :pots)
 
   # `only` is the accounts to say it for, or every open one if it's left out.
-  def initialize(user, only: nil)
+  # `expected_days` is whether `ahead` can give the days of expected payments.
+  def initialize(user, only: nil, expected_days: true)
     @user = user
     @only = only
+    @expected_days = expected_days
   end
 
   def plan = @plan ||= @user.current_plan
@@ -85,7 +87,7 @@ class SafeToSpend
     aside = going.select { |row| row.used_bit_by_bit? && row.line.kind != "category" }
     pay, everyday_left, aside_left, arriving = [going - everyday - aside, everyday, aside, coming].map { |rows| sum(rows.map(&:still), account.currency) }
     pots = everyday.map { |row| Pot.new(category: row.line.category, name: row.line.category&.name || row.line.name, left: row.still, over: row.done.over) }
-    Line.new(**known, pay:, everyday: everyday_left, aside: aside_left + plan.in_buckets(account), arriving:, pots:, ahead: PlanAhead.new(plan, summary).short)
+    Line.new(**known, pay:, everyday: everyday_left, aside: aside_left + plan.in_buckets(account), arriving:, pots:, ahead: PlanAhead.new(plan, summary, expected_days: @expected_days).short)
   end
 
   def shared_pots(pots, currency)
