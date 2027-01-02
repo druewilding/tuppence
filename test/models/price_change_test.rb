@@ -50,6 +50,30 @@ class PriceChangeTest < ActiveSupport::TestCase
     assert_empty changes
   end
 
+  test "something else from the same shop between two bills isn't a new price" do
+    monthly(*["149"] * 6)
+    pay(@here, "49", "Example Phones", Date.new(2026, 12, 20))
+    assert_empty changes
+  end
+
+  test "something else from the same shop on the day of the bill isn't a new price" do
+    monthly(*["149"] * 6)
+    pay(@here, "49", "Example Phones", Date.new(2026, 12, 5))
+    assert_empty changes
+  end
+
+  test "two bills that are always paid on the same day may have a new price" do
+    monthly(*["149"] * 5, "169")
+    monthly(*["99"] * 6)
+    assert_equal ["248.00kr", "268.00kr", false], changes.sole.then { |change| [change.before.to_s, change.now.to_s, change.sure?] }
+  end
+
+  test "a bill that skipped a month may have a new price" do
+    (2..6).each { |back| pay(@here, "149", "Example Phones", Date.new(2026, 12, 5) << back) }
+    pay(@here, "169", "Example Phones", Date.new(2026, 12, 5))
+    assert_equal ["169.00kr", false], changes.sole.then { |change| [change.now.to_s, change.sure?] }
+  end
+
   test "something weekly has to be paid twice" do
     (0..8).each { |back| pay(@here, back.zero? ? "60" : "50", "Example Yoga", Date.new(2026, 12, 15) - back * 7) }
     assert_empty changes

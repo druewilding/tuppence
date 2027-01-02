@@ -41,8 +41,17 @@ class PriceChange
   end
 
   # Whether the latest one comes right after enough that were all the same. Something weekly is soon paid again, so that can wait.
-  def self.stands_out?(regular, prices, place) = regular.rhythm.months && place == prices.size - 2 && prices[place].size >= STEADY
+  def self.stands_out?(regular, prices, place)
+    regular.rhythm.months && place == prices.size - 2 && prices[place].size >= STEADY && same_bill?(regular, prices[place].last)
+  end
   private_class_method :stands_out?
+
+  # Whether the latest one could be the bill itself. Something else from the same shop comes too soon after the one before, or on the
+  # same day as the bill, when they count as one payment.
+  def self.same_bill?(regular, before)
+    regular.latest.date - before.date >= regular.rhythm.days.first && regular.latest.movement_ids.size == before.movement_ids.size
+  end
+  private_class_method :same_bill?
 
   def self.different?(before, now) = (now - before).abs.minor_units >= before.minor_units * DIFFERENT
   private_class_method :different?
