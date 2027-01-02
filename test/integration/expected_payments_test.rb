@@ -39,6 +39,25 @@ class ExpectedPaymentsTest < ActionDispatch::IntegrationTest
     assert_predicate expected.reload, :waiting?
   end
 
+  test "a note shows while it waits, and is on its payment once it arrives" do
+    account = add_account
+    expecting = {name: "Harbour Café", amount: "480", account_id: account.id, category_id: "", paid_on: Date.current, note: "Birthday dinner"}
+    post expected_payments_url, params: {expected_payment: {**expecting, note: "a" * 1001}}
+    assert_select ".klods-error", /too long/
+    post expected_payments_url, params: {expected_payment: expecting}
+    [root_url, expected_payments_url].each do |url|
+      get url
+      assert_select ".money-row__note", "Birthday dinner"
+    end
+
+    add_movement("spending", "482", account:, description: "Harbour Café")
+    get expected_payments_url
+    assert_select "#expected-count", 0
+    assert_select ".money-row__note", "Birthday dinner"
+    get movements_url
+    assert_select ".money-row__note", "Birthday dinner"
+  end
+
   test "a category that has gone since the form was opened" do
     account = add_account
     gone = owner.accounts.categories.find_by!(name: "Fun")

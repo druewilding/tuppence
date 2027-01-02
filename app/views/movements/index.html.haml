@@ -28,7 +28,7 @@
         -# It stays as it is when the page is refreshed, such as after changing a payment that was found.
         #money-find{ data: { turbo_permanent: true, controller: "search", action: "turbo:click@document->search#leave turbo:visit@document->search#stop" } }
           = form_with url: find_movements_path, data: { search_target: "form" } do
-            %input.klods-input{ type: "search", name: "looking_for", value: @search&.text, maxlength: MoneySearch::LONGEST, placeholder: "Find a name or an amount", "aria-label": "Find a name or an amount", autocomplete: "off", data: { search_target: "box", action: "search#type" } }
+            %input.klods-input{ type: "search", name: "looking_for", value: @search&.text, maxlength: MoneySearch::LONGEST, placeholder: "Find a name, note or amount", "aria-label": "Find a name, note or amount", autocomplete: "off", data: { search_target: "box", action: "search#type" } }
         %p#money-said.muted-note{ role: "status" }= search_words(@search)
       #money-found
         - if @search
@@ -40,3 +40,4 @@
     -# The summary names the month, but there isn't one if money only moved between accounts.
     = render "month", month: @month, title: ("Payments" if @month.totals.any?), asleep: true
     = render "names_from_apps", changes: @changes if @changes.any?
+    = render "notes_from_apps", changes: @note_changes if @note_changes.any?

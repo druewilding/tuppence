@@ -4,6 +4,8 @@
 # "Transfer" is for two accounts that Tuppence knows. Money to or from one that it can't see keeps the kind it arrived with,
 # spending or income, which then only says which way it went.
 class Movement < ApplicationRecord
+  include Noted
+
   KINDS = %w[spending income transfer opening].freeze
   DEFAULT_TRANSFER = "Transfer"
   CHANGED = "This has changed since you opened it, so I haven't saved anything. Here's how it is now."
@@ -47,8 +49,9 @@ class Movement < ApplicationRecord
   #
   # Another tab or app may have changed the movement or its accounts since they were loaded, so they're loaded again
   # first. SQLite lets one transaction write at a time, so nothing can change them in between, and the last one to save
-  # wins. With `keep_category`, it stays in the category it has by then, whichever one was given.
-  def record(description:, date:, from:, to:, keep_category: false, **amounts)
+  # wins. With `keep_category`, it stays in the category it has by then, whichever one was given. Without a `note`, it keeps
+  # the one it has, and an empty one takes it away.
+  def record(description:, date:, from:, to:, note: nil, keep_category: false, **amounts)
     transaction do
       loaded_kind = kind
       reload(lock: true) if persisted?
@@ -62,6 +65,7 @@ class Movement < ApplicationRecord
       next refuse("That #{gone.category? ? "category" : "account"} isn't here any more. Choose another one.") if gone
 
       assign_attributes(description:, date:)
+      self.note = note if note
       before = where_money_is
       move_money(from: accounts[from.id], to: accounts[to.id], **amounts)
       # It's no longer the two payments that were joined up, so it can't be split into them.
@@ -120,8 +124,9 @@ class Movement < ApplicationRecord
 
       own_words = both.find { |movement| movement.named_by_owner? }&.description
       both.zip(rows) do |movement, its_rows|
-        its_rows.each { |row| row.update!(movement: self, description_before: movement.description, date_before: movement.date, kept_from_rules_before: movement.kept_from_rules) }
+        its_rows.each { |row| row.update!(movement: self, description_before: movement.description, note_before: movement.note, date_before: movement.date, kept_from_rules_before: movement.kept_from_rules) }
       end
+      self.note = Movement.both_notes(note, arrival.note)
       arrival.destroy!
       # When it left, unless the other account hadn't started by then.
       assign_attributes(kind: "transfer", transfer_rule: rule, category_rule: nil, description: own_words || DEFAULT_TRANSFER, date: [date, into.account.opened_on].max)
@@ -142,15 +147,18 @@ class Movement < ApplicationRecord
 
       out, into = leaving, arriving
       into_rows, out_rows = bank_transactions.partition { |row| row.account_id == into.account_id }
-      arrival = user.movements.new(kind: "income", **as_it_was(into_rows, into))
+      out_note, into_note = [out_rows, into_rows].map { |rows| rows.first.note_before }
+      # If the owner has changed it since, it stays as it is now, with the money that left.
+      out_note, into_note = note, nil if note != Movement.both_notes(out_note, into_note)
+      arrival = user.movements.new(kind: "income", note: into_note, **as_it_was(into_rows, into))
       arrival.move_money(from: user.ledger_account("income"), to: into.account, amount: into.money).save!
-      assign_attributes(kind: "spending", transfer_rule: nil, **as_it_was(out_rows, out))
+      assign_attributes(kind: "spending", transfer_rule: nil, note: out_note, **as_it_was(out_rows, out))
       move_money(from: out.account, to: user.ledger_account("spending"), amount: out.money.abs)
       save!
       [[into_rows, arrival, out_rows], [out_rows, self, into_rows]].each do |rows, movement, others|
         rows.each do |row|
           row.kept_apart_from |= others.map(&:id) if keep_apart
-          row.update!(movement:, description_before: nil, date_before: nil, kept_from_rules_before: false)
+          row.update!(movement:, description_before: nil, note_before: nil, date_before: nil, kept_from_rules_before: false)
         end
       end
       CategorySorter.new(user, only: [self, arrival]).call if sort
@@ -173,6 +181,11 @@ class Movement < ApplicationRecord
 
   # Gives it one, or takes it away with nil. Only for what a bank has named. Nothing about its money changes.
   def give_own_name(name) = update!(description: name_of(name.presence || bank_name).own || bank_name)
+
+  # These are for NoteChange, as an ExpectedPayment has them too.
+  def rewrite_note(note) = update!(note:)
+
+  def note_together? = true
 
   # What the bank called it, or nil if no bank did.
   def bank_name = bank_payment&.description&.squish

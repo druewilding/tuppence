@@ -319,9 +319,40 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     assert_select ".mascot--asleep", 0
   end
 
+  test "a payment's note is on its page and under it in lists, and can be changed or taken away" do
+    account = add_account
+    payment = add_movement("spending", "90", account:, description: "Harbour Café", note: "With <Sam>\r\n" + "Good cake. " * 20)
+    get movements_url
+    assert_select ".money-row__note", /\AWith <Sam> Good cake.*\.\.\.\z/
+    get shop_url(payment)
+    assert_select ".money-row__note", 1
+
+    get edit_movement_url(payment)
+    assert_select "textarea[name='movement[note]']", /With <Sam>\nGood cake/
+    assert_select ".klods-help", /AI apps only see it if you let them/
+    owner.update!(ai_features: false)
+    get edit_movement_url(payment)
+    assert_select ".klods-help", text: /AI apps/, count: 0
+
+    change = {description: "Harbour Café", date: Date.current, account_id: account.id, amount: "90"}
+    # A form from before there were notes.
+    patch movement_url(payment), params: {movement: change}
+    assert_match(/Good cake/, payment.reload.note)
+    patch movement_url(payment), params: {movement: {**change, note: "a" * 1001}}
+    assert_response :unprocessable_content
+    assert_select ".klods-error", /too long/
+    # It got another one since the form was opened, and the owner left the note alone.
+    patch movement_url(payment), params: {movement: {**change, note: "", note_was: ""}}
+    assert_match(/Good cake/, payment.reload.note)
+    patch movement_url(payment), params: {movement: {**change, note: " ", note_was: payment.note}}
+    assert_nil payment.reload.note
+    get movements_url
+    assert_select ".money-row__note", 0
+  end
+
   test "what the owner writes stays out of the logs" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
-    logged = filter.filter("account" => {"name" => "x", "starting_balance" => "x"}, "typed_name" => "x", "movement" => {"description" => "x", "amount" => "x", "arriving" => "x"})
+    logged = filter.filter("account" => {"name" => "x", "starting_balance" => "x"}, "typed_name" => "x", "movement" => {"description" => "x", "note" => "x", "note_was" => "x", "amount" => "x", "arriving" => "x"}, "expected_payment" => {"name" => "x", "note" => "x"})
 
     assert_not_includes logged.to_s, '"x"'
   end

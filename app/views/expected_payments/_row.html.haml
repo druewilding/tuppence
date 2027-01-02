@@ -4,4 +4,5 @@
     .money-row__what
       %strong= expected.name
       %small= expected_details(expected)
+      = note_line(expected.note)
     .money-row__amount= money_tag(expected.money)

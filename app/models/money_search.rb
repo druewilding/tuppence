@@ -1,5 +1,5 @@
 # Finds payments, shops, categories and accounts from a few words, or payments from an amount. It's only for the owner, as
-# it looks at everything, including names and what the bank said.
+# it looks at everything, including names, notes and what the bank said.
 class MoneySearch
   SHORTEST = 2
   LONGEST = 100
@@ -47,8 +47,8 @@ class MoneySearch
     @found ||= if any?
       by_amount = ids_by_amount
       said = said_by_banks
-      @user.movements.by_hand.newest_first.pluck(:id, :description)
-        .select { |id, description| by_amount.include?(id) || says?([description, *said[id]].join("\n")) }.map(&:first)
+      @user.movements.by_hand.newest_first.pluck(:id, :description, :note)
+        .select { |id, *words| by_amount.include?(id) || says?([*words, *said[id]].join("\n")) }.map(&:first)
     else
       []
     end

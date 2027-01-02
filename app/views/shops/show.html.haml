@@ -46,4 +46,5 @@
                 .money-row__what
                   %strong= day_words(movement.date)
                   %small= [(movement.description unless movement.description.casecmp?(@shop.name)), movement_details(movement)].compact.join(" · ")
+                  = note_line(movement.note)
                 .money-row__amount= movement_amount(movement)

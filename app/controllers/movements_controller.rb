@@ -80,11 +80,12 @@ class MovementsController < ApplicationController
 
   private
 
-  # How many of the latest names from AI apps to show.
+  # How many of the latest names and notes from AI apps to show.
   CHANGES = 20
 
   def show_month
     @changes = Current.user.name_changes.newest_first.limit(CHANGES).to_a
+    @note_changes = Current.user.note_changes.newest_first.limit(CHANGES).to_a
     @month = MoneyMonth.new(Current.user, start: MoneyMonth.parse_start(params[:month]))
     @any_accounts = Current.user.accounts.money.exists?
   end
@@ -116,7 +117,7 @@ class MovementsController < ApplicationController
   end
 
   def form_params
-    params.expect(movement: [:description, :date, :account_id, :to_account_id, :category_id, :category_was, :amount, :arriving]).to_h.symbolize_keys
+    params.expect(movement: [:description, :date, :account_id, :to_account_id, :category_id, :category_was, :amount, :arriving, :note, :note_was]).to_h.symbolize_keys
   end
 
   def month_path(movement) = movements_path(month: movement.date.strftime("%Y-%m"))

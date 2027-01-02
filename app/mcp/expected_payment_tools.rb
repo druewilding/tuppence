@@ -26,7 +26,8 @@ module ExpectedPaymentTools
     amount: ToolAnswers::AMOUNT.merge(description: "About how much the owner expected"),
     category: {type: ["string", "null"]},
     account: {type: "string"},
-    paid_on: {type: "string", format: "date"}
+    paid_on: {type: "string", format: "date"},
+    own_note: ToolAnswers::OWN_NOTE
   }.freeze
 
   WAITING = {
@@ -78,7 +79,7 @@ module ExpectedPaymentTools
     finder = ExpectedPaymentFinder.new(app.user)
     some.map do |expected|
       might_be = finder.maybe(expected, app:).map { |payment| describe_payment(payment.movement, finder.names_for_app(app)) }
-      {**describe_expected(expected), might_be:}
+      {**describe_expected(expected, app), might_be:}
     end
   end
 
@@ -86,13 +87,15 @@ module ExpectedPaymentTools
     return [] if some.empty?
 
     names = PayeeSummary.new(app.user, days: some.map { |expected| expected.movement.date }.min.., show_names: app.sees_names?).names
-    some.map { |expected| {**describe_expected(expected), payment: describe_payment(expected.movement, names)} }
+    some.map { |expected| {**describe_expected(expected, app), payment: describe_payment(expected.movement, names)} }
   end
 
-  def describe_expected(expected)
+  def describe_expected(expected, app)
     {
       id: expected.id, name: HiddenNumbers.hide(expected.name), amount: amount(expected.money), category: (HiddenNumbers.hide(expected.category.name) if expected.category),
-      account: HiddenNumbers.hide(expected.account.name), paid_on: expected.paid_on.iso8601
+      account: HiddenNumbers.hide(expected.account.name), paid_on: expected.paid_on.iso8601,
+      # Once it has arrived, the payment's is the one that the owner sees and changes.
+      own_note: own_note((expected.movement || expected).note, app)
     }
   end
 

@@ -55,6 +55,7 @@
                 %small= arrived_details(expected)
                 - paid = expected.movement.money_entries.first.money.abs
                 %small= (paid == expected.money) ? paid.to_s : "#{paid}, and you expected #{expected.money}"
+                = note_line(expected.movement.note)
               = button_to "That wasn't it", untick_expected_payment_path(expected), class: "klods-button klods-button--sm", "aria-label": "That wasn't #{expected.name}"
 
 - if @removed.any?
@@ -69,4 +70,5 @@
               .money-row__what
                 %strong= expected.name
                 %small= [expected.money, expected_details(expected), ("#{expected.removed_by} removed it" if expected.removed_by)].compact.join(" · ")
+                = note_line(expected.note)
               = button_to "Expect it again", restore_expected_payment_path(expected), class: "klods-button klods-button--sm", "aria-label": "Expect #{expected.name} again"

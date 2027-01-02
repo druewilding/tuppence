@@ -4,6 +4,7 @@ module ConnectHelper
   ASKS = [
     ["What's safe to spend?", nil],
     ["I just spent about €30 on dinner", :expects_payments?],
+    ["I've just had dinner with a friend, and the dessert was ridiculous. Write that down!", :writes_notes?],
     ["I've overspent on fun. Can you rearrange my plan?", :changes_plans?],
     ["Help me save €1,200 for a holiday in July", :manages_buckets?],
     ["What's different about my spending lately?", nil],

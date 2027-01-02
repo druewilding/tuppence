@@ -21,6 +21,9 @@
       = f.klods_select :to_account_id, choices, label: "To", required: true
       = f.klods_field :arriving, label: "How much arrived?", help: "Only if the two accounts have different currencies.", inputmode: "decimal", autocomplete: "off"
     = f.klods_field :date, type: :date, label: "When?", required: true, max: Date.current
+    - if @form.persisted?
+      = f.hidden_field :note_was
+    = f.klods_textarea :note, label: "Note", help: note_help, rows: 2, maxlength: [Noted::LONGEST, @form.movement.note.to_s.length].max
     = cluster({ gap: 2 }) do
       = f.klods_submit @form.persisted? ? "Save" : "Add"
       - if turbo_frame_request?

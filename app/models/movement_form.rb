@@ -14,13 +14,16 @@ class MovementForm
   attribute :category_was, :string
   attribute :amount, :string
   attribute :arriving, :string
+  attribute :note, :string
+  # The note when the form was opened. One may have come from an expected payment since.
+  attribute :note_was, :string
 
   attr_reader :movement
   delegate :kind, :persisted?, :to_param, :to_key, to: :movement
 
   validates :description, presence: true, unless: -> { transfer? || named_by_bank? }
   validates :date, presence: true
-  validate :account_is_chosen, :amount_makes_sense
+  validate :account_is_chosen, :amount_makes_sense, :note_fits
   validate :category_exists, unless: :transfer?
   with_options if: :transfer? do
     validate :to_account_makes_sense
@@ -42,7 +45,9 @@ class MovementForm
       category_id:,
       category_was: category_id.to_s,
       amount: from.money.abs.to_plain_s,
-      arriving: (to.money.to_plain_s if to && to.currency != from.currency)
+      arriving: (to.money.to_plain_s if to && to.currency != from.currency),
+      note: movement.note,
+      note_was: movement.note.to_s
     )
   end
 
@@ -81,7 +86,7 @@ class MovementForm
   def save
     return false unless valid?
 
-    if movement.record(description: description.presence || movement.bank_name || Movement::DEFAULT_TRANSFER, date:, keep_category: category_untouched?, **sides)
+    if movement.record(description: description.presence || movement.bank_name || Movement::DEFAULT_TRANSFER, date:, note: (note unless note_untouched?), keep_category: category_untouched?, **sides)
       CategorySorter.new(movement.user, only: movement).call
       ExpectedPaymentFinder.new(movement.user).call
       movement.reload
@@ -98,6 +103,8 @@ class MovementForm
 
   # Whether the owner left the category as it was when they opened the form.
   def category_untouched? = persisted? && !category_was.nil? && category_was == category_id.to_s
+
+  def note_untouched? = persisted? && !note_was.nil? && Movement.same_note?(note, note_was)
 
   def account = accounts.find { |account| account.id == account_id }
 
@@ -146,6 +153,12 @@ class MovementForm
     elsif !money.positive?
       errors.add(field, "needs to be more than zero")
     end
+  end
+
+  # A transfer may have a longer one, from two payments, which can stay.
+  def note_fits
+    words = Movement.normalize_value_for(:note, note)
+    errors.add(:note, "is too long. Keep it to #{Noted::LONGEST} characters") if words && words.length > Noted::LONGEST && words != movement.note
   end
 
   def account_is_chosen

@@ -88,26 +88,24 @@ Everything else below can come later.
 
 The rest isn't built yet. It's here so that early decisions don't get in its way.
 
-### Fairly soon
+### Fairly soon: say it in a chat
 
+An AI app is often the nearest way to Tuppence, so whatever you'd want to tell it, you can say there.
 
-### After that: Memories
-
-Your payments know where you were and when. A photo and a few words make them something to look back on.
-
-- [ ] **Notes and photos:** add them to a payment, such as a nice meal out, or to an expected payment while you're still at the table. They move to the real one when it arrives
-- [ ] **A page for your memories:** all your photos, month by month
-- [ ] **Kept private:** where a photo was taken is removed from it, and AI apps can't see your notes or photos unless you let them
-- [ ] **AI apps can add notes:** tell yours about your evening, and it writes it down. It has a permission of its own, with the same history and undo
+- [x] **Notes:** a few words on a payment, such as a nice meal out. They're under it in your lists, and you can find a payment by its note
+- [x] **Notes on expected payments:** write one while you're still at the table, and it's copied to the real payment when that arrives
+- [x] **AI apps can write notes:** tell yours about your evening, and it writes it down, all in one go or a bit at a time. It can find a payment by its note, too. It has a permission of its own, with the same history and undo, and AI apps can't see your notes unless you let them
+- [ ] **Things to know about me:** tell Tuppence once that Rusty is your camper van, and every AI app you let read it knows, so you can write your notes just for yourself. You write it, or an AI app suggests a line and you say yes
+- [ ] **AI apps can add cash purchases:** with the same history and undo
+- [ ] **AI apps can manage categories:** adding and renaming them, with the same history and undo
+- [ ] **An amount to stay above:** choose one for a bucket or an account, in Tuppence or through your AI app, and Tuppence warns you when it has less than that
 
 ### Later on
 
-- [ ] **An amount to stay above:** choose one for a bucket or an account, and Tuppence warns you when it has less than that
 - [ ] **Guessing categories:** from how you've sorted earlier payments, and marked as guesses. Your own rules always come first, and if there's nothing to go on, Tuppence asks
-- [ ] **AI apps can manage categories:** adding and renaming them, with the same history and undo
 - [ ] **Goals for accounts:** an amount to reach for the whole balance of an account, and how far along it is. Buckets have them already
 - [ ] **Presents:** person, date and budget, worked backwards into a weekly amount
-- [ ] **AI apps can add cash purchases:** with the same history and undo
+- [ ] **Photos:** on a payment beside its note, once AI apps can send one straight from a chat. Where it was taken is removed from it, and AI apps can't see your photos unless you let them
 - [ ] **More UK banks:** files are the backup plan for those that can't be connected
 - [ ] **A combined view in charts:** in your main currency, if you want one. They show each currency separately now
 - [ ] **Last of all:** notifications, a demo mode that loads invented data, and possibly an API

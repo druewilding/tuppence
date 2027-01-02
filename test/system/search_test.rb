@@ -13,7 +13,7 @@ class SearchSystemTest < ApplicationSystemTestCase
   test "finding a payment, changing it and starting again" do
     visit movements_url
     assert_no_text "Mystery"
-    fill_in "Find a name or an amount", with: "249"
+    fill_in "Find a name, note or amount", with: "249"
     assert_selector "strong", text: "Mystery"
     assert_no_text "Where it went"
 
@@ -24,12 +24,12 @@ class SearchSystemTest < ApplicationSystemTestCase
     end
     assert_text "Saved Boots."
     assert_selector "#money-found strong", text: "Boots"
-    assert_field "Find a name or an amount", with: "249"
+    assert_field "Find a name, note or amount", with: "249"
     assert_no_text "Where it went"
 
-    fill_in "Find a name or an amount", with: ""
+    fill_in "Find a name, note or amount", with: ""
     assert_text "Where it went"
-    fill_in "Find a name or an amount", with: "corner"
+    fill_in "Find a name, note or amount", with: "corner"
     within("#money-found") { click_on "See every payment" }
     assert_selector "h1", text: "Corner Shop"
     page.go_back
@@ -37,13 +37,13 @@ class SearchSystemTest < ApplicationSystemTestCase
 
     within("aside") { click_on "Money" }
     assert_text "Where it went"
-    assert_field "Find a name or an amount", with: ""
+    assert_field "Find a name, note or amount", with: ""
     assert_no_browser_problems
   end
 
   test "leaving just after typing still gets there" do
     visit movements_url
-    assert_field "Find a name or an amount"
+    assert_field "Find a name, note or amount"
     # Slower than the pause before it looks.
     network(latency: 800)
     page.execute_script(<<~JS)
