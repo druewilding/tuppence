@@ -46,6 +46,9 @@ class NoteChange < ApplicationRecord
     raise Problem, "A note can only have #{Noted::LONGEST} characters." if text && text.length > Noted::LONGEST
     # The app would write over something that it can't know about.
     raise Problem, "The note on the payment with the id #{thing.id} has a number in it that's hidden from you, so only the owner can change it." if thing.note && HiddenNumbers.any?(thing.note)
+    # Apps can't read a transfer's note, which may have come from two payments.
+    payment = thing.is_a?(ExpectedPayment) ? thing.movement : thing
+    raise Problem, "The payment with the id #{payment.id} is a transfer now, so only the owner can change its note." if payment&.kind == "transfer"
     return if thing.note_together?
 
     raise Problem, "That payment has arrived, and has another note now. Its payment_id is #{thing.movement_id}: see what its note says with find_payments, and then write to that."

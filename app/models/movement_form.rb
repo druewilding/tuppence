@@ -104,7 +104,7 @@ class MovementForm
   # Whether the owner left the category as it was when they opened the form.
   def category_untouched? = persisted? && !category_was.nil? && category_was == category_id.to_s
 
-  def note_untouched? = persisted? && !note_was.nil? && Movement.normalize_value_for(:note, note.to_s) == Movement.normalize_value_for(:note, note_was)
+  def note_untouched? = persisted? && !note_was.nil? && Movement.same_note?(note, note_was)
 
   def account = accounts.find { |account| account.id == account_id }
 

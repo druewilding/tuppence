@@ -79,6 +79,34 @@ class NoteToolsTest < ActionDispatch::IntegrationTest
     assert_equal "Call them on [number hidden]\nabout the table", answer["payments"].sole["own_note"]
   end
 
+  test "an app can't change a transfer's note, as it can't see it" do
+    payment, expected = add("90"), expect("Online Payment", "90")
+    assert expected.tick_off(payment)
+    payment.reload.update!(kind: "transfer", note: "From my wages")
+    [{payment_id: payment.id}, {expected_id: expected.id}].each do |id|
+      assert_match(/is a transfer now/, refusal("write_notes", notes: [{**id, note: "For lunch"}]))
+    end
+    assert_equal ["From my wages", 0], [payment.reload.note, NoteChange.count]
+  end
+
+  test "saving an expected payment's form keeps a note that an app has written since it was opened" do
+    expected = expect("Harbour Café")
+    get edit_expected_payment_url(expected)
+    assert_select "input[type=hidden][name='expected_payment[note_was]']", 1
+    use "write_notes", notes: [{expected_id: expected.id, note: "With a friend.\nRidiculous dessert"}]
+    save = ->(**fields) { patch expected_payment_url(expected), params: {expected_payment: {name: "Harbour Café", amount: "60", account_id: @account.id, category_id: "", paid_on: Date.current, **fields}} }
+
+    save.call(note: "", note_was: "", amount: "")
+    assert_response :unprocessable_content
+    assert_select "textarea", /Ridiculous dessert/
+    save.call(note: "", note_was: "")
+    assert_equal [60_00, "With a friend.\nRidiculous dessert"], [expected.reload.minor_units, expected.note]
+    save.call(note: "With a friend.\r\nRidiculous dessert", note_was: "With a friend.\r\nRidiculous dessert")
+    assert_equal "With a friend.\nRidiculous dessert", expected.reload.note
+    save.call(note: "", note_was: expected.note)
+    assert_nil expected.reload.note
+  end
+
   test "it does all of them or none, and undoing leaves alone what has changed since" do
     one, two = add("10"), add("20")
     write = ->(*notes) { {notes: [one, two].zip(notes).map { |payment, note| {payment_id: payment.id, note:} }} }

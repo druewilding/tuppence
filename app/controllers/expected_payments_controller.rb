@@ -40,7 +40,7 @@ class ExpectedPaymentsController < ApplicationController
   end
 
   def update
-    @expected.assign_attributes(expected_params)
+    @expected.assign_attributes(note_untouched? ? expected_params.except(:note) : expected_params)
     @expected.save ? saved("Saved #{@expected.name}.") : show_form(:edit)
   end
 
@@ -106,6 +106,12 @@ class ExpectedPaymentsController < ApplicationController
   def usual_account_id
     open = @accounts.map(&:id)
     [Current.user.expected_payments.order(id: :desc).first&.account_id, *Current.user.current_plan&.ordered_accounts&.map(&:id), *open].find { |id| open.include?(id) }
+  end
+
+  # An AI app may have written one since the form was opened, which stays if the owner left the note alone.
+  def note_untouched?
+    was = params.dig(:expected_payment, :note_was)
+    !was.nil? && ExpectedPayment.same_note?(expected_params[:note], was)
   end
 
   def expected_params = params.expect(expected_payment: [:name, :amount, :account_id, :category_id, :paid_on, :note])
