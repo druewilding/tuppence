@@ -62,6 +62,14 @@ class User < ApplicationRecord
   # The plan they're using now, if there is one.
   def current_plan = plans.current.newest_first.first
 
+  # The last plan, once it's time for the one after: from its payday until there's another.
+  def plan_to_follow
+    plan = current_plan
+    return plans.order(ends_on: :desc).newest_first.first unless plan
+
+    plan if plan.last_day?
+  end
+
   # What's in all their open accounts, with one amount for each currency.
   def balances
     Account.balances(accounts.money.active.to_a).values.group_by(&:currency).sort_by { |currency, _| currency_order(currency) }.map { |_, amounts| amounts.sum(Money.new(minor_units: 0, currency: amounts.first.currency)) }

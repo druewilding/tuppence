@@ -5,7 +5,19 @@
     = prose do
       = h1("Make a plan")
       = p("Choose your accounts and your next payday, and I'll fill in what you usually pay. Then you can move things around until it all fits.")
-    - if @current
+    - if @follows
+      .klods-alert.klods-alert--info{ role: "note" }
+        = stack({ gap: 3 }) do
+          %div
+            %strong Paid for anything in the last few days?
+            = plan_first_words(@already_spent)
+          -# From before today, as anything from the day a plan starts comes off that plan.
+          %div= link_to "Expect a payment", new_expected_payment_path(paid_on: Date.yesterday), class: "klods-button", data: { modal: true }
+          - if @current
+            %div
+              = "Your plan finishes today. If your pay isn't here yet, wait for it before you make the next one."
+              = link_to "See how it went", plan_path(@current)
+    - elsif @current
       .klods-alert.klods-alert--info{ role: "note" }
         = "You already have a plan until #{@current.ends_on.to_fs(:day)}. If you make another, I'll use that one instead."
         = link_to "See the one you have", plan_path(@current)
@@ -14,7 +26,8 @@
       = stack({ gap: 4 }) do
         - @plan.errors[:base].each do |problem|
           .klods-alert.klods-alert--danger{ role: "alert" }= problem
-        %fieldset.plan-accounts
+        -# What was chosen stays when the page shows itself again, after adding an expected payment. A date with a problem has to show it.
+        %fieldset#plan-accounts.plan-accounts{ data: { turbo_permanent: true } }
           %legend.klods-label Which accounts?
           = hidden_field_tag "plan[account_ids][]", "", id: nil
           - @accounts.each do |account|
@@ -24,7 +37,7 @@
               %span.money-row__what
                 %strong= account.name
                 %small= money_tag(@balances.fetch(account.id))
-        .plan-until
+        #plan-until.plan-until{ data: { turbo_permanent: @plan.errors[:ends_on].none? || nil } }
           = f.klods_field :ends_on, type: :date, label: "When's your next payday?", required: true, min: Date.tomorrow, help: "I count anything due on that day too, in case your pay is late."
         %div= f.klods_submit "Make a plan"
 

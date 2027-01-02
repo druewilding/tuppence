@@ -5,7 +5,9 @@ module SafeToSpendAnswer
 
   NO_PLAN = "The owner has no plan until payday at the moment, so Tuppence can't say what's safe to spend. These are only balances: " \
     "don't call them safe to spend."
-  LAST_DAY = "The plan ends today, so it's time for a new one."
+  LAST_DAY = "The plan ends today, so it's time for a new one once their pay is here."
+  # Anything Tuppence hears about after that comes off the new plan.
+  ASK_FIRST = "Before a new plan is made, ask whether they've paid for anything in the last few days that Tuppence hasn't seen, as it has to be one of their expected payments first, with the day they paid."
   MAY_PLAN = "Offer to make one with start_plan, after checking the accounts and the payday in suggested_plan with them."
   MAY_NOT_PLAN = "They can make one on Tuppence's Plan page."
 
@@ -137,7 +139,7 @@ module SafeToSpendAnswer
     if plan.nil? || plan.last_day?
       start = Plan.suggested_start(user)
       answer[:suggested_plan] = {accounts: start.accounts.map { |account| HiddenNumbers.hide(account.name) }, until: start.ends_on.iso8601}
-      answer[:note] = [plan ? LAST_DAY : NO_PLAN, may_plan ? MAY_PLAN : MAY_NOT_PLAN].join(" ")
+      answer[:note] = [plan ? LAST_DAY : NO_PLAN, may_plan ? MAY_PLAN : MAY_NOT_PLAN, (ASK_FIRST if user.plan_to_follow)].compact.join(" ")
     end
     answer_with(
       **answer,

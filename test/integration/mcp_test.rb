@@ -191,6 +191,7 @@ class McpTest < ActionDispatch::IntegrationTest
     allow_plans
     use "safe_to_spend"
     assert_includes answer["note"], "ends today"
+    assert_includes answer["note"], "paid for anything in the last few days"
     assert_equal ["Everyday [number hidden]"], answer.dig("suggested_plan", "accounts")
     use "start_plan", accounts: ["Rainy day"], until: 30.days.from_now.to_date.iso8601
     assert_equal ["Rainy day"], answer["accounts"].select { |some| some["safe_to_spend"] }.pluck("name")

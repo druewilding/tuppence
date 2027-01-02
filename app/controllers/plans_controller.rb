@@ -14,6 +14,7 @@ class PlansController < ApplicationController
     @walk = PlanWalk.new(@plan, @summaries)
     @forgotten = @plan.over? ? [] : PlanSuggestions.new(@plan).forgotten
     @changes = @plan.plan_changes.newest_first.to_a
+    @time_for_next = Current.user.plan_to_follow == @plan
     @accounts = Current.user.accounts.index_by(&:id) if @changes.any?
   end
 
@@ -82,6 +83,9 @@ class PlansController < ApplicationController
     @accounts = Current.user.accounts.money.active.order(:name).to_a
     @balances = Account.balances(@accounts)
     @current = Current.user.current_plan
+    @follows = Current.user.plan_to_follow
+    # What was spent before the new plan starts. Anything from today on is for that one.
+    @already_spent = @follows ? Current.user.expected_payments.waiting.where(paid_on: ...Date.current).oldest_first.to_a : []
     @earlier = Current.user.plans.newest_first.includes(:accounts).to_a - [@current]
   end
 

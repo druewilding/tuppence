@@ -25,6 +25,54 @@ class PlansTest < ActionDispatch::IntegrationTest
     assert_select "input[type=checkbox][checked]", 1
   end
 
+  test "on payday, the next plan comes first, after anything that was just paid for" do
+    plan = start
+    get plan_url(plan)
+    assert_select ".button-row .klods-button--primary", "Change the plan"
+    get new_plan_url
+    assert_select "[role=note]", /already have a plan/
+    assert_select "[role=note]", text: /last few days/, count: 0
+
+    travel_to plan.ends_on.noon
+    sign_in_as_owner
+    get plan_url(plan)
+    assert_select ".button-row .klods-button--primary[href=?]", new_plan_path, text: "Make your next plan"
+    assert_select ".button-row a", text: "Make another plan", count: 0
+    get new_plan_url
+    assert_select "[role=note]", 1
+    assert_select "[role=note]", /last few days\?\s+Tell me before.*finishes today.*wait for it/m
+    assert_select "[role=note] a[href=?][data-modal]", new_expected_payment_path(paid_on: Date.yesterday)
+    get new_expected_payment_url(paid_on: Date.yesterday)
+    assert_select "input[type=date][value=?]", Date.yesterday.iso8601
+
+    account = plan.accounts.first
+    owner.expected_payments.create!(name: "Example Vet", amount: "300", account:, paid_on: Date.yesterday)
+    owner.expected_payments.create!(name: "Lunch", amount: "50", account:, paid_on: Date.current)
+    owner.expected_payments.create!(name: "Concert", amount: "300", account:, paid_on: 1.week.from_now)
+    get new_plan_url
+    assert_select "[role=note]", /already told me about Example Vet\./
+
+    travel_to 1.week.from_now
+    sign_in_as_owner
+    get new_plan_url
+    assert_select "[role=note]", /last few days/
+    assert_select "[role=note]", text: /finishes today/, count: 0
+    following = Plan.start(owner, account_ids: [account.id], ends_on: 20.days.from_now.to_date)
+    get plan_url(plan)
+    assert_select ".button-row .klods-button--primary", "Change the plan"
+    get new_plan_url
+    assert_select "[role=note] a[href=?]", plan_path(following)
+  end
+
+  test "the next plan follows the one that finishes last, even if a shorter one was made since" do
+    account = add_account
+    long = owner.plans.create!(starts_on: Date.current, ends_on: 27.days.from_now, accounts: [account])
+    short = owner.plans.create!(starts_on: 4.days.from_now, ends_on: 14.days.from_now, accounts: [account])
+    {14 => short, 15 => nil, 27 => long, 28 => long}.each do |days, plan|
+      travel(days.days) { plan ? assert_equal(plan, owner.plan_to_follow) : assert_nil(owner.plan_to_follow) }
+    end
+  end
+
   test "an AI app can help to make one, or change the one there is" do
     add_account
     get new_plan_url

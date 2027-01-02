@@ -254,6 +254,32 @@ class PlansSystemTest < ApplicationSystemTestCase
     assert_text "Deleted that plan."
   end
 
+  test "what was chosen for the next plan stays after adding an expected payment" do
+    owner.plans.create!(starts_on: PAYDAY - 20, ends_on: PAYDAY, accounts: [@here])
+    visit new_plan_url
+    uncheck "Here"
+    click_on "Make a plan"
+    assert_text "Choose at least one account"
+    check "Abroad"
+    fill_in "When's your next payday?", with: Date.new(2027, 1, 20)
+    click_on "Expect a payment"
+    within "dialog" do
+      assert_field "When?", with: (PAYDAY - 1).iso8601
+      fill_in "About how much?", with: "300"
+      fill_in "Where, or what for?", with: "Example Vet"
+      click_on "Add"
+    end
+    assert_text "You've already told me about Example Vet."
+    assert_checked_field "Abroad"
+    assert_unchecked_field "Here"
+    assert_field "When's your next payday?", with: "2027-01-20"
+    click_on "Make a plan"
+    assert_text "Here's what I expect."
+    plan = owner.plans.newest_first.first
+    assert_equal [[@abroad], Date.new(2027, 1, 20)], [plan.accounts.to_a, plan.ends_on]
+    assert_no_browser_problems except: /422/
+  end
+
   private
 
   def offline

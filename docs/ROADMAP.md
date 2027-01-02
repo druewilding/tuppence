@@ -57,6 +57,7 @@ Everything else below can come later.
 - [x] **Plans that tick themselves off:** regular payments are ticked off when they arrive, everyday spending comes off its category, and anything unplanned comes off what you kept for the unexpected. Each side of a transfer is ticked off by itself
 - [x] **A summary of your plan:** what the money is for, what's left, and what's still to come. Changing the plan has its own page
 - [x] **A plan at a glance:** Tuppence walks to payday past a flag for each bill, with what's left for everyday spending, what's next to pay and what has gone to savings
+- [x] **A nudge on payday:** the home page and the plan say when it's time for the next plan, and Tuppence asks what you've just paid for before you make it
 - [x] **Buckets:** money that builds up for something, such as a holiday, and stays there past payday. One can have money in several accounts and currencies. Each plan puts in what you chose, and it's never spare until you take it out to use it
 - [x] **Goals for buckets:** choose how much you'd like to have in one, and watch it fill up
 - [x] **AI apps can look after buckets:** tell yours what you'd like to save up for, and it works out how much to put aside each payday and where there's room. It has a permission of its own, a history and undo

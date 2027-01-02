@@ -2,7 +2,8 @@ module HomeHelper
   # How things are going, in a sentence.
   def overview_words(overview)
     return "I look after your pennies. Tell me about your first account, and I'll start counting." if overview.lines.empty?
-    return "Here's how your money is doing." unless overview.plan
+    return overview.plan_to_follow ? "Your plan finished on #{overview.plan_to_follow.ends_on.to_fs(:day)}, so it's time for the next one." : "Here's how your money is doing." unless overview.plan
+    return "Payday is today! Once your pay is here, it's time for your next plan." if overview.plan_to_follow && overview.short.empty?
 
     payday = overview_payday(overview.plan.days_left - 1)
     return "Your plan's on track, and #{payday}." if overview.short.empty?

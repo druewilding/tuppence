@@ -73,6 +73,41 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "it's time for the next plan from payday until there is one, and not before" do
+    account = add_account(starting_balance: "1000")
+    plan = Plan.start(owner, account_ids: [account.id], ends_on: 20.days.from_now.to_date)
+    plan.lines.destroy_all
+    at = ->(time) {
+      travel_to time
+      sign_in_as_owner
+      get root_url
+    }
+    at.call plan.ends_on.noon - 1.day
+    assert_select ".hero a[href=?]", plan_path(plan), text: "See your plan"
+    assert_select "a[href=?]", new_plan_path, 0
+
+    at.call plan.ends_on.noon
+    assert_select ".hero", /Payday is today! Once your pay is here/
+    assert_select ".hero a[href=?]", new_plan_path, text: "Make your next plan"
+    assert_select "main li", /Make your next plan/
+
+    # Money that's missing matters more, and the next plan is still a click away.
+    line = plan.lines.create!(kind: "bill", name: "Rent", amount: "1200", account:)
+    get root_url
+    assert_select ".hero", /200\.00kr short in/
+    assert_select ".hero a[href=?]", new_plan_path
+    line.destroy!
+
+    at.call plan.ends_on.noon + 3.days
+    assert_select ".hero", /Your plan finished on #{plan.ends_on.to_fs(:day)}/
+    assert_select "main li", /Make your next plan/
+
+    following = Plan.start(owner, account_ids: [account.id], ends_on: 30.days.from_now.to_date)
+    get root_url
+    assert_select ".hero a[href=?]", plan_path(following), text: "See your plan"
+    assert_select "a[href=?]", new_plan_path, 0
+  end
+
   test "it can go on a phone's home screen" do
     get root_url
     assert_select "link[rel=manifest]" do |(link)|
