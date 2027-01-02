@@ -8,7 +8,7 @@
     = details do
       %summary How I know what's coming
       = prose do
-        = p("I look for what you've paid at a steady rhythm: at least three times for something quarterly, and twice for something yearly. When it's due comes from the last time, so it's only about right. If it varies, I expect the most it has cost lately.")
+        = p("I look for what you've paid at a steady rhythm: at least three times for something quarterly, and twice for something yearly. When it's due comes from the last time, so it's only about right. If it varies, I expect the most it has cost lately. If a quarterly one goes up and down with the seasons, I expect what it was at the same time last year.")
         = p("Weekly and monthly bills aren't here, as every plan has them already.")
     = render "shared/currencies", currencies: @bills.currencies, current: @currency, path: ->(currency) { bills_ahead_path(currency:) }
     - unless @bills.any?

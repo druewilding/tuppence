@@ -93,4 +93,17 @@ class BillsAheadPageTest < ActionDispatch::IntegrationTest
     get root_url
     assert_select "a[href=?] small", bills_ahead_path(currency: "DKK"), text: "It was 1,200.00kr last time, and it isn't in your plan."
   end
+
+  test "a bill that goes with the seasons says which one it goes by, also in a plan, and when its account isn't in the plan" do
+    add_example_accounts
+    %w[3700 5500 3700 2900 3700 6600 4200 3400].each_with_index { |amount, place| pay @here, amount, "Example Gardens", Date.new(2025, 1, 12) >> 3 * place }
+    get bills_ahead_url
+    assert_select "main li", /About Tue 12 Jan 2027, every quarter\. Same as in January 2026\s+3,700\.00kr/
+
+    plan = Plan.start(owner, account_ids: [@abroad.id], ends_on: Date.new(2027, 1, 29))
+    get root_url
+    assert_select "a[href=?] small", bills_ahead_path(currency: "DKK"), text: "It was 3,700.00kr in January 2026, and it's paid from #{@here.name}, which isn't in your plan."
+    plan.destroy!
+    assert_equal "3,700.00kr", Plan.start(owner, account_ids: [@here.id], ends_on: Date.new(2027, 1, 29)).lines.find_by!(name: "Example Gardens").money.to_s
+  end
 end

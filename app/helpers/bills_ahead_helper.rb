@@ -1,10 +1,12 @@
 module BillsAheadHelper
-  # Such as "About Wed 3 Feb 2027, every year", with what it cost last time if that isn't what to expect.
+  # Such as "About Wed 3 Feb 2027, every year", with where the amount comes from if it isn't what it cost last time.
   def bill_ahead_words(bill)
     day = bill.due_on.to_fs(:day)
     return "Maybe about #{day}. You paid it on #{bill.last.date.to_fs(:day)}" unless bill.sure?
 
     when_due = bill.late? ? "Was due about #{day}, and I haven't seen it yet" : "About #{day}, every #{bill.rhythm.name}"
+    return "#{when_due}. Same as in #{bill.year_before.date.strftime("%B %Y")}" if bill.year_before
+
     (bill.last.money == bill.money) ? when_due : "#{when_due}. It was #{bill.last.money} last time"
   end
 
@@ -24,9 +26,10 @@ module BillsAheadHelper
 
   # For the home page, where the plan is the one they're using, if there is one.
   def bill_soon_words(bill, plan)
-    last = "It was #{bill.last.money} last time"
-    return "#{last}." unless plan
+    before = bill.year_before ? "It was #{bill.money} in #{bill.year_before.date.strftime("%B %Y")}" : "It was #{bill.last.money} last time"
+    return "#{before}." unless plan
+    return "#{before}, and it's due after your plan ends." if bill.due_on > plan.ends_on
 
-    (bill.due_on > plan.ends_on) ? "#{last}, and it's due after your plan ends." : "#{last}, and it isn't in your plan."
+    plan.accounts.include?(bill.account) ? "#{before}, and it isn't in your plan." : "#{before}, and it's paid from #{bill.account.name}, which isn't in your plan."
   end
 end

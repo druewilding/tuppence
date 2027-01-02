@@ -25,6 +25,8 @@ class RegularPayments
   MOST = 0.6
   # How many it takes to pick out the ones of the same amount from others with the same words.
   SAME_AMOUNT = 5
+  # How many quarterly ones need one from the year before, to tell whether it goes with the seasons.
+  ENOUGH_YEARS = 2
   # From this many on, it can cost something different each time, such as electricity.
   MANY = 6
 
@@ -47,6 +49,17 @@ class RegularPayments
       (most.minor_units <= least.minor_units * 1.05) ? latest.money : most
     end
 
+    # What to expect on a day when it's due.
+    def money_on(day) = year_before(day)&.money || money
+
+    # The payment from the same time the year before, or the year before that, if it goes with the seasons. Some quarterly bills have
+    # something extra in them at the same time each year.
+    def year_before(day)
+      return unless seasonal?
+
+      [12, 24].lazy.filter_map { |months| near(day << months) }.first
+    end
+
     # The days it's due after the latest one, up to the last day given.
     def due(until_day, today: Date.current)
       Enumerator.produce(1) { |count| count + 1 }.lazy.map { |count| nth_after_latest(count) }
@@ -65,6 +78,18 @@ class RegularPayments
     def going?(today) = today - latest.date <= rhythm.days.last + LATE * 2
 
     private
+
+    def near(day) = payments.find { |payment| (payment.date - day).abs <= rhythm.days.first / 2 }
+
+    # Whether what it costs is a lot closer to the year before than to the one before. A new price is the other way round.
+    def seasonal?
+      return false unless rhythm.name == "quarter"
+
+      years = payments.filter_map { |payment| [near(payment.date << 12), payment].then { |pair| pair if pair.all? } }
+      years.size >= ENOUGH_YEARS && apart(years) * 2 < apart(payments.each_cons(2).to_a)
+    end
+
+    def apart(pairs) = pairs.sum { |before, after| (after.money.minor_units - before.money.minor_units).abs }.fdiv(pairs.size)
 
     def nth_after_latest(count)
       return first_week + 7 * (count - 1) unless rhythm.months

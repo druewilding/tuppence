@@ -101,6 +101,27 @@ class BillsAheadTest < ActiveSupport::TestCase
     assert_equal ["1,200.00kr", "1,000.00kr"], [bill.money, bill.last.money].map(&:to_s)
   end
 
+  test "one that goes with the seasons is expected to cost what it did at the same time the year before" do
+    seasons = %w[3700 5500 3700 2900 3700 6600 4200 3400]
+    seasons.each_with_index { |amount, place| pay @here, amount, "Example Gardens", Date.new(2025, 1, 12) >> 3 * place }
+    assert_equal ["3,700.00kr", "6,600.00kr", "4,200.00kr", "3,400.00kr"], ahead.all.map { |bill| bill.money.to_s }
+    assert_equal Date.new(2026, 1, 12), ahead.all.first.year_before.date
+    assert_equal "17,900.00kr", ahead.per_year("DKK").to_s
+
+    # The first may have been paid from another account, so the last is two years after one that was seen.
+    travel_to january(14).noon
+    pay @pocket, "3800", "Example Gardens", january(13)
+    assert_equal ["6,600.00kr", "4,200.00kr", "3,400.00kr", "3,700.00kr"], ahead.all.map { |bill| bill.money.to_s }
+  end
+
+  test "one with a new price, or one big surprise, doesn't go with the seasons" do
+    {"Example Water" => %w[100 100 100 100 100 100 100 120], "Example Heating" => %w[100 100 100 100 100 100 200 100]}.each do |name, amounts|
+      amounts.each_with_index { |amount, place| pay @here, amount, name, Date.new(2025, 1, 12) >> 3 * place }
+    end
+    assert_equal [["Example Heating", "200.00kr"], ["Example Water", "120.00kr"]], ahead.all.map { |bill| [bill.name, bill.money.to_s] }.uniq
+    assert ahead.all.none?(&:year_before)
+  end
+
   test "money moved, money in and closed accounts aren't bills" do
     move @here, @pocket, "500", [february(3) << 12, february(3) << 24]
     earn @here, "500", "Example Bonus", [february(3) << 12, february(3) << 24]

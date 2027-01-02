@@ -19,9 +19,11 @@ class BillsAhead
   # How many days from when it's due something can be paid, or planned, and still be for it. It's less if it comes more often.
   NEAR = 42
 
-  # `money` is what to expect, which is the most it has cost lately if it varies, and `last` is the RegularPayments::Payment it goes by.
-  # It doesn't have a `rhythm` if it was only paid once.
-  Bill = Data.define(:due_on, :money, :rhythm, :last) do
+  # `money` is what to expect. If it varies, that's the most it has cost lately, or what it was at the same time the year before if it goes
+  # with the seasons (`year_before`). That and `last` are RegularPayments::Payments. It doesn't have a `rhythm` if it was only paid once.
+  Bill = Data.define(:due_on, :money, :rhythm, :last, :year_before) do
+    def initialize(year_before: nil, **) = super
+
     delegate :name, :category, :account, :key, to: :last
     delegate :currency, to: :money
 
@@ -49,7 +51,7 @@ class BillsAhead
   def all
     @all ||= in_order(regulars.select { |regular| PER_YEAR.key?(regular.rhythm.name) }.flat_map do |regular|
       count = PER_YEAR.fetch(regular.rhythm.name)
-      bills = regular.next_ones(count + 1).map { |day| Bill.new(due_on: day, money: regular.money, rhythm: regular.rhythm, last: regular.latest) }
+      bills = regular.next_ones(count + 1).map { |day| Bill.new(due_on: day, money: regular.money_on(day), rhythm: regular.rhythm, last: regular.latest, year_before: regular.year_before(day)) }
       paid?(bills.first) ? bills.drop(1) : bills.first(count)
     end)
   end
@@ -109,7 +111,7 @@ class BillsAhead
   # Whether a regular one has been paid from another account, with other words from the bank, or as something the owner was expecting. What's
   # regular itself is another bill.
   def paid?(bill)
-    @history.payments.any? { |payment| payment.date > bill.last.date && near?(payment.date, bill) && !regular_ids.include?(payment.movement_ids.first) && like?(payment, bill.last) } ||
+    @history.payments.any? { |payment| payment.date > bill.last.date && near?(payment.date, bill) && !regular_ids.include?(payment.movement_ids.first) && like?(payment, bill) } ||
       expected.any? { |some| !some.waiting? && expected_for?(some, bill) }
   end
 
