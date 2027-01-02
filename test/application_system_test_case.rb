@@ -56,6 +56,19 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   private
 
+  # A page counts as loaded just before its Stimulus controllers start, and until then, its links work as if there were none.
+  # A busy computer can click in between, so this waits for them all.
+  def visit(...)
+    super
+    Selenium::WebDriver::Wait.new(timeout: 5, message: "Stimulus controllers didn't start").until do
+      page.evaluate_script(<<~JS)
+        [...document.querySelectorAll("[data-controller]")].every((element) =>
+          element.dataset.controller.trim().split(/\\s+/).every((name) =>
+            window.Stimulus?.getControllerForElementAndIdentifier(element, name)))
+      JS
+    end
+  end
+
   # Signs in without a passkey, for tests about something else.
   def sign_in_browser
     visit sign_in_url
