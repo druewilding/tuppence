@@ -49,8 +49,8 @@ module MoneyHelper
     [("Refund" if movement.refund?), what, place].compact.join(" · ")
   end
 
-  # The start of what the owner wrote about it, for a list. All of it is on the payment's own page.
-  def movement_note(movement) = (tag.p(movement.note.squish.truncate(120), class: "money-row__note") if movement.note)
+  # The start of what the owner wrote about a payment, for a list. All of it is on the payment's own page.
+  def note_line(note) = (tag.p(note.squish.truncate(120), class: "money-row__note") if note)
 
   def note_help = ["Anything you'd like to remember.", ("AI apps can't see it." if Current.user.ai_features?)].compact.join(" ")
 

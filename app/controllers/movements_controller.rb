@@ -116,7 +116,7 @@ class MovementsController < ApplicationController
   end
 
   def form_params
-    params.expect(movement: [:description, :date, :account_id, :to_account_id, :category_id, :category_was, :amount, :arriving, :note]).to_h.symbolize_keys
+    params.expect(movement: [:description, :date, :account_id, :to_account_id, :category_id, :category_was, :amount, :arriving, :note, :note_was]).to_h.symbolize_keys
   end
 
   def month_path(movement) = movements_path(month: movement.date.strftime("%Y-%m"))

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_02_210000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_220000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -204,6 +204,8 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_210000) do
     t.string "removed_by"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "note"
+    t.text "payment_note_before"
     t.index ["account_id"], name: "index_expected_payments_on_account_id"
     t.index ["category_id"], name: "index_expected_payments_on_category_id"
     t.index ["connected_app_id"], name: "index_expected_payments_on_connected_app_id"

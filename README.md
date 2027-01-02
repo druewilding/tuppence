@@ -85,7 +85,7 @@ The home page also says if a **regular payment hasn't come** when it should have
 
 To **find a payment** from any month, type part of its name, its amount or your note at the top of the Money page. It finds shops, categories and accounts too.
 
-You can write a **note** on any payment, such as who was there for a nice meal out. It shows under the payment in your lists. AI apps can't see your notes.
+You can write a **note** on any payment, such as who was there for a nice meal out. It shows under the payment in your lists. If you write it on a payment you're expecting, it's copied to the real one when that arrives. AI apps can't see your notes.
 
 Banks can be vague, so you can give a payment **a name of your own**. Open it and type one, and "PAYPAL PAYMENT" becomes "PAYPAL PAYMENT (Dropbox)". What your bank said always stays. Give each of the payments for the same bill the same name, and Tuppence can see that it's a regular one, and list it under Bills ahead. When the next one comes, it's recognised if it costs almost the same, and otherwise once you've named it too. AI apps only see your names if you let them, apart from any that are in your plan.
 

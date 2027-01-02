@@ -1,7 +1,9 @@
 # Money that the owner has spent, or is about to, but that hasn't left their account yet. It's kept back from what's safe to
 # spend until the payment arrives, which ExpectedPaymentFinder looks for. It never touches the ledger, apart from putting that
-# payment in the category the owner said.
+# payment in the category the owner said, and giving it their note.
 class ExpectedPayment < ApplicationRecord
+  include Noted
+
   # How long to show ones that are done with, in days, so that the owner can put a mistake right.
   RECENT = 30
   # When a payment has taken so long that something may be wrong, in days.
@@ -29,6 +31,7 @@ class ExpectedPayment < ApplicationRecord
   normalizes :name, with: ->(name) { name.squish }
 
   validates :name, presence: true, length: {maximum: 200}
+  validates :note, length: {maximum: Noted::LONGEST, message: "is too long. Keep it to #{Noted::LONGEST} characters"}
   validates :paid_on, presence: true
   validates :paid_on, comparison: {greater_than: -> { 1.year.ago.to_date }, less_than: -> { 1.year.from_now.to_date }, message: "needs to be within a year"}, allow_nil: true, if: :paid_on_changed?
   validate :account_is_the_owners, :category_is_the_owners, :amount_makes_sense
@@ -75,7 +78,7 @@ class ExpectedPayment < ApplicationRecord
       reload(lock: true)
       next false unless waiting? && ExpectedPaymentFinder.new(user).could_be?(self, payment)
 
-      update!(movement: payment, ticked_at: Time.current, ticked_by: by, sorted_it: sort(payment))
+      update!(movement: payment, ticked_at: Time.current, ticked_by: by, sorted_it: sort(payment), payment_note_before: give_note(payment))
       true
     end
   end
@@ -88,7 +91,8 @@ class ExpectedPayment < ApplicationRecord
 
       payment = movement
       put_back(payment) if sorted_it
-      update!(movement: nil, ticked_at: nil, ticked_by: nil, sorted_it: false, not_these: for_good ? not_these | [payment.id] : not_these)
+      take_note_back(payment)
+      update!(movement: nil, ticked_at: nil, ticked_by: nil, sorted_it: false, payment_note_before: nil, not_these: for_good ? not_these | [payment.id] : not_these)
       true
     end
   end
@@ -120,6 +124,18 @@ class ExpectedPayment < ApplicationRecord
     # The rules could sort it before, or it wouldn't have been moved.
     payment.update!(kept_from_rules: false)
     CategorySorter.new(user, only: payment).call
+  end
+
+  # Adds what the owner wrote here to the payment, and gives the note that it had.
+  def give_note(payment)
+    payment.reload
+    payment.note.tap { |before| payment.update!(note: Movement.both_notes(before, note)) if note }
+  end
+
+  # If the owner has changed it since, it stays as it is. This one still has its own.
+  def take_note_back(payment)
+    payment.reload
+    payment.update!(note: payment_note_before) if note && payment.note == Movement.both_notes(payment_note_before, note)
   end
 
   def move(payment, to:)

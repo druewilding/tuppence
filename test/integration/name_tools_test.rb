@@ -45,6 +45,14 @@ class NameToolsTest < ActionDispatch::IntegrationTest
     use "find_payments"
     assert_equal [payment.id], answer["payments"].map { |found| found["payment_id"] }
     assert_no_match(/dinner/i, response.body)
+
+    allow "expected", sees_names: true
+    owner.expected_payments.create!(name: "Harbour Café", amount: "50", account: @account, paid_on: Date.current, note: "Dinner with Sam")
+    arrived = owner.expected_payments.create!(name: "Online Payment", amount: "90", account: @account, paid_on: Date.current, note: "Dinner with Sam")
+    assert arrived.tick_off(payment)
+    use "list_expected_payments"
+    assert_equal [1, 1], answer.values_at("waiting", "arrived").map(&:size)
+    assert_no_match(/dinner/i, response.body)
   end
 
   test "payments it names become a bill ahead, and the owner can undo it" do

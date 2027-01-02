@@ -10,7 +10,7 @@ Rails.application.config.filter_parameters += [
   # What an AI app sends to match an answer to its request.
   /\Astate\z/,
   # What the owner writes about their money.
-  "account.name", "bank_account.name", "category.name", "bucket.name", "unseen_account.name", "movement.description", "movement.note", "expected_payment.name", "user.ai_style_words", /\Agoal\./, :amount, :arriving, :starting_balance, :typed_name,
+  "account.name", "bank_account.name", "category.name", "bucket.name", "unseen_account.name", "movement.description", "movement.note", "expected_payment.name", "expected_payment.note", "user.ai_style_words", /\Agoal\./, :amount, :arriving, :starting_balance, :typed_name,
   # What they're looking for.
   /\Alooking_for\z/,
   # A file from the owner's bank, whose name could have an account number in it, and what's in it.

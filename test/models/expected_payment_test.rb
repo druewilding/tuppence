@@ -61,6 +61,22 @@ class ExpectedPaymentTest < ActiveSupport::TestCase
     assert_ledger_balances
   end
 
+  test "its note is added to its payment, and comes off again if that wasn't it" do
+    dinner = expect("Cecilie's", "2500")
+    dinner.update!(note: "With Sam")
+    payment = from_bank("-2500", "Cecilie's")
+    payment.update!(note: "By the harbour")
+    assert_equal [dinner], find
+    assert_equal "By the harbour\nWith Sam", payment.reload.note
+    assert dinner.untick(for_good: false)
+    assert_equal ["By the harbour", "With Sam"], [payment.reload.note, dinner.reload.note]
+
+    find
+    payment.reload.update!(note: "My own words")
+    assert dinner.reload.untick
+    assert_equal ["My own words", "With Sam", nil], [payment.reload.note, dinner.reload.note, dinner.payment_note_before]
+  end
+
   test "it leaves a payment in the category the owner chose" do
     payment = from_bank("-2500", "Cecilie's")
     payment.record(description: "Cecilie's", date: payment.date, from: @account, to: category("Fun"), amount: Money.new(minor_units: 2500_00, currency: "DKK"))

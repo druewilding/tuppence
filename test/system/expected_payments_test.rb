@@ -16,6 +16,7 @@ class ExpectedPaymentsSystemTest < ApplicationSystemTestCase
       fill_in "About how much?", with: "2500"
       fill_in "Where, or what for?", with: "Cecilie's"
       select "Eating out", from: "Category", match: :first
+      fill_in "Note", with: "Birthday dinner"
       click_on "Add"
     end
     assert_text "I'm keeping Cecilie's in mind."
@@ -34,6 +35,7 @@ class ExpectedPaymentsSystemTest < ApplicationSystemTestCase
     add_movement("spending", "2480", account:, description: "Cecilie's")
     within("aside") { click_on "Expected" }
     assert_text "2,480.00kr, and you expected 2,500.00kr"
+    assert_text "Birthday dinner"
     click_on "That wasn't Cecilie's"
     assert_text "I'm still waiting for Cecilie's."
     assert_no_browser_problems

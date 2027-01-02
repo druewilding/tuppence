@@ -341,7 +341,10 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     patch movement_url(payment), params: {movement: {**change, note: "a" * 1001}}
     assert_response :unprocessable_content
     assert_select ".klods-error", /too long/
-    patch movement_url(payment), params: {movement: {**change, note: " "}}
+    # It got another one since the form was opened, and the owner left the note alone.
+    patch movement_url(payment), params: {movement: {**change, note: "", note_was: ""}}
+    assert_match(/Good cake/, payment.reload.note)
+    patch movement_url(payment), params: {movement: {**change, note: " ", note_was: payment.note}}
     assert_nil payment.reload.note
     get movements_url
     assert_select ".money-row__note", 0
@@ -349,7 +352,7 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
 
   test "what the owner writes stays out of the logs" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
-    logged = filter.filter("account" => {"name" => "x", "starting_balance" => "x"}, "typed_name" => "x", "movement" => {"description" => "x", "note" => "x", "amount" => "x", "arriving" => "x"})
+    logged = filter.filter("account" => {"name" => "x", "starting_balance" => "x"}, "typed_name" => "x", "movement" => {"description" => "x", "note" => "x", "note_was" => "x", "amount" => "x", "arriving" => "x"}, "expected_payment" => {"name" => "x", "note" => "x"})
 
     assert_not_includes logged.to_s, '"x"'
   end

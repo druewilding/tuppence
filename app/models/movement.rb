@@ -4,6 +4,8 @@
 # "Transfer" is for two accounts that Tuppence knows. Money to or from one that it can't see keeps the kind it arrived with,
 # spending or income, which then only says which way it went.
 class Movement < ApplicationRecord
+  include Noted
+
   KINDS = %w[spending income transfer opening].freeze
   DEFAULT_TRANSFER = "Transfer"
   CHANGED = "This has changed since you opened it, so I haven't saved anything. Here's how it is now."
@@ -34,8 +36,6 @@ class Movement < ApplicationRecord
   scope :waiting_for_rules, ->(user) { uncategorised(user).where(kept_from_rules: false) }
 
   normalizes :description, with: ->(description) { description.squish }
-  # Browsers send line breaks as two characters.
-  normalizes :note, with: ->(note) { note.gsub(/\r\n?/, "\n").strip.presence }
 
   validates :kind, inclusion: {in: KINDS}
   validates :description, presence: true, length: {maximum: 200}
@@ -165,9 +165,6 @@ class Movement < ApplicationRecord
       true
     end
   end
-
-  # The note for a transfer that was two payments.
-  def self.both_notes(*notes) = normalize_value_for(:note, notes.compact.uniq.join("\n"))
 
   # Whether Tuppence made this transfer from two payments.
   def joined? = kind == "transfer" && transfer_rule_id.present?

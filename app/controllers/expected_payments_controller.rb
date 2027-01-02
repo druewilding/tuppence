@@ -108,5 +108,5 @@ class ExpectedPaymentsController < ApplicationController
     [Current.user.expected_payments.order(id: :desc).first&.account_id, *Current.user.current_plan&.ordered_accounts&.map(&:id), *open].find { |id| open.include?(id) }
   end
 
-  def expected_params = params.expect(expected_payment: [:name, :amount, :account_id, :category_id, :paid_on])
+  def expected_params = params.expect(expected_payment: [:name, :amount, :account_id, :category_id, :paid_on, :note])
 end
