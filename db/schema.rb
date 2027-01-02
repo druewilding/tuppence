@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_02_160000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_180000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "kind", null: false
@@ -170,6 +170,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "sees_names", default: false, null: false
+    t.string "tuppence_version"
     t.index ["application_id"], name: "index_connected_apps_on_application_id"
     t.index ["user_id"], name: "index_connected_apps_on_user_id"
   end

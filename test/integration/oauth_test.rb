@@ -112,7 +112,7 @@ class OauthTest < ActionDispatch::IntegrationTest
   test "sorting payments and transfers are separate" do
     sign_in_as_owner
     both = "tuppence:read tuppence:sorting tuppence:transfers"
-    {"tuppence:sorting" => /Can put single payments in categories/, "tuppence:transfers" => /Can say what's a transfer/}.each do |scope, words|
+    {"tuppence:sorting" => /Can put single payments in categories/, "tuppence:transfers" => /Can say which payments are transfers, including to and from accounts outside Tuppence/}.each do |scope, words|
       assert_equal "tuppence:read #{scope}", connect_app(scope: both, also: [scope])["scope"]
       get connect_path
       assert_select "main .connected-app", text: words, count: 1

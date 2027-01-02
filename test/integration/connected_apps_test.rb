@@ -3,7 +3,7 @@ require "test_helper"
 class ConnectedAppsTest < ActionDispatch::IntegrationTest
   setup { sign_in_as_owner }
 
-  test "shows each app, and when it was last used" do
+  test "shows each app, and when it was last used, and what it connected to" do
     get connect_url
     assert_select "main", /Nothing's connected yet/
 
@@ -12,11 +12,16 @@ class ConnectedAppsTest < ActionDispatch::IntegrationTest
       make_token(client_id: CLAUDE_CODE)
     end
     assert_equal 200, try_mcp(make_fresh(ConnectedApp.last))
+    # One stays with the version it connected to, and the other is from before that was kept.
+    first, last = ConnectedApp.order(:id).to_a
+    assert_equal [Rails.configuration.x.version] * 2, [first, last].map(&:tuppence_version)
+    first.update!(tuppence_version: nil)
+    last.update!(tuppence_version: "0.9.0")
 
     get connect_url
     apps = css_select("main .connected-app").map { it.text.squish }
     assert_equal 2, apps.size
-    assert_match(/Claude Code from claude\.ai Connected 3 days ago, last used less than a minute ago/, apps.first)
+    assert_match(/Claude Code from claude\.ai Connected 3 days ago to Tuppence v0\.9\.0, last used less than a minute ago/, apps.first)
     assert_match(/Claude from claude\.ai Connected 3 days ago, last used 3 days ago/, apps.last)
   end
 
