@@ -120,6 +120,8 @@ Open any line to see which payments it counted. You can also tick things off you
 
 It also asks **"Have you thought of these?"**, with quarterly and yearly payments due soon after payday, and the biggest things you paid around this time last year.
 
+**On payday**, the home page and your plan say that it's time for the next one. Wait until your pay is here, and tell Tuppence about anything you've just paid for, so that it doesn't come off the new plan when it arrives.
+
 A plan never changes your payments or balances.
 
 ### Buckets

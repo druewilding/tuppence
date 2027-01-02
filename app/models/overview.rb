@@ -35,6 +35,16 @@ class Overview
   # The same one that the Plan page opens.
   def plan = @plan ||= @user.current_plan
 
+  # The last one, if it's time to make the next.
+  def plan_to_follow
+    return @plan_to_follow if defined?(@plan_to_follow)
+
+    @plan_to_follow = @user.plan_to_follow
+  end
+
+  # Whether there's a plan to make, even if it's the first.
+  def time_to_plan? = plan.nil? || !plan_to_follow.nil?
+
   # The accounts whose plan doesn't fit any more, with how much they're short.
   def short = summaries.select { |summary| summary.left.negative? }.map { |summary| [summary.account, summary.left.abs] }
 

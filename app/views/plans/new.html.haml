@@ -5,7 +5,18 @@
     = prose do
       = h1("Make a plan")
       = p("Choose your accounts and your next payday, and I'll fill in what you usually pay. Then you can move things around until it all fits.")
-    - if @current
+    - if @follows
+      .klods-alert.klods-alert--info{ role: "note" }
+        = stack({ gap: 3 }) do
+          %div
+            %strong Paid for anything in the last few days?
+            = plan_first_words(@already_spent)
+          %div= link_to "Expect a payment", new_expected_payment_path, class: "klods-button", data: { modal: true }
+          - if @current
+            %div
+              = "Your plan finishes today. If your pay isn't here yet, wait for it before you make the next one."
+              = link_to "See how it went", plan_path(@current)
+    - elsif @current
       .klods-alert.klods-alert--info{ role: "note" }
         = "You already have a plan until #{@current.ends_on.to_fs(:day)}. If you make another, I'll use that one instead."
         = link_to "See the one you have", plan_path(@current)

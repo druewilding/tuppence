@@ -2,7 +2,9 @@
   .hero__words
     %h1#hello Hello!
     %p= overview_words(@overview)
-    - if @overview.plan
+    - if @overview.plan_to_follow
+      = link_to "Make your next plan", new_plan_path, class: "hero__link"
+    - elsif @overview.plan
       = link_to "See your plan", plan_path(@overview.plan), class: "hero__link"
     - elsif @overview.lines.any?
       = link_to "Make a plan", new_plan_path, class: "hero__link"
@@ -58,11 +60,11 @@
           - unless @overview.starred?
             %small.muted-note Make the accounts you use most your favourites, on their own pages, and they'll be here instead.
 
-      - if to_sort_count.positive? || @overview.late.any? || @files_due.any? || @overview.plan.nil?
+      - if to_sort_count.positive? || @overview.late.any? || @files_due.any? || @overview.time_to_plan?
         = section do
           = stack({ gap: 3 }) do
             %h2 Worth knowing
-            - if to_sort_count.positive? || @overview.late.any? || @overview.plan.nil?
+            - if to_sort_count.positive? || @overview.late.any? || @overview.time_to_plan?
               = list do
                 - if to_sort_count.positive?
                   = list_item({ href: to_sort_index_path, lead: bubble("🧺", tint: 2) }) do
@@ -72,10 +74,14 @@
                   = list_item({ href: plan_path(@overview.plan), lead: bubble("🔎", tint: 3) }) do
                     %strong= "I haven't seen #{row.name} yet"
                     %small= "#{row.still}, about #{row.line.due_on.to_fs(:day)}"
-                - unless @overview.plan
+                - if @overview.time_to_plan?
                   = list_item({ href: new_plan_path, lead: bubble("🗓️", tint: 1) }) do
-                    %strong Make a plan until payday
-                    %small I'll fill in what you usually pay
+                    - if @overview.plan_to_follow
+                      %strong Make your next plan
+                      %small I'll start from what you usually pay, and ask about anything that's left over
+                    - else
+                      %strong Make a plan until payday
+                      %small I'll fill in what you usually pay
             - if @files_due.any?
               .klods-alert.klods-alert--info{ role: "note" }
                 = stack({ gap: 3 }) do

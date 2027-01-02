@@ -6,10 +6,14 @@
 = section do
   = stack({ gap: 4 }) do
     .button-row.button-row--pair
-      = link_to "Change the plan", edit_plan_path(@plan), class: "klods-button klods-button--primary"
+      -# On payday, and until there's another one, the next plan matters most.
+      - if @time_for_next
+        = link_to "Make your next plan", new_plan_path, class: "klods-button klods-button--primary"
+      = link_to "Change the plan", edit_plan_path(@plan), class: ["klods-button", ("klods-button--primary" unless @time_for_next)]
       - unless @plan.over?
         = link_to "Expect a payment", new_expected_payment_path, class: "klods-button", data: { modal: true }
-      = link_to "Make another plan", new_plan_path, class: "klods-button"
+      - unless @time_for_next
+        = link_to "Make another plan", new_plan_path, class: "klods-button"
     - if @forgotten.any?
       .klods-alert.klods-alert--info{ role: "note" }
         = "Have you thought of #{plan_forgotten_words(@forgotten)}?"
