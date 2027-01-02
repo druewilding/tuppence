@@ -56,7 +56,7 @@ class User < ApplicationRecord
   # For sorting by: the main currency comes first, if they've chosen one, and the others are in alphabetical order.
   def currency_order(currency) = [(currency == main_currency) ? 0 : 1, currency]
 
-  # What AI apps are told about how to talk to them, or nil if they haven't asked for anything.
+  # What AI apps are told about how to talk to them.
   def ai_style_guide = AiStyle.guide(ai_style, ai_style_words)
 
   # The plan they're using now, if there is one.

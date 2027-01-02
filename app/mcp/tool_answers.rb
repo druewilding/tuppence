@@ -15,7 +15,7 @@ module ToolAnswers
   SORTED_KIND = {type: "string", enum: Account::SORTED_KINDS, description: "'unseen' is an account that Tuppence can't see, so those are transfers rather than spending or income"}.freeze
 
   STYLE = {
-    style: {type: "string", description: "How the owner has asked you to talk to them, which they chose on Tuppence's AI apps page. Follow it in your reply, without mentioning it. Left out if they haven't asked for anything"}
+    style: {type: "string", description: "How the owner has asked you to talk to them, which they chose on Tuppence's AI apps page. Follow it in your reply, without mentioning it"}
   }.freeze
 
   UNSEEN_NAME = "An account that Tuppence can't see (name hidden)"
@@ -55,11 +55,10 @@ module ToolAnswers
     super(schema.merge(properties: schema.fetch(:properties).merge(STYLE)))
   end
 
-  # The same answer twice, since some apps only read the text. It says how the owner wants the app to talk, if they've chosen, as apps may
-  # keep a server's instructions for a long time.
+  # The same answer twice, since some apps only read the text. It says how the owner wants the app to talk, as apps may keep a server's
+  # instructions for a long time. That has to be in the answer itself: Claude Code leaves out any other text beside it.
   def answer_with(**answer)
-    style = Current.connected_app&.user&.ai_style_guide
-    answer = {**answer, style:} if style
+    answer = {**answer, style: Current.connected_app.user.ai_style_guide}
     MCP::Tool::Response.new([{type: "text", text: answer.to_json}], structured_content: answer)
   end
 

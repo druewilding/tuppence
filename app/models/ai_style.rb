@@ -33,9 +33,14 @@ class AiStyle
   # Goes with every style, including the owner's own.
   ALWAYS = "This only changes how you say things, never the amounts, what's safe to spend or what you have to ask first. Don't joke about serious problems, such as a bill they can't cover."
 
-  # What an app is told, or nil if it can talk as it likes.
+  # For NONE. It has to be said, or an app would carry on with a style from earlier in the chat.
+  AS_USUAL = "Talk as you usually do, and drop any style you were given earlier."
+
+  # What an app is told.
   def self.guide(style, own_words)
-    words = (style == OWN) ? HiddenNumbers.hide(own_words.to_s) : PRESETS[style]&.words
-    "#{words}\n\n#{ALWAYS}" if words.present?
+    return AS_USUAL if style == NONE
+
+    words = (style == OWN) ? HiddenNumbers.hide(own_words) : PRESETS.fetch(style).words
+    "#{words}\n\n#{ALWAYS}"
   end
 end

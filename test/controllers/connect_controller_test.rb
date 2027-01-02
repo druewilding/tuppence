@@ -52,6 +52,8 @@ class ConnectControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select "input[value=own][checked]"
     assert_select "main", /Write how you'd like your app to talk/
+    assert_select "aside.klods-sidebar a[aria-current=page]", text: "AI apps"
+    assert_select "aside.klods-sidebar a[href='#style']"
     assert_equal "cheeky", owner.reload.ai_style
 
     choose_style "own", "a" * (AiStyle::MOST_WORDS + 1)

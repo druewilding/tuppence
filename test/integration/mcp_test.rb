@@ -68,7 +68,7 @@ class McpTest < ActionDispatch::IntegrationTest
 
       owner.update!(ai_style: "none")
       use.call "list_categories"
-      assert_not_includes answer, "style"
+      assert_equal "Talk as you usually do, and drop any style you were given earlier.", answer["style"]
     end
   end
 
