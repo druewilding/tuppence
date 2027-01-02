@@ -151,7 +151,7 @@ h1, h2, h3 {
 }
 
 /* The sidebar links to these, so leave some room above. */
-h2[id], h3[id] { scroll-margin-block-start: var(--klods-space-4); }
+h2[id], h3[id], .klods-pagination[id] { scroll-margin-block-start: var(--klods-space-4); }
 h1 { font-size: var(--klods-font-size-2xl); }
 h2 { font-size: 1.25rem; }
 h3 { font-size: 1rem; }
@@ -681,8 +681,14 @@ input[type="checkbox"]:focus-visible {
   font-size: var(--klods-font-size-base);
 }
 
-* + .currency-name {
+* + .currency-name,
+* + .klods-spread:has(> .currency-name) {
   margin-block-start: var(--klods-space-2);
+}
+
+/* Level with the link beside it. */
+.klods-spread > .currency-name {
+  margin: 0;
 }
 
 .klods-table tbody tr:last-child > * {
@@ -696,6 +702,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .klods-section + .klods-section,
+.klods-pagination + .klods-section,
 form + .klods-section {
   padding-block-start: 0;
   margin-block-start: var(--klods-space-6);

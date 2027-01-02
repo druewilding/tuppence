@@ -36,4 +36,4 @@
 - if @account.file_imports.any? && !@account.closed?
   = render "file_imports/status", account: @account
 
-= render "movements/month", month: @month, address: ->(month) { account_path(@account, month:) }
+= render "movements/month", month: @month, address: ->(month) { account_path(@account, month:, anchor: "payments") }

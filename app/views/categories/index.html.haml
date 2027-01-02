@@ -8,19 +8,17 @@
     .button-row
       = link_to "Add a category", new_category_path, class: "klods-button klods-button--primary"
       = link_to "Your rules", rules_path, class: "klods-button"
+    = render "shared/currencies", currencies: @currencies, current: @currency, path: ->(currency) { categories_path(month: params[:month].presence && @month.start.strftime("%Y-%m"), currency:) }
+    = render "shared/months", month: @month, address: ->(month) { categories_path(month:, currency: (@currency if @currencies.many?)) }
 
 = section do
   = stack({ gap: 4 }) do
     = prose do
       = sidebar_heading("Where it went in #{@month.start.strftime("%B %Y")}", id: "where", label: "Where it went")
       - if @spending.empty?
-        = p("Nothing went out this month.")
-    - @spending.each do |currency, rows|
-      %div
-        - if @spending.many?
-          %h3.currency-name= in_currency(currency)
-        = render "spending", rows: rows, month: @month
-    = render "movements/month_links", month: @month, address: ->(month) { categories_path(month:) }
+        = p("Nothing went out#{" in #{Money::NAMES.fetch(@currency)}" if @currencies.many?} this month.")
+    - if @spending.any?
+      = render "spending", rows: @spending, month: @month
 
 - { "spending" => "Money out", "income" => "Money in" }.each do |kind, title|
   = section do
@@ -39,5 +37,5 @@
                 = category_bubble(category)
                 %span.tile__words
                   %strong= category_name(category)
-                  - @amounts.fetch(category, []).each do |money|
-                    %small= money_tag(money)
+                  - if @amounts.key?(category)
+                    %small= money_tag(@amounts[category])

@@ -280,13 +280,31 @@ class LedgerPagesTest < ActionDispatch::IntegrationTest
     date = Date.current.prev_month
     add_movement("transfer", "5", account: from, to_account_id: to.id, date:)
     get movements_url(month: date.strftime("%Y-%m"))
-    assert_select "h2", date.strftime("%B %Y"), 1
+    assert_select "h2", date.strftime("Payments in %B %Y"), 1
     assert_select "h2", text: "Payments", count: 0
 
     add_movement("spending", "5", account: from, date:)
     get movements_url(month: date.strftime("%Y-%m"))
     assert_select "h2", date.strftime("%B %Y"), 1
     assert_select "h2", "Payments"
+  end
+
+  test "the links to other months are above everything that's about the month" do
+    account = add_account(opened_on: Date.new(2025, 1, 1))
+    groceries = owner.accounts.categories.find_by!(name: "Groceries")
+    unseen = owner.accounts.create!(kind: "unseen", name: "Elsewhere")
+    month = Date.current.beginning_of_month << 1
+    [month, month << 1].each { |date| [groceries, unseen].each { |place| add_movement("spending", "5", account:, category_id: place.id, date:) } }
+    here, before = [month, month << 1].map { |start| start.strftime("%Y-%m") }
+
+    {movements_url(month: here) => [movements_path(month: before, anchor: "month"), "#money-month > .klods-pagination#month:first-child"],
+     account_url(account, month: here) => [account_path(account, month: before, anchor: "payments"), ".klods-prose:has(#payments) + .klods-pagination"],
+     unseen_account_url(unseen, month: here) => [unseen_account_path(unseen, month: before, anchor: "payments"), ".klods-prose:has(#payments) + .klods-pagination"],
+     category_url(groceries, month: here) => [category_path(groceries, month: before), "main section:first-child .klods-pagination"]}.each do |url, (address, place)|
+      get url
+      assert_select ".klods-pagination[aria-label=Months]", 1
+      assert_select "#{place} a[rel=prev][href=?]", address
+    end
   end
 
   test "Tuppence sleeps through a month with nothing in it, but only on the page for all accounts" do

@@ -38,6 +38,8 @@ class BanksSystemTest < ApplicationSystemTestCase
       assert_selector "main li strong", text: "Pretend Landlord (Home sweet home)"
       assert_no_sideways_scrolling
 
+      # The message can be on top of the payment on a small phone.
+      click_on "Dismiss"
       click_on "Pretend Landlord (Home sweet home)"
       within("dialog") do
         assert_field "Your own name for it", with: "Home sweet home"

@@ -15,6 +15,9 @@ module MoneyHelper
     numeric({variant: ("success" if change && money.positive?)}, text)
   end
 
+  # A month on a button beside another one, which only needs its year if that's different. It has to stay on one line on a phone.
+  def short_month(start, beside:) = start&.strftime((start.year == beside.year) ? "%b" : "%b\u00a0%Y")
+
   # The heading for what's in one currency, wherever there are several.
   def in_currency(currency) = "In #{Money::NAMES.fetch(currency)}"
 

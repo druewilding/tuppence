@@ -42,8 +42,12 @@
 
 /* "See the rest" takes the place of the pages when there's nothing left in the list. */
 #to-sort-list:has(li) ~ .to-sort__more,
-#to-sort-list:not(:has(li)) ~ .klods-pagination {
+#to-sort:not(:has(#to-sort-list li)) .klods-pagination {
   display: none;
+}
+
+#to-sort > .klods-pagination {
+  margin-block-end: var(--klods-space-4);
 }
 
 /* A category menu with its button, on one line even on a phone. */

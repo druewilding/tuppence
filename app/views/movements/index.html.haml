@@ -34,8 +34,9 @@
         - if @search
           = render "found", search: @search
   #money-month
+    = render "shared/months", month: @month, address: ->(month) { movements_path(month:, anchor: "month") }, id: "month"
     - if @month.movements.any?
       = render "summary", month: @month
     -# The summary names the month, but there isn't one if money only moved between accounts.
-    = render "month", month: @month, address: ->(month) { movements_path(month:) }, title: ("Payments" if @month.totals.any?), asleep: true
+    = render "month", month: @month, title: ("Payments" if @month.totals.any?), asleep: true
     = render "names_from_apps", changes: @changes if @changes.any?

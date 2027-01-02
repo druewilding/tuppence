@@ -31,6 +31,9 @@
         %p= link_to "See every month", shop_path(@shop.id, anchor: "payments")
       - if @movements.empty?
         = p("Nothing in or out this month.")
+    - if @last_page > 1
+      - address = ->(page) { shop_path(@shop.id, month: @month&.strftime("%Y-%m"), page: (page if page > 1), anchor: "payments") }
+      = render "shared/pages", label: "Pages", page: @page, last_page: @last_page, address: address
     -# They all have the same name, so each starts with its day. Any other name is from another branch, or something the owner added.
     - @movements.group_by { |movement| movement.date.beginning_of_month }.each do |month, some|
       .day
@@ -44,6 +47,3 @@
                   %strong= day_words(movement.date)
                   %small= [(movement.description unless movement.description.casecmp?(@shop.name)), movement_details(movement)].compact.join(" · ")
                 .money-row__amount= movement_amount(movement)
-    - if @last_page > 1
-      - address = ->(page) { shop_path(@shop.id, month: @month&.strftime("%Y-%m"), page: (page if page > 1), anchor: "payments") }
-      = render "shared/pages", label: "Pages", page: @page, last_page: @last_page, address: address

@@ -6,6 +6,8 @@
   = stack({ gap: 4 }) do
     = prose do
       = sidebar_heading("What changed in #{name}", id: "changes", label: "What changed")
+    = render "shared/months", month: trends, address: ->(month) { trends_path(currency: trends.currency, month:, anchor: "changes") }
+    = prose do
       = p("#{about(trends.altogether.money)} went out, #{change_words(trends.altogether)}.")
     - if trends.more.none? && trends.less.none?
       = prose do
@@ -19,11 +21,3 @@
               = render layout: "shared/first_few", locals: { items: changes } do |change|
                 = render "change", change: change, month: month, scale: scale
       %small.muted-note The line on each bar is what's usual.
-    - if trends.previous || trends.following
-      = spread do
-        %div
-          - if trends.previous
-            = link({ href: trends_path(currency: trends.currency, month: trends.previous.strftime("%Y-%m"), anchor: "changes"), rel: "prev" }, "← #{trends.previous.strftime("%B %Y")}")
-        %div
-          - if trends.following
-            = link({ href: trends_path(currency: trends.currency, month: trends.following.strftime("%Y-%m"), anchor: "changes"), rel: "next" }, "#{trends.following.strftime("%B %Y")} →")

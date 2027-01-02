@@ -15,8 +15,9 @@
       - unless @category.uncategorised?
         = link_to "Change this category", edit_category_path(@category), class: "klods-button klods-button--sm"
       = link({ href: categories_path }, "All categories")
+    = render "shared/months", month: @month, address: ->(month) { category_path(@category, month:) }
 
 - if @histories.any?
   = render "charts/history", histories: @histories, showing: @month.start, address: ->(month) { category_path(@category, month:) }
 
-= render "movements/month", month: @month, address: ->(month) { category_path(@category, month:) }
+= render "movements/month", month: @month

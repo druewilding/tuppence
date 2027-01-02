@@ -140,6 +140,7 @@ class ToSortTest < ActionDispatch::IntegrationTest
     most = ToSortController::MOST
     movements = Array.new(most * 2 + 1) { |index| add_movement("spending", "1", account: @account, description: "Snack #{index}") }
     get to_sort_index_url
+    assert_select ".klods-pagination ~ #to-sort-list"
     assert_select ".klods-pagination__current", "Page 1 of 3"
     assert_select ".klods-pagination a[rel=prev]", 0
     assert_select ".klods-pagination a[rel=next][href=?]", to_sort_index_path(page: 2)

@@ -149,7 +149,7 @@ class OwnerSettingsTest < ActionDispatch::IntegrationTest
     get settings_url
     assert_select "#user_main_currency", 0
     get categories_url
-    assert_select ".currency-name", 0
+    assert_select ".klods-segmented", 0
     get movements_url
     assert_select ".currency-name", 0
   end
@@ -187,7 +187,8 @@ class OwnerSettingsTest < ActionDispatch::IntegrationTest
   def assert_currencies(*names)
     headings = names.map { |name| "In #{name}" }
     get categories_url
-    assert_equal headings, css_select(".currency-name").map(&:text)
+    assert_equal names, css_select(".klods-segmented a").map(&:text)
+    assert_select ".klods-segmented a[aria-current]", names.first
     get category_url(category("Groceries"))
     assert_equal headings, css_select(".category-history h3").map(&:text)
     get movements_url

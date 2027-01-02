@@ -81,6 +81,7 @@ class ShopsTest < ActionDispatch::IntegrationTest
     assert_select ".day .klods-list > li", 1
     get shop_url(id, page: 99)
     assert_select ".klods-pagination__current", "Page 2 of 2"
+    assert_select ".klods-pagination ~ .day"
   end
 
   test "a payment leads to its shop, if it's to one" do
